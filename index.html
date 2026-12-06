@@ -89,7 +89,8 @@
 
   h1{
     font-family:var(--black);font-weight:900;text-transform:uppercase;
-    font-size:clamp(42px,8.2vw,104px);line-height:.82;letter-spacing:-.05em;
+    /* 视觉层级：主标题 = 原字号 ×1.8 */
+    font-size:clamp(76px,14.8vw,187px);line-height:.82;letter-spacing:-.05em;
     transform:skewX(-7deg);transform-origin:left center;
   }
   h1 em{font-style:normal;color:var(--accent)}
@@ -137,6 +138,20 @@
   .empty{grid-column:1/-1;padding:90px 0;text-align:center;font-family:var(--mono);
          font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--mute)}
 
+  /* 辅助小字统一压暗至 0.2，制造视觉层级 */
+  .ticker,.top,.sub,.loc .cn,.loc .coord,.rail .k,.rail .d,
+  .wheel-head,.legalnote,.wc-cn,.wc-hex,.wc-top i,footer{opacity:.2}
+
+  /* 画廊节奏：每 6 张卡片后的系统日志分隔行 */
+  .log-sep{
+    grid-column:1/-1;margin:12px 0 2px;padding-top:12px;
+    border-top:1px dashed var(--line);
+    display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:9px;letter-spacing:.28em;text-transform:uppercase;
+    color:var(--mute);opacity:.4;
+  }
+  .log-sep b{color:#CCFF00;font-weight:400}
+
   /* 工具位 */
   .rail{
     margin-top:96px;padding-top:26px;border-top:1px solid var(--line);
@@ -173,11 +188,12 @@
   /* 分类过滤器 */
   .filters{display:flex;gap:16px;flex-wrap:wrap;margin:22px 0 26px}
   .fbtn{font-family:var(--black);font-size:18px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;
-        color:#888888;background:transparent;border:0;border-bottom:2px solid transparent;
+        color:#7A7A7A;background:transparent;border:0;border-bottom:3px solid transparent;
         padding:6px 2px;line-height:1.2;cursor:pointer;
         transition:color .18s ease,border-color .18s ease}
   .fbtn:hover{color:var(--ink)}
-  .fbtn.on{color:#CCFF00;border-bottom-color:#CCFF00}
+  /* 选中项：单一荧光绿 + 加粗下划线；未选中项灰色 */
+  .fbtn.on{color:#CCFF00;border-bottom-color:#CCFF00;font-weight:900}
   .fbtn b{font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.06em;opacity:.55;margin-left:7px}
   .card[hidden]{display:none}
   .cap .mch{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--cat,var(--accent));
@@ -231,11 +247,13 @@
 
   /* 手机端 */
   @media(max-width:768px){
+    html,body{overflow-x:hidden;max-width:100vw}
     .wrap{padding:0 16px}
     header{padding:26px 0 22px}
     .top{font-size:8px;letter-spacing:.18em;gap:10px}
-    h1{font-size:clamp(34px,11vw,60px)}
-    .sub{font-size:9px}
+    /* 移动端收敛标题，保证 768px 以下无横向溢出 */
+    h1{font-size:clamp(40px,11vw,92px);letter-spacing:-.06em}
+    .sub{font-size:9px;display:none}
     .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 14px}
     .cap{font-size:9px;padding:9px}
     .cap .mch{font-size:7px}
@@ -243,6 +261,9 @@
     .filters{overflow-x:auto;flex-wrap:nowrap;gap:12px}
     .fbtn{font-size:14px;letter-spacing:.12em}
     .modal-box{padding:26px 20px}
+    /* 装饰性小字在移动端隐藏 */
+    .ticker,.loc .coord,.wheel-head,.rail .k,.legalnote,.barcode,
+    .wc-cn,.wc-hex,.wc-top i,.log-sep{display:none}
   }
   @media (prefers-reduced-motion:reduce){
     .scanline,.ticker div,.chip::before{animation:none}
@@ -272,9 +293,7 @@
 
   <header>
     <div class="top">
-      <span>HJ-POSTER / GALLERY</span>
       <span class="chip">SYNC ACTIVE</span>
-      <span>CHANGSHA · 28.1941N 112.9823E</span>
       <a class="about" href="#" id="about-open">ABOUT</a>
     </div>
 
@@ -285,7 +304,7 @@
     </div>
 
     <h1><img src="logo.svg" alt="logo" style="height: 36px; width: 36px; vertical-align: middle; margin-right: 8px;">Daily Weather<br><em>Posters</em></h1>
-    <p class="sub">每日视觉实验 · 20 种流派随机演化 · <b>结构强制不重复</b> · 旧作永不覆盖</p>
+    <p class="sub">每日视觉实验 · 20 种流派随机演化 · <b>结构强制不重复</b></p>
   </header>
 
   <main class="grid">
@@ -571,6 +590,10 @@
       btn.classList.add('on');
       cards.forEach(function (c) {
         c.hidden = !(f === 'ALL' || c.dataset.cat === f);
+      });
+      // 过滤时同步隐藏日志分隔行，避免残留空档
+      document.querySelectorAll('.log-sep').forEach(function (s) {
+        s.style.display = (f === 'ALL') ? '' : 'none';
       });
       try { history.replaceState(null, '', f === 'ALL' ? location.pathname : '?m=' + f); } catch (e) {}
     });
