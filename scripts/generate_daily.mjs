@@ -501,6 +501,12 @@ ${LAYOUTS[c.layout].html(c)}
 
 /* ---------------------------- 图库与产物 ---------------------------- */
 
+function catOf(mod) {
+  if (mod === 'SPATIAL') return { id: 'spatial', en: 'SPATIAL', color: '#00A3FF' };
+  if (mod === 'IP' || mod === 'UI') return { id: 'ipui', en: 'IP &amp; UI', color: '#FF5500' };
+  return { id: 'typo', en: 'TYPOGRAPHY', color: '#CCFF00' };
+}
+
 function archiveCards(entries) {
   return entries
     .slice()
@@ -511,7 +517,10 @@ function archiveCards(entries) {
     .map(e => {
       const mod = e.module || 'WEATHER';
       const meta = MODULES[mod] || MODULES.WEATHER;
-      return `    <a class="card" data-module="${mod}" href="archive/${e.file}">
+      const cat = catOf(mod);
+      const href = `detail.html?p=archive/${e.file}&amp;cat=${cat.id}&amp;style=${encodeURIComponent(e.styleName)}&amp;date=${e.date}&amp;module=${mod}`;
+      return `    <a class="card" data-module="${mod}" style="--cat:${cat.color}" href="${href}">
+      <span class="tag">${cat.en}</span>
       <div class="shot"><iframe src="archive/${e.file}" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>${e.date.replace(/-/g, '.')}</b></span><span class="mch">${meta.en}</span><span>${esc(e.styleName)} · ${esc(e.styleZh)}</span></div>
     </a>`;

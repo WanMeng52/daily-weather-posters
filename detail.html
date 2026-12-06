@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN" data-cat="typo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poster Detail — 海报详情</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="styles/detail.css">
+</head>
+<body>
+<a class="back" href="index.html">← 返回画廊 <em>BACK TO GALLERY</em></a>
+
+<div class="viewer">
+  <section class="stage" id="stage">
+    <div class="frame" id="frame">
+      <iframe id="poster" src="" loading="eager" title="poster"></iframe>
+    </div>
+    <div class="hint" id="hint">CLICK TO ZOOM · 点击放大</div>
+  </section>
+
+  <aside class="notes">
+    <div class="notes-head">
+      <span class="dot"></span>
+      <span>DESIGN NOTES</span>
+    </div>
+
+    <dl>
+      <dt>CATEGORY</dt>
+      <dd id="n-category">TYPOGRAPHY</dd>
+
+      <dt>STYLE</dt>
+      <dd id="n-style">—</dd>
+
+      <dt>DESIGN RULES</dt>
+      <dd id="n-rules" class="rules"></dd>
+
+      <dt>SYSTEM</dt>
+      <dd id="n-system" class="mono">—</dd>
+    </dl>
+
+    <div class="notes-foot">
+      <span class="chip">HJ-POSTER</span>
+      <span class="mono" id="n-version">EVO v1.0</span>
+    </div>
+  </aside>
+</div>
+
+<script src="scripts/detail.js" defer></script>
+</body>
+</html>

@@ -110,10 +110,14 @@
     transition:background .22s ease,color .22s ease,border-color .22s ease;
   }
   .cap b{color:var(--ink);font-weight:600}
-  /* 悬停：底色瞬间填满点缀色，文字反色 */
+  /* 分类标签（角落） */
+  .card .tag{position:absolute;top:10px;right:10px;z-index:3;padding:3px 7px;
+             font-family:var(--mono);font-size:8px;letter-spacing:.16em;text-transform:uppercase;
+             color:#0B0B0C;background:var(--cat,var(--accent))}
+  /* 悬停：边框发光色对应分类颜色，文字反色 */
   .card:hover{transform:translateY(-3px)}
-  .card:hover::after{border-color:var(--accent)}
-  .card:hover .cap{background:var(--accent);border-color:var(--accent);color:#0B0B0C}
+  .card:hover::after{border-color:var(--cat,var(--accent));box-shadow:0 0 22px -8px var(--cat,var(--accent))}
+  .card:hover .cap{background:var(--cat,var(--accent));border-color:var(--cat,var(--accent));color:#0B0B0C}
   .card:hover .cap b{color:#0B0B0C}
 
   .empty{grid-column:1/-1;padding:90px 0;text-align:center;font-family:var(--mono);
@@ -230,43 +234,51 @@
 
   <main class="grid">
 <!-- POSTER_CARDS -->
-    <a class="card" href="poster_20261206.html">
+    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_20261206.html&amp;cat=typo&amp;style=WINTER · RED-VIOLET&amp;date=2026-12-06&amp;module=WEATHER">
+      <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_20261206.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span>WINTER · RED-VIOLET</span></div>
     </a>
 
 <!-- /POSTER_CARDS -->
-    <a class="card" href="poster_city.html">
+    <a class="card" style="--cat:#00A3FF" href="detail.html?p=poster_city.html&amp;cat=spatial&amp;style=CITY DECONSTRUCTION&amp;date=2026-12-06&amp;module=SPATIAL">
+      <span class="tag">SPATIAL</span>
       <div class="shot"><iframe src="poster_city.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>STUDY 01</b></span><span>SPATIAL · DECONSTRUCTION</span></div>
     </a>
 
-    <a class="card" href="poster_exp1.html">
+    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_exp1.html&amp;cat=typo&amp;style=ZEN · 枯山水&amp;date=2026-12-06">
+      <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_exp1.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>EXP 01</b></span><span>ZEN · 枯山水</span></div>
     </a>
 
-    <a class="card" href="poster_exp2.html">
+    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_exp2.html&amp;cat=typo&amp;style=ACID · 波普&amp;date=2026-12-06">
+      <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_exp2.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>EXP 02</b></span><span>ACID · 波普</span></div>
     </a>
 
-    <a class="card" href="poster_exp3.html">
+    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_exp3.html&amp;cat=typo&amp;style=GLITCH · 拼贴&amp;date=2026-12-06">
+      <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_exp3.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>EXP 03</b></span><span>GLITCH · 拼贴</span></div>
     </a>
 
-    <a class="card" href="poster_exp4.html">
+    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_exp4.html&amp;cat=typo&amp;style=SERIF · 星轨&amp;date=2026-12-06">
+      <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_exp4.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>EXP 04</b></span><span>SERIF · 星轨</span></div>
     </a>
 
-    <a class="card" href="poster_exp5.html">
+    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_exp5.html&amp;cat=typo&amp;style=DATA · 密度&amp;date=2026-12-06">
+      <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_exp5.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>EXP 05</b></span><span>DATA · 密度</span></div>
     </a>
 
-    <a class="card" href="poster_exp6.html">
+    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_exp6.html&amp;cat=typo&amp;style=MEMPHIS · 几何&amp;date=2026-12-06">
+      <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_exp6.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>EXP 06</b></span><span>MEMPHIS · 几何</span></div>
     </a>
@@ -296,11 +308,13 @@
     </div>
     <div class="grid">
 <!-- ARCHIVE_CARDS -->
-    <a class="card" data-module="WEATHER" href="archive/poster_20261206.html">
+    <a class="card" data-module="WEATHER" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206.html&amp;cat=typo&amp;style=Y2K&amp;date=2026-12-06&amp;module=WEATHER">
+      <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="archive/poster_20261206.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span class="mch">WEATHER</span><span>Y2K · 千禧风</span></div>
     </a>
-    <a class="card" data-module="SPATIAL" href="archive/poster_20261206-spatial.html">
+    <a class="card" data-module="SPATIAL" style="--cat:#00A3FF" href="detail.html?p=archive/poster_20261206-spatial.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
+      <span class="tag">SPATIAL</span>
       <div class="shot"><iframe src="archive/poster_20261206-spatial.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>SPATIAL · 空间展板</span></div>
     </a>
