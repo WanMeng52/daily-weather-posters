@@ -445,10 +445,26 @@ function pick(pastEntries, dateStr) {
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/* 站点绝对基址（SEO / Open Graph 用） */
+const SITE_BASE = 'https://wanmeng52.github.io/daily-weather-posters';
+
+/* 标准 SEO + Open Graph 元信息（所有生成页共用） */
+function seoMeta(title, relPath) {
+  const url = relPath ? `${SITE_BASE}/${relPath}` : `${SITE_BASE}/`;
+  return `<meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块）· 鹰角风机能排版 · 免费下载源文件。">
+<meta name="keywords" content="每日海报,气象海报,视觉排版,鹰角风,机能风,长沙天气,设计实验,瑞士风格,数据可视化,免费海报,Hypergryph">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HJ-POSTER · DAILY WEATHER POSTERS">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="每日自动生成的气象数据视觉海报 · 鹰角风机能排版 · 免费下载源文件">
+<meta property="og:image" content="${SITE_BASE}/og.png">
+<meta property="og:url" content="${url}">
+<meta name="twitter:card" content="summary_large_image">`;
+}
+
 function renderPoster(c) {
   const st = c.style, p = st.palette, t = st.type;
   const css = `
-*{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
 .p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;container-type:inline-size;
@@ -486,6 +502,8 @@ font-size:${RULES.notePx}px!important;line-height:1.55!important}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${c.date} · ${st.name} — HJ-POSTER / EVOLUTION</title>
+${seoMeta(`${c.date} · ${st.name} — HJ-POSTER`, `archive/${c.file}`)}
+<link rel="stylesheet" href="../styles/style.css">
 <link rel="stylesheet" href="../styles/hud.css">
 <style>${css}</style>
 </head>
@@ -498,8 +516,7 @@ font-size:${RULES.notePx}px!important;line-height:1.55!important}
 ${LAYOUTS[c.layout].html(c)}
 </div>
 <!-- HJ-POSTER / NO.${c.idx} · ${st.id} · layout=${c.layout} · motif=${c.motif} -->
-<script src="../scripts/hud.js" defer></script>
-<script src="../scripts/poster-nav.js" defer></script>
+<script src="../scripts/main.js" defer></script>
 </body>
 </html>
 `;
@@ -671,6 +688,7 @@ async function main() {
     moduleZh: mod.zh,
     accent: mod.accent,
     dateStr,
+    file,
     style: chosen ? chosen.style : {
       id: module.toLowerCase(), name: mod.en, zh: mod.zh, era: '',
       note: '', palette: { bg: '#0B0B0C', ink: '#EDEDE8', mute: '#7A817B', accent: mod.accent, accent2: '#EDEDE8' },
@@ -770,9 +788,10 @@ function shellPage(o) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HJ-POSTER · ${o.module} · ${o.date}</title>
+${seoMeta(`HJ-POSTER · ${o.module} · ${o.date}`, `archive/${o.file}`)}
+<link rel="stylesheet" href="../styles/style.css">
 <link rel="stylesheet" href="../styles/hud.css">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
 .p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;
@@ -803,8 +822,7 @@ ${o.extraCss || ''}
 <div class="grid-bg" aria-hidden="true"></div>
 ${o.body}
 </div>
-<script src="../scripts/hud.js" defer></script>
-<script src="../scripts/poster-nav.js" defer></script>
+<script src="../scripts/main.js" defer></script>
 </body>
 </html>`;
 }
@@ -870,7 +888,7 @@ function renderSpatial(c) {
 ${footerHTML(c, `${c.node} · DRAWN BY HJ / STRUCTURE · ${c.weather}`)}
 `;
   return shellPage({
-    module: 'SPATIAL', bg, ink, mute, accent: acc, date: c.date,
+    module: 'SPATIAL', bg, ink, mute, accent: acc, date: c.date, file: c.file,
     extraCss: `.plate{margin:8px -8px 0} .spec{width:100%;border-collapse:collapse;font-family:"Courier New",monospace;font-size:11px;letter-spacing:.06em}
 .spec td{padding:7px 0;border-top:1px solid rgba(237,237,232,.16);vertical-align:top}
 .spec td:first-child{color:var(--mute);width:92px;letter-spacing:.16em}`,
@@ -915,7 +933,7 @@ function renderIp(c) {
 ${footerHTML(c, `CLEARANCE · LEVEL 3 · ${c.node}`)}
 `;
   return shellPage({
-    module: 'IP', bg, ink, mute, accent: acc, date: c.date,
+    module: 'IP', bg, ink, mute, accent: acc, date: c.date, file: c.file,
     extraCss: `.fig{margin:14px -6px 0} .dossier{width:100%;border-collapse:collapse;font-family:"Courier New",monospace;font-size:11px;letter-spacing:.05em}
 .dossier td{padding:7px 0;border-top:1px solid rgba(242,240,235,.16);vertical-align:top}
 .dossier td:first-child{color:var(--mute);width:96px;letter-spacing:.14em}
@@ -959,7 +977,7 @@ function renderUi(c) {
 ${footerHTML(c, `SYS_STATUS: ONLINE · ${c.weather}`)}
 `;
   return shellPage({
-    module: 'UI', bg, ink, mute, accent: acc, date: c.date,
+    module: 'UI', bg, ink, mute, accent: acc, date: c.date, file: c.file,
     extraCss: `.win{display:flex;align-items:center;gap:4px;padding:7px 9px;border:1px solid rgba(221,231,234,.18);margin:-8px 0 0}
 .dot{width:5px;height:5px;border-radius:50%;background:var(--mute);display:block}
 .kpi{margin-top:6px} .row{display:grid;grid-template-columns:74px 34px 1fr;align-items:center;gap:8px;

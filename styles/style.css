@@ -1,0 +1,103 @@
+/* ==========================================================================
+   HJ-POSTER · style.css —— 全站公共基础层
+   1) 设计令牌（字体 / 颜色 / 间距）
+   2) 全局 reset 与 html/body 基础
+   3) 海报画布壳（body.poster 居中 + .p 容器）
+   由所有 HTML 页面通过 <link> 引入，避免逐页重复定义。
+   ========================================================================== */
+
+:root {
+  /* 字体令牌 */
+  --sans: "Inter", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Noto Sans SC", sans-serif;
+  --black: "Arial Black", "Inter", "Helvetica Neue", Arial, "PingFang SC", sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+
+  /* 颜色令牌（默认暗色机能风；各页面可用内联 :root 覆盖） */
+  --bg: #0B0B0C;
+  --ink: #F5F6F4;
+  --mute: #7E8489;
+  --accent: #CCFF00;
+  --line: rgba(245, 246, 244, .18);
+  --panel: #111214;
+
+  /* 间距 */
+  --pad: 34px;
+}
+
+/* 全局 reset */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 海报画布壳：body 居中 + 固定 9:16 竖版容器 */
+body.poster {
+  display: flex;
+  justify-content: center;
+  padding: 0;
+  overflow: hidden;
+}
+
+.p {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 9 / 16;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  padding: var(--pad);
+}
+
+/* 通用 UI 元素（全站一致的机能风组件） */
+.barcode {
+  display: inline-block;
+  height: 1.2em;
+  width: 3.4em;
+  background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 3px);
+  opacity: .7;
+}
+
+.chip {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.chip.live {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.mch {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--cat, var(--accent));
+  padding: 2px 7px;
+  border: 1px solid var(--cat, var(--accent));
+}
