@@ -1,24 +1,8 @@
-/* 风格 A · 瑞士国际主义 — 严谨网格 / 巨大黑体数字 / 黑 白 红 / 左对齐 */
-:root{
-  --bg:#F2F1EC; --ink:#111110; --mute:#6B6B66; --acc:#D93025;
-  --pad:40px; --temp:clamp(120px,31vw,196px); --temp-weight:800; --rule:1px;
-}
-body{padding-top:48px}
-.frame{border:1px solid #111110;box-shadow:none}
-.frame::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background-image:
-    linear-gradient(to right,rgba(17,17,16,.10) 1px,transparent 1px),
-    linear-gradient(to bottom,rgba(17,17,16,.10) 1px,transparent 1px);
-  background-size:calc((100% - 80px)/6) 100%,100% calc((100% - 80px)/12);
-  background-position:40px 0,0 40px;
-}
-.hud{border-bottom-width:3px;border-bottom-color:var(--ink)}
-.rule-acc{display:block;height:6px;background:var(--acc);width:64px;margin:18px 0 0}
-.hero{align-items:flex-end}
-.temp{letter-spacing:-.06em}
-.unit{font-weight:500;letter-spacing:.2em}
-.meta{letter-spacing:.24em}
-.line{font-weight:500;line-height:1.6}
-.band{border-top:3px solid var(--ink)}
-.bars{opacity:.9}
+/* STYLE A · SWISS TECH — 白底、红、严丝合缝的网格 */
+html[data-style="a"] .frame{padding:20px 24px 18px;gap:12px}
+html[data-style="a"] .megatitle{font-size:56px;transform:skewX(-8deg)}
+html[data-style="a"] .ring{display:none}
+html[data-style="a"] .hero{padding-bottom:2px}
+html[data-style="a"] .loc{border-left-width:4px}
+html[data-style="a"] .band{border-top-width:2px}
+html[data-style="a"] .line{max-width:92%}

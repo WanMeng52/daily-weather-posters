@@ -3,41 +3,51 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2026-12-06 · 26.6℃ 局部多云 — HJ-POSTER</title>
+<title>2026-12-06 · 27℃ 局部多云 — HJ-POSTER</title>
 <link rel="stylesheet" href="styles/base.css">
 <link rel="stylesheet" href="styles/theme-c.css">
 </head>
-<body class="t-c">
-<div class="frame">
+<body>
+<article class="frame">
+  <div class="scan"></div>
+  <div class="ring"></div>
+  <div class="cross"></div>
+
   <header class="hud">
-    <span><b>METEOROLOGICAL LOG</b> / DAILY</span>
-    <span>2026.12.06</span>
+    <span><b>METEOROLOGICAL LOG</b> / DAILY<br>NODE ACTIVE</span>
+    <span class="r">2026.12.06<br>ACCENT #00A3FF<br><span class="chip live">SYNC</span></span>
   </header>
 
-  <main>
-    <div class="ring"></div>
-    <div class="cross"></div>
-    <div class="hero">
-      <span class="temp">26.6</span><span class="unit">°C</span>
-    </div>
+  <div class="loc">
+    <span class="loc-cn">地点 / 长沙</span>
+    <span class="loc-en">CHANGSHA</span>
+    <span class="loc-coord">28.1941°N / 112.9823°E</span>
+  </div>
+
+  <h1 class="megatitle"><span>DAILY</span><span>WEATHER <em>LOG</em></span></h1>
+
+  <div class="stage">
+    <div class="hero"><span class="temp">27.0</span><span class="unit">°C</span></div>
     <div class="meta">
       局部多云 / PARTLY CLOUDY<br>
-      HUM 64% · WIND 19 KM/H
+      HUM 62% · WIND 20 KM/H · FEELS 27.4°C
     </div>
-    <div class="rule-acc"></div>
-    <p class="line">12月6日，26.6℃，局部多云。宜静默，宜留白。</p>
-  </main>
+    <p class="line">12月6日，27℃，局部多云。宜静默，宜留白。</p>
+  </div>
+
+  <div class="ticks long"></div>
 
   <footer class="band">
     <span>NODE 大雪 <b>T−1</b></span>
     <span>RANGE <b>15—28.7</b></span>
-    <span>PRECIP <b class="alert">90%</b></span>
+    <span class="alert">PRECIP 65%</span>
   </footer>
-  <div class="band" style="border-top:none;padding-top:10px">
-    <span style="opacity:.7">LOG 1206 / PARTLY-CLOUDY / NODE</span>
-    <span class="bars"></span>
+  <div class="band" style="border-top:none;padding-top:2px">
+    <span>LOG 1206 / PARTLY-CLOUDY / NODE</span>
+    <span class="barcode"></span>
   </div>
-</div>
+</article>
+
 <section class="shopbar">
   <a class="buy pending" href="#" data-slot="BUY_LINK">
     <span>获取源文件 · SVG + FIGMA</span>

@@ -1,17 +1,8 @@
-/* 风格 C · 极简日式 — 高灰度 / 大量留白 / 细体 / 纵排点缀 */
-:root{
-  --bg:#EDEBE6; --ink:#26251F; --mute:#8C8A82; --acc:#3B4A3F;
-  --pad:56px; --temp:clamp(84px,20vw,132px); --temp-weight:200; --rule:1px;
-}
-body{padding-top:64px}
-.frame{box-shadow:none;border:1px solid rgba(38,37,31,.14)}
-.hud{border-bottom:none;padding-bottom:0;letter-spacing:.34em}
-main{padding:40px 0 24px}
-.hero{align-items:flex-end;margin-left:-4px}
-.temp{letter-spacing:-.01em;font-weight:200}
-.unit{letter-spacing:.42em;font-weight:200;margin-left:14px}
-.meta{letter-spacing:.38em;font-weight:200;line-height:2.4;margin-top:26px}
-.line{font-weight:200;line-height:2.1;letter-spacing:.12em;margin-top:40px}
-.band{border-top:none;padding-top:0;letter-spacing:.3em;font-weight:200}
-.band::before{content:"";display:block;width:1px;height:28px;background:rgba(38,37,31,.3);margin-bottom:18px}
-.bars{opacity:.35;filter:grayscale(1)}
+/* STYLE C · JAPANESE MINIMAL — 深底、蓝、留白优先、图形退让 */
+html[data-style="c"] .frame{padding:30px 28px 26px;gap:22px}
+html[data-style="c"] .megatitle{transform:none;font-weight:400;font-size:54px;letter-spacing:-.02em;font-family:var(--sans)}
+html[data-style="c"] .temp{font-weight:400;font-size:120px;letter-spacing:-6px}
+html[data-style="c"] .ring,html[data-style="c"] .cross,html[data-style="c"] .ticks{display:none}
+html[data-style="c"] .frame::before{opacity:.3}
+html[data-style="c"] .line{max-width:76%;border-left:none;padding-left:0}
+html[data-style="c"] .stage{justify-content:center}

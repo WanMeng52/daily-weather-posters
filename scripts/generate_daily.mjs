@@ -115,6 +115,7 @@ function render(tplStyle, dateStr, w, txt, term) {
   const condEn = WMO[w.code]?.[1] ?? 'UNKNOWN';
   const nodeLabel = term ? `${termLabel(term).split(' ')[0]} <b>${termLabel(term).split(' ')[1]}</b>` : null;
   const code = `LOG ${pad2(m)}${pad2(d)} / ${condEn.replace(/\s/g, '-')} / ${term ? 'NODE' : 'NO-NODE'}`;
+  const ACCENT = { a: '#FF3333', b: '#B9FF3C', c: '#00A3FF', d: '#FFD700' }[style.id];
   return `<!doctype html>
 <html lang="zh-CN" data-style="${style.id}">
 <head>
@@ -124,37 +125,47 @@ function render(tplStyle, dateStr, w, txt, term) {
 <link rel="stylesheet" href="styles/base.css">
 <link rel="stylesheet" href="styles/theme-${style.id}.css">
 </head>
-<body class="t-${style.id}">
-<div class="frame">
+<body>
+<article class="frame">
+  <div class="scan"></div>
+  <div class="ring"></div>
+  <div class="cross"></div>
+
   <header class="hud">
-    <span><b>METEOROLOGICAL LOG</b> / DAILY</span>
-    <span>${y}.${pad2(m)}.${pad2(d)}</span>
+    <span><b>METEOROLOGICAL LOG</b> / DAILY<br>NODE ${term ? 'ACTIVE' : 'IDLE'}</span>
+    <span class="r">${y}.${pad2(m)}.${pad2(d)}<br>ACCENT ${ACCENT}<br><span class="chip live">SYNC</span></span>
   </header>
 
-  <main>
-    <div class="ring"></div>
-    <div class="cross"></div>
-    <div class="hero">
-      <span class="temp">${w.temp.toFixed(1)}</span><span class="unit">°C</span>
-    </div>
+  <div class="loc">
+    <span class="loc-cn">地点 / 长沙</span>
+    <span class="loc-en">CHANGSHA</span>
+    <span class="loc-coord">28.1941°N / 112.9823°E</span>
+  </div>
+
+  <h1 class="megatitle"><span>DAILY</span><span>WEATHER <em>LOG</em></span></h1>
+
+  <div class="stage">
+    <div class="hero"><span class="temp">${w.temp.toFixed(1)}</span><span class="unit">°C</span></div>
     <div class="meta">
       ${txt.cond} / ${condEn}<br>
-      HUM ${w.hum}% · WIND ${w.wind} KM/H
+      HUM ${w.hum}% · WIND ${w.wind} KM/H · FEELS ${w.feels}°C
     </div>
-    <div class="rule-acc"></div>
     <p class="line">${txt.text}</p>
-  </main>
+  </div>
+
+  <div class="ticks long"></div>
 
   <footer class="band">
     <span>${nodeLabel ? 'NODE ' + nodeLabel : 'NODE —'}</span>
     <span>RANGE <b>${w.min}—${w.max}</b></span>
-    <span>PRECIP <b class="alert">${w.precip}%</b></span>
+    <span class="alert">PRECIP ${w.precip}%</span>
   </footer>
-  <div class="band" style="border-top:none;padding-top:10px">
-    <span style="opacity:.7">${code}</span>
-    <span class="bars"></span>
+  <div class="band" style="border-top:none;padding-top:2px">
+    <span>${code}</span>
+    <span class="barcode"></span>
   </div>
-</div>
+</article>
+
 <section class="shopbar">
   <a class="buy${live(BUY_LINK) ? '' : ' pending'}" href="${live(BUY_LINK) ? BUY_LINK : '#'}" data-slot="BUY_LINK">
     <span>获取源文件 · SVG + FIGMA</span>
