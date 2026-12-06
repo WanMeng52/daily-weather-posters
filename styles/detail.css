@@ -199,6 +199,9 @@ a.back:hover {
 .cta-pro{border-color:rgba(255,85,0,.55)}
 .cta-pro b{color:#FF5500}
 .cta-pro:hover{border-color:#FF5500;box-shadow:0 0 18px -8px #FF5500}
+.cta-note{font-style:normal;font-family:var(--mono);font-size:9px;line-height:1.5;letter-spacing:.03em;
+  color:var(--mute);opacity:.8}
+.cta-note-hot{color:#CCFF00;opacity:.92;text-shadow:0 0 8px rgba(204,255,0,.35)}
 .kbd-hint{margin-top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:var(--mute)}
 .notes-foot {
   margin-top: auto;
