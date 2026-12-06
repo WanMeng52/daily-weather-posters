@@ -82,8 +82,13 @@ const MODULE_ORDER = ['WEATHER', 'SPATIAL', 'IP', 'UI'];
 function moduleFor(entries, dateStr) {
   const forced = (arg('module') || '').toUpperCase();
   if (forced && MODULES[forced]) return forced;
-  const prior = entries.filter(e => e.date < dateStr).length;
-  return MODULE_ORDER[prior % MODULE_ORDER.length];
+  // 随机分配模块：按日期播种（同日重跑结果一致），并避开最近 2 天用过的模块，
+  // 保证 WEATHER/SPATIAL/IP/UI 四个模块（覆盖 typo/spatial/ipui 三个分类）持续被填充。
+  const past = entries.filter(e => e.date < dateStr).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const recent = new Set(past.slice(0, 2).map(e => e.module));
+  const pool = MODULE_ORDER.filter(m => !recent.has(m));
+  const rng = mulberry32(hashSeed(`${dateStr}|HJ-MOD-1`));
+  return (pool.length ? pool : MODULE_ORDER)[Math.floor(rng() * (pool.length || MODULE_ORDER.length))];
 }
 
 /* ---------------------------- 日期 / 节日 ---------------------------- */
