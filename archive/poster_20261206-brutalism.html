@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN" data-module="SPATIAL" data-style="brutalism" data-layout="block" data-motif="concrete">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派 · SPATIAL 空间展板 · 粗野主义">
+<meta name="author" content="HJ-POSTER">
+<meta property="og:title" content="HJ-POSTER · SPATIAL · BRUTALISM · 2026.12.06">
+<meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
+<title>HJ-POSTER · SPATIAL · BRUTALISM · 2026.12.06</title>
+<link rel="stylesheet" href="../styles/style.css">
+<link rel="stylesheet" href="../styles/hud.css">
+<style>
+  html,body{height:100%}
+  body{background:#0A0A0A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
+  .p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;padding:0;
+     background:#EDEDE6;color:#111111;
+     font-family:"Arial Black","Arial",sans-serif}
+  /* ---- 底图层：混凝土摄影 × difference 混合模式制造高反差硬边 ---- */
+  .p .concrete{position:absolute;inset:0;z-index:0;
+     background-image:url("https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1000");
+     background-size:cover;background-position:center;
+     mix-blend-mode:multiply;filter:grayscale(100%) contrast(1.25)}
+  .p .acid{position:absolute;inset:0;z-index:1;background:#FFD60A;mix-blend-mode:difference;opacity:.72}
+  .p .vstrip{position:absolute;top:0;bottom:0;left:18px;width:12px;z-index:1;
+     background:repeating-linear-gradient(180deg,#111 0 10px,#EDEDE6 10px 20px);mix-blend-mode:difference;opacity:.9}
+  .p>*{position:relative;z-index:2}
+  /* ---- 粗野主义版式：无圆角 / 硬边框 / 超大号无衬线 ---- */
+  .bar{background:#111;color:#EDEDE6;padding:14px 20px;font-family:"Courier New",monospace;
+     font-size:10px;letter-spacing:.24em;text-transform:uppercase;display:flex;justify-content:space-between}
+  .title{padding:20px 20px 0}
+  .title .zh{font-family:"Arial Black",sans-serif;font-size:64px;line-height:.84;letter-spacing:-.03em;text-transform:uppercase}
+  .title .zh em{font-style:normal;color:#EDEDE6;-webkit-text-stroke:2px #111;background:#111}
+  .title .en{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.5em;margin-top:10px;color:#111}
+  .block{margin:22px 20px 0;border:4px solid #111;border-top-width:14px;background:#EDEDE6}
+  .block .hd{background:#111;color:#EDEDE6;font-family:"Courier New",monospace;font-size:10px;
+     letter-spacing:.22em;text-transform:uppercase;padding:8px 12px}
+  .block .bd{padding:14px 12px;font-family:"Courier New",monospace;font-size:12px;line-height:1.7;letter-spacing:.06em}
+  .block .bd b{font-family:"Arial Black",sans-serif;font-size:26px;letter-spacing:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;margin:14px 20px 0;gap:14px}
+  .cell{border:4px solid #111;padding:10px 12px;font-family:"Courier New",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+  .cell b{display:block;font-family:"Arial Black",sans-serif;font-size:30px;letter-spacing:-.02em;margin-top:4px}
+  .foot{position:absolute;left:20px;right:20px;bottom:18px;border-top:6px solid #111;padding-top:10px;
+     display:flex;justify-content:space-between;font-family:"Courier New",monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase}
+  @media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
+</style>
+</head>
+<body>
+<!-- MODULE: SPATIAL · STYLE: BRUTALISM (粗野主义) -->
+<div class="p">
+  <div class="concrete" aria-hidden="true"></div>
+  <div class="acid" aria-hidden="true"></div>
+  <div class="vstrip" aria-hidden="true"></div>
+
+  <div class="bar"><span>RAW CONCRETE</span><span>NO.004</span><span>2026.12.06</span></div>
+
+  <div class="title">
+    <div class="zh">混凝土<em>诗</em></div>
+    <div class="en">BRUTALISM / 粗野主义</div>
+  </div>
+
+  <div class="block">
+    <div class="hd">STRUCTURE · 结构宣言</div>
+    <div class="bd">不装饰，不掩饰。<b>材料即真相。</b><br>清水混凝土 C40，模板孔与浇筑缝直接裸露，让空间自己说话。</div>
+  </div>
+
+  <div class="grid2">
+    <div class="cell">AREA<b>1 240<small style="font-size:10px"> m²</small></b></div>
+    <div class="cell">STOREYS<b>3 层</b></div>
+  </div>
+
+  <div class="foot">
+    <span>SPATIAL · BRUTALISM</span>
+    <span>长沙 27.9°C 晴</span>
+    <span>大雪 T−1</span>
+  </div>
+</div>
+<script src="../scripts/main.js" defer></script>
+</body>
+</html>

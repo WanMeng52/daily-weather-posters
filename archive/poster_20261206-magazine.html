@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN" data-module="SPATIAL" data-style="magazine" data-layout="editorial" data-motif="photo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派 · SPATIAL 空间展板 · 杂志风">
+<meta name="author" content="HJ-POSTER">
+<meta property="og:title" content="HJ-POSTER · SPATIAL · MAGAZINE · 2026.12.06">
+<meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
+<title>HJ-POSTER · SPATIAL · MAGAZINE · 2026.12.06</title>
+<link rel="stylesheet" href="../styles/style.css">
+<link rel="stylesheet" href="../styles/hud.css">
+<style>
+  html,body{height:100%}
+  body{background:#0A0A09;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
+  .p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;padding:0;
+     background:#F2EFE6;color:#14120E;
+     font-family:"Georgia","Times New Roman","Songti SC","SimSun",serif}
+  /* ---- 底图层：摄影 × 双混合模式做印刷双色网质感 ---- */
+  .p .photo{position:absolute;inset:0;z-index:0;
+     background-image:url("https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1000");
+     background-size:cover;background-position:center;
+     mix-blend-mode:multiply;filter:grayscale(35%) contrast(1.08) saturate(.9)}
+  .p .paper{position:absolute;inset:0;z-index:1;background:#F2EFE6;mix-blend-mode:screen}
+  .p .grad{position:absolute;inset:0;z-index:1;
+     background:linear-gradient(180deg,rgba(20,18,14,0) 52%,rgba(20,18,14,.88) 96%);
+     mix-blend-mode:multiply}
+  .p>*{position:relative;z-index:2}
+  /* ---- 杂志版式 ---- */
+  .mast{display:flex;justify-content:space-between;align-items:baseline;
+     padding:26px 26px 0;border-bottom:2px solid #14120E;padding-bottom:10px}
+  .mast .no{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.2em;color:#14120E;text-transform:uppercase}
+  .mast .issn{font-family:"Courier New",monospace;font-size:10px;letter-spacing:.18em;color:#14120E}
+  .lede{padding:18px 26px 0}
+  .lede .k{font-family:"Courier New",monospace;font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:#14120E;opacity:.72}
+  .lede h1{font-family:"Georgia","Times New Roman",serif;font-weight:400;font-size:74px;line-height:.9;
+     letter-spacing:-.02em;margin:12px 0 0;text-transform:none}
+  .lede h1 em{font-style:italic;font-weight:400}
+  .drop{font-size:30px;line-height:1.5;margin-top:14px;color:#14120E;opacity:.92}
+  .drop::first-letter{font-family:"Georgia",serif;font-size:64px;float:left;line-height:.78;margin:2px 8px 0 0}
+  .byline{display:flex;justify-content:space-between;border-top:1px solid #14120E;margin:16px 26px 0;padding-top:8px;
+     font-family:"Courier New",monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#14120E;opacity:.75}
+  .folio{position:absolute;left:26px;right:26px;bottom:20px;z-index:2;
+     display:flex;justify-content:space-between;align-items:flex-end;
+     font-family:"Courier New",monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#F2EFE6}
+  .folio b{font-family:"Georgia",serif;font-weight:400;font-size:16px;letter-spacing:0}
+  @media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
+</style>
+</head>
+<body>
+<!-- MODULE: SPATIAL · STYLE: MAGAZINE (杂志风) -->
+<div class="p">
+  <div class="photo" aria-hidden="true"></div>
+  <div class="paper" aria-hidden="true"></div>
+  <div class="grad" aria-hidden="true"></div>
+
+  <div class="mast">
+    <span class="no">SPATIAL / VOL.06</span>
+    <span class="issn">ISSN 2026-12</span>
+  </div>
+
+  <div class="lede">
+    <span class="k">ARCHITECTURAL EDITORIAL · 长沙 28.1941°N</span>
+    <h1>居所<br><em>如</em>诗</h1>
+    <p class="drop">光线穿过清水混凝土与阳极氧化铝，把空间折成一行铅字。我们记录的，是建筑在冬日里缓慢呼吸的节奏。</p>
+  </div>
+
+  <div class="byline">
+    <span>PHOTO / UNSPLASH</span>
+    <span>WORDS / HJ</span>
+    <span>SCALE 1:200</span>
+  </div>
+
+  <div class="folio">
+    <span>SPATIAL · MAGAZINE</span>
+    <b>大雪 T−1</b>
+    <span>长沙 27.9°C 晴 · HUM 62%</span>
+  </div>
+</div>
+<script src="../scripts/main.js" defer></script>
+</body>
+</html>

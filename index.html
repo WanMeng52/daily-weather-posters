@@ -344,7 +344,7 @@
   <section class="stats" id="stats">
 <!-- STATS -->
     <div class="stat"><span class="k">UPTIME</span><div class="v" data-stat="days">01</div><span class="u">DAYS SINCE 001</span></div>
-    <div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">05</div><span class="u">ARCHIVED WORKS</span></div>
+    <div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">07</div><span class="u">ARCHIVED WORKS</span></div>
     <div class="stat"><span class="k">CURRENT_STYLE</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">Constructivism</div><span class="u">LATEST EXPERIMENT · 2026.12.06</span></div>
 <!-- /STATS -->
   </section>
@@ -361,7 +361,7 @@
       <button type="button" class="fbtn" data-f="spatial">SPATIAL <b>—</b></button>
       <button type="button" class="fbtn" data-f="ipui">IP &amp; UI <b>—</b></button>
     </div>
-    <div class="grid">
+    <div class="grid" id="archive-grid">
 <!-- ARCHIVE_CARDS -->
     <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-typo.html&amp;cat=typo&amp;style=Constructivism&amp;date=2026-12-06&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
@@ -378,10 +378,20 @@
       <div class="shot"><iframe src="archive/poster_20261206-spatial.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>SPATIAL · 空间展板</span></div>
     </a>
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#00A3FF" href="detail.html?p=archive/poster_20261206-spatial2.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
+    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#00A3FF" href="detail.html?p=archive/poster_20261206-magazine.html&amp;cat=spatial&amp;style=Magazine&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-spatial2.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>SPATIAL · 空间展板</span></div>
+      <div class="shot"><iframe src="archive/poster_20261206-magazine.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>Magazine · 杂志风</span></div>
+    </a>
+    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#00A3FF" href="detail.html?p=archive/poster_20261206-brutalism.html&amp;cat=spatial&amp;style=Brutalism&amp;date=2026-12-06&amp;module=SPATIAL">
+      <span class="tag">SPATIAL</span>
+      <div class="shot"><iframe src="archive/poster_20261206-brutalism.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>Brutalism · 粗野主义</span></div>
+    </a>
+    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#00A3FF" href="detail.html?p=archive/poster_20261206-datatech.html&amp;cat=spatial&amp;style=Data Tech&amp;date=2026-12-06&amp;module=SPATIAL">
+      <span class="tag">SPATIAL</span>
+      <div class="shot"><iframe src="archive/poster_20261206-datatech.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>Data Tech · 数据科技风</span></div>
     </a>
     <a class="card" data-module="UI" data-cat="ipui" style="--cat:#FF5500" href="detail.html?p=archive/poster_20261206-ipui.html&amp;cat=ipui&amp;style=UI&amp;date=2026-12-06&amp;module=UI">
       <span class="tag">IP &amp; UI</span>
@@ -548,7 +558,7 @@
 (function () {
   var wrap = document.getElementById('filters');
   if (!wrap) return;
-  var cards = Array.prototype.slice.call(document.querySelectorAll('.grid .card[data-cat]'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('#archive-grid .card[data-cat]'));
   function count(f) {
     return f === 'ALL' ? cards.length : cards.filter(function (c) { return c.dataset.cat === f; }).length;
   }

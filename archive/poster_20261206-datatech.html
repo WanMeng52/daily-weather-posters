@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN" data-module="SPATIAL" data-style="datatech" data-layout="dashboard" data-motif="scan">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派 · SPATIAL 空间展板 · 数据科技风">
+<meta name="author" content="HJ-POSTER">
+<meta property="og:title" content="HJ-POSTER · SPATIAL · DATA TECH · 2026.12.06">
+<meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
+<title>HJ-POSTER · SPATIAL · DATA TECH · 2026.12.06</title>
+<link rel="stylesheet" href="../styles/style.css">
+<link rel="stylesheet" href="../styles/hud.css">
+<style>
+  html,body{height:100%}
+  body{background:#04070A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
+  .p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;padding:0;
+     background:#04070A;color:#CFF5FF;
+     font-family:"JetBrains Mono","SF Mono",Consolas,"Courier New",monospace}
+  /* ---- 底图层：科技图 × screen/lighten 混合模式做霓虹辉光 ---- */
+  .p .city{position:absolute;inset:0;z-index:0;
+     background-image:url("https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000");
+     background-size:cover;background-position:center;
+     mix-blend-mode:screen;filter:grayscale(40%) contrast(1.1) brightness(.7)}
+  .p .mesh{position:absolute;inset:0;z-index:1;opacity:.5;
+     background-image:linear-gradient(to right,rgba(0,229,255,.16) 1px,transparent 1px),
+                      linear-gradient(to bottom,rgba(0,229,255,.16) 1px,transparent 1px);
+     background-size:26px 26px;mix-blend-mode:screen}
+  .p .cyan{position:absolute;inset:0;z-index:1;background:#00E5FF;mix-blend-mode:overlay;opacity:.18}
+  .p>*{position:relative;z-index:2}
+  /* ---- 数据科技版式：等宽 / 网格 / 霓虹读数 / 扫描线 ---- */
+  .scan{position:absolute;left:0;right:0;top:0;height:2px;z-index:3;pointer-events:none;
+     background:linear-gradient(90deg,transparent,#00E5FF 50%,transparent);
+     box-shadow:0 0 14px 2px #00E5FF;opacity:.7;animation:sweep 5s linear infinite}
+  @keyframes sweep{0%{transform:translateY(-4px)}100%{transform:translateY(560px)}}
+  .hudbar{display:flex;justify-content:space-between;align-items:center;
+     padding:16px 20px;border-bottom:1px solid rgba(0,229,255,.35);
+     font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#7DE8FF}
+  .hudbar .dot{width:7px;height:7px;background:#00E5FF;box-shadow:0 0 8px #00E5FF;border-radius:50%;display:inline-block;margin-right:6px}
+  .hero{padding:22px 20px 0}
+  .hero .tag{font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#7DE8FF}
+  .hero h1{font-size:56px;line-height:.86;letter-spacing:-.02em;margin:14px 0 0;font-weight:800;
+     color:#CFF5FF;text-shadow:0 0 18px rgba(0,229,255,.45)}
+  .hero h1 em{font-style:normal;color:#00E5FF}
+  .readout{margin:22px 20px 0;border:1px solid rgba(0,229,255,.35);background:rgba(0,20,26,.5)}
+  .readout .rh{display:flex;justify-content:space-between;padding:7px 12px;border-bottom:1px solid rgba(0,229,255,.25);
+     font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#7DE8FF}
+  .readout .r{display:grid;grid-template-columns:1fr auto;gap:10px;padding:9px 12px;
+     border-bottom:1px solid rgba(0,229,255,.14);font-size:11px;letter-spacing:.08em}
+  .readout .r:last-child{border-bottom:none}
+  .readout .r span{color:#5AA9B8}
+  .readout .r b{color:#00E5FF;font-weight:400}
+  .bars{display:flex;align-items:flex-end;gap:4px;height:96px;margin:22px 20px 0;padding:0 0 8px;
+     border-bottom:1px solid rgba(0,229,255,.35)}
+  .bars i{flex:1;background:linear-gradient(180deg,#00E5FF,#00A3C4);box-shadow:0 0 10px rgba(0,229,255,.5)}
+  .bars i:nth-child(odd){opacity:.62}
+  .axis{display:flex;justify-content:space-between;margin:6px 20px 0;font-size:8px;letter-spacing:.14em;color:#5AA9B8;text-transform:uppercase}
+  .foot{position:absolute;left:20px;right:20px;bottom:18px;display:flex;justify-content:space-between;
+     font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#7DE8FF}
+  .foot b{color:#00E5FF;font-weight:400}
+  @media (prefers-reduced-motion:reduce){.scan{animation:none}.p *{animation:none!important}}
+</style>
+</head>
+<body>
+<!-- MODULE: SPATIAL · STYLE: DATA TECH (数据科技风) -->
+<div class="p">
+  <div class="city" aria-hidden="true"></div>
+  <div class="mesh" aria-hidden="true"></div>
+  <div class="cyan" aria-hidden="true"></div>
+  <div class="scan" aria-hidden="true"></div>
+
+  <div class="hudbar">
+    <span><span class="dot"></span>SYS_ONLINE</span>
+    <span>SPATIAL · DASHBOARD</span>
+    <span>NO.005</span>
+  </div>
+
+  <div class="hero">
+    <div class="tag">SPATIAL DATA / 空间数据可视化</div>
+    <h1>场地<em>·</em>算力</h1>
+  </div>
+
+  <div class="readout">
+    <div class="rh"><span>LIVE TELEMETRY</span><span>2026.12.06</span></div>
+    <div class="r"><span>TEMPERATURE</span><b>27.9 °C</b></div>
+    <div class="r"><span>HUMIDITY</span><b>62 %</b></div>
+    <div class="r"><span>WIND</span><b>8 KM/H</b></div>
+    <div class="r"><span>COORD</span><b>28.1941N 112.9823E</b></div>
+  </div>
+
+  <div class="bars" aria-hidden="true">
+    <i style="height:38%"></i><i style="height:62%"></i><i style="height:44%"></i><i style="height:86%"></i><i style="height:51%"></i><i style="height:74%"></i><i style="height:33%"></i><i style="height:58%"></i><i style="height:90%"></i><i style="height:47%"></i>
+  </div>
+  <div class="axis"><span>06:00</span><span>12:00</span><span>NOW</span></div>
+
+  <div class="foot">
+    <span>SPATIAL · DATA TECH</span>
+    <b>大雪 T−1</b>
+    <span>LAT 28.19 / LON 112.98</span>
+  </div>
+</div>
+<script src="../scripts/main.js" defer></script>
+</body>
+</html>
