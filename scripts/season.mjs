@@ -14,18 +14,18 @@ export const SEASONS = {
 
 // 12 个色相按月份相位排列，季节占据连续象限
 export const WHEEL = [
-  { m: 1,  en: 'JANUARY',   zh: '一月', season: 'winter', hex: '#7A5CF0', ink: 'dark',  name: 'VIOLET',      note: '静默 · 冷缩' },
-  { m: 2,  en: 'FEBRUARY',  zh: '二月', season: 'winter', hex: '#3F7BFF', ink: 'dark',  name: 'COLD-BLUE',   note: '冻结 · 低功耗' },
-  { m: 3,  en: 'MARCH',     zh: '三月', season: 'spring', hex: '#A9D93C', ink: 'light', name: 'CHARTREUSE',  note: '初始化 · 上行' },
-  { m: 4,  en: 'APRIL',     zh: '四月', season: 'spring', hex: '#3FCB74', ink: 'light', name: 'GREEN',       note: '生长 · 分叉' },
-  { m: 5,  en: 'MAY',       zh: '五月', season: 'spring', hex: '#1EC9B2', ink: 'light', name: 'TEAL',        note: '扩散 · 同步' },
-  { m: 6,  en: 'JUNE',      zh: '六月', season: 'summer', hex: '#11C6DC', ink: 'dark',  name: 'CYAN',        note: '高能 · 充能' },
-  { m: 7,  en: 'JULY',      zh: '七月', season: 'summer', hex: '#1F6BFF', ink: 'dark',  name: 'ELECTRIC',    note: '过载 · 峰值' },
-  { m: 8,  en: 'AUGUST',    zh: '八月', season: 'summer', hex: '#E0409B', ink: 'dark',  name: 'MAGENTA',     note: '极限 · 报警' },
-  { m: 9,  en: 'SEPTEMBER', zh: '九月', season: 'autumn', hex: '#A24ADC', ink: 'dark',  name: 'VIOLET-RED',  note: '衰减 · 卸载' },
-  { m: 10, en: 'OCTOBER',   zh: '十月', season: 'autumn', hex: '#D2325A', ink: 'dark',  name: 'CRIMSON',     note: '警告 · 校准' },
-  { m: 11, en: 'NOVEMBER',  zh: '十一月', season: 'autumn', hex: '#E8452B', ink: 'light', name: 'SIGNAL-RED', note: '余温 · 回收' },
-  { m: 12, en: 'DECEMBER',  zh: '十二月', season: 'winter', hex: '#C0396E', ink: 'dark',  name: 'RED-VIOLET',  note: '冷却 · 归档' },
+  { m: 1,  en: 'JANUARY',   zh: '一月', season: 'winter', hex: '#F7FFE0', ink: 'light', name: 'LIME 94',      note: '静默 · 冷缩' },
+  { m: 2,  en: 'FEBRUARY',  zh: '二月', season: 'winter', hex: '#EEFFBD', ink: 'light', name: 'LIME 87',   note: '冻结 · 低功耗' },
+  { m: 3,  en: 'MARCH',     zh: '三月', season: 'spring', hex: '#E6FF99', ink: 'light', name: 'LIME 80',  note: '初始化 · 上行' },
+  { m: 4,  en: 'APRIL',     zh: '四月', season: 'spring', hex: '#DDFF75', ink: 'light', name: 'LIME 73',       note: '生长 · 分叉' },
+  { m: 5,  en: 'MAY',       zh: '五月', season: 'spring', hex: '#D4FF52', ink: 'light', name: 'LIME 66',        note: '扩散 · 同步' },
+  { m: 6,  en: 'JUNE',      zh: '六月', season: 'summer', hex: '#CBFF2E', ink: 'light', name: 'LIME 59',        note: '高能 · 充能' },
+  { m: 7,  en: 'JULY',      zh: '七月', season: 'summer', hex: '#C2FF0A', ink: 'dark',  name: 'LIME 52',    note: '过载 · 峰值' },
+  { m: 8,  en: 'AUGUST',    zh: '八月', season: 'summer', hex: '#ACE600', ink: 'dark',  name: 'LIME 45',     note: '极限 · 报警' },
+  { m: 9,  en: 'SEPTEMBER', zh: '九月', season: 'autumn', hex: '#91C200', ink: 'dark',  name: 'LIME 38',  note: '衰减 · 卸载' },
+  { m: 10, en: 'OCTOBER',   zh: '十月', season: 'autumn', hex: '#779E00', ink: 'dark',  name: 'LIME 31',     note: '警告 · 校准' },
+  { m: 11, en: 'NOVEMBER',  zh: '十一月', season: 'autumn', hex: '#5C7A00', ink: 'dark',  name: 'LIME 24', note: '余温 · 回收' },
+  { m: 12, en: 'DECEMBER',  zh: '十二月', season: 'winter', hex: '#415700', ink: 'dark',  name: 'LIME 17',  note: '冷却 · 归档' },
 ];
 
 export const INK = {

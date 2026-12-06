@@ -559,8 +559,8 @@ ${LAYOUTS[c.layout].html(c)}
 /* ---------------------------- 图库与产物 ---------------------------- */
 
 function catOf(mod) {
-  if (mod === 'SPATIAL') return { id: 'spatial', en: 'SPATIAL', color: '#00A3FF' };
-  if (mod === 'IP' || mod === 'UI') return { id: 'ipui', en: 'IP &amp; UI', color: '#FF5500' };
+  if (mod === 'SPATIAL') return { id: 'spatial', en: 'SPATIAL', color: '#ACE600' };
+  if (mod === 'IP' || mod === 'UI') return { id: 'ipui', en: 'IP &amp; UI', color: '#779E00' };
   return { id: 'typo', en: 'TYPOGRAPHY', color: '#CCFF00' };
 }
 

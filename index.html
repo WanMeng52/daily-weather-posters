@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="styles/style.css">
 <style>
   :root{
-    --bg:#0B0B0C; --ink:#F5F6F4; --mute:#7E8489; --accent:#FF3333;
+    --bg:#0B0B0C; --ink:#F5F6F4; --mute:#7E8489; --accent:#CCFF00;
     --line:rgba(245,246,244,.18); --panel:#111214;
     --sans:"Inter","Helvetica Neue",Helvetica,Arial,"PingFang SC","Noto Sans SC",sans-serif;
     --black:"Arial Black","Inter","Helvetica Neue",Arial,"PingFang SC",sans-serif;
@@ -54,18 +54,7 @@
   }
   .wrap{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:0 40px}
 
-  /* 顶部滚动条 */
-  .ticker{
-    position:relative;z-index:2;display:flex;overflow:hidden;border-bottom:1px solid var(--line);
-    background:#0E0F10;
-    font-family:var(--mono);font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute);
-  }
-  .ticker div{display:flex;white-space:nowrap;animation:marquee 42s linear infinite;padding:7px 0}
-  .ticker span{padding:0 26px}
-  .ticker b{color:var(--accent);font-weight:400}
-  @keyframes marquee{to{transform:translateX(-50%)}}
-
-  /* 扫描线 */
+    /* 扫描线 */
   .scanline{
     position:fixed;left:0;right:0;top:0;height:1px;z-index:9;pointer-events:none;
     background:linear-gradient(90deg,transparent,var(--accent) 20%,var(--accent) 80%,transparent);
@@ -179,7 +168,7 @@
   .card.hit{box-shadow:0 0 0 1px rgba(204,255,0,.55),0 0 22px -12px #CCFF00}
   .nomatch{padding:70px 0;text-align:center;font-family:var(--mono);
            font-size:11px;letter-spacing:.3em;color:var(--mute);text-transform:uppercase}
-  .nomatch b{color:#FF5500;font-weight:400}
+  .nomatch b{color:#CCFF00;font-weight:400}
   @media(max-width:768px){
     .topnav{gap:12px;margin-bottom:22px}
     .navsel select{font-size:10px;padding:6px 24px 6px 8px}
@@ -187,18 +176,17 @@
   }
 
   /* 辅助小字统一压暗至 0.2，制造视觉层级 */
-  .ticker,.top,.sub,.loc .cn,.loc .coord,.rail .k,.rail .d,
+  .top,.sub,.loc .cn,.loc .coord,.rail .k,.rail .d,
   .wheel-head,.legalnote,.wc-cn,.wc-hex,.wc-top i,footer{opacity:.2}
 
-  /* 画廊节奏：每 6 张卡片后的系统日志分隔行 */
-  .log-sep{
-    grid-column:1/-1;margin:12px 0 2px;padding-top:12px;
-    border-top:1px dashed var(--line);
-    display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
-    font-family:var(--mono);font-size:9px;letter-spacing:.28em;text-transform:uppercase;
-    color:var(--mute);opacity:.2;
-  }
-  .log-sep b{color:#CCFF00;font-weight:400}
+  /* ===== 视觉纪律：单一荧光绿点缀；分类仅以明度区分（同一色相） ===== */
+  .card[data-cat="spatial"]{--cat:#ACE600}
+  .card[data-cat="ipui"]{--cat:#779E00}
+  .card[data-cat="typo"]{--cat:#CCFF00}
+  /* 卡片占位：iframe 未挂载时只显示纯色底，不画任何装饰线 */
+  .card.shot-idle .shot{background:#141516}
+  .grid .shot::before,
+  .grid .shot::after{display:none!important}
 
   /* ===== 发光克制：卡片默认无发光，仅 hover 出现 1px 荧光绿描边 ===== */
   .grid .card,
@@ -207,15 +195,6 @@
   .grid .card:hover::after,
   .card.hit::after{border-color:#CCFF00!important;box-shadow:none!important}
   .card.hit{box-shadow:none!important}
-  /* 十字准星：只保留与卡片中心严格对齐的 1px 线，去掉外圈随机装饰 */
-  .grid .shot::before{
-    background:
-      linear-gradient(to right,transparent calc(50% - .5px),rgba(245,246,244,.42) calc(50% - .5px),rgba(245,246,244,.42) calc(50% + .5px),transparent calc(50% + .5px)),
-      linear-gradient(to bottom,transparent calc(50% - .5px),rgba(245,246,244,.42) calc(50% - .5px),rgba(245,246,244,.42) calc(50% + .5px),transparent calc(50% + .5px))!important;
-    background-size:100% 100%,100% 100%!important;
-    background-position:center!important;
-  }
-  .grid .shot::after{display:none!important}
 
   /* 进入归档：列表页入口 */
   .enter-archive{
@@ -249,13 +228,6 @@
   footer a:hover{color:var(--accent)}
   .legalnote{flex:1 1 100%;font-family:var(--mono);font-size:8px;letter-spacing:.14em;
              line-height:2;opacity:.8;text-transform:none}
-  .barcode{
-    height:13px;width:120px;
-    background-image:repeating-linear-gradient(90deg,
-      var(--ink) 0 1px,transparent 1px 3px,var(--ink) 3px 5px,transparent 5px 7px,
-      var(--ink) 7px 8px,transparent 8px 12px);
-    opacity:.5;
-  }
   /* 12 色环 */
   .wheel-sec{margin-top:96px;padding-top:26px;border-top:1px solid var(--line)}
   .wheel-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
@@ -337,12 +309,16 @@
     .filters{overflow-x:auto;flex-wrap:nowrap;gap:12px}
     .fbtn{font-size:14px;letter-spacing:.12em}
     .modal-box{padding:26px 20px}
-    /* 装饰性小字在移动端隐藏 */
-    .ticker,.loc .coord,.wheel-head,.rail .k,.legalnote,.barcode,
-    .wc-cn,.wc-hex,.wc-top i,.log-sep{display:none}
+    /* 移动端：隐藏一切非必要状态小字与辅助线（只留内容与分类） */
+    .sub,.chip,.loc .cn,.loc .coord,.wheel-head,.rail .k,.rail .d,
+    .legalnote,.wc-cn,.wc-hex,.wc-top i,.enter-archive span,footer span:first-child{display:none}
+    /* 辅助网格线在窄屏退场 */
+    body::after{display:none}
+    /* 滚动指示条为装饰，移动端退场 */
+    #scroll-pct,#scroll-hud{display:none}
   }
   @media (prefers-reduced-motion:reduce){
-    .scanline,.ticker div,.chip::before{animation:none}
+    .scanline,.chip::before{animation:none}
   }
 </style>
 <link rel="stylesheet" href="styles/effects.css">
@@ -351,19 +327,6 @@
 </head>
 <body data-scroll="1">
 <div class="scanline"></div>
-
-<div class="ticker"><div>
-  <span><b>HJ-POSTER</b> / METEOROLOGICAL LOG SYSTEM</span>
-  <span>CHANGSHA 28.1941N 112.9823E</span>
-  <span>STYLE ROTATION <b>A→B→C→D</b></span>
-  <span>DATA SOURCE <b>OPEN-METEO</b></span>
-  <span>BUILD <b>STATIC</b></span>
-  <span><b>HJ-POSTER</b> / METEOROLOGICAL LOG SYSTEM</span>
-  <span>CHANGSHA 28.1941N 112.9823E</span>
-  <span>STYLE ROTATION <b>A→B→C→D</b></span>
-  <span>DATA SOURCE <b>OPEN-METEO</b></span>
-  <span>BUILD <b>STATIC</b></span>
-</div></div>
 
 <div class="wrap">
 
@@ -403,7 +366,7 @@
     </div>
 
     <h1><img src="logo.svg" alt="logo" style="height: 36px; width: 36px; vertical-align: middle; margin-right: 8px;">Daily Weather<br><em>Posters</em></h1>
-    <p class="sub">每日视觉实验 · 20 种流派随机演化 · <b>结构强制不重复</b></p>
+    <p class="sub">每日视觉实验 · 30 种流派随机演化 · <b>结构强制不重复</b></p>
   </header>
 
   <main class="grid">
@@ -415,7 +378,7 @@
     </a>
 
 <!-- /POSTER_CARDS -->
-    <a class="card" data-cat="spatial" style="--cat:#00A3FF" href="detail.html?p=poster_city.html&amp;cat=spatial&amp;style=CITY DECONSTRUCTION&amp;date=2026-12-06&amp;module=SPATIAL">
+    <a class="card" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=poster_city.html&amp;cat=spatial&amp;style=CITY DECONSTRUCTION&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
       <div class="shot"><iframe src="poster_city.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>STUDY 01</b></span><span>SPATIAL · DECONSTRUCTION</span></div>
@@ -491,27 +454,27 @@
       <div class="shot"><iframe src="archive/poster_20261206.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span class="mch">WEATHER</span><span>Y2K · 千禧风</span></div>
     </a>
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#00A3FF" href="detail.html?p=archive/poster_20261206-spatial.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
+    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-spatial.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
       <div class="shot"><iframe src="archive/poster_20261206-spatial.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>SPATIAL · 空间展板</span></div>
     </a>
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#00A3FF" href="detail.html?p=archive/poster_20261206-magazine.html&amp;cat=spatial&amp;style=Magazine&amp;date=2026-12-06&amp;module=SPATIAL">
+    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-magazine.html&amp;cat=spatial&amp;style=Magazine&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
       <div class="shot"><iframe src="archive/poster_20261206-magazine.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>Magazine · 杂志风</span></div>
     </a>
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#00A3FF" href="detail.html?p=archive/poster_20261206-brutalism.html&amp;cat=spatial&amp;style=Brutalism&amp;date=2026-12-06&amp;module=SPATIAL">
+    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-brutalism.html&amp;cat=spatial&amp;style=Brutalism&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
       <div class="shot"><iframe src="archive/poster_20261206-brutalism.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>Brutalism · 粗野主义</span></div>
     </a>
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#00A3FF" href="detail.html?p=archive/poster_20261206-datatech.html&amp;cat=spatial&amp;style=Data Tech&amp;date=2026-12-06&amp;module=SPATIAL">
+    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-datatech.html&amp;cat=spatial&amp;style=Data Tech&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
       <div class="shot"><iframe src="archive/poster_20261206-datatech.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>Data Tech · 数据科技风</span></div>
     </a>
-    <a class="card" data-module="UI" data-cat="ipui" style="--cat:#FF5500" href="detail.html?p=archive/poster_20261206-ipui.html&amp;cat=ipui&amp;style=UI&amp;date=2026-12-06&amp;module=UI">
+    <a class="card" data-module="UI" data-cat="ipui" style="--cat:#779E00" href="detail.html?p=archive/poster_20261206-ipui.html&amp;cat=ipui&amp;style=UI&amp;date=2026-12-06&amp;module=UI">
       <span class="tag">IP &amp; UI</span>
       <div class="shot"><iframe src="archive/poster_20261206-ipui.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span class="mch">UI</span><span>UI · 界面概念</span></div>
@@ -524,94 +487,94 @@
   <!-- 12 色环 / 12 月 / 四季：由 scripts/generate_daily.mjs 写入 -->
   <section class="wheel-sec">
     <div class="wheel-head">
-      <span>COLOR SYSTEM / <b>12-WHEEL</b></span>
-      <span>12 MONTHS · 4 SEASONS · ACCENT ROTATION</span>
+      <span>LIGHTNESS SYSTEM / <b>12-STEP</b></span>
+      <span>12 MONTHS · 4 SEASONS · SINGLE ACCENT · 单一荧光绿明度阶</span>
     </div>
     <div class="wheel">
 <!-- COLOR_WHEEL -->
-    <div class="wheel-cell" style="--c:#7A5CF0;--fg:#F5F6F4"
+    <div class="wheel-cell" style="--c:#F7FFE0;--fg:#0B0B0C"
          data-month="01" data-season="winter">
       <span class="wc-top"><b>01</b><i>冬</i></span>
       <span class="wc-name">JANUARY</span>
       <span class="wc-cn">一月 · 静默 · 冷缩</span>
-      <span class="wc-hex">#7A5CF0</span>
+      <span class="wc-hex">#F7FFE0</span>
     </div>
-    <div class="wheel-cell" style="--c:#3F7BFF;--fg:#F5F6F4"
+    <div class="wheel-cell" style="--c:#EEFFBD;--fg:#0B0B0C"
          data-month="02" data-season="winter">
       <span class="wc-top"><b>02</b><i>冬</i></span>
       <span class="wc-name">FEBRUARY</span>
       <span class="wc-cn">二月 · 冻结 · 低功耗</span>
-      <span class="wc-hex">#3F7BFF</span>
+      <span class="wc-hex">#EEFFBD</span>
     </div>
-    <div class="wheel-cell" style="--c:#A9D93C;--fg:#0B0B0C"
+    <div class="wheel-cell" style="--c:#E6FF99;--fg:#0B0B0C"
          data-month="03" data-season="spring">
       <span class="wc-top"><b>03</b><i>春</i></span>
       <span class="wc-name">MARCH</span>
       <span class="wc-cn">三月 · 初始化 · 上行</span>
-      <span class="wc-hex">#A9D93C</span>
+      <span class="wc-hex">#E6FF99</span>
     </div>
-    <div class="wheel-cell" style="--c:#3FCB74;--fg:#0B0B0C"
+    <div class="wheel-cell" style="--c:#DDFF75;--fg:#0B0B0C"
          data-month="04" data-season="spring">
       <span class="wc-top"><b>04</b><i>春</i></span>
       <span class="wc-name">APRIL</span>
       <span class="wc-cn">四月 · 生长 · 分叉</span>
-      <span class="wc-hex">#3FCB74</span>
+      <span class="wc-hex">#DDFF75</span>
     </div>
-    <div class="wheel-cell" style="--c:#1EC9B2;--fg:#0B0B0C"
+    <div class="wheel-cell" style="--c:#D4FF52;--fg:#0B0B0C"
          data-month="05" data-season="spring">
       <span class="wc-top"><b>05</b><i>春</i></span>
       <span class="wc-name">MAY</span>
       <span class="wc-cn">五月 · 扩散 · 同步</span>
-      <span class="wc-hex">#1EC9B2</span>
+      <span class="wc-hex">#D4FF52</span>
     </div>
-    <div class="wheel-cell" style="--c:#11C6DC;--fg:#F5F6F4"
+    <div class="wheel-cell" style="--c:#CBFF2E;--fg:#0B0B0C"
          data-month="06" data-season="summer">
       <span class="wc-top"><b>06</b><i>夏</i></span>
       <span class="wc-name">JUNE</span>
       <span class="wc-cn">六月 · 高能 · 充能</span>
-      <span class="wc-hex">#11C6DC</span>
+      <span class="wc-hex">#CBFF2E</span>
     </div>
-    <div class="wheel-cell" style="--c:#1F6BFF;--fg:#F5F6F4"
+    <div class="wheel-cell" style="--c:#C2FF0A;--fg:#F5F6F4"
          data-month="07" data-season="summer">
       <span class="wc-top"><b>07</b><i>夏</i></span>
       <span class="wc-name">JULY</span>
       <span class="wc-cn">七月 · 过载 · 峰值</span>
-      <span class="wc-hex">#1F6BFF</span>
+      <span class="wc-hex">#C2FF0A</span>
     </div>
-    <div class="wheel-cell" style="--c:#E0409B;--fg:#F5F6F4"
+    <div class="wheel-cell" style="--c:#ACE600;--fg:#F5F6F4"
          data-month="08" data-season="summer">
       <span class="wc-top"><b>08</b><i>夏</i></span>
       <span class="wc-name">AUGUST</span>
       <span class="wc-cn">八月 · 极限 · 报警</span>
-      <span class="wc-hex">#E0409B</span>
+      <span class="wc-hex">#ACE600</span>
     </div>
-    <div class="wheel-cell" style="--c:#A24ADC;--fg:#F5F6F4"
+    <div class="wheel-cell" style="--c:#91C200;--fg:#F5F6F4"
          data-month="09" data-season="autumn">
       <span class="wc-top"><b>09</b><i>秋</i></span>
       <span class="wc-name">SEPTEMBER</span>
       <span class="wc-cn">九月 · 衰减 · 卸载</span>
-      <span class="wc-hex">#A24ADC</span>
+      <span class="wc-hex">#91C200</span>
     </div>
-    <div class="wheel-cell" style="--c:#D2325A;--fg:#F5F6F4"
+    <div class="wheel-cell" style="--c:#779E00;--fg:#F5F6F4"
          data-month="10" data-season="autumn">
       <span class="wc-top"><b>10</b><i>秋</i></span>
       <span class="wc-name">OCTOBER</span>
       <span class="wc-cn">十月 · 警告 · 校准</span>
-      <span class="wc-hex">#D2325A</span>
+      <span class="wc-hex">#779E00</span>
     </div>
-    <div class="wheel-cell" style="--c:#E8452B;--fg:#0B0B0C"
+    <div class="wheel-cell" style="--c:#5C7A00;--fg:#F5F6F4"
          data-month="11" data-season="autumn">
       <span class="wc-top"><b>11</b><i>秋</i></span>
       <span class="wc-name">NOVEMBER</span>
       <span class="wc-cn">十一月 · 余温 · 回收</span>
-      <span class="wc-hex">#E8452B</span>
+      <span class="wc-hex">#5C7A00</span>
     </div>
-    <div class="wheel-cell" style="--c:#C0396E;--fg:#F5F6F4"
+    <div class="wheel-cell" style="--c:#415700;--fg:#F5F6F4"
          data-month="12" data-season="winter">
       <span class="wc-top"><b>12</b><i>冬</i></span>
       <span class="wc-name">DECEMBER</span>
       <span class="wc-cn">十二月 · 冷却 · 归档</span>
-      <span class="wc-hex">#C0396E</span>
+      <span class="wc-hex">#415700</span>
     </div>
     <!-- /COLOR_WHEEL -->
     </div>
@@ -643,8 +606,6 @@
 
   <footer>
     <span>HYPERGRYPH-SYSTEM · STATIC BUILD</span>
-    <span class="barcode"></span>
-    <span id="count">— RECORDS</span>
     <!-- 打赏入口：爱发电主页 -->
     <a href="https://ifdian.net/a/weatherposter" data-slot="SPONSOR_LINK" target="_blank" rel="noopener">❤️ 赞助支持本站</a>
     <p class="legalnote">
@@ -653,7 +614,6 @@
       摄影底图来自 <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>（Unsplash License，免费可商用），
       仅作混合模式处理，不与原图构成再分发。
     </p>
-    <p class="legalnote">访客总计：<span id="busuanzi_value_site_pv">—</span> 次</p>
   </footer>
 
 </div>
@@ -675,8 +635,6 @@
     fitQueued = true;
     requestAnimationFrame(function(){ fitQueued = false; fit(); });
   }
-  var cards = document.querySelectorAll('.card').length;
-  document.getElementById('count').textContent = (cards < 10 ? '0' : '') + cards + ' RECORDS';
 
   // 未填入真实链接的占位符不显示
   document.querySelectorAll('a[href*="{{"]').forEach(function(a){ a.style.display = 'none'; });
@@ -701,21 +659,10 @@
   /* 搜索作用于全画廊（主推 + 档案），分类/年月只约束档案区 */
   var allCards = Array.prototype.slice.call(document.querySelectorAll('.grid .card[data-cat]'));
 
-  /* 性能：首屏只渲染最新 12 张；超出的卡片不挂载 iframe（不占内存） */
-  var LIMIT = 12;
-  var ordered = allCards.slice().sort(function (a, b) {
-    var da = dateOf(a), db = dateOf(b);
-    if (da !== db) return da < db ? 1 : -1;
-    return allCards.indexOf(a) - allCards.indexOf(b);
-  });
-  ordered.forEach(function (c, i) {
+  /* 性能：所有卡片保留在 DOM 中；iframe 由 main.js 的视口虚拟化按需挂载 */
+  allCards.forEach(function (c) {
     var f = c.querySelector('iframe');
     if (f && !f.hasAttribute('data-src')) f.setAttribute('data-src', f.getAttribute('src') || '');
-    if (i >= LIMIT) {
-      c.setAttribute('data-beyond', '1');
-      c.hidden = true;
-      if (f) f.removeAttribute('src');          // 卸载 iframe，降低内存占用
-    }
   });
 
   function dateOf(c) {
@@ -794,20 +741,19 @@
     var mm = monthSel ? monthSel.value : 'ALL';
     var q = qInput ? qInput.value.trim().toLowerCase() : '';
     var visible = 0;
-    /* 仅在「无筛选、无搜索」的默认视图下启用 12 张渲染上限 */
-    var limitOn = cat === 'ALL' && y === 'ALL' && mm === 'ALL' && !q;
 
     allCards.forEach(function (c) {
       var isArchive = c.parentNode === grid;
       var baseOk = isArchive ? basePass(c) : true;
       var hit = !q || searchText(c).indexOf(q) !== -1;
       var show = baseOk && hit;
-      if (limitOn && c.getAttribute('data-beyond') === '1') show = false;
       c.hidden = !show;
       c.classList.toggle('hit', !!q && show);
       var f = c.querySelector('iframe');
-      if (f) {
-        if (show && !f.getAttribute('src') && f.getAttribute('data-src')) {
+      if (f && show) {
+        /* 仅当卡片接近视口时挂载，其余交给视口虚拟化 */
+        var near = c.getBoundingClientRect().top < (window.innerHeight + 600);
+        if (near && !f.getAttribute('src') && f.getAttribute('data-src')) {
           f.setAttribute('src', f.getAttribute('data-src'));   // 筛选命中时再挂载
         }
       }
@@ -818,10 +764,6 @@
 
     if (wrap) wrap.querySelectorAll('.fbtn').forEach(function (btn) {
       btn.classList.toggle('on', btn.dataset.f === cat);
-    });
-    var filtering = cat !== 'ALL' || y !== 'ALL' || mm !== 'ALL' || !!q;
-    document.querySelectorAll('.log-sep').forEach(function (s) {
-      s.style.display = filtering ? 'none' : '';
     });
     try {
       history.replaceState(null, '', (cat === 'ALL' && y === 'ALL' && mm === 'ALL')
@@ -885,6 +827,5 @@
 })();
 </script>
 
-<script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 </body>
 </html>

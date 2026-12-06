@@ -5,9 +5,9 @@
   var CATS = {
     typo:    { en: 'TYPOGRAPHY', zh: '字体实验', color: '#CCFF00',
                rules: ['巨幅字号对比', '≥30% 留白率', '单点缀色 + 双无彩色'] },
-    spatial: { en: 'SPATIAL',    zh: '空间展板', color: '#00A3FF',
+    spatial: { en: 'SPATIAL',    zh: '空间展板', color: '#ACE600',
                rules: ['轴测透视网格', '工程尺寸标注', '1px 细线描边'] },
-    ipui:    { en: 'IP & UI',    zh: '角色与界面', color: '#FF5500',
+    ipui:    { en: 'IP & UI',    zh: '角色与界面', color: '#779E00',
                rules: ['几何人形 / 界面构件', '进度与数据可视化', '暗黑科技风'] }
   };
 
@@ -31,13 +31,6 @@
   /* 右侧大标题：以流派名 + 日期制造强对比 */
   if ($id('doc-title')) {
     $id('doc-title').textContent = String(styleName || 'UNTITLED').toUpperCase();
-  }
-  if ($id('doc-lede')) {
-    var lede = [];
-    if (date) lede.push(date.replace(/-/g, '.'));
-    if (module) lede.push(module);
-    lede.push(cat.en);
-    $id('doc-lede').textContent = lede.join(' / ');
   }
   if ($id('n-rules')) {
     $id('n-rules').innerHTML = cat.rules.map(function (r) {

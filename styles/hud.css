@@ -182,8 +182,14 @@ html[data-night="1"] #bg-environment .l4 { opacity: 1; }
 @keyframes hud-blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: .15; } }
 @keyframes hud-caret { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
 
+@media (max-width: 768px) {
+  /* 移动端 HUD 收敛为纯状态条：隐藏时钟与 24h 折线，只留天气本身 */
+  #hud { transform: scale(.9); transform-origin: top right; top: 10px; right: 10px; }
+  #hud .hud-head, #hud .hud-chart { display: none !important; }
+  #hud .hud-row { padding: 3px 0; }
+}
 @media (max-width: 560px) {
-  #hud { transform: scale(.88); transform-origin: top right; top: 10px; right: 10px; }
+  #hud { transform: scale(.86); }
 }
 
 /* ── 数据看板（首页画廊顶部） ───────────────────────────────── */

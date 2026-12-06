@@ -1,6 +1,6 @@
 /* ============================================================
    DETAIL · 海报详情页（左右分栏 + 返回 + 缩放 + 设计说明）
-   分类点缀色：TYPOGRAPHY #CCFF00 / SPATIAL #00A3FF / IP & UI #FF5500
+   单一点缀色：荧光绿 #CCFF00 · 分类仅以明度区分（#CCFF00 / #ACE600 / #779E00）
    ============================================================ */
 
 :root {
@@ -148,15 +148,6 @@ a.back:hover {
   text-transform: uppercase;
   word-break: break-word;
 }
-.doc-lede {
-  margin: -14px 0 0;
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: .26em;
-  text-transform: uppercase;
-  color: var(--mute);
-  opacity: .5;
-}
 .notes dl { display: flex; flex-direction: column; gap: 20px; }
 .notes dt {
   font-family: var(--mono);
@@ -219,27 +210,12 @@ a.back:hover {
 .cta-btn:hover{transform:translateX(3px)}
 .cta-free:hover{border-bottom-color:#CCFF00}
 .cta-free b{color:#CCFF00}
-.cta-pro:hover{border-bottom-color:#FF5500}
-.cta-pro b{color:#FF5500}
+.cta-pro:hover{border-bottom-color:#779E00}
+.cta-pro b{color:#ACE600}
 .cta-note{font-style:normal;font-family:var(--mono);font-size:9px;line-height:1.5;letter-spacing:.03em;
   color:var(--mute);opacity:.8}
 .cta-note-hot{color:#CCFF00;opacity:.92;text-shadow:0 0 8px rgba(204,255,0,.35)}
 .kbd-hint{margin-top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:var(--mute)}
-.notes-foot {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid var(--line);
-  padding-top: 16px;
-}
-.notes-foot .chip {
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: .2em;
-  color: var(--accent);
-}
-
 /* 分享 + 点赞 + 提示 */
 .note-actions { margin-top: 4px; }
 .act {
@@ -263,7 +239,7 @@ a.back:hover {
 .likebar b { font-family: var(--mono); font-weight: 600; color: var(--accent); }
 .likebar:hover { transform: translateY(-1px); }
 .likebar.on { border-color: var(--accent); box-shadow: 0 0 18px -6px var(--accent); }
-.likebar.on b { color: #FF5500; }
+.likebar.on b { color: #CCFF00; }
 
 .toast {
   position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); z-index: 300;
@@ -288,6 +264,8 @@ a.back:hover {
   .teach .rules { font-size: 13px; }
   .sp-desc { font-size: 13px; }
   .doc-title { font-size: clamp(26px, 9vw, 38px); }
+  /* 移动端：隐藏非必要的状态小字 */
+  .kbd-hint,.sp-meta{display:none}
   .cta-btn { padding: 14px 0; }
   .cta-btn b { font-size: 14px; }
 }

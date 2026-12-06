@@ -89,7 +89,6 @@
       '<div class="hud-row"><span class="hud-k">WEATHER</span><span class="hud-v" data-hud="wx">CLEAR</span></div>',
       '<div class="hud-row"><span class="hud-k">TEMP</span><span class="hud-v" data-hud="temp">--°C</span></div>',
       '<div class="hud-row"><span class="hud-k">HUM / WIND</span><span class="hud-v" data-hud="hw">--% / --</span></div>',
-      '<div class="hud-row hud-cursor"><span class="hud-k">CITY</span><span class="hud-v" data-hud="node">CHANGSHA</span></div>',
       '<div class="hud-row"><span class="hud-k">24H TEMP</span><span class="hud-v" data-hud="range">--/--</span></div>',
       '<div class="hud-chart" data-hud="chart" role="img" aria-label="未来 24 小时温度趋势">',
       '<svg viewBox="0 0 200 40" preserveAspectRatio="none">',
@@ -118,10 +117,7 @@
     set('wx', (env.wx || html.dataset.wx || 'clear').toUpperCase());
     set('temp', env.temp != null ? env.temp + '°C' : '--°C');
     set('hw', (env.hum != null ? env.hum : '--') + '% / ' + (env.wind != null ? env.wind + 'KM/H' : '--'));
-    var cond = (env.cond || '').slice(0, 12);
-    var city = String(env.city || 'CHANGSHA').toUpperCase().slice(0, 14);
-    set('node', cond ? city + ' · ' + cond : city);
-    // 顶部地点条同步为访客城市（仅当拿到 IP 定位时）
+    // HUD 不再重复 CITY（顶部地点条已承载），仅同步顶部地点条
     if (env.city) {
       var cn = document.querySelector('.loc .cn');
       var en = document.querySelector('.loc .en');
@@ -246,11 +242,14 @@
     ];
 
     var wall = document.getElementById('bg-wall');
-    if (!wall) {
+    var tileURLs = IMAGES;
+    /* 装饰墙延后到空闲时构建，且移动端不构建（省内存） */
+    function buildWall() {
+      if (wall || matchMedia('(max-width: 768px)').matches) return;
       wall = document.createElement('div');
       wall.id = 'bg-wall';
       wall.setAttribute('aria-hidden', 'true');
-      IMAGES.forEach(function (u) {
+      tileURLs.forEach(function (u) {
         var tile = document.createElement('div');
         tile.className = 'tile';
         tile.style.backgroundImage = 'url("' + u + '")';
@@ -258,6 +257,8 @@
       });
       body.insertBefore(wall, body.firstChild);
     }
+    if ('requestIdleCallback' in window) requestIdleCallback(buildWall, { timeout: 1800 });
+    else setTimeout(buildWall, 900);
 
     var title = document.querySelector('header h1, [data-parallax]');
 
@@ -306,20 +307,6 @@
 
     var cards = [].slice.call(document.querySelectorAll('.grid .card'));
     cards.forEach(function (c) { c.classList.add('poster-card'); });
-
-    /* 画廊节奏：每 6 张卡片后插入系统日志分隔行 */
-    document.querySelectorAll('.grid').forEach(function (grid) {
-      var seq = [].slice.call(grid.querySelectorAll(':scope > .card'));
-      seq.forEach(function (c, i) {
-        if ((i + 1) % 6 !== 0) return;
-        var sep = document.createElement('div');
-        sep.className = 'log-sep';
-        sep.setAttribute('aria-hidden', 'true');
-        sep.innerHTML = '<span>SYSTEM LOG // SEQ ' + String(i + 1).padStart(2, '0') +
-          ' // RECORDS COMPILED</span><span>— ARCHIVE <b>OK</b> —</span>';
-        c.parentNode.insertBefore(sep, c.nextSibling);
-      });
-    });
 
     if (!('IntersectionObserver' in window) || reduced) {
       cards.forEach(function (c) { c.classList.add('visible'); });
@@ -425,6 +412,63 @@
   }
 
   /* ============================================================
+     1.6 卡片若览虚拟化：远离视口的卡片卸载 iframe（释放内存），
+         进入 / 接近视口时才挂载真实文档；占位为纯色底。
+     ============================================================ */
+  function bootCardVirtualize() {
+    var cards = [].slice.call(document.querySelectorAll('.card'));
+    if (!cards.length) return;
+
+    function mount(c, f) {
+      c.classList.remove('shot-idle');
+      var src = f.getAttribute('data-src');
+      if (!src || f.getAttribute('src')) return;
+      f.setAttribute('src', src);
+      requestAnimationFrame(function () {
+        var shot = c.querySelector('.shot');
+        if (shot && shot.clientWidth) f.style.transform = 'scale(' + (shot.clientWidth / 560) + ')';
+      });
+    }
+
+    function unmount(c, f) {
+      if (!f.getAttribute('src')) return;
+      f.setAttribute('data-src', f.getAttribute('src'));
+      f.removeAttribute('src');
+      c.classList.add('shot-idle');
+    }
+
+    cards.forEach(function (c) {
+      var f = c.querySelector('iframe');
+      if (!f) return;
+      c.classList.add('shot-idle');
+      if (!f.getAttribute('data-src') && f.getAttribute('src')) f.setAttribute('data-src', f.getAttribute('src'));
+    });
+
+    if (!('IntersectionObserver' in window)) {
+      cards.forEach(function (c) {
+        var f = c.querySelector('iframe');
+        if (f) mount(c, f);
+      });
+      return;
+    }
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var c = en.target;
+        var f = c.querySelector('iframe');
+        if (!f) return;
+        if (en.isIntersecting) mount(c, f);
+        else unmount(c, f);
+      });
+    }, { rootMargin: '600px 0px' });
+
+    cards.forEach(function (c) {
+      var f = c.querySelector('iframe');
+      if (f) io.observe(c);
+    });
+  }
+
+  /* ============================================================
      初始化
      ============================================================ */
   function boot() {
@@ -432,6 +476,7 @@
     bootVisitorWeather();
     bootPosterNav();
     bootScrollFx();
+    bootCardVirtualize();
     // 实时刷新访客天气（10 分钟，页面隐藏时跳过）
     if (!isIframe) {
       setInterval(function () { if (!document.hidden) bootVisitorWeather(); }, 10 * 60 * 1000);
