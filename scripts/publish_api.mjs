@@ -1,0 +1,78 @@
+#!/usr/bin/env node
+/**
+ * publish_api.mjs — 用 GitHub REST API 发布工作区内容。
+ * 用途：github.com:443 的 git 通道在部分网络下不可用（Recv failure / curl 28），
+ *       api.github.com 仍可访问时，走 blobs → trees → commits → refs 完成发布。
+ * 用法: node scripts/publish_api.mjs [--msg="..."]
+ */
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { join, dirname, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const TOKEN_FILE = 'E:/Deepseek_wrok/.keys/gh_token';
+const REPO = 'WanMeng52/daily-weather-posters';
+const BRANCH = 'main';
+const SKIP_DIRS = new Set(['.git', '.github', '_pv', 'node_modules']);
+const SKIP_FILE = /^(measure_.*\.html|dom_.*\.txt|.*\.log|.*\.bat)$|^\.c-/;
+const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
+
+const token = readFileSync(TOKEN_FILE, 'utf8').trim();
+if (!/^gh[pousr]_[A-Za-z0-9_]{20,}$/.test(token)) {
+  console.error('bad token file');
+  process.exit(1);
+}
+
+const api = async (method, path, body) => {
+  const res = await fetch(`https://api.github.com${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'Content-Type': 'application/json',
+      'User-Agent': 'hj-poster-publisher',
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(30000),
+  });
+  const txt = await res.text();
+  if (!res.ok) throw new Error(`${method} ${path} -> ${res.status} ${txt.slice(0, 240)}`);
+  return txt ? JSON.parse(txt) : null;
+};
+
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    if (SKIP_DIRS.has(name) || SKIP_FILE.test(name)) continue;
+    const full = join(dir, name);
+    const rel = relative(ROOT, full).split(sep).join('/');
+    const st = statSync(full);
+    if (st.isDirectory()) walk(full, out);
+    else if (/\.(html|css|js|mjs|json|md|svg|txt|zip|ico|png|jpg|jpeg|webp)$/i.test(name) && st.size < 8 * 1024 * 1024) out.push({ full, rel });
+  }
+  return out;
+}
+
+(async () => {
+  const msg = arg('msg') || `poster: ${new Date().toISOString().slice(0, 10)}`;
+  const ref = await api('GET', `/repos/${REPO}/git/ref/heads/${BRANCH}`);
+  const parent = ref.object.sha;
+  const baseCommit = await api('GET', `/repos/${REPO}/git/commits/${parent}`);
+  const baseTree = baseCommit.tree.sha;
+
+  const files = walk(ROOT);
+  const entries = [];
+  for (const f of files) {
+    const blob = await api('POST', `/repos/${REPO}/git/blobs`, {
+      content: readFileSync(f.full).toString('base64'),
+      encoding: 'base64',
+    });
+    entries.push({ path: f.rel, mode: '100644', type: 'blob', sha: blob.sha });
+  }
+
+  const tree = await api('POST', `/repos/${REPO}/git/trees`, { base_tree: baseTree, tree: entries });
+  const commit = await api('POST', `/repos/${REPO}/git/commits`, { message: msg, tree: tree.sha, parents: [parent] });
+  await api('PATCH', `/repos/${REPO}/git/refs/heads/${BRANCH}`, { sha: commit.sha, force: false });
+
+  console.log(JSON.stringify({ ok: true, commit: commit.sha, parent, files: entries.length, msg }));
+})().catch(e => { console.error('[publish_api] ' + e.message); process.exit(1); });
