@@ -121,7 +121,7 @@ function render(wh, dateStr, w, txt, term) {
 <link rel="stylesheet" href="styles/theme-${wh.season}.css">
 <link rel="stylesheet" href="styles/effects.css">
 </head>
-<body>
+<body data-photo="weather">
 <article class="frame">
   <div class="motif"></div>
   <div class="radar"></div>

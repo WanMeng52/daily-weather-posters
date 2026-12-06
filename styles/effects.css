@@ -187,8 +187,99 @@ body[data-fx~="float"] .tri{transform-origin:50% 100%}
 .grid .card:hover .shot::before,
 .grid .card:hover .shot::after{opacity:1}
 
-/* ---------- 5. 无障碍：尊重减少动态偏好 ---------- */
-@media (prefers-reduced-motion:reduce){
+/* ---------- 4b. 摄影底图 + 混合模式 ----------
+   底图走 Unsplash CDN（免版权），失败时仅剩 --photo-wash 色层，
+   原海报的 --bg 纯色始终在最底层兜底，不出现白屏/破图。      */
+body[data-photo] .p,
+body[data-photo] .city,
+body[data-photo] .frame{
+  background-image:var(--photo-wash), var(--photo);
+  background-size:cover,cover;
+  background-position:center,center;
+  background-repeat:no-repeat,no-repeat;
+  isolation:isolate;
+}
+
+/* 禅意：白建筑，重度白色水洗 */
+body[data-photo="zen"] .p{
+  --photo:url("https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=800&h=1200&q=55&sat=-100&con=5");
+  --photo-wash:linear-gradient(180deg,rgba(246,246,242,.88),rgba(246,246,242,.62) 42%,rgba(246,246,242,.94));
+}
+/* 波普：彩色抽象，保留色相；标题反相 */
+body[data-photo="pop"] .p{
+  --photo:url("https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=800&h=1200&q=58&sat=-35&con=8");
+  --photo-wash:linear-gradient(100deg,rgba(255,61,190,.60) 0 56%,rgba(198,255,0,.52) 56% 100%);
+}
+body[data-photo="pop"] .mega{color:#FFFFFF;mix-blend-mode:difference}
+body[data-photo="pop"] .mega .b em{-webkit-text-stroke-color:#FFFFFF}
+
+/* 赛博：夜城 */
+body[data-photo="cyber"] .p{
+  --photo:url("https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=800&h=1200&q=58&sat=-100&con=8");
+  --photo-wash:linear-gradient(180deg,rgba(8,9,10,.74),rgba(8,9,10,.52) 44%,rgba(8,9,10,.88));
+}
+body[data-photo="cyber"] .glitch .base{color:#FFFFFF;mix-blend-mode:difference}
+
+/* 古典：星云 */
+body[data-photo="classic"] .p{
+  --photo:url("https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=800&h=1200&q=58&sat=-100&con=6");
+  --photo-wash:linear-gradient(180deg,rgba(5,5,5,.76),rgba(5,5,5,.50) 46%,rgba(5,5,5,.90));
+}
+body[data-photo="classic"] .title .l1,
+body[data-photo="classic"] .title .l2{color:#F3EDDD;mix-blend-mode:difference}
+
+/* 数据：矩阵代码，留白最大化保证密排可读 */
+body[data-photo="data"] .p{
+  --photo:url("https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&h=1200&q=50&sat=-100&con=4");
+  --photo-wash:linear-gradient(180deg,rgba(255,255,255,.91),rgba(255,255,255,.80) 46%,rgba(255,255,255,.95));
+}
+/* 孟菲斯：几何图形 */
+body[data-photo="memphis"] .p{
+  --photo:url("https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=800&h=1200&q=55&sat=-100&con=6");
+  --photo-wash:linear-gradient(180deg,rgba(236,236,231,.84),rgba(236,236,231,.66) 46%,rgba(236,236,231,.92));
+}
+body[data-photo="memphis"] .title .a{color:#111111;mix-blend-mode:multiply}
+
+/* 城市解构：夜景城市，标题反相 */
+body[data-photo="city"] .city{
+  --photo:url("https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=800&h=1200&q=58&sat=-100&con=8");
+  --photo-wash:linear-gradient(180deg,rgba(17,17,17,.74),rgba(17,17,17,.52) 44%,rgba(17,17,17,.90));
+}
+body[data-photo="city"] .title .l1,
+body[data-photo="city"] .title .l2{color:#FFFFFF;mix-blend-mode:difference}
+
+/* 天气海报：城市天际线 */
+body[data-photo="weather"] .frame{
+  --photo:url("https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=800&h=1200&q=55&sat=-100&con=6");
+  --photo-wash:linear-gradient(180deg,rgba(11,11,12,.72),rgba(11,11,12,.46) 42%,rgba(11,11,12,.90));
+}
+body[data-photo="weather"] .megatitle{color:#FFFFFF;mix-blend-mode:difference}
+body[data-photo="weather"] .megatitle em{color:#FFFFFF}
+
+/* ---------- 4c. EXP 03 RGB 通道错位（间歇触发，非持续抖动） ---------- */
+body[data-fx~="glitch"] .glitch .base{position:relative}
+body[data-fx~="glitch"] .glitch .base::before,
+body[data-fx~="glitch"] .glitch .base::after{
+  content:"SIGNAL\A LOST";white-space:pre;
+  position:absolute;left:0;top:0;opacity:0;pointer-events:none;
+}
+body[data-fx~="glitch"] .glitch .base::before{color:#00E5FF;animation:fx-rgb-a 6.4s steps(1) infinite}
+body[data-fx~="glitch"] .glitch .base::after{color:#FF2E63;animation:fx-rgb-b 6.4s steps(1) infinite;animation-delay:.08s}
+@keyframes fx-rgb-a{
+  0%,86%,100%{opacity:0;clip-path:inset(0 0 100% 0);transform:translate(0,0)}
+  87%{opacity:.92;clip-path:inset(5% 0 63% 0);transform:translate(-5px,0)}
+  90%{opacity:.78;clip-path:inset(43% 0 27% 0);transform:translate(6px,0)}
+  93%{opacity:.55;clip-path:inset(72% 0 8% 0);transform:translate(-3px,0)}
+  95%{opacity:0}
+}
+@keyframes fx-rgb-b{
+  0%,86%,100%{opacity:0;clip-path:inset(0 0 100% 0);transform:translate(0,0)}
+  88%{opacity:.85;clip-path:inset(28% 0 44% 0);transform:translate(5px,0)}
+  91%{opacity:.70;clip-path:inset(64% 0 14% 0);transform:translate(-6px,0)}
+  94%{opacity:0}
+}
+
+/* ---------- 5. 无障碍：尊重减少动态偏好 ---------- */@media (prefers-reduced-motion:reduce){
   body::after,
   body[data-fx~="crt"]::before,
   .fx-wave i,
@@ -196,6 +287,8 @@ body[data-fx~="float"] .tri{transform-origin:50% 100%}
   body[data-fx~="glitch"] .glitch .c1,
   body[data-fx~="glitch"] .glitch .c2,
   body[data-fx~="glitch"] .glitch .c3,
+  body[data-fx~="glitch"] .glitch .base::before,
+  body[data-fx~="glitch"] .glitch .base::after,
   body[data-fx~="astro"] .astro > g:first-child,
   body[data-fx~="float"] .circle-blue,
   body[data-fx~="float"] .circle-ring,
