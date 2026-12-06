@@ -1,0 +1,18 @@
+/* SUMMER · 高能 / 过载 —— 高对比色块切割、clip-path、极端字号对比 */
+html[data-style="summer"] .frame{padding:20px 24px 18px;gap:12px}
+html[data-style="summer"] .megatitle{font-size:55px;letter-spacing:-.055em;transform:none}
+html[data-style="summer"] .megatitle span:first-child{
+  -webkit-text-stroke:1px var(--ink);color:transparent;
+}
+html[data-style="summer"] .temp{font-size:140px;letter-spacing:-12px}
+html[data-style="summer"] .motif::before{
+  content:"";position:absolute;right:-58px;top:-64px;width:250px;height:250px;
+  background:var(--accent);opacity:.16;transform:skewX(-16deg);
+  clip-path:polygon(0 0,100% 0,100% 100%,26% 100%);
+}
+html[data-style="summer"] .motif::after{
+  content:"";position:absolute;left:0;bottom:24%;width:38%;height:9px;
+  background:var(--accent);transform:skewX(-16deg);
+}
+html[data-style="summer"] .band{border-top-width:2px;border-top-color:var(--accent)}
+html[data-style="summer"] .line{border-left:3px solid var(--accent)}

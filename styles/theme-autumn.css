@@ -1,0 +1,25 @@
+/* AUTUMN · 衰减 / 警告 —— 条形码、切割钢板、斜角色块 */
+html[data-style="autumn"] .frame{padding:24px 26px 20px;gap:14px}
+html[data-style="autumn"] .megatitle{font-size:56px;transform:skewX(-10deg)}
+html[data-style="autumn"] .megatitle em{
+  background:var(--accent);color:var(--bg);display:inline-block;padding:0 7px;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);
+}
+html[data-style="autumn"] .motif{
+  background-image:
+    repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 6px,
+      var(--ink) 6px 7px,transparent 7px 13px),
+    repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 48px);
+  opacity:.10;
+}
+html[data-style="autumn"] .motif::after{
+  content:"⚠";position:absolute;right:22px;bottom:26%;
+  font-family:var(--sans);font-size:34px;color:var(--accent);opacity:.9;
+}
+html[data-style="autumn"] .plate{
+  position:absolute;left:26px;bottom:calc(24% + 30px);width:112px;height:26px;
+  background:var(--panel);border:1px solid var(--line);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%);
+}
+html[data-style="autumn"] .band{border-top:2px solid var(--ink)}
+html[data-style="autumn"] .barcode{opacity:.95}

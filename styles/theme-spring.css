@@ -1,0 +1,20 @@
+/* SPRING · 初始化 / 上行 —— 斜向上的细线、错位像素点阵 */
+html[data-style="spring"] .frame{padding:22px 26px 20px;gap:14px}
+html[data-style="spring"] .megatitle{font-size:56px;transform:skewX(-6deg)}
+html[data-style="spring"] .motif{
+  background:
+    repeating-linear-gradient(45deg,transparent 0 25px,var(--line) 25px 26px),
+    radial-gradient(var(--accent) 1px,transparent 1px);
+  background-size:auto,26px 26px;
+  background-position:0 0,7px 11px;
+  opacity:.42;
+}
+html[data-style="spring"] .ticks{
+  height:18px;opacity:.7;
+  background-image:
+    repeating-linear-gradient(45deg,var(--accent) 0 1px,transparent 1px 9px);
+}
+html[data-style="spring"] .loc-en::after{
+  content:" ↑";color:var(--accent);
+}
+html[data-style="spring"] .chip.live{border-color:var(--accent)}

@@ -1,0 +1,15 @@
+/* WINTER · 静默 / 冷却 —— 等高线、虚线、十字准星、极大留白 */
+html[data-style="winter"] .frame{padding:32px 28px 24px;gap:20px}
+html[data-style="winter"] .frame::before{opacity:.32}
+html[data-style="winter"] .megatitle{font-size:54px;letter-spacing:-.03em;transform:skewX(-4deg)}
+html[data-style="winter"] .temp{font-size:118px;font-weight:800;letter-spacing:-7px}
+html[data-style="winter"] .loc{border-left-style:dashed;border-left-width:1px}
+html[data-style="winter"] .band{border-top-style:dashed}
+html[data-style="winter"] .ring{border-style:dashed;border-color:var(--line)}
+html[data-style="winter"] .motif{
+  background:repeating-radial-gradient(circle at 74% 30%,
+    transparent 0 25px,var(--line) 25px 26px);
+  opacity:.6;
+}
+html[data-style="winter"] .stage{justify-content:center}
+html[data-style="winter"] .line{max-width:80%;border-left:none;padding-left:0}

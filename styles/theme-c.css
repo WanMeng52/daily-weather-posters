@@ -1,8 +1,0 @@
-/* STYLE C · JAPANESE MINIMAL — 深底、蓝、留白优先、图形退让 */
-html[data-style="c"] .frame{padding:30px 28px 26px;gap:22px}
-html[data-style="c"] .megatitle{transform:none;font-weight:400;font-size:54px;letter-spacing:-.02em;font-family:var(--sans)}
-html[data-style="c"] .temp{font-weight:400;font-size:120px;letter-spacing:-6px}
-html[data-style="c"] .ring,html[data-style="c"] .cross,html[data-style="c"] .ticks{display:none}
-html[data-style="c"] .frame::before{opacity:.3}
-html[data-style="c"] .line{max-width:76%;border-left:none;padding-left:0}
-html[data-style="c"] .stage{justify-content:center}

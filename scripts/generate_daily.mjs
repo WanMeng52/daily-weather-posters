@@ -10,17 +10,13 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { WHEEL, SEASONS, wheelFor, cssVars } from './season.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=')[1] || d;
 const DRY = process.argv.includes('--dry');
 
-const STYLES = [
-  { id: 'a', name: '瑞士国际主义', en: 'SWISS INTERNATIONAL' },
-  { id: 'b', name: '赛博机能', en: 'CYBER TECHNICAL' },
-  { id: 'c', name: '极简日式', en: 'JAPANESE MINIMAL' },
-  { id: 'd', name: '包豪斯/孟菲斯', en: 'BAUHAUS / MEMPHIS' },
-];
+// 季节是视觉模板的唯一入口；月份只决定色相与深浅底
 
 const WMO = {
   0: ['晴', 'CLEAR'], 1: ['大部晴朗', 'MAINLY CLEAR'], 2: ['局部多云', 'PARTLY CLOUDY'],
@@ -96,44 +92,46 @@ async function weather() {
   };
 }
 
-function copy(styleId, y, m, d, w, term) {
+function copy(season, y, m, d, w, term) {
   const cond = WMO[w.code]?.[0] ?? '未知';
   const head = `${m}月${d}日，${w.temp}℃，${cond}。`;
   const node = term ? termLabel(term) : '';
   const map = {
-    a: `${head}数据照常。排版不问天气。`,
-    b: `${head}冬季数据偏离基线。继续记录。`,
-    c: `${head}宜静默，宜留白。`,
-    d: `${head}颜色比天气更响。`,
+    winter: `${head}冷却完成，数据归档。`,
+    spring: `${head}序列初始化，继续上行。`,
+    summer: `${head}负载偏高，风冷生效。`,
+    autumn: `${head}信号衰减，准备回收。`,
   };
-  return { text: map[styleId], cond, node };
+  return { text: map[season] || map.winter, cond, node };
 }
 
-function render(tplStyle, dateStr, w, txt, term) {
+function render(wh, dateStr, w, txt, term) {
   const [y, m, d] = dateStr.split('-').map(Number);
-  const style = STYLES[tplStyle];
+  const season = SEASONS[wh.season];
   const condEn = WMO[w.code]?.[1] ?? 'UNKNOWN';
   const nodeLabel = term ? `${termLabel(term).split(' ')[0]} <b>${termLabel(term).split(' ')[1]}</b>` : null;
   const code = `LOG ${pad2(m)}${pad2(d)} / ${condEn.replace(/\s/g, '-')} / ${term ? 'NODE' : 'NO-NODE'}`;
-  const ACCENT = { a: '#FF3333', b: '#B9FF3C', c: '#00A3FF', d: '#FFD700' }[style.id];
   return `<!doctype html>
-<html lang="zh-CN" data-style="${style.id}">
+<html lang="zh-CN" data-style="${wh.season}" style="${cssVars(wh.m)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${dateStr} · ${w.temp}℃ ${txt.cond} — HJ-POSTER</title>
+<title>${dateStr} · ${w.temp}℃ ${txt.cond} — HJ-POSTER ${wh.name}</title>
 <link rel="stylesheet" href="styles/base.css">
-<link rel="stylesheet" href="styles/theme-${style.id}.css">
+<link rel="stylesheet" href="styles/theme-${wh.season}.css">
 </head>
 <body>
 <article class="frame">
+  <div class="motif"></div>
+  <div class="radar"></div>
   <div class="scan"></div>
   <div class="ring"></div>
   <div class="cross"></div>
+  <div class="plate"></div>
 
   <header class="hud">
-    <span><b>METEOROLOGICAL LOG</b> / DAILY<br>NODE ${term ? 'ACTIVE' : 'IDLE'}</span>
-    <span class="r">${y}.${pad2(m)}.${pad2(d)}<br>ACCENT ${ACCENT}<br><span class="chip live">SYNC</span></span>
+    <span><b>METEOROLOGICAL LOG</b> / DAILY<br>NODE ${term ? 'ACTIVE' : 'IDLE'} · Q${Math.ceil(m / 3)}</span>
+    <span class="r">${y}.${pad2(m)}.${pad2(d)}<br>${wh.name} ${wh.hex}<br><span class="chip live">SYNC</span></span>
   </header>
 
   <div class="loc">
@@ -151,6 +149,11 @@ function render(tplStyle, dateStr, w, txt, term) {
       HUM ${w.hum}% · WIND ${w.wind} KM/H · FEELS ${w.feels}°C
     </div>
     <p class="line">${txt.text}</p>
+  </div>
+
+  <div class="seasonbar">
+    <span><i class="swatch"></i>SEASON: ${season.en} // STATUS: ${season.status}</span>
+    <span>${wh.zh} · ${wh.note}</span>
   </div>
 
   <div class="ticks long"></div>
@@ -192,12 +195,12 @@ const live = v => !v.includes('{{');
 /* ------------------------------------------------------------------ */
 /* vector source: products/YYYY-MM-DD/poster.svg                       */
 /* ------------------------------------------------------------------ */
-const SVG_PALETTE = {
-  a: { bg: '#F2F1EC', ink: '#111110', mute: '#6E6C66', acc: '#D93025' },
-  b: { bg: '#0E100F', ink: '#E9EAE4', mute: '#7A817B', acc: '#B9FF3C' },
-  c: { bg: '#EDEBE6', ink: '#26251F', mute: '#8A877C', acc: '#3B4A3F' },
-  d: { bg: '#F0E9DA', ink: '#141414', mute: '#7A6F5F', acc: '#E03C31' },
-};
+const paletteFor = wh => ({
+  bg: wh.ink === 'light' ? '#F8F9FA' : '#0B0B0C',
+  ink: wh.ink === 'light' ? '#0B0B0C' : '#F5F6F4',
+  mute: wh.ink === 'light' ? '#5F6469' : '#7E8489',
+  acc: wh.hex,
+});
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const wrapCJK = (s, n) => {
@@ -211,9 +214,10 @@ const wrapCJK = (s, n) => {
   return out;
 };
 
-function renderSVG(styleId, dateStr, w, txt, term) {
+function renderSVG(wh, dateStr, w, txt, term) {
   const [y, m, d] = dateStr.split('-').map(Number);
-  const p = SVG_PALETTE[styleId];
+  const p = paletteFor(wh);
+  const season = SEASONS[wh.season];
   const condEn = WMO[w.code]?.[1] ?? 'UNKNOWN';
   const node = term ? termLabel(term) : 'NODE —';
   const lines = wrapCJK(txt.text, 14);
@@ -241,8 +245,9 @@ function renderSVG(styleId, dateStr, w, txt, term) {
     <text x="72" y="1730" font-size="17" letter-spacing="2">NODE ${esc(node)}</text>
     <text x="420" y="1730" font-size="17" letter-spacing="2">RANGE ${w.min}—${w.max}</text>
     <text x="700" y="1730" font-size="17" letter-spacing="2" fill="${p.acc}">PRECIP ${w.precip}%</text>
-    <text x="72" y="1800" font-size="14" fill="${p.mute}" letter-spacing="2">LOG ${pad2(m)}${pad2(d)} / ${esc(condEn.replace(/\s/g, '-'))} / ${term ? 'NODE' : 'NO-NODE'}</text>
-    <text x="1008" y="1800" font-size="14" fill="${p.mute}" text-anchor="end" letter-spacing="2">HJ-POSTER / ${styleId.toUpperCase()}</text>
+    <text x="72" y="1800" font-size="14" fill="${p.mute}" letter-spacing="2">SEASON ${esc(season.en)} // STATUS ${esc(season.status)} · ${esc(wh.name)}</text>
+    <text x="72" y="1840" font-size="14" fill="${p.mute}" letter-spacing="2">LOG ${pad2(m)}${pad2(d)} / ${esc(condEn.replace(/\s/g, '-'))} / ${term ? 'NODE' : 'NO-NODE'}</text>
+    <text x="1008" y="1800" font-size="14" fill="${p.mute}" text-anchor="end" letter-spacing="2">HJ-POSTER / ${wh.season.toUpperCase()}</text>
     <text x="72" y="1860" font-size="11" fill="${p.mute}" letter-spacing="1.5">DATA: OPEN-METEO · AI-ASSISTED DRAFT / HUMAN-COMPOSED LAYOUT · CC-BY 4.0 DATA</text>
   </g>
 </svg>
@@ -302,20 +307,39 @@ function collectProducts(dir, base = 'products', acc = []) {
   return acc;
 }
 
-function card(dateStr, style, w, txt) {
+function card(dateStr, wh, w, txt) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const file = `poster_${dateStr.replace(/-/g, '')}.html`;
+  const season = SEASONS[wh.season];
   return `    <a class="card" href="${file}">
       <div class="shot"><iframe src="${file}" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span><b>${y}.${pad2(m)}.${pad2(d)}</b></span><span>STYLE ${style.id.toUpperCase()} · ${style.name}</span></div>
+      <div class="cap"><span><b>${y}.${pad2(m)}.${pad2(d)}</b></span><span>${season.en} · ${wh.name}</span></div>
     </a>
 `;
+}
+
+/* ------------------------------------------------------------------ */
+/* 12 色环区块：由生成器写入 index.html 的 <!-- COLOR_WHEEL --> 区域    */
+/* ------------------------------------------------------------------ */
+function wheelHTML() {
+  return WHEEL.map(x => {
+    const s = SEASONS[x.season];
+    const fg = x.ink === 'light' ? '#0B0B0C' : '#F5F6F4';
+    return `    <div class="wheel-cell" style="--c:${x.hex};--fg:${fg}"
+         data-month="${pad2(x.m)}" data-season="${x.season}">
+      <span class="wc-top"><b>${pad2(x.m)}</b><i>${s.zh}</i></span>
+      <span class="wc-name">${x.en}</span>
+      <span class="wc-cn">${x.zh} · ${x.note}</span>
+      <span class="wc-hex">${x.hex}</span>
+    </div>`;
+  }).join('\n');
 }
 
 async function main() {
   const dateStr = todayCN();
   const [y, m, d] = dateStr.split('-').map(Number);
-  const style = STYLES[d % 4];
+  const wh = wheelFor(m);
+  const season = SEASONS[wh.season];
   const term = nearestTerm(y, m, d);
   const holiday = HOLIDAYS[`${pad2(m)}-${pad2(d)}`];
 
@@ -323,11 +347,11 @@ async function main() {
   try { w = await weather(); }
   catch (e) { console.error(`[fail] weather: ${e.message}`); process.exit(1); }
 
-  const txt = copy(style.id, y, m, d, w, term);
-  if (holiday) txt.text = `${d}月${d}日 · ${holiday}。${txt.text}`;
+  const txt = copy(wh.season, y, m, d, w, term);
+  if (holiday) txt.text = `${m}月${d}日 · ${holiday}。${txt.text}`;
 
   const file = `poster_${dateStr.replace(/-/g, '')}.html`;
-  const html = render(STYLES.indexOf(style), dateStr, w, txt, term);
+  const html = render(wh, dateStr, w, txt, term);
 
   if (!DRY) {
     writeFileSync(join(ROOT, file), html, 'utf8');
@@ -336,15 +360,21 @@ async function main() {
     let idx = readFileSync(idxPath, 'utf8');
     if (live(SPONSOR_LINK)) idx = idx.replace(/\{\{SPONSOR_LINK\}\}/g, SPONSOR_LINK);
     if (!idx.includes(`href="${file}"`)) {
-      const c = card(dateStr, style, w, txt);
-      idx = idx.replace('<!-- POSTER_CARDS -->', `<!-- POSTER_CARDS -->\n${c}`);
-      writeFileSync(idxPath, idx, 'utf8');
+      idx = idx.replace('<!-- POSTER_CARDS -->', `<!-- POSTER_CARDS -->\n${card(dateStr, wh, w, txt)}`);
     }
+    // 12 色环区块：始终与 season.mjs 同步
+    if (idx.includes('<!-- COLOR_WHEEL -->')) {
+      idx = idx.replace(
+        /<!-- COLOR_WHEEL -->[\s\S]*?<!-- \/COLOR_WHEEL -->/,
+        `<!-- COLOR_WHEEL -->\n${wheelHTML()}\n    <!-- /COLOR_WHEEL -->`,
+      );
+    }
+    writeFileSync(idxPath, idx, 'utf8');
 
     // products/YYYY-MM-DD — 可售源文件交付
     const pdir = join(ROOT, 'products', dateStr);
     mkdirSync(pdir, { recursive: true });
-    writeFileSync(join(pdir, 'poster.svg'), renderSVG(style.id, dateStr, w, txt, term), 'utf8');
+    writeFileSync(join(pdir, 'poster.svg'), renderSVG(wh, dateStr, w, txt, term), 'utf8');
     writeFileSync(join(pdir, 'poster.html'), html, 'utf8');
 
     // products/all_posters_bundle.zip — 全集包（每周手动上传 Payhip/Gumroad）
@@ -353,7 +383,7 @@ async function main() {
   }
 
   console.log(JSON.stringify({
-    date: dateStr, style: style.id, file: DRY ? '(dry)' : file,
+    date: dateStr, season: wh.season, month: `${wh.en} ${wh.hex}`, file: DRY ? '(dry)' : file,
     temp: w.temp, cond: txt.cond, hum: w.hum, node: term ? `${term.name}${term.diff}` : null,
     holiday: holiday || null, dry: DRY,
   }, null, 2));

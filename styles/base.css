@@ -3,17 +3,16 @@
    极细线条 + 巨大错位标题 + 单一点缀色 + 点阵底噪 + 克制动效
    ========================================================================== */
 
-/* ---- 1. design tokens：四套风格只换色与字形，结构共用 ---------------------- */
+/* ---- 1. design tokens：色彩由 scripts/season.mjs 内联注入（--accent 随月份） -- */
 :root{
+  /* 兜底：未注入变量时按冬季深底处理 */
+  --bg:#0B0B0C;--ink:#F5F6F4;--mute:#7E8489;--accent:#C0396E;
+  --line:rgba(245,246,244,.18);--panel:#111214;
   --sans:"Inter","Helvetica Neue",Helvetica,Arial,"PingFang SC","Noto Sans SC",sans-serif;
   --black:"Arial Black","Inter","Helvetica Neue",Arial,"PingFang SC",sans-serif;
   --mono:"JetBrains Mono","SF Mono",Consolas,"Liberation Mono",monospace;
-  --pad:26px;
+  --pad:26px;--noise:.09;
 }
-html[data-style="a"]{--bg:#F8F9FA;--ink:#0B0B0C;--mute:#6B7076;--accent:#FF3333;--line:rgba(11,11,12,.20);--panel:#EFF0F1;--noise:.07}
-html[data-style="b"]{--bg:#0B0B0C;--ink:#F5F6F4;--mute:#7E8489;--accent:#B9FF3C;--line:rgba(245,246,244,.20);--panel:#111214;--noise:.10}
-html[data-style="c"]{--bg:#0B0B0C;--ink:#E8E8E4;--mute:#6E7478;--accent:#00A3FF;--line:rgba(232,232,228,.16);--panel:#0F1011;--noise:.08}
-html[data-style="d"]{--bg:#F8F9FA;--ink:#0B0B0C;--mute:#5F6469;--accent:#FFD700;--line:rgba(11,11,12,.28);--panel:#ECEDEE;--noise:.07}
 
 *{box-sizing:border-box;margin:0;padding:0}
 
@@ -39,6 +38,11 @@ body{
     repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 40px),
     repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 40px);
   opacity:.55;
+  animation:drift 26s linear infinite;
+}
+@keyframes drift{
+  from{background-position:0 0,0 0}
+  to{background-position:40px 40px,40px 40px}
 }
 /* 点阵底噪 */
 .frame::after{
@@ -158,6 +162,31 @@ body{
   opacity:.72;
 }
 
+/* ---- 8.5 季节状态行 -------------------------------------------------------- */
+.seasonbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  padding:6px 0;
+  font-family:var(--mono);font-size:8px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--mute);
+}
+.seasonbar b{color:var(--accent);font-weight:600}
+.seasonbar .swatch{
+  display:inline-block;width:8px;height:8px;background:var(--accent);margin-right:6px;
+  vertical-align:-1px;
+}
+
+/* ---- 8.6 雷达扫描（季节通用，冬季加强） ----------------------------------- */
+.radar{
+  position:absolute;left:-90px;bottom:16%;width:260px;height:260px;border-radius:50%;
+  pointer-events:none;opacity:.5;
+  background:conic-gradient(from 0deg,transparent 0 300deg,var(--accent) 355deg,transparent 360deg);
+  -webkit-mask:radial-gradient(circle,transparent 58%,#000 59%);
+          mask:radial-gradient(circle,transparent 58%,#000 59%);
+  animation:sweep 12s linear infinite;
+}
+@keyframes sweep{to{transform:rotate(360deg)}}
+
 /* ---- 9. 终端闪烁标签 ------------------------------------------------------ */
 .chip{
   display:inline-flex;align-items:center;gap:6px;
@@ -209,5 +238,5 @@ body{
 
 /* ---- 11. 无障碍：尊重 reduced motion ------------------------------------- */
 @media (prefers-reduced-motion:reduce){
-  .scan,.ring::after,.chip.live::before{animation:none}
+  .scan,.ring::after,.chip.live::before,.radar,.frame::before{animation:none}
 }

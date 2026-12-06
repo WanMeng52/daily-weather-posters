@@ -1,8 +1,0 @@
-/* STYLE A · SWISS TECH — 白底、红、严丝合缝的网格 */
-html[data-style="a"] .frame{padding:20px 24px 18px;gap:12px}
-html[data-style="a"] .megatitle{font-size:56px;transform:skewX(-8deg)}
-html[data-style="a"] .ring{display:none}
-html[data-style="a"] .hero{padding-bottom:2px}
-html[data-style="a"] .loc{border-left-width:4px}
-html[data-style="a"] .band{border-top-width:2px}
-html[data-style="a"] .line{max-width:92%}

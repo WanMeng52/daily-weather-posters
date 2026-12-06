@@ -146,6 +146,27 @@
       var(--ink) 7px 8px,transparent 8px 12px);
     opacity:.5;
   }
+  /* 12 色环 */
+  .wheel-sec{margin-top:96px;padding-top:26px;border-top:1px solid var(--line)}
+  .wheel-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
+              font-family:var(--mono);font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute)}
+  .wheel-head b{color:var(--ink);font-weight:400}
+  .wheel{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-top:20px}
+  .wheel-cell{
+    position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:6px;
+    aspect-ratio:3/4.4;padding:9px;background:var(--c);color:var(--fg);
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);
+    transition:transform .18s ease,opacity .18s ease;
+  }
+  .wheel-cell:hover{transform:translateY(-5px);opacity:.86}
+  .wc-top{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;letter-spacing:.1em}
+  .wc-top i{font-style:normal;opacity:.7}
+  .wc-name{font-family:var(--black);font-size:10px;line-height:1.05;letter-spacing:.02em;text-transform:uppercase}
+  .wc-cn{font-family:var(--mono);font-size:7px;line-height:1.5;letter-spacing:.04em;opacity:.75}
+  .wc-hex{font-family:var(--mono);font-size:7px;letter-spacing:.1em;opacity:.7}
+  @media(max-width:1100px){.wheel{grid-template-columns:repeat(6,1fr)}}
+  @media(max-width:560px){.wheel{grid-template-columns:repeat(3,1fr)}}
+
   @media(max-width:680px){
     .wrap{padding:0 20px}
     header{padding:34px 0 26px}
@@ -196,11 +217,107 @@
 <!-- POSTER_CARDS -->
     <a class="card" href="poster_20261206.html">
       <div class="shot"><iframe src="poster_20261206.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span><b>2026.12.06</b></span><span>STYLE C · 极简日式</span></div>
+      <div class="cap"><span><b>2026.12.06</b></span><span>WINTER · RED-VIOLET</span></div>
     </a>
 
 <!-- /POSTER_CARDS -->
   </main>
+
+  <!-- 12 色环 / 12 月 / 四季：由 scripts/generate_daily.mjs 写入 -->
+  <section class="wheel-sec">
+    <div class="wheel-head">
+      <span>COLOR SYSTEM / <b>12-WHEEL</b></span>
+      <span>12 MONTHS · 4 SEASONS · ACCENT ROTATION</span>
+    </div>
+    <div class="wheel">
+<!-- COLOR_WHEEL -->
+    <div class="wheel-cell" style="--c:#7A5CF0;--fg:#F5F6F4"
+         data-month="01" data-season="winter">
+      <span class="wc-top"><b>01</b><i>冬</i></span>
+      <span class="wc-name">JANUARY</span>
+      <span class="wc-cn">一月 · 静默 · 冷缩</span>
+      <span class="wc-hex">#7A5CF0</span>
+    </div>
+    <div class="wheel-cell" style="--c:#3F7BFF;--fg:#F5F6F4"
+         data-month="02" data-season="winter">
+      <span class="wc-top"><b>02</b><i>冬</i></span>
+      <span class="wc-name">FEBRUARY</span>
+      <span class="wc-cn">二月 · 冻结 · 低功耗</span>
+      <span class="wc-hex">#3F7BFF</span>
+    </div>
+    <div class="wheel-cell" style="--c:#A9D93C;--fg:#0B0B0C"
+         data-month="03" data-season="spring">
+      <span class="wc-top"><b>03</b><i>春</i></span>
+      <span class="wc-name">MARCH</span>
+      <span class="wc-cn">三月 · 初始化 · 上行</span>
+      <span class="wc-hex">#A9D93C</span>
+    </div>
+    <div class="wheel-cell" style="--c:#3FCB74;--fg:#0B0B0C"
+         data-month="04" data-season="spring">
+      <span class="wc-top"><b>04</b><i>春</i></span>
+      <span class="wc-name">APRIL</span>
+      <span class="wc-cn">四月 · 生长 · 分叉</span>
+      <span class="wc-hex">#3FCB74</span>
+    </div>
+    <div class="wheel-cell" style="--c:#1EC9B2;--fg:#0B0B0C"
+         data-month="05" data-season="spring">
+      <span class="wc-top"><b>05</b><i>春</i></span>
+      <span class="wc-name">MAY</span>
+      <span class="wc-cn">五月 · 扩散 · 同步</span>
+      <span class="wc-hex">#1EC9B2</span>
+    </div>
+    <div class="wheel-cell" style="--c:#11C6DC;--fg:#F5F6F4"
+         data-month="06" data-season="summer">
+      <span class="wc-top"><b>06</b><i>夏</i></span>
+      <span class="wc-name">JUNE</span>
+      <span class="wc-cn">六月 · 高能 · 充能</span>
+      <span class="wc-hex">#11C6DC</span>
+    </div>
+    <div class="wheel-cell" style="--c:#1F6BFF;--fg:#F5F6F4"
+         data-month="07" data-season="summer">
+      <span class="wc-top"><b>07</b><i>夏</i></span>
+      <span class="wc-name">JULY</span>
+      <span class="wc-cn">七月 · 过载 · 峰值</span>
+      <span class="wc-hex">#1F6BFF</span>
+    </div>
+    <div class="wheel-cell" style="--c:#E0409B;--fg:#F5F6F4"
+         data-month="08" data-season="summer">
+      <span class="wc-top"><b>08</b><i>夏</i></span>
+      <span class="wc-name">AUGUST</span>
+      <span class="wc-cn">八月 · 极限 · 报警</span>
+      <span class="wc-hex">#E0409B</span>
+    </div>
+    <div class="wheel-cell" style="--c:#A24ADC;--fg:#F5F6F4"
+         data-month="09" data-season="autumn">
+      <span class="wc-top"><b>09</b><i>秋</i></span>
+      <span class="wc-name">SEPTEMBER</span>
+      <span class="wc-cn">九月 · 衰减 · 卸载</span>
+      <span class="wc-hex">#A24ADC</span>
+    </div>
+    <div class="wheel-cell" style="--c:#D2325A;--fg:#F5F6F4"
+         data-month="10" data-season="autumn">
+      <span class="wc-top"><b>10</b><i>秋</i></span>
+      <span class="wc-name">OCTOBER</span>
+      <span class="wc-cn">十月 · 警告 · 校准</span>
+      <span class="wc-hex">#D2325A</span>
+    </div>
+    <div class="wheel-cell" style="--c:#E8452B;--fg:#0B0B0C"
+         data-month="11" data-season="autumn">
+      <span class="wc-top"><b>11</b><i>秋</i></span>
+      <span class="wc-name">NOVEMBER</span>
+      <span class="wc-cn">十一月 · 余温 · 回收</span>
+      <span class="wc-hex">#E8452B</span>
+    </div>
+    <div class="wheel-cell" style="--c:#C0396E;--fg:#F5F6F4"
+         data-month="12" data-season="winter">
+      <span class="wc-top"><b>12</b><i>冬</i></span>
+      <span class="wc-name">DECEMBER</span>
+      <span class="wc-cn">十二月 · 冷却 · 归档</span>
+      <span class="wc-hex">#C0396E</span>
+    </div>
+    <!-- /COLOR_WHEEL -->
+    </div>
+  </section>
 
   <!-- TOOLS / 联盟位：替换 data-slot 对应的 href 为你的联盟链接 -->
   <section class="rail">
