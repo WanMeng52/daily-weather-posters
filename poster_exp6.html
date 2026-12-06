@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EXP 06 · MEMPHIS — 孟菲斯几何</title>
+<style>
+  :root{--bg:#ECECE7;--ink:#111111;--red:#E32213;--blue:#1446D8;--sans:"Arial Black","Helvetica Neue",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;--pad:26px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#D9D9D3}
+  body{display:flex;justify-content:center;padding:0;background:var(--bg);overflow:hidden;-webkit-font-smoothing:antialiased}
+  .p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;background:var(--bg);color:var(--ink);overflow:hidden;padding:var(--pad)}
+
+  /* 散布几何 */
+  .shapes{position:absolute;inset:0;z-index:0}
+  .dots{position:absolute;left:30px;top:64px;width:96px;height:64px;
+        background:radial-gradient(var(--ink) 2.2px,transparent 2.4px) 0 0/16px 16px}
+  .dots.b{left:auto;right:34px;top:auto;bottom:118px;width:80px;height:48px;
+          background:radial-gradient(var(--red) 2.4px,transparent 2.6px) 0 0/14px 14px}
+
+  .circle-blue{position:absolute;right:-52px;top:118px;width:196px;height:196px;border-radius:50%;
+               background:var(--blue);z-index:1}
+  .circle-ring{position:absolute;left:-44px;bottom:196px;width:150px;height:150px;border-radius:50%;
+               border:9px solid var(--red);z-index:2}
+  .tri{position:absolute;left:44px;top:250px;width:0;height:0;z-index:2;
+       border-left:58px solid transparent;border-right:58px solid transparent;border-bottom:96px solid var(--ink)}
+  .sq-red{position:absolute;right:70px;bottom:96px;width:64px;height:64px;background:var(--red);
+          transform:rotate(18deg);z-index:2}
+
+  .zig{position:absolute;left:0;right:0;top:420px;height:56px;z-index:2}
+  .wave{position:absolute;left:0;right:0;bottom:64px;height:70px;z-index:2}
+
+  .title{position:absolute;left:var(--pad);right:var(--pad);top:52%;z-index:3;
+         font-family:var(--sans);font-weight:900;text-transform:uppercase;line-height:.82;
+         transform:rotate(-4deg);letter-spacing:-.035em}
+  .title .a{display:block;font-size:92px;color:var(--ink);text-shadow:7px 7px 0 var(--red)}
+  .title .b{display:block;font-size:46px;margin-top:10px;color:var(--blue);text-shadow:none}
+
+  .sub{position:absolute;left:var(--pad);right:var(--pad);top:72%;z-index:3;
+       font-family:var(--mono);font-size:9px;letter-spacing:.36em;text-transform:uppercase}
+  .sub b{background:var(--ink);color:var(--bg);padding:3px 8px}
+
+  .tag{position:absolute;left:34px;top:30px;z-index:3;
+       font-family:var(--mono);font-size:7.5px;letter-spacing:.34em;text-transform:uppercase}
+  .badge{position:absolute;right:28px;top:26px;z-index:3;
+         width:64px;height:64px;border:3px solid var(--ink);border-radius:50%;
+         display:flex;align-items:center;justify-content:center;transform:rotate(12deg);
+         font-family:var(--mono);font-size:7px;letter-spacing:.18em;text-align:center;line-height:1.4}
+
+  .foot{position:absolute;left:var(--pad);right:var(--pad);bottom:20px;z-index:3;
+        display:flex;justify-content:space-between;align-items:center;
+        font-family:var(--mono);font-size:7px;letter-spacing:.3em;text-transform:uppercase;
+        border-top:3px solid var(--ink);padding-top:9px}
+</style>
+</head>
+<body>
+<article class="p">
+  <div class="shapes">
+    <span class="dots"></span>
+    <span class="dots b"></span>
+    <span class="circle-blue"></span>
+    <span class="circle-ring"></span>
+    <span class="tri"></span>
+    <span class="sq-red"></span>
+
+    <svg class="zig" viewBox="0 0 560 56" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 46 L46 10 L92 46 L138 10 L184 46 L230 10 L276 46 L322 10 L368 46 L414 10 L460 46 L506 10 L552 46"
+            fill="none" stroke="#111" stroke-width="7" stroke-linejoin="miter"/>
+    </svg>
+
+    <svg class="wave" viewBox="0 0 560 70" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 40 Q 35 4 70 40 T 140 40 T 210 40 T 280 40 T 350 40 T 420 40 T 490 40 T 560 40"
+            fill="none" stroke="#1446D8" stroke-width="8"/>
+      <path d="M0 62 Q 35 26 70 62 T 140 62 T 210 62 T 280 62 T 350 62 T 420 62 T 490 62 T 560 62"
+            fill="none" stroke="#E32213" stroke-width="4"/>
+    </svg>
+  </div>
+
+  <div class="tag">MEMPHIS GROUP · 1981 / EXP 06</div>
+  <div class="badge">MEM<br>PHIS</div>
+
+  <div class="title">
+    <span class="a">MEMPHIS</span>
+    <span class="b">GEOMETRY</span>
+  </div>
+
+  <div class="sub"><b>孟菲斯几何</b> / PLAYFUL · POP</div>
+
+  <footer class="foot">
+    <span>BLACK · RED · BLUE</span>
+    <span>NO RULES</span>
+  </footer>
+</article>
+</body>
+</html>

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
-  <title>2026-12-06 · 27.5°C 大部晴朗 — HJ-POSTER</title>
+  <title>2026-12-06 · 27.7°C 大部晴朗 — HJ-POSTER</title>
   <desc>AI-assisted draft, human-composed layout. © 2026 HJ-POSTER.</desc>
   <rect width="1080" height="1920" fill="#0B0B0C"/>
   <g font-family="Inter, "Helvetica Neue", Helvetica, Arial, sans-serif" fill="#F5F6F4">
@@ -10,12 +10,12 @@
     <circle cx="700" cy="700" r="240" fill="none" stroke="#7E8489" stroke-width="1" opacity=".4"/>
     <line x1="676" y1="700" x2="724" y2="700" stroke="#F5F6F4" stroke-width="1" opacity=".6"/>
     <line x1="700" y1="676" x2="700" y2="724" stroke="#F5F6F4" stroke-width="1" opacity=".6"/>
-    <text x="88" y="800" font-size="300" font-weight="500" letter-spacing="-14">27.5</text>
+    <text x="88" y="800" font-size="300" font-weight="500" letter-spacing="-14">27.7</text>
     <text x="88" y="880" font-size="66" fill="#7E8489">°C</text>
     <text x="88" y="980" font-size="26">大部晴朗 / MAINLY CLEAR</text>
-    <text x="88" y="1030" font-size="22" fill="#7E8489" letter-spacing="2">HUM 59% · WIND 20 KM/H</text>
+    <text x="88" y="1030" font-size="22" fill="#7E8489" letter-spacing="2">HUM 58% · WIND 20 KM/H</text>
     <line x1="88" y1="1090" x2="408" y2="1090" stroke="#C0396E" stroke-width="6"/>
-    <text x="88" y="1200" font-size="38">12月6日，27.5℃，大部</text>
+    <text x="88" y="1200" font-size="38">12月6日，27.7℃，大部</text>
     <text x="88" y="1258" font-size="38">晴朗。冷却完成，数据归档。</text>
     <line x1="72" y1="1680" x2="1008" y2="1680" stroke="#F5F6F4" stroke-width="1" opacity=".35"/>
     <text x="72" y="1730" font-size="17" letter-spacing="2">NODE 大雪 T−1</text>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EXP 02 · ACID POP — 酸性波普</title>
+<style>
+  :root{--pink:#FF3DBE;--lime:#C6FF00;--ink:#0A0A0A;--sans:"Arial Black","Helvetica Neue",Impact,sans-serif;--mono:Consolas,"Liberation Mono",monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#1a1a1a}
+  body{display:flex;justify-content:center;padding:0;background:var(--pink);overflow:hidden;-webkit-font-smoothing:antialiased}
+  .p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;color:var(--ink);isolation:isolate;
+     background:linear-gradient(90deg,var(--pink) 0 56%,var(--lime) 56% 100%)}
+
+  /* 欧普视错觉网格 */
+  .op{
+    position:absolute;inset:0;z-index:0;
+    background:
+      repeating-radial-gradient(circle at 34% 38%,#0A0A0A 0 1.5px,transparent 1.5px 11px),
+      repeating-linear-gradient(90deg,rgba(10,10,10,.55) 0 1px,transparent 1px 14px);
+    opacity:.22;
+    mix-blend-mode:multiply;
+  }
+  .op2{
+    position:absolute;left:56%;top:0;bottom:0;width:44%;z-index:0;
+    background:repeating-conic-gradient(from 0deg at 50% 62%,#0A0A0A 0deg 2deg,transparent 2deg 9deg);
+    opacity:.18;mix-blend-mode:multiply;
+  }
+
+  /* 顶部标签 */
+  .tag{
+    position:absolute;left:24px;top:22px;z-index:5;
+    font-family:var(--mono);font-size:8px;letter-spacing:.34em;text-transform:uppercase;
+  }
+  .tag .sq{display:inline-block;width:7px;height:7px;background:var(--ink);margin-right:8px;transform:translateY(-1px)}
+
+  /* 巨型扭字 */
+  .mega{
+    position:absolute;left:50%;top:47%;z-index:4;
+    transform:translate(-50%,-50%) rotate(-9deg) skewX(-6deg) scaleX(1.08);
+    font-family:var(--sans);font-weight:900;line-height:.74;
+    letter-spacing:-.075em;text-align:center;color:var(--ink);
+    mix-blend-mode:multiply;
+  }
+  .mega .a{display:block;font-size:158px}
+  .mega .b{display:block;font-size:158px;margin-top:-6px}
+  .mega .b em{font-style:normal;-webkit-text-stroke:3px var(--ink);color:transparent}
+
+  /* 错位重影 */
+  .echo{
+    position:absolute;left:50%;top:47%;z-index:3;
+    transform:translate(-50%,-50%) rotate(6deg);
+    font-family:var(--sans);font-weight:900;font-size:158px;line-height:.74;letter-spacing:-.075em;
+    color:transparent;-webkit-text-stroke:1px rgba(10,10,10,.38);text-align:center;
+    white-space:nowrap;
+  }
+
+  /* 棋盘条 */
+  .checker{
+    position:absolute;left:0;right:0;top:60%;height:26px;z-index:1;opacity:.85;
+    background:repeating-conic-gradient(#0A0A0A 0 25%,transparent 0 50%) 0 0/26px 26px;
+  }
+  /* 半调网点 */
+  .halftone{
+    position:absolute;right:22px;top:16%;width:132px;height:132px;z-index:1;
+    background:radial-gradient(#0A0A0A 1.2px,transparent 1.3px) 0 0/8px 8px;
+    opacity:.5;
+  }
+  /* 波浪 */
+  .squiggle{position:absolute;left:20px;bottom:20%;width:300px;height:44px;z-index:2}
+  .squiggle path{fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round}
+
+  .side{
+    position:absolute;right:18px;bottom:96px;z-index:5;
+    writing-mode:vertical-rl;font-family:var(--mono);font-size:8px;letter-spacing:.4em;text-transform:uppercase;
+  }
+  .strip{
+    position:absolute;left:0;bottom:0;right:0;z-index:6;padding:14px 22px 16px;
+    display:flex;justify-content:space-between;align-items:flex-end;
+    font-family:var(--mono);font-size:7.5px;letter-spacing:.28em;text-transform:uppercase;
+    border-top:3px solid var(--ink);background:rgba(10,10,10,.06);
+  }
+  .strip b{font-weight:700}
+</style>
+</head>
+<body>
+<article class="p">
+  <div class="op"></div>
+  <div class="op2"></div>
+  <div class="halftone"></div>
+  <div class="checker"></div>
+
+  <div class="tag"><span class="sq"></span>ACID / POP · EXP 02</div>
+
+  <div class="echo">ACID<br>POP</div>
+
+  <div class="mega">
+    <span class="a">ACID</span>
+    <span class="b">P<em>O</em>P</span>
+  </div>
+
+  <svg class="squiggle" viewBox="0 0 300 44" aria-hidden="true">
+    <path d="M4 34 C 30 4, 56 4, 82 34 S 134 64, 160 34 S 212 4, 238 34 S 290 62, 296 30"/>
+  </svg>
+
+  <div class="side">EXPERIMENT / 02 · OPTICAL</div>
+
+  <div class="strip">
+    <span><b>ACID POP</b> / 酸性波普</span>
+    <span>PINK #FF3DBE · LIME #C6FF00</span>
+  </div>
+</article>
+</body>
+</html>

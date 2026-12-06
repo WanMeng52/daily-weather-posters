@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EXP 03 · CYBER COLLAGE — 赛博拼贴 / GLITCH</title>
+<style>
+  :root{--bg:#08090A;--ink:#E8E8E4;--mute:#5C6166;--cyan:#00E5FF;--red:#FF2E63;--sans:"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;--mono:Consolas,"Liberation Mono",monospace;--pad:26px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#000}
+  body{display:flex;justify-content:center;padding:0;background:var(--bg);overflow:hidden;-webkit-font-smoothing:antialiased}
+  .p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;background:var(--bg);color:var(--ink);overflow:hidden;padding:var(--pad);isolation:isolate}
+
+  /* 噪点 + 扫描线 */
+  .p::before{content:"";position:absolute;inset:0;z-index:8;pointer-events:none;
+    background-image:radial-gradient(currentColor 1px,transparent 1px);background-size:4px 4px;opacity:.06}
+  .p::after{content:"";position:absolute;inset:0;z-index:9;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 1px,transparent 1px 3px);opacity:.55}
+
+  .hud{position:relative;z-index:6;display:flex;justify-content:space-between;
+       font-family:var(--mono);font-size:7px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
+  .hud .err{color:var(--red)}
+  .hud b{color:var(--ink);font-weight:500}
+
+  /* 故障标题 */
+  .glitch{position:relative;z-index:5;margin-top:46px;height:150px}
+  .glitch .layer{
+    position:absolute;left:0;top:0;width:100%;
+    font-family:var(--sans);font-weight:900;font-size:62px;line-height:.92;letter-spacing:-.03em;
+    text-transform:uppercase;
+  }
+  .glitch .base{color:var(--ink)}
+  .glitch .c1{color:var(--cyan);clip-path:inset(12% 0 58% 0);transform:translateX(-7px);mix-blend-mode:screen;opacity:.9}
+  .glitch .c2{color:var(--red);clip-path:inset(52% 0 18% 0);transform:translateX(9px);mix-blend-mode:screen;opacity:.9}
+  .glitch .c3{color:#FFFFFF;clip-path:inset(78% 0 4% 0);transform:translateX(-4px);opacity:.55}
+
+  .subtitle{position:relative;z-index:6;margin-top:10px;
+    font-family:var(--mono);font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--mute)}
+  .subtitle b{color:var(--cyan)}
+
+  /* 拼贴块阵 */
+  .blocks{position:relative;z-index:4;margin-top:26px;display:grid;
+    grid-template-columns:repeat(12,1fr);grid-auto-rows:14px;gap:2px}
+  .blocks i{display:block;background:#161819}
+  .blocks i.on{background:#22262a}
+  .blocks i.cy{background:rgba(0,229,255,.7)}
+  .blocks i.rd{background:rgba(255,46,99,.65)}
+  .blocks i.wt{background:rgba(232,232,228,.85)}
+
+  /* 乱码带 */
+  .noise{position:relative;z-index:6;margin-top:20px;font-family:var(--mono);font-size:7px;line-height:1.75;
+    letter-spacing:.18em;color:rgba(232,232,228,.28);word-break:break-all;max-height:150px;overflow:hidden}
+  .noise b{color:var(--red);font-weight:400}
+
+  /* 条形码 */
+  .barcode{position:relative;z-index:6;margin-top:22px;height:34px;
+    background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 4px,var(--ink) 4px 7px,transparent 7px 9px,var(--ink) 9px 10px,transparent 10px 15px);
+    opacity:.75}
+
+  /* 无载波条带：占据下半版面 */
+  .band{position:relative;z-index:5;margin-top:18px;height:150px;overflow:hidden;
+    border-top:1px solid rgba(232,232,228,.14);border-bottom:1px solid rgba(232,232,228,.14)}
+  .band-t{position:absolute;left:-4px;top:14px;font-family:var(--sans);font-weight:900;font-size:56px;
+    line-height:.84;letter-spacing:-.04em;text-transform:uppercase;color:transparent;
+    -webkit-text-stroke:1px rgba(232,232,228,.55);transform:rotate(-2deg)}
+  .band-l{position:absolute;right:0;bottom:16px;text-align:right;
+    font-family:var(--mono);font-size:6.5px;line-height:2;letter-spacing:.26em;text-transform:uppercase;color:var(--mute)}
+  .band-l b{color:var(--red);font-weight:400}
+  .band-bars{position:absolute;left:0;right:0;bottom:0;height:5px;display:flex;gap:2px}
+  .band-bars i{flex:1;background:rgba(232,232,228,.22)}
+  .band-bars i:nth-child(3n){background:rgba(0,229,255,.55)}
+  .band-bars i:nth-child(5n){background:rgba(255,46,99,.5)}
+
+  /* 数据表 */
+  .data{position:absolute;left:var(--pad);right:var(--pad);bottom:88px;z-index:6;
+    display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;
+    font-family:var(--mono);font-size:6.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+  .data span b{color:var(--ink);font-weight:400}
+
+  .foot{position:absolute;left:var(--pad);right:var(--pad);bottom:var(--pad);z-index:6;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    font-family:var(--mono);font-size:7px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
+  .foot .sig{display:flex;gap:1px}
+  .foot .sig i{width:2px;height:12px;background:var(--ink);opacity:.6}
+  .foot .sig i:nth-child(2n){opacity:.25;height:8px}
+  .foot .bar2{flex:1;height:1px;background:rgba(232,232,228,.18)}
+</style>
+</head>
+<body>
+<article class="p">
+  <header class="hud">
+    <span><b>PACKET</b> / 0x5F2A<br>CORRUPTED SEGMENT</span>
+    <span class="err">ERR 03 · 赛博拼贴<br><b>RETRY 07</b></span>
+  </header>
+
+  <div class="glitch">
+    <div class="layer base">SIGNAL<br>LOST</div>
+    <div class="layer c1">SIGNAL<br>LOST</div>
+    <div class="layer c2">SIGNAL<br>LOST</div>
+    <div class="layer c3">SIGNAL<br>LOST</div>
+  </div>
+  <div class="subtitle">// CARRIER 112.98 MHZ · <b>DESYNC</b> 0.42MS</div>
+
+  <div class="blocks"></div>
+
+  <div class="noise">
+    0x00 5F 3A <b>FF</b> 12 88 C4 0D 7E 21 <b>ERR</b> 5F 3A 00 12 88
+    1A 2B 3C 4D <b>NULL</b> 5E 6F 70 81 92 A3 B4 C5 D6 E7 <b>0x00</b>
+    7F 7F 7F 12 <b>??</b> 00 FF EE DD CC BB AA 99 88 77 <b>SIG</b>
+    A0 B1 C2 D3 E4 F5 06 <b>17</b> 28 39 4A 5B 6C 7D 8E 9F A0
+  </div>
+
+  <div class="barcode"></div>
+
+  <div class="band">
+    <div class="band-t">NO<br>CARRIER</div>
+    <div class="band-l">
+      <span>RE-ESTABLISH LINK</span>
+      <span>FREQ 112.98 / GAIN −12DB</span>
+      <span>STATUS: <b>DESYNC</b></span>
+    </div>
+    <div class="band-bars">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+  </div>
+
+  <div class="data">
+    <span>LAT <b>28.1941N</b></span><span>LNG <b>112.9823E</b></span>
+    <span>STATE <b>COLLAGE</b></span><span>FRAME <b>03 / 06</b></span>
+    <span>CH <b>00E5FF</b></span><span>CH <b>FF2E63</b></span>
+  </div>
+
+  <footer class="foot">
+    <span class="sig"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="bar2"></span>
+    <span>EXP 03</span>
+  </footer>
+</article>
+<script>
+  var g = document.querySelector('.blocks');
+  var kinds = ['','on','on','','on','cy','','on','rd','','wt','on'];
+  var w = [2,3,1,4,2,6,1,3,2,5,1,2];
+  for (var r = 0; r < 11; r++) {
+    for (var c = 0; c < 12; c++) {
+      var i = document.createElement('i');
+      if (Math.random() < .45) i.className = kinds[(r * 12 + c) % kinds.length];
+      g.appendChild(i);
+    }
+  }
+</script>
+</body>
+</html>
