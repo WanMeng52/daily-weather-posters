@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HJ-POSTER / 每日气象记录</title>
+<style>
+  :root{
+    --base:#0E100F; --panel:#191C1A; --ink:#E9EAE4; --grey:#7A817B;
+    --green:#B9FF3C; --alert:#FF4D17;
+    --mono:"DIN Condensed","Roboto Condensed","Helvetica Neue",Arial,sans-serif;
+    --sans:"Inter","Helvetica Neue","PingFang SC","Source Han Sans SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--base);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  body{
+    background-image:
+      linear-gradient(to right,rgba(233,234,228,.045) 1px,transparent 1px),
+      linear-gradient(to bottom,rgba(233,234,228,.045) 1px,transparent 1px);
+    background-size:56px 56px,56px 56px;
+    padding:32px 24px 64px;
+  }
+  .shell{max-width:1180px;margin:0 auto}
+
+  /* ---------- HUD ---------- */
+  .hud{display:flex;justify-content:space-between;align-items:baseline;
+       font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--grey);
+       border-bottom:1px solid rgba(233,234,228,.18);padding-bottom:12px;margin-bottom:28px}
+  .hud b{color:var(--ink);font-weight:600;letter-spacing:.1em}
+  .dot{display:inline-block;width:6px;height:6px;background:var(--green);border-radius:50%;
+       margin-right:6px;vertical-align:1px}
+
+  /* ---------- POSTER ---------- */
+  .stage{display:flex;justify-content:center}
+  .poster{
+    position:relative;width:min(100%,540px);aspect-ratio:9/16;background:var(--base);
+    border:1px solid rgba(233,234,228,.14);overflow:hidden;
+    padding:18px 20px;display:flex;flex-direction:column;
+    box-shadow:0 40px 120px rgba(0,0,0,.65);
+  }
+  .poster::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='.5'/></svg>");
+    mix-blend-mode:overlay}
+  .p-top{display:flex;justify-content:space-between;font-family:var(--mono);
+         font-size:8px;letter-spacing:.18em;color:var(--grey);text-transform:uppercase}
+  .p-top b{color:var(--ink);font-weight:600}
+
+  .p-mid{position:relative;flex:1;margin-top:10px}
+  .ring{position:absolute;right:-18%;top:6%;width:78%;aspect-ratio:1;border:1px solid rgba(233,234,228,.75);border-radius:50%}
+  .ring::after{content:"";position:absolute;inset:14%;border:1px solid rgba(233,234,228,.12);border-radius:50%}
+  .temp{position:absolute;left:0;top:16%;font-family:var(--mono);font-weight:700;
+        font-size:clamp(88px,17vw,132px);line-height:.86;letter-spacing:-.02em}
+  .temp .unit{font-size:.16em;vertical-align:top;letter-spacing:.1em;margin-left:4px;color:var(--grey)}
+  .cond{position:absolute;left:0;top:52%;font-family:var(--mono);font-size:13px;letter-spacing:.14em}
+  .sub{position:absolute;left:0;top:59%;font-family:var(--mono);font-size:9px;
+       letter-spacing:.16em;color:var(--grey);line-height:1.9;text-transform:uppercase}
+  .cross{position:absolute;width:13px;height:13px;left:-1px;top:12.4%}
+  .cross::before,.cross::after{content:"";position:absolute;background:var(--green)}
+  .cross::before{left:6px;top:0;width:1px;height:13px}
+  .cross::after{top:6px;left:0;height:1px;width:13px}
+
+  .p-copy{margin-top:auto;padding-top:14px}
+  .p-copy p{font-size:clamp(13px,2.7vw,16px);line-height:1.55;letter-spacing:.02em}
+  .p-copy p+p{color:var(--grey);font-size:clamp(10px,2.1vw,12px);margin-top:6px;letter-spacing:.04em}
+
+  .p-band{display:flex;justify-content:space-between;gap:8px;margin-top:12px;padding:9px 0;
+          border-top:1px solid rgba(233,234,228,.22);border-bottom:1px solid rgba(233,234,228,.22);
+          font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--grey)}
+  .p-band b{color:var(--ink);font-weight:600}
+  .p-band .alert{color:var(--alert)}
+
+  .p-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;
+          font-family:var(--mono);font-size:7.5px;letter-spacing:.2em;color:var(--grey)}
+  .bars{height:12px;width:34%;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 3px,var(--ink) 3px 4px,transparent 4px 7px)}
+
+  /* ---------- ARCHIVE ---------- */
+  .section{margin-top:64px;border-top:1px solid rgba(233,234,228,.18);padding-top:20px}
+  .section h2{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--grey);
+               font-weight:500;text-transform:uppercase;margin-bottom:4px}
+  .row{display:grid;grid-template-columns:110px 1fr 90px 92px;gap:16px;align-items:baseline;
+       padding:14px 0;border-bottom:1px solid rgba(233,234,228,.09);
+       font-family:var(--mono);font-size:12px;letter-spacing:.06em}
+  .row .d{color:var(--grey)}
+  .row .t{font-size:15px;color:var(--ink)}
+  .row .n{color:var(--grey);text-align:right;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+  .row .x{text-align:right;color:var(--green);font-size:10px;letter-spacing:.14em}
+  .row .x.off{color:var(--alert)}
+
+  footer{margin-top:40px;font-family:var(--mono);font-size:10px;letter-spacing:.18em;
+         color:var(--grey);display:flex;justify-content:space-between;text-transform:uppercase}
+  @media(max-width:640px){
+    .row{grid-template-columns:1fr;gap:2px}
+    .row .n,.row .x{text-align:left}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="hud">
+    <span><span class="dot"></span><b>HJ-POSTER/01</b></span>
+    <span>CHANGSHA 28.1941N 112.9823E</span>
+    <span id="clock">SYSTEM ONLINE</span>
+  </div>
+
+  <div class="stage">
+    <article class="poster">
+      <div class="p-top">
+        <span><b>METEOROLOGICAL LOG</b> / DAILY</span>
+        <span>2026.12.06</span>
+      </div>
+
+      <div class="p-mid">
+        <div class="ring"></div>
+        <div class="cross"></div>
+        <div class="temp">26.2<span class="unit">°C</span></div>
+        <div class="cond">大部晴朗 / CLEAR</div>
+        <div class="sub">HUM 67%<br>WIND 15 KM/H<br>VIS UNRESTRICTED</div>
+      </div>
+
+      <div class="p-copy">
+        <p>十二月六日，26.2℃，晴。冬季数据偏离基线。</p>
+        <p>继续记录。</p>
+      </div>
+
+      <div class="p-band">
+        <span>大雪 <b>T−1</b></span>
+        <span>RANGE <b>14.7—28.4</b></span>
+        <span>PRECIP <b class="alert">90%</b></span>
+      </div>
+
+      <div class="p-foot">
+        <span>LOG 1206 / OFF-BASELINE / MONITORING</span>
+        <span class="bars"></span>
+      </div>
+    </article>
+  </div>
+
+  <section class="section">
+    <h2>Weekly Record / 归档</h2>
+    <div class="row">
+      <span class="d">2026.12.06</span>
+      <span class="t">26.2°C · 大部晴朗</span>
+      <span class="n">大雪 T−1</span>
+      <span class="x off">OFF-BASELINE</span>
+    </div>
+  </section>
+
+  <footer>
+    <span>HJ-POSTER/01 · STATIC BUILD</span>
+    <span>ARCHIVE 001</span>
+  </footer>
+
+</div>
+<script>
+  const d=new Date();
+  document.getElementById('clock').textContent =
+    'SYNC ' + d.toISOString().slice(0,16).replace('T',' ') + 'Z';
+</script>
+</body>
+</html>
