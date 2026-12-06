@@ -11,9 +11,9 @@
 <style>
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
-  body{background:#050604;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+  body{background:#04040A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
   .p{
-    --bg:#080A07;--ink:#F5F6F4;--mute:#7E8578;--acc:#CCFF00;
+    --bg:#0A0A12;--ink:#F5F6F4;--mute:#8A8A9A;--acc:#FFD700;--blue:#00BFFF;--red:#FF0000;
     position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;
     isolation:isolate;background:var(--bg);color:var(--ink);
     font-family:"Inter","Helvetica Neue",Arial,"PingFang SC","Noto Sans SC",sans-serif;
@@ -29,7 +29,7 @@
     background-size:22px 22px;background-position:11px 11px;opacity:.34;
   }
   .dots-c{
-    background-image:radial-gradient(circle,rgba(204,255,0,.45) 3.5px,transparent 4px);
+    background-image:radial-gradient(circle,rgba(0,191,255,.55) 3.5px,transparent 4px);
     background-size:66px 66px;background-position:5px 9px;opacity:.5;
     mix-blend-mode:screen;
   }
@@ -41,7 +41,7 @@
   /* 巨大的波普圆 */
   .halo{
     position:absolute;right:-108px;top:206px;z-index:1;width:390px;height:390px;
-    border-radius:50%;background:var(--acc);pointer-events:none;
+    border-radius:50%;background:var(--blue);pointer-events:none;
     box-shadow:0 0 0 1px rgba(245,246,244,.35) inset;
     mix-blend-mode:normal;
   }
@@ -56,7 +56,7 @@
   }
   .ring{
     position:absolute;left:-74px;top:596px;z-index:2;width:214px;height:214px;
-    border-radius:50%;border:1px solid rgba(204,255,0,.5);pointer-events:none;
+    border-radius:50%;border:1px solid rgba(255,0,0,.8);pointer-events:none;
   }
   .ring::before{
     content:"";position:absolute;inset:30px;border-radius:50%;border:1px dashed rgba(245,246,244,.32);
@@ -108,7 +108,7 @@
 
   .ticker{
     position:absolute;left:0;right:0;top:520px;z-index:5;
-    border-top:1px solid rgba(204,255,0,.4);border-bottom:1px solid rgba(204,255,0,.4);
+    border-top:1px solid rgba(255,215,0,.55);border-bottom:1px solid rgba(255,0,0,.55);
     background:rgba(8,10,7,.6);overflow:hidden;
   }
   .ticker .in{
@@ -149,17 +149,17 @@
     font:500 11px/1.7 "PingFang SC","Noto Sans SC",sans-serif;
     letter-spacing:.12em;color:rgba(245,246,244,.78);
   }
-  .quote b{color:var(--acc);font-weight:500}
+  .quote b{color:var(--red);font-weight:500}
   .stamp{
     position:absolute;right:28px;top:742px;z-index:6;
-    width:92px;height:92px;border:1px solid var(--acc);border-radius:50%;
+    width:92px;height:92px;border:1px solid var(--red);border-radius:50%;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
     font:400 7px/1.2 "JetBrains Mono",Consolas,monospace;letter-spacing:.14em;
     color:var(--acc);text-transform:uppercase;text-align:center;
     transform:rotate(9deg);
   }
   .stamp b{font:900 22px/1 "Arial Black",Inter,sans-serif;letter-spacing:-.04em}
-  .stamp::before{content:"";position:absolute;inset:4px;border:1px dashed rgba(204,255,0,.55);border-radius:50%}
+  .stamp::before{content:"";position:absolute;inset:4px;border:1px dashed rgba(255,215,0,.6);border-radius:50%}
   .foot{
     position:absolute;left:28px;right:28px;bottom:26px;z-index:6;
     display:flex;justify-content:space-between;gap:12px;align-items:flex-end;

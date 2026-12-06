@@ -11,9 +11,9 @@
 <style>
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
-  body{background:#E9E9E2;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+  body{background:#E8E7E2;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
   .p{
-    --paper:#F7F7F2;--ink:#111311;--mute:#8B8E86;--acc:#CCFF00;
+    --paper:#F5F4EF;--ink:#2C2822;--mute:#8C8879;--acc:#D2B48C;
     position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;
     isolation:isolate;background:var(--paper);color:var(--ink);
     font-family:"Inter","Helvetica Neue",Arial,"PingFang SC","Noto Sans SC",sans-serif;
@@ -26,13 +26,13 @@
   /* 右上细线圆：日 */
   .sun{
     position:absolute;right:46px;top:116px;z-index:1;width:88px;height:88px;
-    border:1px solid rgba(17,19,17,.55);border-radius:50%;pointer-events:none;
+    border:1px solid rgba(138,111,82,.7);border-radius:50%;pointer-events:none;
   }
   .sun::after{
     content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;
-    background:var(--ink);border-radius:50%;transform:translate(-50%,-50%);
+    background:var(--acc);border-radius:50%;transform:translate(-50%,-50%);
   }
-  /* 一条唯一的荧光绿：极细轴线 */
+  /* 一条唯一的木色：极细轴线 */
   .axis{
     position:absolute;left:34px;top:150px;z-index:2;width:1px;height:196px;
     background:var(--acc);pointer-events:none;
@@ -57,7 +57,7 @@
   .title{
     position:absolute;left:30px;top:104px;z-index:5;margin:0;
     font:200 142px/.8 "Helvetica Neue","Inter",Arial,sans-serif;
-    letter-spacing:-.075em;color:var(--ink);text-transform:uppercase;
+    letter-spacing:-.075em;color:#3A322A;text-transform:uppercase;
   }
   .title em{
     display:block;font-style:normal;font-size:29px;font-weight:400;
@@ -79,17 +79,17 @@
     letter-spacing:.14em;text-transform:uppercase;color:var(--mute);
   }
   .note b{display:block;color:var(--ink);font-weight:400;margin-bottom:7px;letter-spacing:.24em}
-  .note .rule{display:block;width:42px;height:1px;background:rgba(17,19,17,.5);margin:12px 0}
+  .note .rule{display:block;width:42px;height:1px;background:rgba(138,111,82,.55);margin:12px 0}
 
   /* 抽象山脉：旋转正方形，只保留上/左两条 1px 边 */
   .ridge{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
   .peak{
     position:absolute;display:block;
-    border-top:1px solid rgba(17,19,17,.7);
-    border-left:1px solid rgba(17,19,17,.7);
+    border-top:1px solid rgba(138,111,82,.62);
+    border-left:1px solid rgba(138,111,82,.62);
     transform:rotate(45deg);transform-origin:center;
   }
-  .peak.faint{border-color:rgba(17,19,17,.26)}
+  .peak.faint{border-color:rgba(138,111,82,.24)}
   .peak.p1{width:300px;height:300px;left:54px;top:568px}
   .peak.p2{width:206px;height:206px;left:280px;top:648px}
   .peak.p3{width:150px;height:150px;left:-18px;top:700px}
@@ -101,13 +101,13 @@
   .wave{
     position:absolute;left:-16%;right:-16%;bottom:42px;z-index:3;height:210px;
     background:repeating-radial-gradient(ellipse at 50% 112%,
-      transparent 0 21px,rgba(17,19,17,.42) 21px 22px);
+      transparent 0 21px,rgba(138,111,82,.5) 21px 22px);
     transform:scaleY(.42);transform-origin:bottom center;
     pointer-events:none;opacity:.75;
   }
   .baseline{
     position:absolute;left:34px;right:34px;bottom:140px;z-index:4;height:1px;
-    background:rgba(17,19,17,.55);pointer-events:none;
+    background:rgba(138,111,82,.6);pointer-events:none;
   }
   .baseline::after{
     content:"HORIZON / 089";position:absolute;right:0;bottom:6px;
