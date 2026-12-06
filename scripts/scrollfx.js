@@ -1,16 +1,31 @@
-/* SCROLL FX v2 · Vanilla JS，rAF 节流，无依赖 */
+/* SCROLL FX v3 · 海报墙拼贴 + 视差，rAF 节流，无依赖 */
 (function () {
   'use strict';
   var html = document.documentElement;
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- 1. #bg-layer ---------- */
-  var bg = document.getElementById('bg-layer');
-  if (!bg) {
-    bg = document.createElement('div');
-    bg.id = 'bg-layer';
-    bg.setAttribute('aria-hidden', 'true');
-    document.body.insertBefore(bg, document.body.firstChild);
+  var IMAGES = [
+    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1000',
+    'https://images.unsplash.com/photo-1513694203232-719a280e022f?q=80&w=1000',
+    'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1000',
+    'https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=1000',
+    'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000',
+    'https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=1000'
+  ];
+
+  /* ---------- 1. #bg-wall ---------- */
+  var wall = document.getElementById('bg-wall');
+  if (!wall) {
+    wall = document.createElement('div');
+    wall.id = 'bg-wall';
+    wall.setAttribute('aria-hidden', 'true');
+    IMAGES.forEach(function (u) {
+      var t = document.createElement('div');
+      t.className = 'tile';
+      t.style.backgroundImage = 'url("' + u + '")';
+      wall.appendChild(t);
+    });
+    document.body.insertBefore(wall, document.body.firstChild);
   }
 
   /* ---------- 2. 视差标题 ---------- */
@@ -41,7 +56,7 @@
     ticking = false;
     var y = window.scrollY || window.pageYOffset || 0;
     if (!reduce) {
-      if (bg) bg.style.transform = 'translateY(' + (y * 0.4).toFixed(1) + 'px) scale(1.1)';
+      if (wall) wall.style.transform = 'translateY(' + (y * 0.3).toFixed(1) + 'px)';
       if (title) title.style.transform = 'translateY(' + (y * -0.2).toFixed(1) + 'px)';
     }
     var max = Math.max(1, html.scrollHeight - window.innerHeight);
@@ -49,7 +64,6 @@
     fill.style.height = (p * 100).toFixed(2) + '%';
     if (pctNum) pctNum.textContent = Math.round(p * 100) + '%';
   }
-
   function request() {
     if (ticking) return;
     ticking = true;
@@ -59,7 +73,7 @@
   addEventListener('resize', request, { passive: true });
   paint();
 
-  /* ---------- 3. 模块组浮现（交错 100ms） ---------- */
+  /* ---------- 3. 卡片浮现（交错 100ms） ---------- */
   var cards = Array.prototype.slice.call(document.querySelectorAll('.grid .card'));
   cards.forEach(function (c) { c.classList.add('poster-card'); });
 
@@ -75,13 +89,10 @@
         }
       });
     }, { threshold: 0.12, rootMargin: '0px 0px -10% 0px' });
-
     cards.forEach(function (c, i) {
       c.style.transitionDelay = ((i % 8) * 100) + 'ms';
       io.observe(c);
     });
-
-    /* 首屏兜底：脚本在 load 前执行时刷新一次可见性 */
     setTimeout(function () {
       cards.forEach(function (c) {
         var r = c.getBoundingClientRect();

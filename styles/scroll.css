@@ -1,8 +1,8 @@
 /* ============================================================
-   SCROLL FX v2 · 强视差 + 真实底图 + 3D 滚动浮现（无外部依赖）
-   1) #bg-layer 真实底图 + 深色遮罩 + 网格
-   2) 强滚动视差（底图 / 标题反向位移）
-   3) .poster-card 浮现（blur → 清晰，交错延迟）
+   SCROLL FX v3 · 海报墙拼贴背景 + 滚动视差（无外部依赖）
+   1) #bg-wall 6 图拼贴海报墙 + 极暗遮罩
+   2) 滚动视差（墙 / 标题反向）
+   3) .poster-card 入场浮现（交错）
    4) 滚动进度 HUD
    ============================================================ */
 
@@ -10,53 +10,50 @@
   --bg-color: #0A0A0A;
 }
 
-/* 底图承载层：覆盖 body 纯色，露出真实图 */
+html {
+  background: #0A0A0A;      /* 底墙位移时露出的区域始终为暗色 */
+}
 body {
   background-color: transparent;
 }
-
-/* 让天气层透明，露出 #bg-layer 的真实图（仅 index 加载本文件） */
 #bg-environment {
-  background: transparent !important;
+  background: transparent !important;   /* 露出 #bg-wall */
 }
 
-/* ---------- 1. 真实底图 + 遮罩 + 网格 ---------- */
-#bg-layer {
+/* ---------- 1. 海报墙 ---------- */
+#bg-wall {
   position: fixed;
-  inset: -14% 0 0 0;          /* 顶部多留 14%，供视差下移不露边 */
+  top: -10%;
+  left: -10%;
+  width: 120vw;
+  height: 120vh;
   z-index: -2;
   pointer-events: none;
-  background-image: url('https://images.unsplash.com/photo-1605810230434-7631ac76ec81?q=80&w=2000&auto=format&fit=crop');
-  background-size: cover;
-  background-position: center;
-  transform: scale(1.1);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
   will-change: transform;
 }
-#bg-layer::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(rgba(0, 0, 0, .85), rgba(0, 0, 0, .85)),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 80px),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 80px);
+#bg-wall .tile {
+  background-size: cover;
+  background-position: center;
+  filter: grayscale(80%) contrast(120%);
 }
-/* 底部渐隐，保证页脚文字清晰 */
-#bg-layer::before {
+#bg-wall::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(10,10,10,.55) 0%, rgba(10,10,10,.82) 55%, #0A0A0A 100%);
+  background: rgba(10, 10, 10, .85);
 }
 
-/* ---------- 2. 标题反向位移（空间纵深感） ---------- */
+/* ---------- 2. 标题反向位移 ---------- */
 header h1,
 [data-parallax] {
   will-change: transform;
   transition: transform .05s linear;
 }
 
-/* ---------- 3. 模块组浮现 ---------- */
+/* ---------- 3. 模块浮现 ---------- */
 html.reveal-ready .poster-card {
   opacity: 0;
   transform: translateY(50px);
@@ -77,39 +74,20 @@ html.reveal-ready .poster-card.visible {
   z-index: 71;
   pointer-events: none;
 }
-#scroll-hud .track {
-  position: absolute;
-  inset: 0;
-  background: rgba(255, 255, 255, .07);
-}
+#scroll-hud .track { position: absolute; inset: 0; background: rgba(255,255,255,.07); }
 #scroll-hud .fill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 0;
+  position: absolute; left: 0; top: 0; width: 100%; height: 0;
   background: var(--accent, #B9FF3C);
   box-shadow: 0 0 10px -1px var(--accent, #B9FF3C);
 }
 #scroll-pct {
-  position: fixed;
-  right: 24px;
-  top: 50%;
-  z-index: 71;
-  pointer-events: none;
+  position: fixed; right: 24px; top: 50%; z-index: 71; pointer-events: none;
   font-family: var(--mono, "Courier New", monospace);
-  font-size: 9px;
-  letter-spacing: .22em;
-  text-transform: uppercase;
+  font-size: 9px; letter-spacing: .22em; text-transform: uppercase;
   color: var(--mute, #7A817B);
-  writing-mode: vertical-rl;
-  transform: translateY(-50%);
-  white-space: nowrap;
+  writing-mode: vertical-rl; transform: translateY(-50%); white-space: nowrap;
 }
-#scroll-pct b {
-  font-weight: 400;
-  color: var(--accent, #B9FF3C);
-}
+#scroll-pct b { font-weight: 400; color: var(--accent, #B9FF3C); }
 
 @media (max-width: 560px) {
   #scroll-pct { display: none; }
@@ -117,13 +95,10 @@ html.reveal-ready .poster-card.visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #bg-layer { display: none; }
+  #bg-wall { display: none; }
   header h1, [data-parallax] { transform: none !important; }
   html.reveal-ready .poster-card,
   html.reveal-ready .poster-card.visible {
-    opacity: 1;
-    transform: none;
-    filter: none;
-    transition: none;
+    opacity: 1; transform: none; transition: none;
   }
 }
