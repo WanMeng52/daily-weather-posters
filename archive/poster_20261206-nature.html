@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN" data-module="SPATIAL" data-style="minimalnature" data-layout="quiet" data-motif="line">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="HJ-POSTER 高阶展板 · 极简自然 · 大面积留白与极细黑线勾勒的抽象山脉与波浪 · 纯 CSS 几何构成">
+<meta name="author" content="HJ-POSTER">
+<meta property="og:title" content="HJ-POSTER · SPATIAL · MINIMAL NATURE · 2026.12.06">
+<meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
+<title>HJ-POSTER · SPATIAL · MINIMAL NATURE · 2026.12.06</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:#E9E9E2;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+  .p{
+    --paper:#F7F7F2;--ink:#111311;--mute:#8B8E86;--acc:#CCFF00;
+    position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;
+    isolation:isolate;background:var(--paper);color:var(--ink);
+    font-family:"Inter","Helvetica Neue",Arial,"PingFang SC","Noto Sans SC",sans-serif;
+  }
+  /* 极淡的 48px 基线，保留网格基因但不喧宾夺主 */
+  .p::before{
+    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(17,19,17,.045) 0 1px,transparent 1px 48px);
+  }
+  /* 右上细线圆：日 */
+  .sun{
+    position:absolute;right:46px;top:116px;z-index:1;width:88px;height:88px;
+    border:1px solid rgba(17,19,17,.55);border-radius:50%;pointer-events:none;
+  }
+  .sun::after{
+    content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;
+    background:var(--ink);border-radius:50%;transform:translate(-50%,-50%);
+  }
+  /* 一条唯一的荧光绿：极细轴线 */
+  .axis{
+    position:absolute;left:34px;top:150px;z-index:2;width:1px;height:196px;
+    background:var(--acc);pointer-events:none;
+  }
+  .axis::before{
+    content:"";position:absolute;left:-2px;top:0;width:5px;height:5px;border-radius:50%;
+    background:var(--acc);
+  }
+  .top{
+    position:absolute;left:34px;right:34px;top:30px;z-index:5;
+    display:flex;justify-content:space-between;align-items:center;
+    font:400 9px/1.5 "JetBrains Mono","SF Mono",Consolas,monospace;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--mute);
+  }
+  .top b{color:var(--ink);font-weight:400}
+  .top .no{font-variant-numeric:tabular-nums}
+  .kicker{
+    position:absolute;left:34px;top:84px;z-index:5;
+    font:400 9px/1.6 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.3em;text-transform:uppercase;color:var(--mute);
+  }
+  .title{
+    position:absolute;left:30px;top:104px;z-index:5;margin:0;
+    font:200 142px/.8 "Helvetica Neue","Inter",Arial,sans-serif;
+    letter-spacing:-.075em;color:var(--ink);text-transform:uppercase;
+  }
+  .title em{
+    display:block;font-style:normal;font-size:29px;font-weight:400;
+    letter-spacing:.42em;margin-top:22px;margin-left:5px;
+    font-family:"JetBrains Mono",Consolas,monospace;color:var(--mute);
+  }
+  .cn{
+    position:absolute;right:34px;top:238px;z-index:5;
+    writing-mode:vertical-rl;font:300 26px/1 "PingFang SC","Noto Sans SC",sans-serif;
+    letter-spacing:.5em;color:var(--ink);
+  }
+  .cn small{
+    display:block;font:400 8px/1.6 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.2em;color:var(--mute);margin-top:10px;
+  }
+  .note{
+    position:absolute;left:34px;top:414px;z-index:5;width:196px;
+    font:400 8.5px/2 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--mute);
+  }
+  .note b{display:block;color:var(--ink);font-weight:400;margin-bottom:7px;letter-spacing:.24em}
+  .note .rule{display:block;width:42px;height:1px;background:rgba(17,19,17,.5);margin:12px 0}
+
+  /* 抽象山脉：旋转正方形，只保留上/左两条 1px 边 */
+  .ridge{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+  .peak{
+    position:absolute;display:block;
+    border-top:1px solid rgba(17,19,17,.7);
+    border-left:1px solid rgba(17,19,17,.7);
+    transform:rotate(45deg);transform-origin:center;
+  }
+  .peak.faint{border-color:rgba(17,19,17,.26)}
+  .peak.p1{width:300px;height:300px;left:54px;top:568px}
+  .peak.p2{width:206px;height:206px;left:280px;top:648px}
+  .peak.p3{width:150px;height:150px;left:-18px;top:700px}
+  .peak.p4{width:118px;height:118px;left:390px;top:744px}
+  .peak.p5{width:420px;height:420px;left:168px;top:604px;opacity:.5}
+  .peak.p6{width:250px;height:250px;left:-72px;top:774px;opacity:.4}
+
+  /* 抽象波浪：重复径向渐变 + 纵向压缩 */
+  .wave{
+    position:absolute;left:-16%;right:-16%;bottom:42px;z-index:3;height:210px;
+    background:repeating-radial-gradient(ellipse at 50% 112%,
+      transparent 0 21px,rgba(17,19,17,.42) 21px 22px);
+    transform:scaleY(.42);transform-origin:bottom center;
+    pointer-events:none;opacity:.75;
+  }
+  .baseline{
+    position:absolute;left:34px;right:34px;bottom:140px;z-index:4;height:1px;
+    background:rgba(17,19,17,.55);pointer-events:none;
+  }
+  .baseline::after{
+    content:"HORIZON / 089";position:absolute;right:0;bottom:6px;
+    font:400 7px/1 "JetBrains Mono",Consolas,monospace;letter-spacing:.22em;
+    color:rgba(17,19,17,.5);
+  }
+  .foot{
+    position:absolute;left:34px;right:34px;bottom:28px;z-index:5;
+    display:flex;justify-content:space-between;align-items:flex-end;gap:14px;
+    font:400 8px/1.6 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.2em;text-transform:uppercase;color:var(--mute);
+  }
+  .foot b{color:var(--ink);font-weight:400}
+  .foot .cn2{font-family:"PingFang SC","Noto Sans SC",sans-serif;letter-spacing:.34em;color:var(--ink)}
+  @media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
+</style>
+</head>
+<body>
+<!-- MODULE: SPATIAL · STYLE: MINIMAL NATURE (极简自然) -->
+<div class="p">
+  <div class="sun" aria-hidden="true"></div>
+  <div class="axis" aria-hidden="true"></div>
+
+  <div class="top">
+    <span><b>HJ-POSTER</b> / SPATIAL</span>
+    <span class="no">NO.011 · 2026.12.06</span>
+  </div>
+
+  <div class="kicker">QUIET FORM / 留白研究</div>
+  <h1 class="title">LESS<em>MORE NATURE</em></h1>
+  <div class="cn">极简自然<small>LINE / 01PX</small></div>
+
+  <div class="note">
+    <b>FIELD NOTES 011</b>
+    山脉是一组被旋转的直线。海浪是一层层被压扁的圆。去掉颜色、重量与解释，只留下边。
+    <span class="rule"></span>
+    ONE ACCENT LINE / 96.4% NEGATIVE SPACE
+  </div>
+
+  <div class="ridge" aria-hidden="true">
+    <i class="peak faint p5"></i>
+    <i class="peak faint p6"></i>
+    <i class="peak p1"></i>
+    <i class="peak p2"></i>
+    <i class="peak p3"></i>
+    <i class="peak p4"></i>
+  </div>
+  <div class="wave" aria-hidden="true"></div>
+  <div class="baseline" aria-hidden="true"></div>
+
+  <div class="foot">
+    <span><b>MINIMAL NATURE</b> / 极简自然</span>
+    <span class="cn2">山 · 水 · 留白</span>
+    <span>28.19N 112.98E</span>
+  </div>
+</div>
+</body>
+</html>

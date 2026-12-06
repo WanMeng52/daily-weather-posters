@@ -79,6 +79,61 @@
       "layout": "module",
       "motif": "module",
       "idx": "001"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-decon.html",
+      "module": "SPATIAL",
+      "style": "deconstruct",
+      "styleName": "Deconstruction",
+      "styleZh": "解构主义",
+      "layout": "shard",
+      "motif": "cut",
+      "idx": "009"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-maximal.html",
+      "module": "WEATHER",
+      "style": "maximalism",
+      "styleName": "Maximalism",
+      "styleZh": "极繁主义",
+      "layout": "dense",
+      "motif": "grid",
+      "idx": "010"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-nature.html",
+      "module": "SPATIAL",
+      "style": "minimalnature",
+      "styleName": "Minimal Nature",
+      "styleZh": "极简自然",
+      "layout": "quiet",
+      "motif": "line",
+      "idx": "011"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-dataviz.html",
+      "module": "SPATIAL",
+      "style": "dataviz",
+      "styleName": "Data Visualization",
+      "styleZh": "数据可视化",
+      "layout": "dashboard",
+      "motif": "chart",
+      "idx": "012"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-popdot.html",
+      "module": "WEATHER",
+      "style": "popdots",
+      "styleName": "Pop Dots",
+      "styleZh": "波普圆点",
+      "layout": "poster",
+      "motif": "dots",
+      "idx": "013"
     }
   ]
 }

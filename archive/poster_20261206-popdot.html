@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN" data-module="WEATHER" data-style="popdots" data-layout="poster" data-motif="dots">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="HJ-POSTER 高阶展板 · 波普圆点 · radial-gradient 半调圆点场与巨型粗体文字 · 纯 CSS 几何构成">
+<meta name="author" content="HJ-POSTER">
+<meta property="og:title" content="HJ-POSTER · TYPOGRAPHY · POP DOTS · 2026.12.06">
+<meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
+<title>HJ-POSTER · TYPOGRAPHY · POP DOTS · 2026.12.06</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:#050604;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+  .p{
+    --bg:#080A07;--ink:#F5F6F4;--mute:#7E8578;--acc:#CCFF00;
+    position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;
+    isolation:isolate;background:var(--bg);color:var(--ink);
+    font-family:"Inter","Helvetica Neue",Arial,"PingFang SC","Noto Sans SC",sans-serif;
+  }
+  /* 圆点场：三种密度叠加，模拟半调印刷 */
+  .dots-a,.dots-b,.dots-c{position:absolute;inset:0;z-index:0;pointer-events:none}
+  .dots-a{
+    background-image:radial-gradient(circle,var(--acc) 1.8px,transparent 2.3px);
+    background-size:22px 22px;opacity:.85;
+  }
+  .dots-b{
+    background-image:radial-gradient(circle,rgba(245,246,244,.9) 1px,transparent 1.5px);
+    background-size:22px 22px;background-position:11px 11px;opacity:.34;
+  }
+  .dots-c{
+    background-image:radial-gradient(circle,rgba(204,255,0,.45) 3.5px,transparent 4px);
+    background-size:66px 66px;background-position:5px 9px;opacity:.5;
+    mix-blend-mode:screen;
+  }
+  /* 圆形暗角，让圆点向中心聚拢 */
+  .vignette{
+    position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(circle at 52% 44%,transparent 0 34%,rgba(8,10,7,.55) 72%,rgba(8,10,7,.92) 100%);
+  }
+  /* 巨大的波普圆 */
+  .halo{
+    position:absolute;right:-108px;top:206px;z-index:1;width:390px;height:390px;
+    border-radius:50%;background:var(--acc);pointer-events:none;
+    box-shadow:0 0 0 1px rgba(245,246,244,.35) inset;
+    mix-blend-mode:normal;
+  }
+  .halo::before{
+    content:"";position:absolute;inset:26px;border-radius:50%;
+    background-image:radial-gradient(circle,rgba(8,10,7,.95) 3px,transparent 3.6px);
+    background-size:17px 17px;
+  }
+  .halo::after{
+    content:"";position:absolute;inset:70px;border-radius:50%;
+    border:1px solid rgba(8,10,7,.85);
+  }
+  .ring{
+    position:absolute;left:-74px;top:596px;z-index:2;width:214px;height:214px;
+    border-radius:50%;border:1px solid rgba(204,255,0,.5);pointer-events:none;
+  }
+  .ring::before{
+    content:"";position:absolute;inset:30px;border-radius:50%;border:1px dashed rgba(245,246,244,.32);
+  }
+  .ring::after{
+    content:"";position:absolute;inset:70px;border-radius:50%;background:var(--ink);opacity:.9;
+  }
+
+  .top{
+    position:absolute;left:28px;right:28px;top:26px;z-index:6;
+    display:flex;justify-content:space-between;align-items:center;
+    font:400 9px/1.4 "JetBrains Mono","SF Mono",Consolas,monospace;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--mute);
+  }
+  .top b{color:var(--ink);font-weight:400}
+  .top .no{font-variant-numeric:tabular-nums}
+  .kicker{
+    position:absolute;left:28px;top:78px;z-index:6;
+    font:400 9px/1.5 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.34em;text-transform:uppercase;color:var(--acc);
+  }
+  .kicker span{color:var(--mute)}
+  .cn{
+    position:absolute;right:28px;top:72px;z-index:6;
+    writing-mode:vertical-rl;font:800 17px/1 "PingFang SC","Noto Sans SC",sans-serif;
+    letter-spacing:.42em;color:var(--ink);
+  }
+  .stack{
+    position:absolute;left:20px;top:106px;z-index:6;margin:0;text-transform:uppercase;
+    font-family:"Arial Black","Inter",sans-serif;font-weight:900;
+  }
+  .stack .l1{
+    display:block;font-size:188px;line-height:.72;letter-spacing:-.08em;color:var(--acc);
+    -webkit-text-stroke:2px rgba(8,10,7,.9);
+    text-shadow:7px 7px 0 var(--ink);
+    transform:rotate(-3deg);
+  }
+  .stack .l2{
+    display:block;margin-left:128px;margin-top:2px;
+    font-size:104px;line-height:.8;letter-spacing:-.05em;color:transparent;
+    -webkit-text-stroke:1.6px var(--ink);
+    transform:rotate(2.5deg);
+  }
+  .stack .l3{
+    display:block;margin-top:16px;margin-left:4px;
+    font:400 9px/1.8 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.3em;color:var(--mute);-webkit-text-stroke:0;
+  }
+
+  .ticker{
+    position:absolute;left:0;right:0;top:520px;z-index:5;
+    border-top:1px solid rgba(204,255,0,.4);border-bottom:1px solid rgba(204,255,0,.4);
+    background:rgba(8,10,7,.6);overflow:hidden;
+  }
+  .ticker .in{
+    display:flex;white-space:nowrap;width:max-content;
+    padding:7px 0;font:400 8px/1 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.26em;text-transform:uppercase;color:var(--acc);
+    animation:slide 22s linear infinite;
+  }
+  .ticker .in span{padding-right:34px}
+  @keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+  .lower{
+    position:absolute;left:28px;right:28px;top:560px;z-index:6;
+    display:grid;grid-template-columns:1fr 1fr;gap:18px;
+  }
+  .cell{
+    border-top:1px solid rgba(245,246,244,.55);padding-top:9px;
+  }
+  .cell .k{
+    display:block;font:400 7px/1.4 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.2em;text-transform:uppercase;color:var(--mute);
+  }
+  .cell .v{
+    display:block;margin-top:8px;
+    font:900 46px/.9 "Arial Black",Inter,sans-serif;letter-spacing:-.04em;
+    color:var(--ink);
+  }
+  .cell .v b{color:var(--acc);font-weight:900}
+  .cell .d{
+    display:block;margin-top:7px;
+    font:400 7.5px/1.7 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.14em;color:var(--mute);text-transform:uppercase;
+  }
+  .cell:nth-child(2) .v{font-size:34px;letter-spacing:-.02em}
+
+  .quote{
+    position:absolute;left:28px;top:742px;right:150px;z-index:6;
+    font:500 11px/1.7 "PingFang SC","Noto Sans SC",sans-serif;
+    letter-spacing:.12em;color:rgba(245,246,244,.78);
+  }
+  .quote b{color:var(--acc);font-weight:500}
+  .stamp{
+    position:absolute;right:28px;top:742px;z-index:6;
+    width:92px;height:92px;border:1px solid var(--acc);border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    font:400 7px/1.2 "JetBrains Mono",Consolas,monospace;letter-spacing:.14em;
+    color:var(--acc);text-transform:uppercase;text-align:center;
+    transform:rotate(9deg);
+  }
+  .stamp b{font:900 22px/1 "Arial Black",Inter,sans-serif;letter-spacing:-.04em}
+  .stamp::before{content:"";position:absolute;inset:4px;border:1px dashed rgba(204,255,0,.55);border-radius:50%}
+  .foot{
+    position:absolute;left:28px;right:28px;bottom:26px;z-index:6;
+    display:flex;justify-content:space-between;gap:12px;align-items:flex-end;
+    font:400 8px/1.5 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.2em;text-transform:uppercase;color:var(--mute);
+  }
+  .foot b{color:var(--ink);font-weight:400}
+  .foot .cn2{font-family:"PingFang SC","Noto Sans SC",sans-serif;letter-spacing:.34em;color:var(--ink)}
+  @media (prefers-reduced-motion:reduce){.ticker .in{animation:none!important}}
+</style>
+</head>
+<body>
+<!-- MODULE: WEATHER · STYLE: POP DOTS (波普圆点) -->
+<div class="p">
+  <div class="dots-a" aria-hidden="true"></div>
+  <div class="dots-b" aria-hidden="true"></div>
+  <div class="dots-c" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="halo" aria-hidden="true"></div>
+  <div class="ring" aria-hidden="true"></div>
+
+  <div class="top">
+    <span><b>●</b> HJ-POSTER / TYPOGRAPHY</span>
+    <span class="no">NO.013 · 2026.12.06</span>
+  </div>
+
+  <div class="kicker">HALFTONE <span>/ 波普圆点</span></div>
+  <div class="cn">圆点是印刷的原子</div>
+
+  <h1 class="stack">
+    <span class="l1">POP</span>
+    <span class="l2">DOTS</span>
+    <span class="l3">RADIAL-GRADIENT · REPEAT ∞ · 560 × 995</span>
+  </h1>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="in">
+      <span>POP / POP / POP / POP / POP / POP / POP / POP /</span>
+      <span>POP / POP / POP / POP / POP / POP / POP / POP /</span>
+    </div>
+  </div>
+
+  <div class="lower">
+    <div class="cell">
+      <span class="k">DOT DENSITY</span>
+      <span class="v"><b>22</b>PX</span>
+      <span class="d">THREE LAYERS / OFFSET 11PX</span>
+    </div>
+    <div class="cell">
+      <span class="k">INK COVERAGE</span>
+      <span class="v">86<b>%</b></span>
+      <span class="d">HALFTONE / SCREEN PRINT</span>
+    </div>
+  </div>
+
+  <div class="quote">
+    把圆点放大到失去边界，<br>剩下的就是<b>波普</b>。
+  </div>
+  <div class="stamp"><b>POP</b>NO.013<br>2026.12.06</div>
+
+  <div class="foot">
+    <span><b>POP DOTS</b> / 波普圆点</span>
+    <span class="cn2">半调 · 圆点 · 巨字</span>
+    <span>CMYK 0/0/100/0</span>
+  </div>
+</div>
+</body>
+</html>

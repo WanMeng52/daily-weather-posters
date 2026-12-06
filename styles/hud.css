@@ -188,6 +188,125 @@ html[data-night="1"] #bg-environment .l4 { opacity: 1; }
   #hud .hud-head, #hud .hud-chart { display: none !important; }
   #hud .hud-row { padding: 3px 0; }
 }
+
+/* ── 系统日志 HUD（首页右下角 · 极简终端框） ───────────────── */
+#syslog {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  width: 300px;
+  padding: 12px 14px 11px;
+  font: 400 9px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--hud-fg);
+  background: rgba(7, 8, 9, .74);
+  border: 1px solid rgba(204, 255, 0, .30);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  pointer-events: none;
+  overflow: hidden;
+}
+#syslog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(204, 255, 0, .045) 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, rgba(204, 255, 0, .16), transparent 26%);
+  opacity: .55;
+}
+#syslog::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hud-ok) 38%, transparent);
+  box-shadow: 0 0 12px rgba(204, 255, 0, .65);
+  opacity: .8;
+  animation: sys-scan 5.5s linear infinite;
+}
+@keyframes sys-scan {
+  0% { transform: translateY(0); opacity: .15; }
+  45% { opacity: .85; }
+  100% { transform: translateY(168px); opacity: .1; }
+}
+#syslog .sys-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 7px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(204, 255, 0, .22);
+  color: var(--hud-ok);
+  letter-spacing: .2em;
+}
+#syslog .sys-head .sys-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  background: var(--hud-ok);
+  box-shadow: 0 0 6px var(--hud-ok);
+  animation: hud-blink 1.6s steps(1) infinite;
+}
+#syslog .sys-head .win {
+  color: var(--hud-dim);
+  letter-spacing: .16em;
+}
+#syslog ol {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#syslog li {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .055);
+  white-space: nowrap;
+}
+#syslog li:last-child { border-bottom: 0; }
+#syslog li .ts { color: var(--hud-dim); font-variant-numeric: tabular-nums; }
+#syslog li .msg { color: var(--hud-fg); overflow: hidden; text-overflow: ellipsis; }
+#syslog li .msg b { color: var(--hud-ok); font-weight: 400; margin-right: 3px; }
+#syslog .sys-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  color: var(--hud-dim);
+  letter-spacing: .16em;
+}
+#syslog .sys-foot .caret {
+  color: var(--hud-ok);
+  animation: hud-caret 1.05s steps(1) infinite;
+}
+@media (max-width: 1099px) {
+  #syslog { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #syslog::after,
+  #syslog .sys-head .sys-dot,
+  #syslog .sys-foot .caret { animation: none !important; }
+}
+
 @media (max-width: 560px) {
   #hud { transform: scale(.86); }
 }

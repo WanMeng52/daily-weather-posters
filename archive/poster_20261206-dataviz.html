@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN" data-module="SPATIAL" data-style="dataviz" data-layout="dashboard" data-motif="chart">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="HJ-POSTER 高阶展板 · 数据可视化 · 纯 CSS 柱状图 / 饼图 / 数据曲线 · 科技感仪表盘">
+<meta name="author" content="HJ-POSTER">
+<meta property="og:title" content="HJ-POSTER · SPATIAL · DATA VISUALIZATION · 2026.12.06">
+<meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
+<title>HJ-POSTER · SPATIAL · DATA VISUALIZATION · 2026.12.06</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:#040706;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+  .p{
+    --bg:#060908;--ink:#F2F6F1;--mute:#75807A;--acc:#CCFF00;--dim:#2A322C;
+    position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;
+    isolation:isolate;background:var(--bg);color:var(--ink);
+    font-family:"JetBrains Mono","SF Mono",Consolas,"Courier New",monospace;
+  }
+  .p::before{
+    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background-image:
+      linear-gradient(to right,rgba(204,255,0,.075) 1px,transparent 1px),
+      linear-gradient(to bottom,rgba(204,255,0,.075) 1px,transparent 1px);
+    background-size:20px 20px;
+  }
+  .p::after{
+    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(120% 80% at 78% 16%,rgba(204,255,0,.08),transparent 62%);
+  }
+  .scan{
+    position:absolute;left:0;right:0;top:0;z-index:3;height:1px;pointer-events:none;
+    background:linear-gradient(90deg,transparent,var(--acc) 50%,transparent);
+    box-shadow:0 0 12px rgba(204,255,0,.8);opacity:.55;
+    animation:sweep 6s linear infinite;
+  }
+  @keyframes sweep{0%{transform:translateY(0)}100%{transform:translateY(995px)}}
+  .frame{
+    position:absolute;inset:14px;z-index:2;border:1px solid rgba(204,255,0,.22);
+    pointer-events:none;
+  }
+  .frame::before,.frame::after{
+    content:"";position:absolute;width:18px;height:18px;border:1px solid var(--acc);
+  }
+  .frame::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+  .frame::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+  .top{
+    position:absolute;left:28px;right:28px;top:26px;z-index:5;
+    display:flex;justify-content:space-between;align-items:center;
+    font:400 9px/1.4 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.2em;text-transform:uppercase;color:var(--mute);
+  }
+  .top b{color:var(--acc);font-weight:400}
+  .top .dot{display:inline-block;width:5px;height:5px;background:var(--acc);margin-right:6px;box-shadow:0 0 7px var(--acc);animation:blink 1.6s steps(1) infinite}
+  @keyframes blink{0%,55%{opacity:1}56%,100%{opacity:.2}}
+  .kicker{
+    position:absolute;left:28px;top:82px;z-index:5;
+    font:400 9px/1.5 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.3em;text-transform:uppercase;color:var(--acc);
+  }
+  .kicker span{color:var(--mute)}
+  .title{
+    position:absolute;left:24px;top:100px;z-index:5;margin:0;
+    font:700 80px/.82 "Arial Black","Inter",sans-serif;
+    letter-spacing:-.055em;text-transform:uppercase;
+  }
+  .title em{font-style:normal;color:var(--acc);display:inline-block;transform:translateX(10px)}
+  .title small{
+    display:block;margin-top:14px;
+    font:400 9px/1.8 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.22em;color:var(--mute);
+  }
+  .kpis{
+    position:absolute;left:28px;right:28px;top:244px;z-index:5;
+    display:grid;grid-template-columns:repeat(3,1fr);
+    border:1px solid rgba(204,255,0,.28);background:rgba(6,9,8,.55);
+  }
+  .kpi{padding:11px 10px 10px;border-right:1px solid rgba(204,255,0,.18)}
+  .kpi:last-child{border-right:0}
+  .kpi .k{display:block;font-size:7px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase}
+  .kpi .v{display:block;margin-top:7px;font:400 26px/1 "JetBrains Mono",Consolas,monospace;color:var(--ink);font-variant-numeric:tabular-nums}
+  .kpi .v b{color:var(--acc);font-weight:400}
+  .kpi .u{display:block;margin-top:5px;font-size:7px;letter-spacing:.16em;color:var(--mute)}
+
+  .chart{
+    position:absolute;left:28px;right:28px;top:338px;z-index:5;
+    border-top:1px solid rgba(204,255,0,.4);padding-top:12px;
+  }
+  .chart-head{display:flex;justify-content:space-between;font-size:7.5px;letter-spacing:.18em;color:var(--mute);text-transform:uppercase}
+  .chart-head b{color:var(--ink);font-weight:400}
+  .bars{
+    position:relative;display:flex;align-items:flex-end;gap:6px;height:118px;
+    margin-top:12px;padding:0 2px 0 20px;
+    background:repeating-linear-gradient(0deg,transparent 0 29px,rgba(204,255,0,.12) 29px 30px);
+    border-bottom:1px solid rgba(204,255,0,.45);
+  }
+  .bars::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:1px;
+    background:rgba(204,255,0,.4);
+  }
+  .bars i{
+    position:relative;flex:1;min-width:4px;
+    background:linear-gradient(180deg,var(--acc) 0,rgba(204,255,0,.9) 42%,rgba(204,255,0,.45) 100%);
+    border-top:2px solid var(--acc);
+    box-shadow:0 0 12px rgba(204,255,0,.28);
+  }
+  .bars i:nth-child(3n){background:linear-gradient(180deg,var(--ink) 0,rgba(242,246,241,.9) 42%,rgba(242,246,241,.35) 100%);border-top-color:var(--ink);opacity:.85}
+  .bars i::after{
+    content:"";position:absolute;left:0;right:0;top:-4px;height:1px;background:transparent;
+  }
+  .x-axis{
+    display:flex;justify-content:space-between;padding:6px 0 0 20px;
+    font-size:6.5px;letter-spacing:.14em;color:var(--mute);text-transform:uppercase;
+  }
+
+  .lower{
+    position:absolute;left:28px;right:28px;top:566px;z-index:5;
+    display:grid;grid-template-columns:150px 1fr;gap:22px;align-items:center;
+  }
+  .donut-wrap{position:relative;width:150px;height:150px}
+  .donut{
+    width:150px;height:150px;border-radius:50%;
+    background:conic-gradient(var(--acc) 0 58%,var(--ink) 58% 81%,#39423B 81% 100%);
+    -webkit-mask:radial-gradient(circle at 50% 50%,transparent 0 46px,#000 47px);
+    mask:radial-gradient(circle at 50% 50%,transparent 0 46px,#000 47px);
+  }
+  .donut-wrap::before{
+    content:"";position:absolute;inset:-8px;border:1px solid rgba(204,255,0,.18);border-radius:50%;
+  }
+  .donut-c{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:7px;letter-spacing:.16em;color:var(--mute);text-transform:uppercase;
+  }
+  .donut-c b{font:400 24px/1 "JetBrains Mono",Consolas,monospace;color:var(--acc);margin-bottom:5px}
+  .legend{margin-top:10px;display:grid;gap:4px;font-size:6.5px;letter-spacing:.12em;color:var(--mute)}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .legend i{width:5px;height:5px;display:inline-block}
+  .legend i.a{background:var(--acc)}
+  .legend i.b{background:var(--ink)}
+  .legend i.c{background:#39423B}
+
+  .curvebox{border-left:1px solid rgba(204,255,0,.25);padding-left:14px}
+  .curvebox .ch{display:flex;justify-content:space-between;font-size:7px;letter-spacing:.16em;color:var(--mute);text-transform:uppercase;margin-bottom:10px}
+  .curvebox .ch b{color:var(--acc);font-weight:400}
+  .curve{
+    position:relative;height:118px;
+    background:
+      repeating-linear-gradient(0deg,transparent 0 29px,rgba(204,255,0,.1) 29px 30px),
+      repeating-linear-gradient(90deg,transparent 0 34px,rgba(204,255,0,.07) 34px 35px);
+    border-bottom:1px solid rgba(204,255,0,.4);
+  }
+  .curve .area{
+    position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(204,255,0,.32),rgba(204,255,0,.02));
+    clip-path:polygon(0 82%,10% 70%,20% 74%,30% 50%,40% 57%,50% 33%,60% 42%,70% 18%,80% 27%,90% 9%,100% 15%,100% 100%,0 100%);
+  }
+  .curve .edge{
+    position:absolute;inset:0;
+    background:var(--acc);
+    clip-path:polygon(0 81%,10% 69%,20% 73%,30% 49%,40% 56%,50% 32%,60% 41%,70% 17%,80% 26%,90% 8%,100% 14%,100% 15.2%,90% 9.2%,80% 27.2%,70% 18.2%,60% 42.2%,50% 33.2%,40% 57.2%,30% 50.2%,20% 74.2%,10% 70.2%,0 83.2%);
+  }
+  .curve .dots{position:absolute;inset:0}
+  .curve .dots i{position:absolute;width:4px;height:4px;background:var(--acc);box-shadow:0 0 6px var(--acc);transform:translate(-50%,-50%)}
+  .curve .dots i:nth-child(1){left:0;top:82%}
+  .curve .dots i:nth-child(2){left:30%;top:50%}
+  .curve .dots i:nth-child(3){left:50%;top:33%}
+  .curve .dots i:nth-child(4){left:70%;top:18%}
+  .curve .dots i:nth-child(5){left:90%;top:9%}
+  .curve .dots i:nth-child(6){left:100%;top:15%}
+
+  .readout{
+    position:absolute;left:28px;right:28px;top:790px;z-index:5;
+    border-top:1px solid rgba(204,255,0,.28);padding-top:10px;
+    display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;
+    font-size:7px;letter-spacing:.14em;color:var(--mute);text-transform:uppercase;
+  }
+  .readout span{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(245,246,244,.08);padding-bottom:5px}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout em{font-style:normal;color:var(--acc)}
+
+  /* 底部信号流：补足读数与页脚之间的空段 */
+  .stream{
+    position:absolute;left:28px;right:28px;top:852px;z-index:5;
+    display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+    padding:9px 0;border-top:1px solid rgba(204,255,0,.22);
+    border-bottom:1px solid rgba(204,255,0,.10);
+    font-size:6.5px;letter-spacing:.18em;color:var(--mute);text-transform:uppercase;
+  }
+  .stream b{color:var(--acc);font-weight:400}
+  .stream .wavebar{
+    height:14px;
+    background:repeating-linear-gradient(90deg,var(--acc) 0 3px,transparent 3px 7px);
+    opacity:.85;
+  }
+  .foot{
+    position:absolute;left:28px;right:28px;bottom:28px;z-index:5;
+    display:flex;justify-content:space-between;gap:10px;align-items:flex-end;
+    font-size:7px;letter-spacing:.16em;color:var(--mute);text-transform:uppercase;
+  }
+  .foot b{color:var(--ink);font-weight:400}
+  @media (prefers-reduced-motion:reduce){.scan,.top .dot{animation:none!important}}
+</style>
+</head>
+<body>
+<!-- MODULE: SPATIAL · STYLE: DATA VISUALIZATION (数据可视化) -->
+<div class="p">
+  <div class="frame" aria-hidden="true"></div>
+  <div class="scan" aria-hidden="true"></div>
+
+  <div class="top">
+    <span><i class="dot"></i><b>LIVE FEED</b> / SYS 28.19N</span>
+    <span>NO.012 · 2026.12.06</span>
+  </div>
+
+  <div class="kicker">TELEMETRY <span>/ 数据可视化</span></div>
+  <h1 class="title">DATA<em>VIZ</em><small>PURE CSS ANALYTICS · 12 COL / 48 BASE</small></h1>
+
+  <div class="kpis">
+    <div class="kpi"><span class="k">SAMPLES</span><span class="v">1,024</span><span class="u">24H WINDOW</span></div>
+    <div class="kpi"><span class="k">ACCURACY</span><span class="v"><b>98.6</b>%</span><span class="u">MODEL / V3</span></div>
+    <div class="kpi"><span class="k">LATENCY</span><span class="v">08<b>ms</b></span><span class="u">EDGE NODE</span></div>
+  </div>
+
+  <div class="chart">
+    <div class="chart-head"><span><b>FIG.01</b> / HOURLY SIGNAL</span><span>PEAK 96.4</span></div>
+    <div class="bars" aria-hidden="true">
+      <i style="height:32%"></i><i style="height:48%"></i><i style="height:39%"></i>
+      <i style="height:66%"></i><i style="height:54%"></i><i style="height:81%"></i>
+      <i style="height:47%"></i><i style="height:72%"></i><i style="height:63%"></i>
+      <i style="height:90%"></i><i style="height:58%"></i><i style="height:96%"></i>
+    </div>
+    <div class="x-axis"><span>00</span><span>04</span><span>08</span><span>12</span><span>16</span><span>20</span><span>24H</span></div>
+  </div>
+
+  <div class="lower">
+    <div class="donut-wrap">
+      <div class="donut" aria-hidden="true"></div>
+      <div class="donut-c"><b>58%</b>SIGNAL</div>
+      <div class="legend">
+        <span><i class="a"></i>PRIMARY 58</span>
+        <span><i class="b"></i>SECOND 23</span>
+        <span><i class="c"></i>RESERVE 19</span>
+      </div>
+    </div>
+    <div class="curvebox">
+      <div class="ch"><span><b>FIG.02</b> / CURVE</span><span>+142%</span></div>
+      <div class="curve" aria-hidden="true">
+        <div class="area"></div>
+        <div class="edge"></div>
+        <div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="readout">
+    <span>THROUGHPUT <b><em>4.82 GB/S</em></b></span>
+    <span>PACKET LOSS <b>0.02%</b></span>
+    <span>NODE <b>CHANGSHA-01</b></span>
+    <span>UPTIME <b>312:08:42</b></span>
+  </div>
+
+  <div class="stream" aria-hidden="true">
+    <span><b>RX</b> SIGNAL STREAM</span>
+    <span class="wavebar"></span>
+    <span>4.82 <b>GB/S</b></span>
+  </div>
+
+  <div class="foot">
+    <span><b>DATA VISUALIZATION</b> / 数据可视化</span>
+    <span>CSS ONLY · NO IMAGE</span>
+    <span>NO.012</span>
+  </div>
+</div>
+</body>
+</html>

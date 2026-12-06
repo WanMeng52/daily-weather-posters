@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN" data-module="SPATIAL" data-style="deconstruct" data-layout="shard" data-motif="cut">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="HJ-POSTER 高阶展板 · 解构主义 · 文字倾斜错位 / 大面积色块 / 细线切割 · 纯 CSS 几何构成">
+<meta name="author" content="HJ-POSTER">
+<meta property="og:title" content="HJ-POSTER · SPATIAL · DECONSTRUCTION · 2026.12.06">
+<meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
+<title>HJ-POSTER · SPATIAL · DECONSTRUCTION · 2026.12.06</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:#050605;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+  .p{
+    --bg:#08090A;--ink:#F5F6F4;--mute:#8A8F92;--acc:#CCFF00;
+    position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;
+    isolation:isolate;background:var(--bg);color:var(--ink);
+    font-family:"Inter","Helvetica Neue",Arial,"PingFang SC","Noto Sans SC",sans-serif;
+  }
+  /* 隐性 12 栏 + 48px 基线 */
+  .p::before{
+    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background-image:
+      linear-gradient(to right,rgba(245,246,244,.07) 1px,transparent 1px),
+      linear-gradient(to bottom,rgba(245,246,244,.07) 1px,transparent 1px);
+    background-size:calc(100% / 12) 100%,100% 48px;
+  }
+  /* 点阵底噪 */
+  .p::after{
+    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background-image:radial-gradient(rgba(245,246,244,.9) .6px,transparent .8px);
+    background-size:4px 4px;opacity:.05;
+  }
+  .frame{position:absolute;inset:17px;z-index:1;border:1px solid rgba(245,246,244,.16);pointer-events:none}
+  .frame::before,.frame::after{
+    content:"";position:absolute;width:9px;height:9px;border:1px solid var(--acc);
+  }
+  .frame::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+  .frame::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+  .meta{
+    position:absolute;left:30px;right:30px;top:28px;z-index:4;
+    display:flex;justify-content:space-between;align-items:center;
+    font:400 9px/1.4 "JetBrains Mono","SF Mono",Consolas,monospace;
+    letter-spacing:.2em;text-transform:uppercase;color:var(--mute);
+  }
+  .meta b{color:var(--acc);font-weight:400}
+  .meta .no{font-variant-numeric:tabular-nums}
+
+  /* 大面积色块 */
+  .block{
+    position:absolute;z-index:1;pointer-events:none;
+  }
+  .block-a{
+    right:-54px;top:392px;width:252px;height:330px;background:var(--acc);
+    transform:rotate(8deg);transform-origin:center;
+  }
+  .block-b{
+    left:-42px;bottom:126px;width:318px;height:118px;background:var(--ink);
+    transform:rotate(-3.5deg);
+  }
+  .block-c{
+    left:210px;top:180px;width:152px;height:152px;
+    border:1px solid rgba(245,246,244,.42);transform:rotate(-12deg);
+  }
+  .block-d{
+    right:36px;top:250px;width:14px;height:96px;background:var(--ink);
+    transform:skewY(-18deg);opacity:.85;
+  }
+  .block-a i{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    transform:rotate(-90deg);
+    font:900 46px/1 "Arial Black","Inter",sans-serif;letter-spacing:.06em;
+    color:#08090A;text-transform:uppercase;
+  }
+  .block-b i{
+    position:absolute;left:26px;top:23px;
+    font:900 43px/1 "Arial Black","Inter",sans-serif;letter-spacing:-.02em;
+    color:#08090A;font-style:normal;text-transform:uppercase;
+  }
+  .block-b s{
+    position:absolute;right:22px;bottom:20px;text-decoration:none;
+    font:400 9px/1.5 "JetBrains Mono",Consolas,monospace;letter-spacing:.18em;
+    color:#08090A;text-transform:uppercase;
+  }
+
+  /* 细线切割 */
+  .cuts{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+  .cuts::before{
+    content:"";position:absolute;inset:-30%;
+    background:
+      linear-gradient(112deg,transparent calc(50% - .6px),rgba(204,255,0,.85) calc(50% - .6px) calc(50% + .6px),transparent calc(50% + .6px)),
+      linear-gradient(112deg,transparent calc(37% - .5px),rgba(245,246,244,.34) calc(37% - .5px) calc(37% + .5px),transparent calc(37% + .5px)),
+      linear-gradient(68deg,transparent calc(72% - .5px),rgba(245,246,244,.26) calc(72% - .5px) calc(72% + .5px),transparent calc(72% + .5px));
+  }
+  .cuts::after{
+    content:"";position:absolute;left:0;right:0;top:0;height:100%;
+    background:
+      repeating-linear-gradient(0deg,transparent 0 47px,rgba(245,246,244,.16) 47px 48px),
+      repeating-linear-gradient(90deg,transparent 0 87px,rgba(245,246,244,.10) 87px 88px);
+    mix-blend-mode:screen;
+  }
+
+  /* 文字倾斜错位 */
+  .word{position:absolute;z-index:5;margin:0;font-family:"Arial Black","Inter",sans-serif;font-weight:900;text-transform:uppercase}
+  .w1{left:22px;top:96px;font-size:152px;line-height:.76;letter-spacing:-.06em;transform:skewX(-9deg) rotate(-2deg)}
+  .w2{left:116px;top:236px;font-size:152px;line-height:.76;letter-spacing:-.06em;color:var(--acc);transform:skewX(-9deg) rotate(2.4deg)}
+  .w3{right:18px;top:386px;font-size:64px;line-height:.82;letter-spacing:-.03em;text-align:right;transform:rotate(-6deg)}
+  .w3 small{display:block;font:400 10px/1.8 "JetBrains Mono",Consolas,monospace;letter-spacing:.3em;color:var(--mute);margin-top:8px}
+  .w4{
+    position:absolute;right:34px;top:116px;z-index:5;
+    writing-mode:vertical-rl;font:700 30px/1 "PingFang SC","Noto Sans SC",sans-serif;
+    letter-spacing:.16em;color:transparent;-webkit-text-stroke:1px rgba(245,246,244,.7);
+  }
+  .slash{
+    position:absolute;left:30px;top:430px;z-index:6;
+    font:900 96px/.8 "Arial Black",Inter,sans-serif;color:transparent;
+    -webkit-text-stroke:1px var(--ink);transform:rotate(17deg);opacity:.72;
+  }
+
+  .micro{
+    position:absolute;z-index:6;
+    font:400 8px/1.75 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--mute);
+  }
+  .micro-a{left:30px;bottom:292px;width:118px}
+  .micro-b{right:34px;top:452px;width:96px;text-align:right;color:#08090A;font-weight:700}
+  .micro-a b{display:block;color:var(--acc);font-weight:400;margin-bottom:5px}
+  .bars{
+    position:absolute;left:30px;bottom:76px;z-index:6;display:flex;gap:3px;align-items:flex-end;height:52px;
+  }
+  .bars i{display:block;width:5px;background:var(--ink);opacity:.8}
+  .bars i:nth-child(3n){background:var(--acc);opacity:1}
+  .foot{
+    position:absolute;left:30px;right:30px;bottom:30px;z-index:6;
+    display:flex;justify-content:space-between;gap:14px;align-items:flex-end;
+    font:400 8px/1.5 "JetBrains Mono",Consolas,monospace;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--mute);
+  }
+  .foot b{color:var(--ink);font-weight:400}
+  .foot .cn{font-family:"PingFang SC","Noto Sans SC",sans-serif;letter-spacing:.32em}
+  @media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
+</style>
+</head>
+<body>
+<!-- MODULE: SPATIAL · STYLE: DECONSTRUCTION (解构主义) -->
+<div class="p">
+  <div class="frame" aria-hidden="true"></div>
+  <div class="block block-a" aria-hidden="true"><i>DECON</i></div>
+  <div class="block block-b" aria-hidden="true"><i>解构</i><s>FORM / 05 SHARDS</s></div>
+  <div class="block block-c" aria-hidden="true"></div>
+  <div class="block block-d" aria-hidden="true"></div>
+  <div class="cuts" aria-hidden="true"></div>
+
+  <div class="meta">
+    <span><b>●</b> HJ-POSTER / SPATIAL</span>
+    <span class="no">NO.009 · 2026.12.06</span>
+  </div>
+
+  <h1 class="word w1">DE</h1>
+  <h1 class="word w2">CON</h1>
+  <div class="word w3">STRUCT<br>解体 / 重排<small>AXIS / 12COL / 48PX</small></div>
+  <div class="w4">结构不是秩序</div>
+  <div class="slash" aria-hidden="true">//</div>
+
+  <div class="micro micro-a"><b>READ / 001</b>倾斜、错位、切断。让版面在失衡中重新获得张力。</div>
+  <div class="micro micro-b">CUT<br>SHIFT<br>ROTATE</div>
+
+  <div class="bars" aria-hidden="true">
+    <i style="height:18%"></i><i style="height:44%"></i><i style="height:72%"></i><i style="height:31%"></i>
+    <i style="height:88%"></i><i style="height:52%"></i><i style="height:64%"></i><i style="height:27%"></i>
+    <i style="height:96%"></i><i style="height:41%"></i><i style="height:58%"></i><i style="height:77%"></i>
+  </div>
+
+  <div class="foot">
+    <span><b>DECONSTRUCTION</b> / 解构主义</span>
+    <span class="cn">长沙 · 28.19N 112.98E</span>
+    <span>GRID 12 / BASE 48</span>
+  </div>
+</div>
+</body>
+</html>

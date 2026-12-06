@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN" data-module="WEATHER" data-style="maximalism" data-layout="dense" data-motif="grid">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="HJ-POSTER 高阶展板 · 极繁主义 · repeating-linear-gradient 密集网格与雷达圈 · 纯 CSS 几何构成">
+<meta name="author" content="HJ-POSTER">
+<meta property="og:title" content="HJ-POSTER · TYPOGRAPHY · MAXIMALISM · 2026.12.06">
+<meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
+<title>HJ-POSTER · TYPOGRAPHY · MAXIMALISM · 2026.12.06</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:#040504;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+  .p{
+    --bg:#070807;--ink:#F5F6F4;--mute:#7D8477;--acc:#CCFF00;
+    position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;
+    isolation:isolate;background:var(--bg);color:var(--ink);
+    font-family:"Inter","Helvetica Neue",Arial,"PingFang SC","Noto Sans SC",sans-serif;
+  }
+  /* 120px 大字底纹 */
+  .p::before{
+    content:"MORE";position:absolute;left:-26px;top:44%;z-index:0;
+    font:900 150px/1 "Arial Black","Inter",sans-serif;letter-spacing:-.08em;
+    color:transparent;-webkit-text-stroke:1px rgba(245,246,244,.10);
+    transform:rotate(-90deg);transform-origin:left top;pointer-events:none;
+  }
+  /* 多重密集网格 */
+  .mesh{
+    position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:
+      repeating-linear-gradient(0deg,rgba(204,255,0,.14) 0 1px,transparent 1px 14px),
+      repeating-linear-gradient(90deg,rgba(204,255,0,.14) 0 1px,transparent 1px 14px),
+      repeating-linear-gradient(45deg,rgba(245,246,244,.055) 0 1px,transparent 1px 26px),
+      repeating-linear-gradient(-45deg,rgba(204,255,0,.05) 0 1px,transparent 1px 38px);
+    opacity:.95;
+  }
+  .mesh::after{
+    content:"";position:absolute;inset:0;
+    background:
+      repeating-linear-gradient(0deg,rgba(0,0,0,.62) 0 1px,transparent 1px 4px);
+    opacity:.55;mix-blend-mode:multiply;
+  }
+  /* 雷达圈：同心圆 + 十字准星 + 扫描扇区 */
+  .radar{
+    position:absolute;right:-132px;top:132px;z-index:1;width:430px;height:430px;
+    border-radius:50%;pointer-events:none;
+    background:
+      repeating-radial-gradient(circle at 50% 50%,rgba(204,255,0,.50) 0 1px,transparent 1px 34px),
+      conic-gradient(from 0deg,rgba(204,255,0,.20),transparent 24%,transparent 100%);
+    -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0 69%,transparent 70%);
+    mask-image:radial-gradient(circle at 50% 50%,#000 0 69%,transparent 70%);
+    opacity:.9;
+    animation:radar-spin 18s linear infinite;
+  }
+  @keyframes radar-spin{to{transform:rotate(360deg)}}
+  .radar::after{
+    content:"";position:absolute;left:50%;top:50%;width:1px;height:100%;
+    background:rgba(204,255,0,.35);transform:translate(-50%,-50%);
+    box-shadow:0 0 0 0 transparent;
+  }
+  .radar::before{
+    content:"";position:absolute;left:50%;top:50%;width:100%;height:1px;
+    background:rgba(204,255,0,.35);transform:translate(-50%,-50%);
+  }
+  /* 细密数据条带 */
+  .strip{
+    position:absolute;left:0;right:0;z-index:2;height:9px;pointer-events:none;
+    background:repeating-linear-gradient(90deg,var(--acc) 0 1px,transparent 1px 7px);
+    opacity:.72;
+  }
+  .strip.s1{top:92px}
+  .strip.s2{top:592px;background:repeating-linear-gradient(90deg,transparent 0 3px,var(--acc) 3px 5px,transparent 5px 13px);opacity:.45}
+  .strip.s3{bottom:86px;height:5px;opacity:.28}
+
+  .top{
+    position:absolute;left:26px;right:26px;top:26px;z-index:5;
+    display:flex;justify-content:space-between;align-items:center;
+    font:400 9px/1.5 "JetBrains Mono","SF Mono",Consolas,monospace;
+    letter-spacing:.2em;text-transform:uppercase;color:var(--mute);
+  }
+  .top b{color:var(--acc);font-weight:400}
+  .top .tick{
+    display:inline-block;width:6px;height:6px;background:var(--acc);margin-right:6px;
+    animation:blink 1.4s steps(1) infinite;
+  }
+  @keyframes blink{0%,58%{opacity:1}59%,100%{opacity:.15}}
+
+  .kicker{
+    position:absolute;left:26px;top:96px;z-index:5;
+    font:400 9px/1.6 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.28em;text-transform:uppercase;color:var(--acc);
+  }
+  .kicker span{color:var(--mute)}
+  .title{
+    position:absolute;left:22px;top:118px;z-index:5;margin:0;
+    font:900 94px/.78 "Arial Black","Inter",sans-serif;
+    letter-spacing:-.07em;text-transform:uppercase;
+  }
+  .title .out{
+    display:block;color:transparent;-webkit-text-stroke:1.4px var(--ink);
+    transform:translateX(38px);
+  }
+  .title .fill{
+    display:block;color:var(--acc);transform:translateX(-4px);
+    text-shadow:5px 0 0 rgba(245,246,244,.14);
+  }
+  .title .cn{
+    display:block;margin-top:16px;margin-left:4px;
+    font:800 20px/1 "PingFang SC","Noto Sans SC",sans-serif;
+    letter-spacing:.38em;color:var(--ink);-webkit-text-stroke:0;
+  }
+
+  .readout{
+    position:absolute;left:26px;top:392px;z-index:5;width:214px;
+    border-top:1px solid rgba(204,255,0,.5);
+  }
+  .readout .r{
+    display:flex;justify-content:space-between;gap:12px;
+    padding:8px 0;border-bottom:1px solid rgba(245,246,244,.14);
+    font:400 8px/1.4 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.15em;text-transform:uppercase;color:var(--mute);
+  }
+  .readout .r b{color:var(--ink);font-weight:400}
+  .readout .r em{font-style:normal;color:var(--acc)}
+
+  .dense-type{
+    position:absolute;right:24px;top:522px;z-index:5;width:148px;
+    font:400 8px/1.65 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--mute);
+    text-align:justify;
+  }
+  .dense-type b{color:var(--acc);font-weight:400}
+  .dense-type .rule{display:block;height:1px;background:rgba(204,255,0,.5);margin:7px 0}
+
+  .matrix{
+    position:absolute;left:26px;bottom:126px;z-index:5;
+    display:grid;grid-template-columns:repeat(9,11px);gap:3px;
+  }
+  .matrix i{
+    display:block;width:11px;height:11px;border:1px solid rgba(245,246,244,.3);
+  }
+  .matrix i:nth-child(3n){background:var(--acc);border-color:var(--acc)}
+  .matrix i:nth-child(7n){background:transparent;border-color:rgba(204,255,0,.85)}
+
+  .side{
+    position:absolute;right:22px;top:70px;z-index:6;
+    writing-mode:vertical-rl;
+    font:400 8px/1 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.34em;text-transform:uppercase;color:rgba(245,246,244,.45);
+  }
+  .side b{color:var(--acc);font-weight:400}
+
+  .noise{
+    position:absolute;inset:0;z-index:4;pointer-events:none;
+    background-image:radial-gradient(rgba(245,246,244,.8) .5px,transparent .7px);
+    background-size:4px 4px;opacity:.05;
+  }
+  .frame{position:absolute;inset:12px;z-index:4;border:1px solid rgba(204,255,0,.25);pointer-events:none}
+  .frame::before{
+    content:"MAX / 100%";position:absolute;right:8px;bottom:8px;
+    font:400 7px/1 "JetBrains Mono",Consolas,monospace;letter-spacing:.2em;
+    color:rgba(204,255,0,.65);
+  }
+
+  .foot{
+    position:absolute;left:26px;right:26px;bottom:26px;z-index:6;
+    display:flex;justify-content:space-between;gap:12px;align-items:flex-end;
+    font:400 8px/1.5 "JetBrains Mono",Consolas,monospace;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--mute);
+  }
+  .foot b{color:var(--ink);font-weight:400}
+  .foot .cn{font-family:"PingFang SC","Noto Sans SC",sans-serif;letter-spacing:.3em}
+  @media (prefers-reduced-motion:reduce){.radar,.top .tick{animation:none!important}}
+</style>
+</head>
+<body>
+<!-- MODULE: WEATHER · STYLE: MAXIMALISM (极繁主义) -->
+<div class="p">
+  <div class="mesh" aria-hidden="true"></div>
+  <div class="radar" aria-hidden="true"></div>
+  <div class="noise" aria-hidden="true"></div>
+  <div class="frame" aria-hidden="true"></div>
+  <div class="strip s1" aria-hidden="true"></div>
+  <div class="strip s2" aria-hidden="true"></div>
+  <div class="strip s3" aria-hidden="true"></div>
+
+  <div class="top">
+    <span><i class="tick"></i><b>OVERLOAD</b> / SYS 100%</span>
+    <span>NO.010 · 2026.12.06</span>
+  </div>
+
+  <div class="kicker">DENSITY / 极繁主义 <span>· 拒绝留白</span></div>
+  <h1 class="title">
+    <span class="out">MAXI</span>
+    <span class="fill">MAL</span>
+    <span class="cn">更多，更多，更多</span>
+  </h1>
+
+  <div class="readout">
+    <div class="r"><span>GRID</span><b>14PX × 4 AXIS</b></div>
+    <div class="r"><span>RADAR</span><b class=""><em>430PX / 12 RINGS</em></b></div>
+    <div class="r"><span>LAYERS</span><b>08 OVERLAYS</b></div>
+    <div class="r"><span>SIGNAL</span><b><em>SATURATED</em></b></div>
+    <div class="r"><span>EMPTY</span><b>0.00%</b></div>
+  </div>
+
+  <div class="dense-type">
+    <b>MANIFESTO 010</b>
+    <span class="rule"></span>
+    每一格都被填满。每一条线都同时切割与连接。极繁不是混乱，是把秩序压到可见的极限。
+    <span class="rule"></span>
+    MORE GRID / MORE SIGNAL / MORE NOISE / MORE TYPE / MORE RADAR / MORE.
+  </div>
+
+  <div class="matrix" aria-hidden="true">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+
+  <div class="side"><b>DENSITY</b> · 密度即是信息 · 010</div>
+
+  <div class="foot">
+    <span><b>MAXIMALISM</b> / 极繁主义</span>
+    <span class="cn">长沙 · 28.19N / 112.98E</span>
+    <span>REPEAT ∞</span>
+  </div>
+</div>
+</body>
+</html>
