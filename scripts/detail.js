@@ -110,6 +110,284 @@
   var iframe = $id('poster');
   if (iframe && p) iframe.src = p;
 
+  /* ---------- 一键下载：把人眼看到的海报截成不可编辑的 PNG ----------
+     海报本身在 iframe 里（同源），所以把 html2canvas 注入 iframe 文档，
+     直接截取 iframe 内的根容器；Unsplash 外链底图走 useCORS 避免白屏。 */
+  var H2C_CDN = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+  var pngBtn = $id('btn-png');
+  var pngBtnHTML = pngBtn ? pngBtn.innerHTML : '';
+  var pngBusy = false;
+
+  function todayKey() {
+    var d = new Date();
+    var m = d.getMonth() + 1, day = d.getDate();
+    return '' + d.getFullYear() + (m < 10 ? '0' + m : m) + (day < 10 ? '0' + day : day);
+  }
+  function posterFileName() {
+    var key = String(date || todayKey()).replace(/[^0-9]/g, '');
+    return 'poster_' + (key || todayKey()) + '.png';
+  }
+
+  function iframeReady() {
+    return new Promise(function (resolve, reject) {
+      if (!iframe) { reject(new Error('海报容器不存在')); return; }
+      var doc;
+      try { doc = iframe.contentDocument; } catch (e) { doc = null; }
+      if (!doc) { reject(new Error('无法访问海报内容')); return; }
+      if (doc.readyState === 'complete') { resolve(); return; }
+      iframe.addEventListener('load', function () { resolve(); }, { once: true });
+    });
+  }
+
+  function loadH2C(win, doc) {
+    if (win.html2canvas) return Promise.resolve(win.html2canvas);
+    return new Promise(function (resolve, reject) {
+      var s = doc.createElement('script');
+      s.src = H2C_CDN;
+      s.async = true;
+      s.onload = function () {
+        if (win.html2canvas) resolve(win.html2canvas);
+        else reject(new Error('html2canvas 未就绪'));
+      };
+      s.onerror = function () { reject(new Error('html2canvas 加载失败，请检查网络')); };
+      (doc.head || doc.documentElement).appendChild(s);
+    });
+  }
+
+  function posterRoot(doc) {
+    return doc.querySelector('.p') ||
+      doc.querySelector('article.frame') ||
+      doc.querySelector('body > .frame') ||
+      doc.querySelector('.frame');
+  }
+
+  /* html2canvas 不认渐变里的 calc(50% - .6px)，会把它当成没有位置、把整块色标画满；
+     海报在 iframe 里，html2canvas 直接解析的是 iframe 的实时文档（onclone 拿到的
+     只是外层克隆），所以必须在截图前改实时文档，截完再原样还原。
+     降级后发丝级斜线会收成 0 宽，视觉上等于去掉这几根 1px 装饰线。 */
+  function simplifyGradientCalcs(doc) {
+    var re = /calc\(\s*([\d.]+)%\s*[+-]\s*[\d.]+px\s*\)/g;
+    var restores = [];
+    var styles = doc.querySelectorAll('style');
+    for (var i = 0; i < styles.length; i++) {
+      var el = styles[i];
+      if (!el || !el.textContent || el.textContent.indexOf('calc(') < 0) continue;
+      var before = el.textContent;
+      var after = before.replace(re, '$1%');
+      if (after === before) continue;
+      el.textContent = after;
+      restores.push([el, before]);
+    }
+    return function restore() {
+      for (var j = 0; j < restores.length; j++) restores[j][0].textContent = restores[j][1];
+    };
+  }
+
+  /* html2canvas 不支持 CSS filter（灰度/对比度等会被直接忽略），而多数海报的
+     照片层都靠 filter + mix-blend-mode 压色。截图前把照片按同一组 filter 预烤成
+     位图替换掉背景图，截完还原，避免“下载下来照片变彩色”的色差。 */
+  function bakeImageFilters(doc) {
+    var win = doc.defaultView;
+    var all = doc.querySelectorAll('*');
+    var restores = [];
+    var jobs = [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      var cs;
+      try { cs = win.getComputedStyle(el); } catch (e) { continue; }
+      var filter = cs.filter;
+      if (!filter || filter === 'none' || filter.indexOf('url(') >= 0) continue;
+      var rect = el.getBoundingClientRect();
+      if (rect.width < 8 || rect.height < 8) continue;
+
+      var url = '';
+      var isImg = el.tagName === 'IMG';
+      if (isImg) {
+        url = el.currentSrc || el.src;
+      } else {
+        var m = /^url\(["']?([^"')]+)["']?\)$/.exec(cs.backgroundImage);
+        if (!m) continue;
+        url = m[1];
+      }
+      if (!url || /^data:/.test(url)) continue;
+
+      var entry = { el: el, style: el.getAttribute('style'), src: isImg ? el.getAttribute('src') : null };
+      restores.push(entry);
+      jobs.push(bakeOne(url, filter, rect.width, rect.height).then(function (data) {
+        if (!data) return;
+        if (isImg) el.src = data;
+        else {
+          el.style.backgroundImage = 'url("' + data + '")';
+          el.style.backgroundSize = '100% 100%';
+          el.style.backgroundPosition = '0 0';
+          el.style.backgroundRepeat = 'no-repeat';
+        }
+        el.style.filter = 'none';
+      }, function () { /* 单张失败就保留原样 */ }));
+    }
+    return {
+      ready: Promise.all(jobs),
+      restore: function () {
+        for (var j = 0; j < restores.length; j++) {
+          var entry = restores[j], el = entry.el;
+          if (entry.style === null) el.removeAttribute('style');
+          else el.setAttribute('style', entry.style);
+          if (entry.src !== null) el.setAttribute('src', entry.src);
+        }
+      }
+    };
+  }
+
+  function bakeOne(url, filter, w, h) {
+    var scale = 2;
+    return fetch(url, { mode: 'cors', credentials: 'omit' })
+      .then(function (res) { return res.blob(); })
+      .then(function (blob) { return loadBitmap(blob); })
+      .then(function (bmp) {
+        var cw = Math.max(1, Math.round(w * scale));
+        var ch = Math.max(1, Math.round(h * scale));
+        var c = document.createElement('canvas');
+        c.width = cw; c.height = ch;
+        var ctx = c.getContext('2d');
+        if (!ctx.filter) return '';
+        ctx.filter = filter;
+        var iw = bmp.width, ih = bmp.height;
+        var s = Math.max(cw / iw, ch / ih);
+        var dw = iw * s, dh = ih * s;
+        ctx.drawImage(bmp, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+        if (bmp.close) bmp.close();
+        return c.toDataURL('image/png');
+      });
+  }
+
+  function loadBitmap(blob) {
+    if (typeof createImageBitmap === 'function') return createImageBitmap(blob);
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var objectUrl = URL.createObjectURL(blob);
+      img.onload = function () { URL.revokeObjectURL(objectUrl); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(objectUrl); reject(new Error('图片解码失败')); };
+      img.src = objectUrl;
+    });
+  }
+
+  /* 统一输出为 1080×1920（9:16），同时把图 flatten 成位图 */
+  function normalizeCanvas(src) {
+    var w = 1080, h = 1920;
+    var out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    var ctx = out.getContext('2d');
+    ctx.fillStyle = '#0B0B0C';
+    ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, w, h);
+    return out;
+  }
+
+  function capturePoster() {
+    return iframeReady().then(function () {
+      var doc = iframe.contentDocument;
+      var win = iframe.contentWindow;
+      var root = posterRoot(doc);
+      if (!root) throw new Error('未找到海报结构');
+      var rect = root.getBoundingClientRect();
+      if (!rect.width || !rect.height) throw new Error('海报尺寸异常');
+      /* 输出统一为 1080 宽（9:16 ≈ 1080×1920） */
+      var scale = Math.min(4, Math.max(2, 1080 / rect.width));
+
+      return loadH2C(win, doc).then(function () {
+        /* 截图表：冻结动效，保证每次导出的静态画面一致 */
+        var freeze = doc.createElement('style');
+        freeze.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}';
+        (doc.head || doc.documentElement).appendChild(freeze);
+        var restoreGradients = simplifyGradientCalcs(doc);
+        var baked = bakeImageFilters(doc);
+
+        function unfreeze() {
+          if (freeze.parentNode) freeze.parentNode.removeChild(freeze);
+          restoreGradients();
+          baked.restore();
+        }
+
+        var fonts = doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve();
+        return fonts.then(function () { return baked.ready; }).then(function () {
+          return win.html2canvas(root, {
+            useCORS: true,        /* Unsplash 外链图跨域也能画进画布 */
+            allowTaint: false,
+            backgroundColor: null,
+            scale: scale,
+            logging: false,
+            imageTimeout: 15000
+          });
+        }).then(function (canvas) { unfreeze(); return normalizeCanvas(canvas); },
+                function (err) { unfreeze(); throw err; });
+      });
+    });
+  }
+
+  function saveCanvas(canvas, name) {
+    return new Promise(function (resolve, reject) {
+      function viaDataURL() {
+        try {
+          var a = document.createElement('a');
+          a.href = canvas.toDataURL('image/png');
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          resolve();
+        } catch (e) { reject(new Error('图片编码失败（可能存在跨域图片）')); }
+      }
+      if (!canvas.toBlob) { viaDataURL(); return; }
+      try {
+        canvas.toBlob(function (blob) {
+          if (!blob) { viaDataURL(); return; }
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          resolve();
+        }, 'image/png');
+      } catch (e) {
+        reject(new Error('图片导出失败（可能存在跨域图片）'));
+      }
+    });
+  }
+
+  if (pngBtn) {
+    pngBtn.addEventListener('click', function () {
+      if (pngBusy) return;
+      pngBusy = true;
+      pngBtn.disabled = true;
+      pngBtn.classList.add('is-busy');
+      var label = pngBtn.querySelector('b');
+      if (label) label.textContent = '⏳ 正在生成图片…';
+
+      var restore = function () {
+        pngBusy = false;
+        pngBtn.disabled = false;
+        pngBtn.classList.remove('is-busy');
+        if (pngBtnHTML) pngBtn.innerHTML = pngBtnHTML;
+      };
+
+      var fileName = posterFileName();
+      capturePoster()
+        .then(function (canvas) { return saveCanvas(canvas, fileName); })
+        .then(function () { showToast('已开始下载 · ' + fileName); })
+        .catch(function (err) {
+          console.error('[poster-download]', err);
+          showToast('生成失败：' + (err && err.message ? err.message : '请稍后重试'));
+        })
+        .then(restore, restore);
+    });
+  }
+
   /* ---------- 风格档案：manifesto.json → STYLE PROFILE ---------- */
   (function loadStyleProfile() {
     var box = $id('style-profile');

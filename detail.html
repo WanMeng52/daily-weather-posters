@@ -84,13 +84,12 @@
       <dd id="n-system" class="mono">—</dd>
     </dl>
 
-    <!-- 商业 / 教学闭环：免费图片 + 源文件 -->
+    <!-- 商业 / 教学闭环：一键下载图片（不可编辑 PNG） + 源文件 -->
     <div class="cta">
-      <a class="cta-btn cta-free" id="btn-png"
-         href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">
-        <b>免费下载图片 (PNG)</b><em>FREE PNG · 爱发电</em>
-        <i class="cta-note">(仅供个人学习)</i>
-      </a>
+      <button class="cta-btn cta-free" id="btn-png" type="button" aria-live="polite">
+        <b>📥 免费下载图片</b><em>FREE PNG · 一键下载 · 不可编辑</em>
+        <i class="cta-note">(仅供学习)</i>
+      </button>
       <a class="cta-btn cta-pro" id="btn-src"
          href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">
         <b>获取源文件 (PSD/Figma)</b><em>SOURCE FILE · 爱发电</em>
@@ -115,6 +114,8 @@
 <div class="toast" id="toast" role="status">链接已复制，快去分享吧</div>
 
 <script src="scripts/main.js" defer></script>
+<!-- 一键下载：把海报 DOM 截取为不可编辑的 PNG -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
 <script src="scripts/detail.js" defer></script>
 </body>
 </html>

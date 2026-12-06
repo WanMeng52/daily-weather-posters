@@ -215,6 +215,13 @@ body.detail-page #hud{display:none!important}
 .cta-btn{display:flex;flex-direction:column;gap:5px;padding:16px 0;text-decoration:none;
          border:0;border-bottom:1px solid var(--line);
          transition:border-color .22s,color .22s,transform .22s}
+/* 下载按钮：<button> 复位，与原有链接按钮保持同一套视觉 */
+button.cta-btn{width:100%;background:none;color:inherit;font:inherit;text-align:left;
+               cursor:pointer;-webkit-appearance:none;appearance:none}
+button.cta-btn:disabled{cursor:progress}
+button.cta-btn:disabled .cta-note{opacity:.45}
+button.cta-btn:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+button.cta-btn.is-busy{transform:none}
 .cta-btn b{font-size:15px;font-weight:600;letter-spacing:.01em}
 .cta-btn em{font-style:normal;font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--mute);opacity:.7}
 .cta-btn:hover{transform:translateX(3px)}
