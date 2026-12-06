@@ -171,8 +171,11 @@ function render(tplStyle, dateStr, w, txt, term) {
 /* ------------------------------------------------------------------ */
 /* commerce slots — 替换成真实链接后即生效；未替换时页面显示为待接入占位    */
 /* ------------------------------------------------------------------ */
-const BUY_LINK = process.env.BUY_LINK || '{{BUY_LINK}}';
-const SPONSOR_LINK = process.env.SPONSOR_LINK || '{{SPONSOR_LINK}}';
+const SLOT_FILE = join(ROOT, 'scripts', 'slots.json');
+let SLOTS = {};
+try { if (existsSync(SLOT_FILE)) SLOTS = JSON.parse(readFileSync(SLOT_FILE, 'utf8')); } catch { SLOTS = {}; }
+const BUY_LINK = process.env.BUY_LINK || SLOTS.buy || '{{BUY_LINK}}';
+const SPONSOR_LINK = process.env.SPONSOR_LINK || SLOTS.sponsor || '{{SPONSOR_LINK}}';
 const live = v => !v.includes('{{');
 
 /* ------------------------------------------------------------------ */
@@ -320,6 +323,7 @@ async function main() {
 
     const idxPath = join(ROOT, 'index.html');
     let idx = readFileSync(idxPath, 'utf8');
+    if (live(SPONSOR_LINK)) idx = idx.replace(/\{\{SPONSOR_LINK\}\}/g, SPONSOR_LINK);
     if (!idx.includes(`href="${file}"`)) {
       const c = card(dateStr, style, w, txt);
       idx = idx.replace('<!-- POSTER_CARDS -->', `<!-- POSTER_CARDS -->\n${c}`);
