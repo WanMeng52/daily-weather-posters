@@ -1,0 +1,108 @@
+/* ============================================================
+   SCROLL FX · 极轻量滚动互动视觉系统（无外部依赖）
+   1) 视差网格 · 2) 色彩呼吸 · 3) 卡片浮现 · 4) 滚动进度 HUD
+   ============================================================ */
+
+:root {
+  --bg-color: #0A0A0A;
+}
+
+body {
+  background-color: var(--bg-color);
+  transition: background-color .5s ease;
+}
+
+#scroll-grid {
+  position: fixed;
+  inset: -200px 0 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, .032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, .032) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px;
+  background-position: 0 0, 0 0;
+  will-change: background-position;
+}
+
+/* hud.css 的天气层跟随呼吸底色 */
+#bg-environment {
+  background-color: var(--bg-color);
+  transition: background-color .5s ease;
+}
+
+/* ---------- 滚动进度 HUD ---------- */
+#scroll-hud {
+  position: fixed;
+  right: 11px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  z-index: 71;
+  pointer-events: none;
+}
+#scroll-hud .track {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, .07);
+}
+#scroll-hud .fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 0;
+  background: var(--accent, #B9FF3C);
+  box-shadow: 0 0 8px -1px var(--accent, #B9FF3C);
+}
+#scroll-pct {
+  position: fixed;
+  right: 24px;
+  top: 50%;
+  z-index: 71;
+  pointer-events: none;
+  font-family: var(--mono, "Courier New", monospace);
+  font-size: 9px;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--mute, #7A817B);
+  writing-mode: vertical-rl;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+#scroll-pct b {
+  font-weight: 400;
+  color: var(--accent, #B9FF3C);
+}
+
+/* ---------- 模块浮现 ---------- */
+html.reveal-ready .grid .card {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity .62s cubic-bezier(.22, .61, .36, 1),
+              transform .62s cubic-bezier(.22, .61, .36, 1),
+              box-shadow .3s ease;
+}
+html.reveal-ready .grid .card.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+html.reveal-ready .grid .card.visible:hover {
+  transform: translateY(-6px);
+}
+
+@media (max-width: 560px) {
+  #scroll-pct { display: none; }
+  #scroll-hud { right: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body, #bg-environment { transition: none; }
+  #scroll-grid { display: none; }
+  html.reveal-ready .grid .card,
+  html.reveal-ready .grid .card.visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
