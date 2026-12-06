@@ -1,0 +1,204 @@
+{
+  "version": 2,
+  "note": "HJ-POSTER EVOLUTION MAP · 每日随机抽取 1 种流派，禁止沿用最近 14 天的流派与最近 3 天的版式结构。",
+  "selfConstraint": "今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效",
+  "layouts": {
+    "wall": "满幅字墙：标题压满底边，日号作巨大幽灵字，页眉页脚夹住",
+    "split": "编辑分栏：左侧大标题，右侧竖排数据栏 + 1px 分隔",
+    "center": "中轴对称：居中标题块，上下细线收口",
+    "diagonal": "斜切巨字：标题 -14° 旋转横穿画面，边距出血",
+    "tiles": "模块网格：1px 分割的数据格，标题独占大格",
+    "frame": "重框内嵌：外框 + 内面板双层边，版心内缩",
+    "baseline": "基数留白：上方 60% 全空，全部信息压底边",
+    "collage": "错位拼贴：3 块旋转面板叠压，无网格"
+  },
+  "motifs": {
+    "grain": "纸张噪点", "scan": "CRT 扫描线", "halftone": "网点半调", "matrix": "字符列阵",
+    "perspective": "透视网格", "blobs": "柔焦色团", "chrome": "金属渐变", "stars": "星点",
+    "ascii": "伪终端字符", "iso": "轴测网格", "opart": "欧普条纹", "deco": "装饰扇形",
+    "riso": "孔版错版", "caret": "块状光标", "rings": "同心圆环", "ticker": "刻度带",
+    "blueprint": "蓝图格子", "dots": "点阵", "hairlines": "极细横线"
+  },
+  "styles": [
+    {
+      "id": "brutalism", "name": "Brutalism", "zh": "粗野主义", "era": "1950s—", "layout": "frame", "motif": "halftone",
+      "palette": { "bg": "#E9E6DC", "ink": "#0E0E0E", "mute": "#5A574E", "accent": "#FF3B00", "accent2": "#1414FF" },
+      "type": { "display": "\"Arial Black\", Impact, Helvetica, sans-serif", "body": "\"Helvetica Neue\", Arial, sans-serif", "mono": "ui-monospace, Menlo, Consolas, monospace", "weight": 900, "tracking": "-0.035em", "transform": "uppercase" },
+      "titleSize": 62, "borderW": 6, "radius": 0,
+      "features": ["6px 纯黑硬边外框，零圆角", "900 字重全大写，紧字距 -0.035em", "高对比色块：纯黑 + 信号橙 #FF3B00"],
+      "css": ".title{background:var(--ink);color:var(--bg);padding:4px 10px;display:inline-block;line-height:.92} .tag{border-width:3px}",
+      "note": "结构即装饰：边框、色块、字号三级对比，不加任何阴影。"
+    },
+    {
+      "id": "y2k", "name": "Y2K", "zh": "千禧风", "era": "1998—2003", "layout": "collage", "motif": "chrome",
+      "palette": { "bg": "#DCE6FF", "ink": "#0E1730", "mute": "#6B7A99", "accent": "#00C2FF", "accent2": "#FF5FD2" },
+      "type": { "display": "Futura, \"Century Gothic\", Arial, sans-serif", "body": "\"Helvetica Neue\", Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 700, "tracking": "0.01em", "transform": "uppercase" },
+      "titleSize": 52, "borderW": 1, "radius": 18,
+      "features": ["银色金属渐变：linear-gradient 多档停靠 + background-clip:text", "18px 大圆角与半透明玻璃面板", "亮蓝 #00C2FF 高光"],
+      "css": ".title{background:linear-gradient(180deg,#FFFFFF,#9FC3FF 40%,#2D6BFF 52%,#FFFFFF 62%,#7FA8E8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(255,255,255,.8))} .slab{background:rgba(255,255,255,.62);backdrop-filter:blur(6px);box-shadow:0 14px 30px -18px rgba(14,23,48,.7)}",
+      "note": "金属高光 + 玻璃层叠，让 2000 年的「未来感」以 CSS 渐变重现。"
+    },
+    {
+      "id": "swiss", "name": "Swiss Style", "zh": "瑞士国际", "era": "1950s", "layout": "baseline", "motif": "ticker",
+      "palette": { "bg": "#F4F3EF", "ink": "#111111", "mute": "#6E6E6A", "accent": "#E4002B", "accent2": "#111111" },
+      "type": { "display": "\"Helvetica Neue\", Helvetica, Arial, sans-serif", "body": "\"Helvetica Neue\", Helvetica, Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 700, "tracking": "-0.025em", "transform": "uppercase" },
+      "titleSize": 58, "borderW": 1, "radius": 0,
+      "features": ["严格左对齐单一栏宽，75% 版面留白", "单色点缀 #E4002B 只用于一处", "无衬线 + 紧字距，无任何装饰投影"],
+      "css": ".title{line-height:.86} .rule{background:var(--accent);height:8px;width:96px}",
+      "note": "网格决定一切：信息层级只靠字号与留白，颜色只允许一个红点。"
+    },
+    {
+      "id": "vaporwave", "name": "Vaporwave", "zh": "蒸汽波", "era": "2010s", "layout": "center", "motif": "perspective",
+      "palette": { "bg": "#1B0B3B", "ink": "#F6E7FF", "mute": "#9B84C4", "accent": "#FF71CE", "accent2": "#01CDFE" },
+      "type": { "display": "Eurostile, \"Century Gothic\", Arial, sans-serif", "body": "\"Helvetica Neue\", Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 600, "tracking": "0.08em", "transform": "uppercase" },
+      "titleSize": 54, "borderW": 1, "radius": 2,
+      "features": ["紫粉渐变底 + 透视地平线网格（rotateX 62°）", "标题 linear-gradient 双色描染 + 斜体", "低饱和紫灰作为中间调"],
+      "css": ".title{background:linear-gradient(90deg,#FF71CE,#B967FF 48%,#01CDFE);-webkit-background-clip:text;background-clip:text;color:transparent;font-style:italic} .rule{background:linear-gradient(90deg,#FF71CE,#01CDFE)}",
+      "note": "怀旧的数字乡愁：渐变、透视、无限延伸的地平线。"
+    },
+    {
+      "id": "cyberpunk", "name": "Cyberpunk", "zh": "赛博朋克", "era": "1980s—", "layout": "split", "motif": "scan",
+      "palette": { "bg": "#04070A", "ink": "#E8FFF7", "mute": "#5C7A74", "accent": "#00FFD1", "accent2": "#FFE600" },
+      "type": { "display": "\"Bahnschrift\", \"Arial Narrow\", Arial, sans-serif", "body": "\"Helvetica Neue\", Arial, sans-serif", "mono": "ui-monospace, Menlo, Consolas, monospace", "weight": 700, "tracking": "0.1em", "transform": "uppercase" },
+      "titleSize": 50, "borderW": 1, "radius": 0,
+      "features": ["RGB 通道偏移 text-shadow（青/品红）", "1px UI 线框 + 扫描线遮罩", "荧光青 #00FFD1 作为唯一高亮"],
+      "css": ".title{text-shadow:2px 0 #FF003C,-2px 0 #00E5FF} .tag{border-color:var(--accent);color:var(--accent)}",
+      "note": "低亮度环境里的信息过载：线框、故障、荧光读数。"
+    },
+    {
+      "id": "wabi-sabi", "name": "Wabi-Sabi", "zh": "侘寂", "era": "日本 · 传统", "layout": "baseline", "motif": "grain",
+      "palette": { "bg": "#E7E2D6", "ink": "#38342B", "mute": "#7C7566", "accent": "#8C7F68", "accent2": "#B9AE97" },
+      "type": { "display": "Georgia, \"Songti SC\", \"Times New Roman\", serif", "body": "Georgia, \"Songti SC\", serif", "mono": "ui-monospace, Menlo, monospace", "weight": 400, "tracking": "0.2em", "transform": "none" },
+      "titleSize": 38, "borderW": 0, "radius": 0,
+      "features": ["纸张噪点（feTurbulence data-URI）", "0.2em 疏字距 + 400 字重，弱对比", "土灰 #E7E2D6 底 + 褐 #38342B 墨"],
+      "css": ".title{font-weight:400;letter-spacing:.18em;line-height:1.25} .rule{background:var(--accent);height:1px;opacity:.5}",
+      "note": "不完美的材质：粗糙、褪色、留白，信息像被时间磨过。"
+    },
+    {
+      "id": "constructivism", "name": "Constructivism", "zh": "构成主义", "era": "1920s", "layout": "diagonal", "motif": "opart",
+      "palette": { "bg": "#E9E2D2", "ink": "#101010", "mute": "#6B665B", "accent": "#D7261E", "accent2": "#101010" },
+      "type": { "display": "\"Arial Narrow\", Haettenschweiler, Impact, sans-serif", "body": "\"Helvetica Neue\", Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 900, "tracking": "-0.01em", "transform": "uppercase" },
+      "titleSize": 68, "borderW": 4, "radius": 0,
+      "features": ["斜角巨字（rotate -14°）横切画面", "红黑双色块面 + 4px 粗边", "900 字重压缩字宽，字距近零"],
+      "css": ".title{line-height:.82} .rule{background:var(--accent);height:14px;width:70%}",
+      "note": "把版面当作工地：对角线、承重块、标语化的字。"
+    },
+    {
+      "id": "bauhaus", "name": "Bauhaus", "zh": "包豪斯", "era": "1919—1933", "layout": "tiles", "motif": "dots",
+      "palette": { "bg": "#F1EDE2", "ink": "#101010", "mute": "#6C685E", "accent": "#E03A2F", "accent2": "#1F49C8" },
+      "type": { "display": "Futura, \"Century Gothic\", Arial, sans-serif", "body": "\"Helvetica Neue\", Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 700, "tracking": "-0.02em", "transform": "uppercase" },
+      "titleSize": 52, "borderW": 2, "radius": 0,
+      "features": ["原色三色（红 #E03A2F / 蓝 #1F49C8 / 黄）限定使用", "1px 网格单元格 + 2px 外框，模块化", "几何基本形（圆/方/三角）作信息锚点"],
+      "css": ".title{line-height:.9} .cell{border-color:var(--ink)}",
+      "note": "形式追随功能：单元格、原色、几何，一切可被推导。"
+    },
+    {
+      "id": "deconstructivism", "name": "Deconstructivism", "zh": "解构主义", "era": "1980s", "layout": "collage", "motif": "iso",
+      "palette": { "bg": "#0F0F10", "ink": "#F2F2EE", "mute": "#7A7A76", "accent": "#DFFF00", "accent2": "#FF2D2D" },
+      "type": { "display": "\"Arial Black\", Impact, sans-serif", "body": "\"Helvetica Neue\", Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 900, "tracking": "-0.04em", "transform": "uppercase" },
+      "titleSize": 58, "borderW": 0, "radius": 0,
+      "features": ["标题 skewX(-9°) + clip-path 削角", "错位面板 rotate ±7° 叠压", "酸性黄 #DFFF00 与纯红对撞"],
+      "css": ".title{transform:skewX(-9deg);clip-path:polygon(0 12%,100% 0,94% 100%,4% 88%);line-height:.9}",
+      "note": "让秩序失效：错位、削角、非正交，结构本身成为冲突。"
+    },
+    {
+      "id": "minimalism", "name": "Minimalism", "zh": "极简主义", "era": "1960s—", "layout": "wall", "motif": "hairlines",
+      "palette": { "bg": "#FAFAF8", "ink": "#121212", "mute": "#8B8B86", "accent": "#121212", "accent2": "#C9C9C4" },
+      "type": { "display": "\"Helvetica Neue\", Inter, Arial, sans-serif", "body": "\"Helvetica Neue\", Inter, Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 300, "tracking": "-0.01em", "transform": "uppercase" },
+      "titleSize": 30, "borderW": 1, "radius": 0,
+      "features": ["300 字重 + 0.12em 疏字距", "只保留 1px 线，无任何填充色块", "留白 ≥ 70%，信息密度最低"],
+      "css": ".title{font-weight:300;letter-spacing:.12em;line-height:1.4} .ghost{opacity:.04}",
+      "note": "删到不能再删：一根线、一个日期、一个词。"
+    },
+    {
+      "id": "maximalism", "name": "Maximalism", "zh": "极繁主义", "era": "2010s", "layout": "tiles", "motif": "blobs",
+      "palette": { "bg": "#12002E", "ink": "#FFF6E8", "mute": "#A98BC4", "accent": "#FF2E88", "accent2": "#FFD400" },
+      "type": { "display": "\"Arial Black\", Impact, sans-serif", "body": "\"Helvetica Neue\", Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 900, "tracking": "-0.02em", "transform": "uppercase" },
+      "titleSize": 54, "borderW": 2, "radius": 8,
+      "features": ["多重硬阴影叠加（双向 text-shadow）", "高饱和撞色 3 组以上同时出现", "8px 圆角面板铺满整版"],
+      "css": ".title{text-shadow:3px 3px 0 var(--accent),-3px -3px 0 var(--accent2);line-height:.88} .cell{background:rgba(255,255,255,.06)}",
+      "note": "多即是多：把每一格都填满，让眼睛没有休息点。"
+    },
+    {
+      "id": "editorial", "name": "Editorial", "zh": "杂志编辑", "era": "当代", "layout": "split", "motif": "hairlines",
+      "palette": { "bg": "#FBF8F1", "ink": "#1A1A1A", "mute": "#6B665C", "accent": "#8C1D18", "accent2": "#1A1A1A" },
+      "type": { "display": "Georgia, \"Times New Roman\", \"Songti SC\", serif", "body": "Georgia, \"Songti SC\", serif", "mono": "ui-monospace, Menlo, monospace", "weight": 400, "tracking": "-0.01em", "transform": "none" },
+      "titleSize": 44, "borderW": 1, "radius": 0,
+      "features": ["衬线大标题 + 斜体副标", "双栏 + 1px 分栏线（杂志版式）", "首字下沉／小体量正文"],
+      "css": ".title{font-style:italic;line-height:1.02;letter-spacing:-.01em} .note{text-align:justify}",
+      "note": "阅读优先：栏宽、行距、衬线，一切为了被读完。"
+    },
+    {
+      "id": "neumorphism", "name": "Neumorphism", "zh": "新拟态", "era": "2019—", "layout": "center", "motif": "rings",
+      "palette": { "bg": "#E3E7EC", "ink": "#3D4450", "mute": "#8A94A3", "accent": "#5B7CFA", "accent2": "#A9B4C2" },
+      "type": { "display": "\"Segoe UI\", Inter, Arial, sans-serif", "body": "\"Segoe UI\", Inter, Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 600, "tracking": "0em", "transform": "uppercase" },
+      "titleSize": 40, "borderW": 0, "radius": 20,
+      "features": ["双向柔和阴影（亮/暗）压出凸起", "同色系低对比，仅靠光影分层", "20px 大圆角 + 无描边"],
+      "css": ".title{color:#4A5262;text-shadow:2px 2px 6px #FFFFFF,-2px -2px 6px #B8C0CC} .panel{box-shadow:8px 8px 18px #C3CAD4,-8px -8px 18px #FFFFFF}",
+      "note": "从材质里浮出来：不画线，只用光与影塑形。"
+    },
+    {
+      "id": "glassmorphism", "name": "Glassmorphism", "zh": "玻璃拟态", "era": "2020—", "layout": "split", "motif": "blobs",
+      "palette": { "bg": "#101A2E", "ink": "#F2F7FF", "mute": "#8CA0BE", "accent": "#7CE7FF", "accent2": "#C08BFF" },
+      "type": { "display": "Inter, \"Segoe UI\", Arial, sans-serif", "body": "Inter, \"Segoe UI\", Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 600, "tracking": "0.04em", "transform": "uppercase" },
+      "titleSize": 50, "borderW": 1, "radius": 18,
+      "features": ["backdrop-filter:blur(14px) 半透明面板", "1px 高光描边（rgba(255,255,255,.35)）", "彩色柔焦色团作底"],
+      "css": ".panel{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(14px);border-radius:18px} .title{color:#FFFFFF}",
+      "note": "层与层之间只有玻璃：模糊、反光、透出的色。"
+    },
+    {
+      "id": "terminal", "name": "Terminal", "zh": "终端", "era": "1970s—", "layout": "wall", "motif": "matrix",
+      "palette": { "bg": "#020A04", "ink": "#33FF66", "mute": "#1F7A3E", "accent": "#B6FF3B", "accent2": "#FF4D17" },
+      "type": { "display": "\"IBM Plex Mono\", Consolas, \"Courier New\", monospace", "body": "\"IBM Plex Mono\", Consolas, monospace", "mono": "\"IBM Plex Mono\", Consolas, monospace", "weight": 500, "tracking": "0.06em", "transform": "uppercase" },
+      "titleSize": 34, "borderW": 1, "radius": 0,
+      "features": ["等宽字体全站统一，字距 0.06em", "绿磷光 #33FF66 + 扫描线", "块状光标 .caret 闪烁"],
+      "css": ".title{line-height:1.18;letter-spacing:.05em} .tag{border-color:var(--accent);color:var(--accent)}",
+      "note": "机器语言的美学：单色磷光、等宽栅格、永远在闪烁的提示符。"
+    },
+    {
+      "id": "art-deco", "name": "Art Deco", "zh": "装饰艺术", "era": "1925—", "layout": "frame", "motif": "deco",
+      "palette": { "bg": "#0B0B0B", "ink": "#EBD9A8", "mute": "#8A7A52", "accent": "#C9A227", "accent2": "#8C6B14" },
+      "type": { "display": "Didot, \"Bodoni MT\", Georgia, serif", "body": "Georgia, serif", "mono": "ui-monospace, Menlo, monospace", "weight": 400, "tracking": "0.22em", "transform": "uppercase" },
+      "titleSize": 44, "borderW": 2, "radius": 0,
+      "features": ["金色 #C9A227 双线框 + 对称构图", "0.22em 疏字距，全大写衬线", "conic-gradient 扇形装饰（放射状）"],
+      "css": ".title{letter-spacing:.2em;line-height:1.1;font-weight:400} .frame{border:2px solid var(--accent)}",
+      "note": "对称、金线、放射扇：1920 年代摩天楼的秩序感。"
+    },
+    {
+      "id": "memphis", "name": "Memphis", "zh": "孟菲斯", "era": "1981—", "layout": "collage", "motif": "dots",
+      "palette": { "bg": "#EFEDE7", "ink": "#111111", "mute": "#6F6C64", "accent": "#E23A2E", "accent2": "#2440C9" },
+      "type": { "display": "Futura, \"Century Gothic\", Arial, sans-serif", "body": "\"Helvetica Neue\", Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 800, "tracking": "-0.01em", "transform": "uppercase" },
+      "titleSize": 52, "borderW": 3, "radius": 0,
+      "features": ["3px 黑色粗线条几何（圆/方/三角）", "红蓝双色块 + 折线波浪", "面板 rotate(-3°) 打破水平"],
+      "css": ".title{transform:rotate(-3deg);line-height:.9;text-shadow:6px 6px 0 var(--accent2)}",
+      "note": "坏品味即态度：幼稚几何、撞色、故意的不对齐。"
+    },
+    {
+      "id": "isometric", "name": "Isometric", "zh": "轴测技术", "era": "当代", "layout": "tiles", "motif": "iso",
+      "palette": { "bg": "#071018", "ink": "#DCEEFF", "mute": "#6C869C", "accent": "#4EA8FF", "accent2": "#FF7A00" },
+      "type": { "display": "\"Bahnschrift\", \"Arial Narrow\", Arial, sans-serif", "body": "\"Helvetica Neue\", Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 600, "tracking": "0.08em", "transform": "uppercase" },
+      "titleSize": 42, "borderW": 1, "radius": 0,
+      "features": ["60° 双轴测网格（repeating-linear-gradient ×2）", "1px 冷蓝线框 + 深蓝底 #071018", "技术读数：坐标/编号/温度"],
+      "css": ".title{letter-spacing:.06em} .cell{border-color:rgba(78,168,255,.4)}",
+      "note": "一切皆可测量：轴测、坐标、编号，视觉的工程图。"
+    },
+    {
+      "id": "op-art", "name": "Op Art", "zh": "欧普艺术", "era": "1960s", "layout": "diagonal", "motif": "opart",
+      "palette": { "bg": "#0A0A0A", "ink": "#F5F5F5", "mute": "#8E8E8E", "accent": "#F5F5F5", "accent2": "#0A0A0A" },
+      "type": { "display": "\"Helvetica Neue\", Arial, sans-serif", "body": "\"Helvetica Neue\", Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 800, "tracking": "-0.03em", "transform": "uppercase" },
+      "titleSize": 60, "borderW": 0, "radius": 0,
+      "features": ["黑白条纹高频重复，诱发视错觉", "标题 mix-blend-mode:difference 融入条纹", "对角旋转制造运动感"],
+      "css": ".title{mix-blend-mode:difference;color:#FFFFFF;line-height:.86}",
+      "note": "让视网膜先失衡：条纹、频闪、错觉，再读内容。"
+    },
+    {
+      "id": "risograph", "name": "Risograph", "zh": "孔版印刷", "era": "1980s—", "layout": "center", "motif": "riso",
+      "palette": { "bg": "#F7F1E4", "ink": "#14110D", "mute": "#7E7466", "accent": "#FF4E36", "accent2": "#2E6BFF" },
+      "type": { "display": "\"Arial Narrow\", \"Helvetica Neue\", Arial, sans-serif", "body": "\"Helvetica Neue\", Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace", "weight": 700, "tracking": "-0.02em", "transform": "uppercase" },
+      "titleSize": 54, "borderW": 1, "radius": 0,
+      "features": ["双色错版（橙 #FF4E36 / 蓝 #2E6BFF）偏移叠加", "纸张底 #F7F1E4 + 颗粒噪点", "硬阴影模拟油墨压印"],
+      "css": ".title{color:var(--accent);text-shadow:4px 4px 0 rgba(46,107,255,.55);line-height:.9}",
+      "note": "手工印刷的错位：颜色没对齐，反而成了签名。"
+    }
+  ]
+}

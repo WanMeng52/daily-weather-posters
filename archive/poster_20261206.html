@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN" data-style="y2k" data-layout="collage" data-motif="chrome">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026.12.06 · Y2K — HJ-POSTER / EVOLUTION</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
+.p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;container-type:inline-size;
+padding:var(--pad);background:var(--bg);color:var(--ink);font-family:var(--body);
+--pad:32px;--bg:#DCE6FF;--ink:#0E1730;--mute:#6B7A99;--accent:#00C2FF;--accent2:#FF5FD2;
+--display:Futura, "Century Gothic", Arial, sans-serif;--body:"Helvetica Neue", Arial, sans-serif;--mono:ui-monospace, Menlo, monospace;--fw:700;--tr:0.01em;--tt:uppercase;
+--ts:52px;--bw:1px;--r:18px}
+.p > *{position:relative;z-index:2}
+.motif{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.kicker,.tag,.foot,.meta,.k{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;line-height:1.5}
+.kicker{color:var(--mute)}
+.tag{border:1px solid var(--mute);padding:3px 7px;color:var(--ink)}
+.title{font-family:var(--display);font-weight:var(--fw);letter-spacing:var(--tr);text-transform:var(--tt);word-break:break-word}
+.sub{font-family:var(--body);font-size:12.5px;line-height:1.6;color:var(--mute)}
+.note{font-size:11.5px;line-height:1.75;color:var(--ink);opacity:.82}
+.sp{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--accent);text-decoration:none;white-space:nowrap}
+a{color:inherit}
+
+.p.l-collage{display:block}
+.l-collage .slab{position:absolute;padding:12px 14px;border:1px solid var(--ink);display:flex;flex-direction:column;gap:6px;z-index:2;border-radius:var(--r)}
+.l-collage .s1{left:18px;top:20px;width:57%;transform:rotate(-4deg)}
+.l-collage .s2{right:14px;top:30%;width:45%;transform:rotate(5deg)}
+.l-collage .s3{left:24px;top:42%;width:84%;transform:rotate(-2.2deg);padding:16px}
+.l-collage .s3 .title{font-size:min(calc(var(--ts)*.86),7.8cqw);line-height:.9}
+.l-collage .s4{right:26px;bottom:24%;width:38%;transform:rotate(3.4deg);padding:9px 11px}
+.l-collage .foot{position:absolute;left:24px;right:24px;bottom:18px;display:flex;justify-content:space-between;border-top:1px solid var(--ink);padding-top:8px;z-index:3}
+
+.m-chrome::before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 0 34%,rgba(255,255,255,.55) 40%,rgba(120,170,255,.35) 46%,transparent 52%),repeating-linear-gradient(112deg,rgba(255,255,255,.10) 0 2px,transparent 2px 9px);animation:evo-chrome 7s ease-in-out infinite}@keyframes evo-chrome{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}
+.title{background:linear-gradient(180deg,#FFFFFF,#9FC3FF 40%,#2D6BFF 52%,#FFFFFF 62%,#7FA8E8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(255,255,255,.8))} .slab{background:rgba(255,255,255,.62);backdrop-filter:blur(6px);box-shadow:0 14px 30px -18px rgba(14,23,48,.7)}
+@media (prefers-reduced-motion:reduce){.motif::before,.motif::after,.p *{animation:none!important}}
+</style>
+</head>
+<body>
+<!-- SELF-CONSTRAINT: 今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效 -->
+<div class="p l-collage">
+<div class="motif m-chrome" aria-hidden="true"></div>
+<div class="slab s1"><span class="kicker">HJ-POSTER / EVOLUTION</span><b style="font-family:var(--display);font-weight:var(--fw);letter-spacing:var(--tr);font-size:18px;text-transform:var(--tt)">2026.12.06</b><span class="sub" style="font-size:11px">千禧风 · 1998—2003</span></div>
+<div class="slab s2" style="background:var(--accent);color:var(--bg);border-color:var(--accent)"><span class="kicker" style="color:inherit">NODE</span><b style="font-family:var(--mono);font-size:12px;letter-spacing:.06em">大雪 T−1</b><span style="font-family:var(--mono);font-size:10px">长沙 28.4°C 晴 · HUM 54% · WIND 18 KM/H</span></div>
+<div class="slab s3"><h1 class="title">Y2K</h1><p class="sub" style="font-size:11px">金属高光 + 玻璃层叠，让 2000 年的「未来感」以 CSS 渐变重现。</p></div>
+<div class="slab s4"><span class="kicker">STRUCT / MOTIF</span><b style="font-family:var(--mono);font-size:10px">COLLAGE / CHROME</b></div>
+<div class="foot"><span>NO.001 · SUN · DECEMBER</span><a class="sp" href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">❤ 赞助</a></div>
+</div>
+<!-- HJ-POSTER / NO.001 · y2k · layout=collage · motif=chrome -->
+</body>
+</html>

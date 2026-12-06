@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "constraint": "今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效",
+  "entries": [
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206.html",
+      "style": "y2k",
+      "styleName": "Y2K",
+      "styleZh": "千禧风",
+      "layout": "collage",
+      "motif": "chrome",
+      "idx": "001",
+      "season": "WINTER"
+    }
+  ]
+}
