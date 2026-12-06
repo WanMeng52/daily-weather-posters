@@ -1,9 +1,6 @@
-今天这张是「Y2K · 千禧风」，冬季配色，12.06 的鹰角风排版实验 NO.001。
+今天这张是「Y2K · 千禧风」，冬季配色，12.06 鹰角风排版实验 NO.001。
 把拼贴叠压的骨架拆开重排：金属高光 + 玻璃层叠，让 2000 年的「未来感」以 CSS 渐变重现。。
-没有模板感，也没有多余装饰——字号、间距、网格全部按数值较真。
-
-🖤 免费下载今日源文件包（SVG + HTML + ZIP）
-🔗 https://wanmeng52.github.io/daily-weather-posters/
+🖤 源文件包免费下载（SVG + HTML + ZIP）：https://wanmeng52.github.io/daily-weather-posters/
 📁 归档 archive/poster_20261206.html
 
-#鹰角风 #排版实验 #每日海报 #免费下载 #设计灵感 #网页设计 #CSS #视觉设计
+#鹰角风 #排版实验 #每日海报 #免费下载 #设计灵感

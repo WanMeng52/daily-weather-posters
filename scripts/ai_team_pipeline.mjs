@@ -7,7 +7,7 @@
  *   03 COPYWRITER    : 读当天风格 → marketing/daily_post.txt（小红书语气，约 150 字）
  *   04 PUBLISHER     : GitHub REST API 提交并发布（git 443 不稳定时的可靠通道）
  *
- * 用法: node scripts/ai_team_pipeline.mjs [--browser] [--msg="..."]
+ * 用法: node scripts/ai_team_pipeline.mjs [--no-browser] [--qa-file=name] [--msg="..."]
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, statSync } from 'node:fs';
@@ -92,7 +92,7 @@ function browserQA(file, widths = [390, 560, 1280]) {
   try {
     const r = spawnSync(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-breakpad',
       '--allow-file-access-from-files', '--virtual-time-budget=4000', `--user-data-dir=${udd}`,
-      '--dump-dom', `file:///${tmp.replace(/\\/g, '/')}`], { encoding: 'utf8', timeout: 40000 });
+      '--dump-dom', `file:///${tmp.replace(/\\/g, '/')}`], { encoding: 'utf8', timeout: 20000 });
     const dom = (r.stdout || '') + (r.stderr || '');
     const m = dom.match(/QA (\[.*?\])<\/title>/);
     if (!m) return { skipped: 'browser did not return measurement' };
@@ -111,7 +111,7 @@ function browserQA(file, widths = [390, 560, 1280]) {
 function qaReviewer(res) {
   const s = staticQA(res.file);
   let b = { skipped: 'disabled' };
-  if (s.ok && (has('browser') || process.env.HJ_BROWSER === '1')) b = browserQA(res.file);
+  if (s.ok && !has('no-browser')) b = browserQA(res.file);
 
   for (const w of s.warns) log('QA', `warn · ${w}`);
   if (b.rows) log('QA', `browser · ${b.rows.map(r => `${r.w}px ${r.scrollW}/${r.innerW}`).join(' · ')}`);
@@ -142,15 +142,12 @@ function copywriter(res) {
   const mmdd = String(res.date).slice(5).replace('-', '.');
 
   const body = [
-    `今天这张是「${style}」，${season ? `${season}季配色，` : ''}${mmdd} 的鹰角风排版实验 ${no}。`,
+    `今天这张是「${style}」，${season ? `${season}季配色，` : ''}${mmdd} 鹰角风排版实验 ${no}。`,
     `把${layout}的骨架拆开重排：${note}。`,
-    `没有模板感，也没有多余装饰——字号、间距、网格全部按数值较真。`,
-    ``,
-    `🖤 免费下载今日源文件包（SVG + HTML + ZIP）`,
-    `🔗 ${SITE}`,
+    `🖤 源文件包免费下载（SVG + HTML + ZIP）：${SITE}`,
     `📁 归档 archive/${res.file}`,
     ``,
-    `#鹰角风 #排版实验 #每日海报 #免费下载 #设计灵感 #网页设计 #CSS #视觉设计`,
+    `#鹰角风 #排版实验 #每日海报 #免费下载 #设计灵感`,
   ].join('\n');
 
   const file = join(MKDIR, 'daily_post.txt');
@@ -175,6 +172,11 @@ async function publisher(res) {
 
 /* ── RUN ───────────────────────────────────────────────────────── */
 (async function main() {
+  if (arg('qa-file')) {
+    const ok = qaReviewer({ file: arg('qa-file') });
+    log('PIPELINE', ok ? 'QA_ONLY_PASS' : 'QA_ONLY_FAIL');
+    process.exit(ok ? 0 : 1);
+  }
   log('PIPELINE', 'AI TEAM · director → qa → copy → publish');
   const res = await artDirector();
   if (!qaReviewer(res)) {
@@ -188,3 +190,4 @@ async function publisher(res) {
   }
   console.log('今日AI流水线作业完成，宣发文案已备好。');
 })().catch(e => { console.error('[PIPELINE] fatal · ' + (e.stack || e.message)); process.exit(1); });
+
