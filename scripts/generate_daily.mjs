@@ -24,8 +24,49 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
 const DRY = process.argv.includes('--dry');
 
 const MAP = JSON.parse(readFileSync(join(ROOT, 'styles.json'), 'utf8'));
-const STYLES = MAP.styles;
 const SELF_CONSTRAINT = MAP.selfConstraint;
+
+/* ------------------------------------------------------------------
+ * 设计知识库（工作区根目录）
+ *  - design_rules.md   强制排版法则 + 机器可读参数块
+ *  - master_styles.json 高阶流派图谱（同 id 覆盖 styles.json）
+ * 生成前必须读取；缺失时退回内置默认值并在终端警告。
+ * ------------------------------------------------------------------ */
+const WS = join(ROOT, '..');
+function readFirst(cands) {
+  for (const f of cands) if (existsSync(f)) return { path: f, text: readFileSync(f, 'utf8') };
+  return null;
+}
+const RULES_DEFAULT = {
+  titleMinPx: 80, noteMinPx: 10, noteMaxPx: 12, notePx: 11,
+  whitespaceMin: 0.30, accentMax: 1, gridColumns: 12, gridBaselinePx: 48,
+  gridLinePx: 1, gridOpacity: 0.07, edgeClearancePx: 48, accentAreaMax: 0.12,
+};
+const rulesDoc = readFirst([join(WS, 'design_rules.md'), join(ROOT, 'design_rules.md')]);
+let RULES = { ...RULES_DEFAULT };
+if (rulesDoc) {
+  const m = rulesDoc.text.match(/```json\s*([\s\S]*?)```/);
+  if (m) {
+    try { RULES = { ...RULES, ...JSON.parse(m[1]) }; }
+    catch (e) { console.error(`[warn] design_rules.md 参数块解析失败：${e.message}`); }
+  }
+} else {
+  console.error('[warn] design_rules.md 未找到 — 使用内置设计法则默认值');
+}
+const masterDoc = readFirst([join(WS, 'master_styles.json'), join(ROOT, 'master_styles.json')]);
+let MASTER_STYLES = [];
+if (masterDoc) {
+  try {
+    const parsed = JSON.parse(masterDoc.text);
+    MASTER_STYLES = Array.isArray(parsed) ? parsed : (parsed.styles || []);
+  } catch (e) { console.error(`[warn] master_styles.json 解析失败：${e.message}`); }
+} else {
+  console.error('[warn] master_styles.json 未找到 — 仅使用 styles.json');
+}
+const STYLES = [
+  ...MAP.styles.filter(s => !MASTER_STYLES.some(m => m.id === s.id)),
+  ...MASTER_STYLES,
+];
 
 /* ---------------------------- 日期 / 节日 ---------------------------- */
 
@@ -400,6 +441,15 @@ a{color:inherit}
 ${LAYOUTS[c.layout].css}
 ${MOTIFS[c.motif]}
 ${st.css || ''}
+/* ===== DESIGN RULES（编译自 design_rules.md）===== */
+.rules-grid{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:${RULES.gridOpacity};
+background-image:linear-gradient(to right,var(--ink) ${RULES.gridLinePx}px,transparent ${RULES.gridLinePx}px),
+linear-gradient(to bottom,var(--ink) ${RULES.gridLinePx}px,transparent ${RULES.gridLinePx}px);
+background-size:calc(100% / ${RULES.gridColumns}) 100%,100% ${RULES.gridBaselinePx}px}
+.p .title{font-size:max(${RULES.titleMinPx}px,var(--ts))!important;line-height:.82!important;
+letter-spacing:-.035em!important;white-space:normal!important;overflow-wrap:anywhere}
+.p .kicker,.p .tag,.p .foot,.p .meta,.p .k,.p .sub,.p .note,.p .sp,.p dt,.p dd,.p .v,.p .chip{
+font-size:${RULES.notePx}px!important;line-height:1.55!important}
 @media (prefers-reduced-motion:reduce){.motif::before,.motif::after,.p *{animation:none!important}}
 `;
   return `<!doctype html>
@@ -413,8 +463,10 @@ ${st.css || ''}
 </head>
 <body>
 <!-- SELF-CONSTRAINT: ${SELF_CONSTRAINT} -->
+<!-- DESIGN-RULES: title>=${RULES.titleMinPx}px · note=${RULES.notePx}px · whitespace>=${Math.round(RULES.whitespaceMin * 100)}% · accent<=${RULES.accentMax} · grid=${RULES.gridColumns}col/${RULES.gridBaselinePx}px -->
 <div class="p l-${LAYOUTS[c.layout].cls || c.layout}">
 <div class="motif m-${c.motif}" aria-hidden="true"></div>
+<div class="rules-grid" aria-hidden="true"></div>
 ${LAYOUTS[c.layout].html(c)}
 </div>
 <!-- HJ-POSTER / NO.${c.idx} · ${st.id} · layout=${c.layout} · motif=${c.motif} -->
@@ -506,6 +558,8 @@ function wheelHTML() {
 
 async function main() {
   const dateStr = todayCN();
+  console.log(`[RULES] ${rulesDoc ? 'design_rules.md' : 'builtin'} · hero>=${RULES.titleMinPx}px · note=${RULES.notePx}px · whitespace>=${Math.round(RULES.whitespaceMin * 100)}% · accent<=${RULES.accentMax} · grid=${RULES.gridColumns}col/${RULES.gridBaselinePx}px`);
+  console.log(`[STYLES] ${STYLES.length} 流派（styles.json ${MAP.styles.length} + master ${MASTER_STYLES.length}）`);
   const [y, m, d] = dateStr.split('-').map(Number);
   const dom = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   const term = nearestTerm(y, m, d);
