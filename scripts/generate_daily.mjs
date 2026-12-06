@@ -8,8 +8,12 @@
  * 铁律：
  *  1. 绝不覆盖旧作（同名文件存在则跳过）。
  *  2. 最近 14 天用过的流派不再抽；最近 3 天的版式结构不再用。
- *  3. 自我约束：今天的设计必须与以往的排版结构不同，
- *     尝试使用你从未用过的 CSS 布局和动效。
+ *  3. 双轨制质量系统：
+ *     · 底线轨 evolution_rules.md —— 仅两条底线：
+ *         严禁元素严重重叠 / 溢出；高饱和主色 ≤ 3 种；
+ *         不限制留白与字号比例。
+ *     · 创新轨 PIONEER_PROMPT —— 每日强制注入先锋微排版提示词，
+ *         在流派基础上故意倾斜 / 错位 / 极窄边框，展现前瞻性。
  *
  * 用法: node scripts/generate_daily.mjs [--date=YYYY-MM-DD] [--dry]
  */
@@ -53,6 +57,33 @@ if (rulesDoc) {
 } else {
   console.error('[warn] design_rules.md 未找到 — 使用内置设计法则默认值');
 }
+
+/* ==================================================================
+ * 双轨制质量系统（底线 + 创新）
+ *  底线轨 evolution_rules.md：只保两条底线——
+ *    ① 严禁元素严重重叠 / 溢出画布；② 高饱和主色 ≤ 3 种。
+ *    并显式声明不限制留白与字号比例（放开给流派与微排版）。
+ *  创新轨 PIONEER_PROMPT：每日强制注入先锋微排版提示词。
+ * ================================================================== */
+const evoDoc = readFirst([join(WS, 'evolution_rules.md'), join(ROOT, 'evolution_rules.md')]);
+const BOTTOMLINE = {
+  forbidOverlapOverflow: true,
+  maxSaturatedColors: 3,
+  constrainWhitespace: false,
+  constrainTypeScale: false,
+};
+if (evoDoc) {
+  const em = evoDoc.text.match(/```json\s*([\s\S]*?)```/);
+  if (em) {
+    try { Object.assign(BOTTOMLINE, JSON.parse(em[1])); }
+    catch (e) { console.error(`[warn] evolution_rules.md 参数块解析失败：${e.message}`); }
+  }
+} else {
+  console.error('[warn] evolution_rules.md 未找到 — 使用内置底线规则');
+}
+const PIONEER_PROMPT = '请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性';
+/* 日更“提示词”：原有自约束 + 先锋微排版强制项（嵌入产物注释与 manifest） */
+const PROMPT = `${SELF_CONSTRAINT}｜${PIONEER_PROMPT}`;
 const masterDoc = readFirst([join(WS, 'master_styles.json'), join(ROOT, 'master_styles.json')]);
 let MASTER_STYLES = [];
 if (masterDoc) {
@@ -464,6 +495,11 @@ function seoMeta(title, relPath) {
 
 function renderPoster(c) {
   const st = c.style, p = st.palette, t = st.type;
+  /* 双轨制：仅当 evolution_rules.md 要求时才锁字号；默认释放给流派与微排版 */
+  const typeRules = BOTTOMLINE.constrainTypeScale
+    ? `.p .title{font-size:max(${RULES.titleMinPx}px,var(--ts))!important;line-height:.82!important;letter-spacing:-.035em!important;white-space:normal!important;overflow-wrap:anywhere}
+.p .kicker,.p .tag,.p .foot,.p .meta,.p .k,.p .sub,.p .note,.p .sp,.p dt,.p dd,.p .v,.p .chip{font-size:${RULES.notePx}px!important;line-height:1.55!important}`
+    : `.p .title{line-height:.82!important;letter-spacing:-.035em!important;white-space:normal!important;overflow-wrap:anywhere}`;
   const css = `
 html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
@@ -485,15 +521,12 @@ a{color:inherit}
 ${LAYOUTS[c.layout].css}
 ${MOTIFS[c.motif]}
 ${st.css || ''}
-/* ===== DESIGN RULES（编译自 design_rules.md）===== */
+/* ===== 底线轨（evolution_rules.md）：只保底，不锁留白 / 字号 ===== */
 .rules-grid{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:${RULES.gridOpacity};
 background-image:linear-gradient(to right,var(--ink) ${RULES.gridLinePx}px,transparent ${RULES.gridLinePx}px),
 linear-gradient(to bottom,var(--ink) ${RULES.gridLinePx}px,transparent ${RULES.gridLinePx}px);
 background-size:calc(100% / ${RULES.gridColumns}) 100%,100% ${RULES.gridBaselinePx}px}
-.p .title{font-size:max(${RULES.titleMinPx}px,var(--ts))!important;line-height:.82!important;
-letter-spacing:-.035em!important;white-space:normal!important;overflow-wrap:anywhere}
-.p .kicker,.p .tag,.p .foot,.p .meta,.p .k,.p .sub,.p .note,.p .sp,.p dt,.p dd,.p .v,.p .chip{
-font-size:${RULES.notePx}px!important;line-height:1.55!important}
+${typeRules}
 @media (prefers-reduced-motion:reduce){.motif::before,.motif::after,.p *{animation:none!important}}
 `;
   return `<!doctype html>
@@ -508,8 +541,9 @@ ${seoMeta(`${c.date} · ${st.name} — HJ-POSTER`, `archive/${c.file}`)}
 <style>${css}</style>
 </head>
 <body>
-<!-- SELF-CONSTRAINT: ${SELF_CONSTRAINT} -->
-<!-- DESIGN-RULES: title>=${RULES.titleMinPx}px · note=${RULES.notePx}px · whitespace>=${Math.round(RULES.whitespaceMin * 100)}% · accent<=${RULES.accentMax} · grid=${RULES.gridColumns}col/${RULES.gridBaselinePx}px -->
+<!-- SELF-CONSTRAINT: ${PROMPT} -->
+<!-- PIONEER-PROMPT: ${PIONEER_PROMPT} -->
+<!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace/type-scale=free -->
 <div class="p l-${LAYOUTS[c.layout].cls || c.layout}">
 <div class="motif m-${c.motif}" aria-hidden="true"></div>
 <div class="rules-grid" aria-hidden="true"></div>
@@ -748,7 +782,7 @@ async function main() {
     return MODULE_ORDER.indexOf(a.module) - MODULE_ORDER.indexOf(b.module);
   });
   writeFileSync(join(ARCDIR, 'manifest.json'),
-    JSON.stringify({ version: 1, constraint: SELF_CONSTRAINT, entries }, null, 2), 'utf8');
+    JSON.stringify({ version: 1, constraint: PROMPT, bottomline: BOTTOMLINE, entries }, null, 2), 'utf8');
 
   rebuildIndex(entries);
 
@@ -815,8 +849,9 @@ ${o.extraCss || ''}
 </style>
 </head>
 <body>
-<!-- SELF-CONSTRAINT: ${SELF_CONSTRAINT} -->
-<!-- DESIGN-RULES: title>=${RULES.titleMinPx}px · note=${RULES.notePx}px · whitespace>=${Math.round(RULES.whitespaceMin * 100)}% · accent<=${RULES.accentMax} · grid=${RULES.gridColumns}col/${RULES.gridBaselinePx}px -->
+<!-- SELF-CONSTRAINT: ${PROMPT} -->
+<!-- PIONEER-PROMPT: ${PIONEER_PROMPT} -->
+<!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace/type-scale=free -->
 <!-- MODULE: ${o.module} -->
 <div class="p">
 <div class="grid-bg" aria-hidden="true"></div>
