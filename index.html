@@ -178,6 +178,7 @@
   }
 </style>
 <link rel="stylesheet" href="styles/effects.css">
+<link rel="stylesheet" href="styles/hud.css">
 </head>
 <body>
 <div class="scanline"></div>
@@ -257,6 +258,15 @@
       <div class="cap"><span><b>EXP 06</b></span><span>MEMPHIS · 几何</span></div>
     </a>
   </main>
+
+  <!-- 数据看板：由 scripts/generate_daily.mjs 在 rebuildIndex 时重写 -->
+  <section class="stats" id="stats">
+<!-- STATS -->
+    <div class="stat"><span class="k">UPTIME</span><div class="v" data-stat="days">01</div><span class="u">DAYS SINCE 001</span></div>
+    <div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">01</div><span class="u">ARCHIVED WORKS</span></div>
+    <div class="stat"><span class="k">CURRENT_STYLE</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">Y2K</div><span class="u">LATEST EXPERIMENT · 2026.12.06</span></div>
+<!-- /STATS -->
+  </section>
 
   <!-- 演化档案：由 scripts/generate_daily.mjs 扫描 archive/ 后按日期倒序写入 -->
   <section class="wheel-sec">
@@ -423,5 +433,6 @@
   addEventListener('resize', fit);
   fit();
 </script>
+<script src="scripts/hud.js" defer></script>
 </body>
 </html>

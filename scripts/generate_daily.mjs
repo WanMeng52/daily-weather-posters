@@ -39,6 +39,15 @@ const WMO = {
   95: ['雷暴', 'THUNDERSTORM'], 96: ['雷暴伴冰雹', 'THUNDERSTORM HAIL'],
 };
 
+/* WMO → 环境层类名（clear / cloudy / rain / storm） */
+const WX_CLASS = code => (
+  code == null ? 'clear'
+    : code >= 95 ? 'storm'
+      : (code >= 51 && code <= 67) || (code >= 80 && code <= 82) ? 'rain'
+        : code === 0 || code === 1 ? 'clear'
+          : 'cloudy'
+);
+
 const TERMS = [
   ['小寒', 1, 5], ['大寒', 1, 20], ['立春', 2, 4], ['雨水', 2, 18],
   ['惊蛰', 3, 5], ['春分', 3, 20], ['清明', 4, 5], ['谷雨', 4, 20],
@@ -399,6 +408,7 @@ ${st.css || ''}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${c.date} · ${st.name} — HJ-POSTER / EVOLUTION</title>
+<link rel="stylesheet" href="../styles/hud.css">
 <style>${css}</style>
 </head>
 <body>
@@ -408,6 +418,7 @@ ${st.css || ''}
 ${LAYOUTS[c.layout].html(c)}
 </div>
 <!-- HJ-POSTER / NO.${c.idx} · ${st.id} · layout=${c.layout} · motif=${c.motif} -->
+<script src="../scripts/hud.js" defer></script>
 </body>
 </html>
 `;
@@ -514,6 +525,23 @@ async function main() {
       ? readFileSync(join(ROOT, 'scripts', 'slots.json'), 'utf8') : '{}').sponsor)
     || 'https://ifdian.net/a/weatherposter';
 
+  // 天气照常抓取（失败不阻塞），并写入 environment.json 供全站背景/HUD 读取
+  let w = null;
+  try { w = await weather(); }
+  catch (e) { console.error(`[warn] weather unavailable: ${e.message} — 继续无气象数据渲染`); }
+  const wx = WX_CLASS(w ? w.code : null);
+  if (!DRY && !arg('preview')) {
+    writeFileSync(join(ROOT, 'environment.json'), JSON.stringify({
+      date: dateStr,
+      wx,
+      temp: w ? w.temp : null,
+      cond: w ? (WMO[w.code]?.[0] ?? '') : '',
+      hum: w ? w.hum : null,
+      wind: w ? w.wind : null,
+      updated: new Date().toISOString(),
+    }, null, 2), 'utf8');
+  }
+
   if (existing && !DRY && !arg('preview')) {
     const skipped = {
       date: dateStr, file: `archive/${file}`, created: false,
@@ -528,10 +556,6 @@ async function main() {
   }
 
   const chosen = pick(entries, dateStr);
-
-  let w = null;
-  try { w = await weather(); }
-  catch (e) { console.error(`[warn] weather unavailable: ${e.message} — 继续无气象数据渲染`); }
 
   const weatherLine = w
     ? `长沙 ${w.temp}°C ${WMO[w.code]?.[0] ?? ''} · HUM ${w.hum}% · WIND ${w.wind} KM/H`
@@ -619,7 +643,22 @@ async function main() {
   return out;
 }
 
-/* 首页：ARCHIVE 区按日期倒序重建 + 12 色环同步 */
+/* 首页：ARCHIVE 区按日期倒序重建 + 12 色环同步 + 数据看板 */
+function statsHTML(entries) {
+  const total = entries.length;
+  const first = total ? entries[total - 1].date : todayCN();
+  const last = total ? entries[0].date : todayCN();
+  const days = Math.max(1, Math.round((Date.parse(last) - Date.parse(first)) / 86400000) + 1);
+  const latest = entries[0] || {};
+  const style = latest.styleName || '—';
+  const pad = n => String(n).padStart(2, '0');
+  return [
+    `<div class="stat"><span class="k">UPTIME</span><div class="v" data-stat="days">${pad(days)}</div><span class="u">DAYS SINCE 001</span></div>`,
+    `<div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">${pad(total)}</div><span class="u">ARCHIVED WORKS</span></div>`,
+    `<div class="stat"><span class="k">CURRENT_STYLE</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">${style}</div><span class="u">LATEST EXPERIMENT · ${last.replace(/-/g, '.')}</span></div>`,
+  ].join('\n    ');
+}
+
 function rebuildIndex(entries) {
   const idxPath = join(ROOT, 'index.html');
   let idxHtml = readFileSync(idxPath, 'utf8');
@@ -633,6 +672,12 @@ function rebuildIndex(entries) {
     idxHtml = idxHtml.replace(
       /<!-- COLOR_WHEEL -->[\s\S]*?<!-- \/COLOR_WHEEL -->/,
       `<!-- COLOR_WHEEL -->\n${wheelHTML()}\n    <!-- /COLOR_WHEEL -->`,
+    );
+  }
+  if (idxHtml.includes('<!-- STATS -->')) {
+    idxHtml = idxHtml.replace(
+      /<!-- STATS -->[\s\S]*?<!-- \/STATS -->/,
+      `<!-- STATS -->\n    ${statsHTML(entries)}\n<!-- /STATS -->`,
     );
   }
   writeFileSync(idxPath, idxHtml, 'utf8');
