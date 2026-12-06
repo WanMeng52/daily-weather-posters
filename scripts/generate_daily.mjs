@@ -119,6 +119,7 @@ function render(wh, dateStr, w, txt, term) {
 <title>${dateStr} · ${w.temp}℃ ${txt.cond} — HJ-POSTER ${wh.name}</title>
 <link rel="stylesheet" href="styles/base.css">
 <link rel="stylesheet" href="styles/theme-${wh.season}.css">
+<link rel="stylesheet" href="styles/effects.css">
 </head>
 <body>
 <article class="frame">
@@ -128,10 +129,11 @@ function render(wh, dateStr, w, txt, term) {
   <div class="ring"></div>
   <div class="cross"></div>
   <div class="plate"></div>
+  <div class="fx-ripple" aria-hidden="true" style="left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;color:var(--accent);opacity:.45"><span></span><span></span><span></span><span></span></div>
 
   <header class="hud">
     <span><b>METEOROLOGICAL LOG</b> / DAILY<br>NODE ${term ? 'ACTIVE' : 'IDLE'} · Q${Math.ceil(m / 3)}</span>
-    <span class="r">${y}.${pad2(m)}.${pad2(d)}<br>${wh.name} ${wh.hex}<br><span class="chip live">SYNC</span></span>
+    <span class="r">${y}.${pad2(m)}.${pad2(d)}<br>${wh.name} ${wh.hex}<br><span class="chip live tw">SYNC</span></span>
   </header>
 
   <div class="loc">
