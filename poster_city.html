@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CITY DECONSTRUCTION · 城市空间解构 — HJ-POSTER STUDY 01</title>
+<style>
+  :root{
+    --bg:#111111;
+    --ink:#EDEDE7;
+    --mute:#6E6E68;
+    --acc:#FFD60A;
+    --line:rgba(237,237,231,.16);
+    --gl:rgba(255,214,10,.24);
+    --sans:"Helvetica Neue",Helvetica,Arial,"Noto Sans SC",sans-serif;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    --pad:26px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#0a0a0a}
+  body{
+    display:flex;flex-direction:column;align-items:center;
+    padding:32px 16px 48px;color:var(--ink);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .city{
+    position:relative;width:min(100%,560px);aspect-ratio:9/16;overflow:hidden;
+    background:var(--bg);color:var(--ink);border:1px solid var(--line);
+    padding:var(--pad);isolation:isolate;
+  }
+  .city::after{
+    content:"";position:absolute;inset:0;z-index:9;pointer-events:none;
+    background-image:radial-gradient(currentColor 1px,transparent 1px);
+    background-size:4px 4px;opacity:.05;
+  }
+  .city::before{
+    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background-image:
+      repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 40px),
+      repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 40px);
+    opacity:.22;
+  }
+
+  /* ---- HUD ---- */
+  .hud{
+    position:relative;z-index:6;display:flex;justify-content:space-between;align-items:flex-start;
+    font-family:var(--mono);font-size:8px;line-height:1.9;letter-spacing:.26em;
+    text-transform:uppercase;color:var(--mute);
+  }
+  .hud b{color:var(--ink);font-weight:600;letter-spacing:.22em}
+  .hud .r{text-align:right}
+  .chip{
+    display:inline-block;margin-top:5px;padding:2px 6px;border:1px solid var(--acc);
+    color:var(--acc);font-size:7px;letter-spacing:.28em;
+  }
+
+  /* ---- 地点 ---- */
+  .loc{position:relative;z-index:6;margin-top:24px;display:flex;align-items:baseline;gap:10px}
+  .loc .cn{font-size:21px;font-weight:700;letter-spacing:.02em}
+  .loc .en{font-family:var(--mono);font-size:9px;letter-spacing:.3em;color:var(--acc)}
+  .loc .coord{
+    margin-left:auto;font-family:var(--mono);font-size:8px;letter-spacing:.16em;
+    color:var(--mute);white-space:nowrap;
+  }
+  .rule{position:relative;z-index:6;height:1px;background:var(--line);margin-top:12px}
+
+  /* ---- 主标题（被轴测网格横穿的层级）---- */
+  .title{
+    position:relative;z-index:2;margin-top:28px;
+    font-weight:900;text-transform:uppercase;line-height:.84;letter-spacing:-.045em;
+  }
+  .title .l1{display:block;font-size:100px}
+  .title .l2{display:block;font-size:43px;margin-top:8px;letter-spacing:-.04em}
+  .title .l2 em{font-style:normal;color:var(--acc)}
+  .sub{
+    position:relative;z-index:6;margin-top:15px;
+    font-size:16px;font-weight:500;letter-spacing:.06em;
+  }
+  .sub span{color:var(--mute);font-size:13px;letter-spacing:.14em}
+
+  /* 细线定位框 */
+  .box{
+    position:absolute;left:calc(var(--pad) - 7px);right:calc(var(--pad) - 7px);
+    top:190px;height:156px;border:1px solid rgba(237,237,231,.16);z-index:1;pointer-events:none;
+  }
+  .box::before,.box::after{content:"";position:absolute;width:6px;height:6px;border:1px solid var(--acc)}
+  .box::before{left:-4px;top:-4px;border-right:0;border-bottom:0}
+  .box::after{right:-4px;bottom:-4px;border-left:0;border-top:0}
+
+  /* ---- 空间区 ---- */
+  .space{position:absolute;left:0;right:0;top:236px;height:520px;z-index:3;pointer-events:none}
+
+  /* 轴测网格 */
+  .iso{
+    position:absolute;left:50%;top:42%;width:420px;height:420px;
+    margin:-210px 0 0 -210px;perspective:760px;
+  }
+  .plate{
+    position:absolute;inset:0;
+    transform:rotateX(60deg) rotateZ(-32deg);transform-style:preserve-3d;
+    background-image:
+      repeating-linear-gradient(90deg,var(--gl) 0 1px,transparent 1px 32px),
+      repeating-linear-gradient(0deg,var(--gl) 0 1px,transparent 1px 32px);
+    border:1px solid rgba(255,214,10,.15);
+  }
+  .plate i{position:absolute;border:1px solid rgba(255,214,10,.28);box-shadow:0 0 0 1px rgba(0,0,0,.35) inset}
+  .plate i:nth-child(1){inset:17%;transform:translateZ(24px)}
+  .plate i:nth-child(2){inset:29%;transform:translateZ(48px);border-color:rgba(255,214,10,.2)}
+  .plate i:nth-child(3){inset:41%;transform:translateZ(72px);border-color:rgba(255,214,10,.14)}
+
+  /* 坐标轴层（矢量绘制） */
+  .axis-layer{
+    position:absolute;left:var(--pad);right:var(--pad);top:var(--pad);bottom:var(--pad);
+    z-index:4;pointer-events:none;
+  }
+  .axis-layer .base{stroke:rgba(255,214,10,.2);stroke-width:1;fill:none}
+  .axis-layer .flow{
+    stroke:var(--acc);stroke-width:1.4;fill:none;
+    stroke-dasharray:6 12;animation:dash 4.2s linear infinite;
+  }
+  @keyframes dash{from{stroke-dashoffset:0}to{stroke-dashoffset:-180}}
+  .axis-layer .tick{stroke:rgba(255,214,10,.5);stroke-width:1}
+  .axis-layer text{
+    fill:var(--acc);font-family:var(--mono);font-size:8px;letter-spacing:.2em;
+  }
+  .axis-layer .dim{fill:rgba(237,237,231,.4);font-size:6.5px}
+
+  /* 雷达：20s / 圈 */
+  .radar{position:absolute;left:-76px;bottom:-46px;width:340px;height:340px;opacity:.92}
+  .radar .ring{position:absolute;inset:0;margin:auto;border-radius:50%;border:1px dashed rgba(255,214,10,.32)}
+  .radar .r1{width:100%;height:100%}
+  .radar .r2{width:70%;height:70%;border-color:rgba(255,214,10,.22)}
+  .radar .r3{width:40%;height:40%;border-color:rgba(255,214,10,.16)}
+  .radar .sweep{
+    position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(from 0deg,rgba(255,214,10,.18),rgba(255,214,10,.02) 18%,transparent 26%);
+    animation:sweep 20s linear infinite;
+    -webkit-mask:radial-gradient(circle,transparent 26%,#000 27%);
+            mask:radial-gradient(circle,transparent 26%,#000 27%);
+  }
+  @keyframes sweep{to{transform:rotate(360deg)}}
+  .radar .dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:var(--acc);border-radius:50%}
+
+  /* 十字准星 */
+  .ch{position:absolute;width:15px;height:15px;z-index:7;opacity:.7}
+  .ch::before,.ch::after{content:"";position:absolute;background:rgba(237,237,231,.5)}
+  .ch::before{left:50%;top:0;width:1px;height:100%}
+  .ch::after{top:50%;left:0;height:1px;width:100%}
+  .ch.c1{left:18px;top:18px}
+  .ch.c2{right:18px;top:18px}
+  .ch.c3{left:18px;bottom:158px}
+  .ch.c4{right:18px;bottom:158px}
+
+  /* ---- 读数区 ---- */
+  .readout{
+    position:absolute;left:var(--pad);right:var(--pad);bottom:92px;z-index:6;
+    display:flex;flex-direction:column;gap:6px;
+    font-family:var(--mono);font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);
+  }
+  .readout .row{display:flex;justify-content:space-between;gap:12px;white-space:nowrap}
+  .readout .row b{color:var(--ink);font-weight:500}
+  .readout .row .acc{color:var(--acc)}
+  .readout .bar{height:1px;background:var(--line);margin:3px 0}
+
+  /* ---- 页脚 ---- */
+  .foot{
+    position:absolute;left:var(--pad);right:var(--pad);bottom:var(--pad);z-index:6;
+    display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
+    font-family:var(--mono);font-size:7.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);
+  }
+  .barcode{
+    width:70px;height:16px;
+    background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 3px,currentColor 3px 5px,transparent 5px 8px);
+    opacity:.7;
+  }
+  .ticks{
+    position:absolute;left:var(--pad);right:var(--pad);bottom:58px;height:8px;z-index:6;
+    background:repeating-linear-gradient(90deg,rgba(237,237,231,.28) 0 1px,transparent 1px 24px);
+    -webkit-mask:linear-gradient(90deg,#000 0 60%,transparent);
+            mask:linear-gradient(90deg,#000 0 60%,transparent);
+  }
+
+  /* 竖向标尺 */
+  .rail{
+    position:absolute;left:10px;top:150px;bottom:140px;width:1px;z-index:5;
+    background:linear-gradient(180deg,transparent,rgba(237,237,231,.2) 12%,rgba(237,237,231,.2) 88%,transparent);
+  }
+  .rail i{position:absolute;left:0;width:5px;height:1px;background:rgba(237,237,231,.28)}
+  .rail i:nth-child(1){top:18%}
+  .rail i:nth-child(2){top:38%}
+  .rail i:nth-child(3){top:58%}
+  .rail i:nth-child(4){top:78%}
+  .rail span{
+    position:absolute;left:9px;top:52%;transform:rotate(90deg) translateX(-50%);
+    transform-origin:left top;white-space:nowrap;
+    font-family:var(--mono);font-size:7px;letter-spacing:.34em;color:var(--mute);
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .sweep,.axis-layer .flow{animation:none}
+  }
+</style>
+</head>
+<body>
+<article class="city">
+  <div class="box"></div>
+  <div class="rail"><i></i><i></i><i></i><i></i><span>SPATIAL / STUDY 01</span></div>
+
+  <div class="ch c1"></div>
+  <div class="ch c2"></div>
+  <div class="ch c3"></div>
+  <div class="ch c4"></div>
+
+  <header class="hud">
+    <span><b>URBAN SPATIAL LOG</b> / 01<br>AXONOMETRIC STUDY</span>
+    <span class="r">2026.12.06<br>ACCENT #FFD60A<br><span class="chip">ANALYZE</span></span>
+  </header>
+
+  <div class="loc">
+    <span class="cn">地点 / 长沙</span>
+    <span class="en">CHANGSHA</span>
+    <span class="coord">28.1941°N 112.9823°E</span>
+  </div>
+  <div class="rule"></div>
+
+  <h1 class="title">
+    <span class="l1">CITY</span>
+    <span class="l2">DECONSTR<em>U</em>CTION</span>
+  </h1>
+  <p class="sub">城市空间解构 <span>/ 建筑与边界</span></p>
+
+  <div class="space">
+    <div class="iso"><div class="plate"><i></i><i></i><i></i></div></div>
+
+    <div class="radar">
+      <span class="ring r1"></span>
+      <span class="ring r2"></span>
+      <span class="ring r3"></span>
+      <span class="sweep"></span>
+      <span class="dot"></span>
+    </div>
+  </div>
+
+  <svg class="axis-layer" viewBox="0 0 459 858" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#FFD60A"/>
+      </marker>
+    </defs>
+    <g class="base">
+      <path d="M246 460 L432 520"/>
+      <path d="M246 460 L60 520"/>
+      <path d="M246 460 L246 284"/>
+    </g>
+    <g class="flow" marker-end="url(#ah)">
+      <path d="M246 460 L432 520"/>
+      <path d="M246 460 L60 520"/>
+      <path d="M246 460 L246 284"/>
+    </g>
+    <g class="tick">
+      <path d="M307 480 l2 7"/><path d="M369 500 l2 7"/>
+      <path d="M185 480 l-2 7"/><path d="M123 500 l-2 7"/>
+      <path d="M243 410 h7"/><path d="M243 360 h7"/>
+    </g>
+    <rect x="243" y="457" width="6" height="6" fill="#111" stroke="#FFD60A" stroke-width="1"/>
+    <text x="440" y="526">X</text>
+    <text x="30" y="526">Y</text>
+    <text x="253" y="278">Z</text>
+    <text class="dim" x="438" y="540">EAST</text>
+    <text class="dim" x="24" y="540">WEST</text>
+    <text class="dim" x="253" y="270">ALT</text>
+  </svg>
+
+  <div class="readout">
+    <div class="row"><span>LAT <b>28.1941°N</b></span><span>LNG <b>112.9823°E</b></span><span>ALT <b>63.4 M</b></span></div>
+    <div class="bar"></div>
+    <div class="row"><span>STATUS: <b class="acc">ANALYZING SPATIAL STRUCTURE</b></span></div>
+    <div class="row"><span>DATA SOURCE: <b>URBAN ENVIRONMENT DESIGN</b></span></div>
+  </div>
+
+  <div class="ticks"></div>
+  <footer class="foot">
+    <span>AXIS X / Y / Z · ISO 60°</span>
+    <span class="barcode"></span>
+    <span>LOG 0001 · CHANGSHA</span>
+  </footer>
+</article>
+</body>
+</html>
