@@ -162,6 +162,35 @@ a.back:hover {
   border-left: 2px solid var(--accent);
 }
 .notes .mono { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; }
+
+/* ---------- 教学信息块 ---------- */
+.teach{display:flex;flex-direction:column;gap:16px;padding:16px 0;
+       border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.teach-k{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.24em;
+         color:var(--mute);margin-bottom:6px;text-transform:uppercase}
+.teach-v{font-size:14px;line-height:1.55;color:var(--ink)}
+.teach .rules{display:flex;flex-direction:column;gap:8px;font-size:13px;color:#C9CDCB}
+.teach .rules span{padding-left:12px;border-left:2px solid var(--accent)}
+
+/* 精简元信息 */
+.meta-list{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;align-items:baseline}
+.meta-list dt{font-family:var(--mono);font-size:9px;letter-spacing:.24em;color:var(--mute)}
+.meta-list dd{font-size:13px}
+
+/* ---------- 商业 / 教学闭环双按钮 ---------- */
+.cta{display:flex;flex-direction:column;gap:10px}
+.cta-btn{display:flex;flex-direction:column;gap:5px;padding:13px 15px;text-decoration:none;
+         border:1px solid var(--line);transition:border-color .22s,box-shadow .22s,transform .22s}
+.cta-btn b{font-size:14px;font-weight:600;letter-spacing:.02em}
+.cta-btn em{font-style:normal;font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--mute)}
+.cta-btn:hover{transform:translateY(-1px)}
+.cta-free{border-color:rgba(204,255,0,.5)}
+.cta-free b{color:#CCFF00}
+.cta-free:hover{border-color:#CCFF00;box-shadow:0 0 18px -8px #CCFF00}
+.cta-pro{border-color:rgba(255,85,0,.55)}
+.cta-pro b{color:#FF5500}
+.cta-pro:hover{border-color:#FF5500;box-shadow:0 0 18px -8px #FF5500}
+.kbd-hint{margin-top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:var(--mute)}
 .notes-foot {
   margin-top: auto;
   display: flex;
@@ -221,4 +250,8 @@ a.back:hover {
   a.back { top: 10px; left: 10px; padding: 7px 11px; font-size: 10px; }
   a.back em { font-size: 8px; }
   .hint { font-size: 8px; }
+  .teach-v { font-size: 13px; }
+  .teach .rules { font-size: 12px; }
+  .cta-btn { padding: 11px 13px; }
+  .cta-btn b { font-size: 13px; }
 }

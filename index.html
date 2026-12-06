@@ -138,6 +138,30 @@
   .empty{grid-column:1/-1;padding:90px 0;text-align:center;font-family:var(--mono);
          font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--mute)}
 
+  /* 顶部导航：分类下拉 + 年份/月份联动筛选 */
+  .topnav{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-end;
+          margin:-14px 0 30px;padding-top:18px;border-top:1px solid var(--line)}
+  .navsel{display:flex;flex-direction:column;gap:6px}
+  .navsel > span{font-family:var(--mono);font-size:8px;letter-spacing:.26em;
+                 color:var(--mute);text-transform:uppercase}
+  .navsel select{
+    appearance:none;-webkit-appearance:none;
+    background-color:transparent;border:1px solid var(--line);border-radius:0;
+    color:var(--ink);font-family:var(--mono);font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;padding:8px 30px 8px 11px;cursor:pointer;
+    background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),
+                     linear-gradient(135deg,var(--mute) 50%,transparent 50%);
+    background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+    transition:border-color .2s,color .2s;
+  }
+  .navsel select:hover,.navsel select:focus{border-color:#CCFF00;color:#CCFF00;outline:none}
+  .navsel option{background:#111214;color:#F5F6F4;font-family:var(--mono)}
+  @media(max-width:768px){
+    .topnav{gap:12px;margin-bottom:22px}
+    .navsel select{font-size:10px;padding:6px 24px 6px 8px}
+  }
+
   /* 辅助小字统一压暗至 0.2，制造视觉层级 */
   .ticker,.top,.sub,.loc .cn,.loc .coord,.rail .k,.rail .d,
   .wheel-head,.legalnote,.wc-cn,.wc-hex,.wc-top i,footer{opacity:.2}
@@ -296,6 +320,23 @@
       <span class="chip">SYNC ACTIVE</span>
       <a class="about" href="#" id="about-open">ABOUT</a>
     </div>
+
+    <nav class="topnav" id="topnav" aria-label="分类与时间筛选">
+      <label class="navsel"><span>TYPE</span>
+        <select id="nav-cat">
+          <option value="ALL">ALL TYPES</option>
+          <option value="typo">Typography</option>
+          <option value="spatial">Spatial</option>
+          <option value="ipui">IP / UI</option>
+        </select>
+      </label>
+      <label class="navsel"><span>YEAR</span>
+        <select id="nav-year"><option value="ALL">ALL YEARS</option></select>
+      </label>
+      <label class="navsel"><span>MONTH</span>
+        <select id="nav-month"><option value="ALL">ALL MONTHS</option></select>
+      </label>
+    </nav>
 
     <div class="loc">
       <span class="cn">地点 / 长沙</span>
@@ -573,36 +614,89 @@
 </script>
 <script src="scripts/main.js" defer></script>
 <script>
-/* 主题分类过滤器（按 data-cat：typo / spatial / ipui） */
+/* 画廊筛选：顶部分类下拉 + 年份/月份 + 底部按钮，联动统一过滤 */
 (function () {
+  var grid = document.getElementById('archive-grid');
+  if (!grid) return;
+  var cards = Array.prototype.slice.call(grid.querySelectorAll('.card[data-cat]'));
   var wrap = document.getElementById('filters');
-  if (!wrap) return;
-  var cards = Array.prototype.slice.call(document.querySelectorAll('#archive-grid .card[data-cat]'));
+  var catSel = document.getElementById('nav-cat');
+  var yearSel = document.getElementById('nav-year');
+  var monthSel = document.getElementById('nav-month');
+
+  function dateOf(c) {
+    var m = /[?&]date=([\d-]+)/.exec(c.getAttribute('href') || '');
+    return m ? m[1] : '';
+  }
+
+  /* 由实际卡片日期生成年份 / 月份选项 */
+  var years = {}, months = {};
+  cards.forEach(function (c) {
+    var d = dateOf(c);
+    if (!d) return;
+    years[d.slice(0, 4)] = 1;
+    months[d.slice(5, 7)] = 1;
+  });
+  if (yearSel) Object.keys(years).sort().forEach(function (y) {
+    var o = document.createElement('option'); o.value = y; o.textContent = y; yearSel.appendChild(o);
+  });
+  if (monthSel) Object.keys(months).sort().forEach(function (mm) {
+    var o = document.createElement('option'); o.value = mm; o.textContent = mm; monthSel.appendChild(o);
+  });
+
   function count(f) {
     return f === 'ALL' ? cards.length : cards.filter(function (c) { return c.dataset.cat === f; }).length;
   }
-  wrap.querySelectorAll('.fbtn').forEach(function (btn) {
-    var f = btn.dataset.f;
-    var b = btn.querySelector('b');
-    if (b) b.textContent = String(count(f)).padStart(2, '0');
+  function syncCounts() {
+    if (!wrap) return;
+    wrap.querySelectorAll('.fbtn').forEach(function (btn) {
+      var b = btn.querySelector('b');
+      if (b) b.textContent = String(count(btn.dataset.f)).padStart(2, '0');
+    });
+  }
+
+  function apply() {
+    var cat = catSel ? catSel.value : 'ALL';
+    var y = yearSel ? yearSel.value : 'ALL';
+    var mm = monthSel ? monthSel.value : 'ALL';
+    cards.forEach(function (c) {
+      var d = dateOf(c);
+      var ok = (cat === 'ALL' || c.dataset.cat === cat)
+        && (y === 'ALL' || d.slice(0, 4) === y)
+        && (mm === 'ALL' || d.slice(5, 7) === mm);
+      c.hidden = !ok;
+    });
+    if (wrap) wrap.querySelectorAll('.fbtn').forEach(function (btn) {
+      btn.classList.toggle('on', btn.dataset.f === cat);
+    });
+    var filtering = cat !== 'ALL' || y !== 'ALL' || mm !== 'ALL';
+    document.querySelectorAll('.log-sep').forEach(function (s) {
+      s.style.display = filtering ? 'none' : '';
+    });
+    try {
+      history.replaceState(null, '', (cat === 'ALL' && y === 'ALL' && mm === 'ALL')
+        ? location.pathname : '?m=' + cat);
+    } catch (e) {}
+  }
+
+  syncCounts();
+  if (wrap) wrap.querySelectorAll('.fbtn').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      wrap.querySelectorAll('.fbtn').forEach(function (x) { x.classList.remove('on'); });
-      btn.classList.add('on');
-      cards.forEach(function (c) {
-        c.hidden = !(f === 'ALL' || c.dataset.cat === f);
-      });
-      // 过滤时同步隐藏日志分隔行，避免残留空档
-      document.querySelectorAll('.log-sep').forEach(function (s) {
-        s.style.display = (f === 'ALL') ? '' : 'none';
-      });
-      try { history.replaceState(null, '', f === 'ALL' ? location.pathname : '?m=' + f); } catch (e) {}
+      if (catSel) catSel.value = btn.dataset.f;
+      apply();
     });
   });
+  [catSel, yearSel, monthSel].forEach(function (s) {
+    if (s) s.addEventListener('change', apply);
+  });
+
+  /* URL 记忆（?m=typo 等） */
   var m = new URLSearchParams(location.search).get('m');
-  if (m) {
-    var t = wrap.querySelector('.fbtn[data-f="' + m + '"]');
-    if (t) t.click();
+  if (m && catSel) {
+    var opt = catSel.querySelector('option[value="' + m + '"]');
+    if (opt) catSel.value = m;
   }
+  apply();
 })();
 </script>
 

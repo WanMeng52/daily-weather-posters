@@ -195,7 +195,8 @@
       ticking = false;
       var y = window.scrollY || window.pageYOffset || 0;
       if (!reduced) {
-        if (wall) wall.style.transform = 'translateY(' + (y * 0.3).toFixed(1) + 'px)';
+        // 视差降幅：背景墙系数 0.18（0.15–0.2 区间）
+        if (wall) wall.style.transform = 'translateY(' + (y * 0.18).toFixed(1) + 'px)';
         if (title) title.style.transform = 'translateY(' + (y * -0.2).toFixed(1) + 'px)';
       }
       var max = Math.max(1, html.scrollHeight - window.innerHeight);
@@ -215,6 +216,20 @@
     var cards = [].slice.call(document.querySelectorAll('.grid .card'));
     cards.forEach(function (c) { c.classList.add('poster-card'); });
 
+    /* 画廊节奏：每 6 张卡片后插入系统日志分隔行 */
+    document.querySelectorAll('.grid').forEach(function (grid) {
+      var seq = [].slice.call(grid.querySelectorAll(':scope > .card'));
+      seq.forEach(function (c, i) {
+        if ((i + 1) % 6 !== 0) return;
+        var sep = document.createElement('div');
+        sep.className = 'log-sep';
+        sep.setAttribute('aria-hidden', 'true');
+        sep.innerHTML = '<span>SYSTEM LOG // SEQ ' + String(i + 1).padStart(2, '0') +
+          ' // RECORDS COMPILED</span><span>— ARCHIVE <b>OK</b> —</span>';
+        c.parentNode.insertBefore(sep, c.nextSibling);
+      });
+    });
+
     if (!('IntersectionObserver' in window) || reduced) {
       cards.forEach(function (c) { c.classList.add('visible'); });
     } else {
@@ -228,7 +243,7 @@
         });
       }, { threshold: 0.12, rootMargin: '0px 0px -10% 0px' });
       cards.forEach(function (c, i) {
-        c.style.transitionDelay = ((i % 8) * 100) + 'ms';
+        c.style.transitionDelay = ((i % 8) * 80) + 'ms';
         io.observe(c);
       });
       setTimeout(function () {

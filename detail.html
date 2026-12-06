@@ -34,25 +34,47 @@
   <aside class="notes">
     <div class="notes-head">
       <span class="dot"></span>
-      <span>DESIGN NOTES</span>
+      <span>DESIGN NOTES / 设计说明</span>
     </div>
 
-    <dl>
+    <!-- 教学信息：当天数据 / 流派风格 / 核心排版法则 -->
+    <section class="teach" id="teaching">
+      <div class="teach-row">
+        <span class="teach-k">当天数据 / DATA</span>
+        <span class="teach-v" id="n-data">—</span>
+      </div>
+      <div class="teach-row">
+        <span class="teach-k">流派风格 / GENRE</span>
+        <span class="teach-v" id="n-style">—</span>
+      </div>
+      <div class="teach-row">
+        <span class="teach-k">核心排版法则 / GRID LAW</span>
+        <div class="rules" id="n-rules"></div>
+      </div>
+    </section>
+
+    <dl class="meta-list">
       <dt>CATEGORY</dt>
       <dd id="n-category">TYPOGRAPHY</dd>
-
-      <dt>STYLE</dt>
-      <dd id="n-style">—</dd>
-
-      <dt>DESIGN RULES</dt>
-      <dd id="n-rules" class="rules"></dd>
-
       <dt>SYSTEM</dt>
       <dd id="n-system" class="mono">—</dd>
     </dl>
 
+    <!-- 商业 / 教学闭环：免费图片 + 源文件 -->
+    <div class="cta">
+      <a class="cta-btn cta-free" id="btn-png"
+         href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">
+        <b>免费下载图片 (PNG)</b><em>FREE PNG · 爱发电</em>
+      </a>
+      <a class="cta-btn cta-pro" id="btn-src"
+         href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">
+        <b>获取源文件 (PSD/Figma)</b><em>SOURCE FILE · 爱发电</em>
+      </a>
+    </div>
+
     <div class="note-actions">
       <button class="act" id="share-btn">SHARE LINK <em>分享</em></button>
+      <div class="kbd-hint">← / → 切换上一张 / 下一张</div>
     </div>
 
     <div class="notes-foot">

@@ -37,6 +37,23 @@
     $id('n-system').textContent = (date ? date.replace(/-/g, '.') : '—') + ' · ' + (module || 'ARCHIVE');
   }
 
+  /* ---------- 教学信息：当天数据（温度 / 天气） ---------- */
+  var dataEl = $id('n-data');
+  if (dataEl) {
+    fetch('environment.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (env) {
+        if (!env) { dataEl.textContent = 'N/A'; return; }
+        var parts = [];
+        if (env.temp != null) parts.push(env.temp + '°C');
+        if (env.cond) parts.push(env.cond);
+        if (env.hum != null) parts.push('HUM ' + env.hum + '%');
+        if (env.wind != null) parts.push('WIND ' + env.wind);
+        dataEl.textContent = parts.join(' · ') || 'N/A';
+      })
+      .catch(function () { dataEl.textContent = 'N/A'; });
+  }
+
   /* ---------- 海报 iframe ---------- */
   var p = q('p');
   var iframe = $id('poster');
@@ -139,4 +156,57 @@
     });
   }
   renderLike();
+
+  /* ---------- 键盘 ←/→ 切换上一张 / 下一张海报 ---------- */
+  var LIST = [];
+  var curP = q('p'), curCat = q('cat') || 'typo';
+  function parseHref(href) {
+    if (!href) return null;
+    var a = document.createElement('a');
+    a.href = href;
+    var sp = new URLSearchParams(a.search);
+    if (!sp.get('p')) return null;
+    return {
+      p: sp.get('p'), cat: sp.get('cat') || 'typo', style: sp.get('style') || '',
+      date: sp.get('date') || '', module: sp.get('module') || ''
+    };
+  }
+  function bootKeyboard() {
+    function idxOf() {
+      var i;
+      for (i = 0; i < LIST.length; i++)
+        if (LIST[i].p === curP && LIST[i].cat === curCat) return i;
+      for (i = 0; i < LIST.length; i++) if (LIST[i].p === curP) return i;
+      return -1;
+    }
+    function go(step) {
+      if (!LIST.length) return;
+      var i = idxOf();
+      if (i < 0) return;
+      var o = LIST[(i + step + LIST.length) % LIST.length];
+      location.search = '?p=' + encodeURIComponent(o.p) +
+        '&cat=' + encodeURIComponent(o.cat) +
+        '&style=' + encodeURIComponent(o.style) +
+        '&date=' + encodeURIComponent(o.date) +
+        '&module=' + encodeURIComponent(o.module);
+    }
+    document.addEventListener('keydown', function (e) {
+      var el = e.target;
+      if (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    });
+  }
+  fetch('index.html', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.text() : ''; })
+    .then(function (txt) {
+      if (!txt) return;
+      var doc = new DOMParser().parseFromString(txt, 'text/html');
+      doc.querySelectorAll('.card').forEach(function (a) {
+        var o = parseHref(a.getAttribute('href'));
+        if (o) LIST.push(o);
+      });
+      bootKeyboard();
+    })
+    .catch(function () { /* file:// 环境无法 fetch，静默降级 */ });
 })();
