@@ -68,6 +68,24 @@ const STYLES = [
   ...MASTER_STYLES,
 ];
 
+/* ---------------------------- 模块调度 ----------------------------
+ * 四个视觉模块按档案数量顺序轮换：WEATHER → SPATIAL → IP → UI。
+ * 当天已存在的同名模块不重复生成（绝不覆盖旧作）。
+ * ---------------------------------------------------------------- */
+const MODULES = {
+  WEATHER: { id: 'WEATHER', zh: '天气海报', en: 'WEATHER', accent: '#B9FF3C' },
+  SPATIAL: { id: 'SPATIAL', zh: '空间展板', en: 'SPATIAL', accent: '#FFD60A' },
+  IP: { id: 'IP', zh: '角色概念', en: 'IP', accent: '#FF3B30' },
+  UI: { id: 'UI', zh: '界面概念', en: 'UI', accent: '#00E5FF' },
+};
+const MODULE_ORDER = ['WEATHER', 'SPATIAL', 'IP', 'UI'];
+function moduleFor(entries, dateStr) {
+  const forced = (arg('module') || '').toUpperCase();
+  if (forced && MODULES[forced]) return forced;
+  const prior = entries.filter(e => e.date < dateStr).length;
+  return MODULE_ORDER[prior % MODULE_ORDER.length];
+}
+
 /* ---------------------------- 日期 / 节日 ---------------------------- */
 
 const WMO = {
@@ -370,20 +388,25 @@ function scanArchive() {
   if (!existsSync(ARCDIR)) return [];
   const out = [];
   for (const name of readdirSync(ARCDIR)) {
-    const m = name.match(/^poster_(\d{4})(\d{2})(\d{2})\.html$/);
+    const m = name.match(/^poster_(\d{4})(\d{2})(\d{2})(?:-([a-z0-9]+))?\.html$/);
     if (!m) continue;
     const html = readFileSync(join(ARCDIR, name), 'utf8');
     const st = (html.match(/data-style="([\w-]+)"/) || [])[1] || 'unknown';
     const lay = (html.match(/data-layout="([\w-]+)"/) || [])[1] || 'unknown';
     const mot = (html.match(/data-motif="([\w-]+)"/) || [])[1] || 'unknown';
+    const mod = (html.match(/data-module="([\w-]+)"/) || [])[1] || 'WEATHER';
     const meta = STYLES.find(x => x.id === st);
     out.push({
-      date: `${m[1]}-${m[2]}-${m[3]}`, file: name,
-      style: st, styleName: meta ? meta.name : st, styleZh: meta ? meta.zh : '',
+      date: `${m[1]}-${m[2]}-${m[3]}`, file: name, module: mod,
+      style: st, styleName: meta ? meta.name : (MODULES[mod] ? MODULES[mod].en : st),
+      styleZh: meta ? meta.zh : (MODULES[mod] ? MODULES[mod].zh : ''),
       layout: lay, motif: mot,
     });
   }
-  out.sort((a, b) => (a.date < b.date ? 1 : -1));
+  out.sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return MODULE_ORDER.indexOf(a.module) - MODULE_ORDER.indexOf(b.module);
+  });
   out.forEach((e, i) => { e.idx = pad3(out.length - i); });
   return out;
 }
@@ -481,11 +504,18 @@ ${LAYOUTS[c.layout].html(c)}
 function archiveCards(entries) {
   return entries
     .slice()
-    .sort((a, b) => (a.date < b.date ? 1 : -1))
-    .map(e => `    <a class="card" href="archive/${e.file}">
+    .sort((a, b) => {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return MODULE_ORDER.indexOf(a.module) - MODULE_ORDER.indexOf(b.module);
+    })
+    .map(e => {
+      const mod = e.module || 'WEATHER';
+      const meta = MODULES[mod] || MODULES.WEATHER;
+      return `    <a class="card" data-module="${mod}" href="archive/${e.file}">
       <div class="shot"><iframe src="archive/${e.file}" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span><b>${e.date.replace(/-/g, '.')}</b></span><span>${esc(e.styleName)} · ${esc(e.styleZh)}</span></div>
-    </a>`)
+      <div class="cap"><span><b>${e.date.replace(/-/g, '.')}</b></span><span class="mch">${meta.en}</span><span>${esc(e.styleName)} · ${esc(e.styleZh)}</span></div>
+    </a>`;
+    })
     .join('\n');
 }
 
@@ -565,13 +595,16 @@ async function main() {
   const term = nearestTerm(y, m, d);
   const holiday = HOLIDAYS[`${pad2(m)}-${pad2(d)}`];
 
-  const manifest = readManifest();
   let entries = scanArchive();
-  const file = `poster_${dateStr.replace(/-/g, '')}.html`;
+  const module = moduleFor(entries, dateStr);
+  const suffix = arg('suffix') || '';
+  const ymd = dateStr.replace(/-/g, '');
+  const file = `poster_${ymd}${suffix ? `-${suffix}` : ''}.html`;
   const target = join(ARCDIR, file);
 
-  // 已存在的日期一律复用档案记录（绝不覆盖、绝不改写已定稿的元信息）
-  const existing = entries.find(e => e.date === dateStr) || null;
+  // 同一日期 + 同一模块视为同一件作品：已存在则跳过，绝不覆盖
+  const existing = entries.find(e => e.date === dateStr && e.file === file)
+    || (suffix ? null : entries.find(e => e.date === dateStr && (e.module || 'WEATHER') === module));
 
   const node = holiday ? `${holiday} · HOLIDAY` : term ? termLabel(term) : 'NO NODE';
   const sponsor = process.env.SPONSOR_LINK
@@ -598,8 +631,9 @@ async function main() {
 
   if (existing && !DRY && !arg('preview')) {
     const skipped = {
-      date: dateStr, file: `archive/${file}`, created: false,
+      date: dateStr, file: `archive/${existing.file}`, created: false,
       reason: '档案已存在 — 跳过生成，不覆盖旧作',
+      module,
       style: `${existing.styleName} / ${existing.styleZh}`,
       styleId: existing.style,
       layout: existing.layout, motif: existing.motif,
@@ -609,32 +643,41 @@ async function main() {
     return skipped;
   }
 
-  const chosen = pick(entries, dateStr);
+  const chosen = module === 'WEATHER' ? pick(entries, dateStr) : null;
 
   const weatherLine = w
     ? `长沙 ${w.temp}°C ${WMO[w.code]?.[0] ?? ''} · HUM ${w.hum}% · WIND ${w.wind} KM/H`
     : '长沙 · 气象数据待同步';
   const idx = pad3(entries.length + 1);
 
+  const mod = MODULES[module];
   const ctx = {
-    style: chosen.style,
-    layout: chosen.layout,
-    motif: chosen.motif,
-    kicker: 'HJ-POSTER / EVOLUTION',
+    module,
+    moduleZh: mod.zh,
+    accent: mod.accent,
+    dateStr,
+    style: chosen ? chosen.style : {
+      id: module.toLowerCase(), name: mod.en, zh: mod.zh, era: '',
+      note: '', palette: { bg: '#0B0B0C', ink: '#EDEDE8', mute: '#7A817B', accent: mod.accent, accent2: '#EDEDE8' },
+    },
+    layout: chosen ? chosen.layout : 'module',
+    motif: chosen ? chosen.motif : 'none',
+    kicker: `HJ-POSTER / ${module}`,
     date: `${y}.${pad2(m)}.${pad2(d)}`,
     day: pad2(d),
-    title: chosen.style.name.toUpperCase(),
-    sub: `${chosen.style.zh} · ${chosen.style.era} · ${WEEK_ZH[dom]}`,
-    note: chosen.style.note,
+    title: chosen ? chosen.style.name.toUpperCase() : mod.en,
+    sub: chosen ? `${chosen.style.zh} · ${chosen.style.era} · ${WEEK_ZH[dom]}` : `${mod.zh} · ${WEEK_ZH[dom]}`,
+    note: chosen ? chosen.style.note : '',
     node,
     weather: weatherLine,
     idx,
     foot: `NO.${idx} · ${WEEK_EN[dom].slice(0, 3)} · ${MONTH_EN[m - 1]}`,
     sponsor,
+    y, m, d, dom,
   };
 
   if (DRY) {
-    const dryRes = { dry: true, ...ctx, style: chosen.style.id };
+    const dryRes = { dry: true, module, ...ctx, style: ctx.style.id };
     console.log(JSON.stringify(dryRes, null, 2));
     return dryRes;
   }
@@ -644,29 +687,33 @@ async function main() {
   if (previewPath) {
     const full = join(ROOT, previewPath);
     mkdirSync(dirname(full), { recursive: true });
-    writeFileSync(full, renderPoster(ctx), 'utf8');
-    const pv = { preview: previewPath, style: chosen.style.id, layout: chosen.layout, motif: chosen.motif };
+    writeFileSync(full, renderModule(ctx), 'utf8');
+    const pv = { preview: previewPath, module, style: ctx.style.id, layout: ctx.layout, motif: ctx.motif };
     console.log(JSON.stringify(pv));
     return pv;
   }
 
   mkdirSync(ARCDIR, { recursive: true });
-  writeFileSync(target, renderPoster(ctx), 'utf8');
+  writeFileSync(target, renderModule(ctx), 'utf8');
 
   const rec = {
     date: dateStr,
     file,
-    style: chosen.style.id,
-    styleName: chosen.style.name,
-    styleZh: chosen.style.zh,
-    layout: chosen.layout,
-    motif: chosen.motif,
+    module,
+    style: ctx.style.id,
+    styleName: ctx.style.name,
+    styleZh: ctx.style.zh,
+    layout: ctx.layout,
+    motif: ctx.motif,
     idx,
     season: SEASONS[seasonOfMonth(m)].en,
   };
-  entries = entries.filter(e => e.date !== dateStr);
+  entries = entries.filter(e => e.file !== file);
   entries.push(rec);
-  entries.sort((a, b) => (a.date < b.date ? 1 : -1));
+  entries.sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return MODULE_ORDER.indexOf(a.module) - MODULE_ORDER.indexOf(b.module);
+  });
   writeFileSync(join(ARCDIR, 'manifest.json'),
     JSON.stringify({ version: 1, constraint: SELF_CONSTRAINT, entries }, null, 2), 'utf8');
 
@@ -674,19 +721,21 @@ async function main() {
 
   // products/YYYY-MM-DD —— 只写新建日，不覆盖既有
   const pdir = join(ROOT, 'products', dateStr);
-  if (!existsSync(join(pdir, 'poster.html'))) {
+  const pfile = suffix ? `poster-${module.toLowerCase()}.html` : 'poster.html';
+  if (!existsSync(join(pdir, pfile))) {
     mkdirSync(pdir, { recursive: true });
-    writeFileSync(join(pdir, 'poster.html'), renderPoster(ctx), 'utf8');
+    writeFileSync(join(pdir, pfile), renderModule(ctx), 'utf8');
   }
   const bundle = collectProducts(join(ROOT, 'products'));
   writeFileSync(join(ROOT, 'products', 'all_posters_bundle.zip'), zipStore(bundle));
 
   const out = {
     date: dateStr,
-    style: `${chosen.style.name} / ${chosen.style.zh}`,
-    styleId: chosen.style.id,
-    layout: chosen.layout,
-    motif: chosen.motif,
+    module,
+    style: `${ctx.style.name} / ${ctx.style.zh}`,
+    styleId: ctx.style.id,
+    layout: ctx.layout,
+    motif: ctx.motif,
     file: `archive/${file}`,
     created: true,
     archives: entries.length,
@@ -695,6 +744,228 @@ async function main() {
   };
   console.log(JSON.stringify(out, null, 2));
   return out;
+}
+
+/* ---------------------- 多模块渲染（SPATIAL / IP / UI） ---------------------- */
+
+function shellPage(o) {
+  return `<!doctype html>
+<html lang="zh-CN" data-module="${o.module}" data-style="${o.module.toLowerCase()}" data-layout="module" data-motif="module">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HJ-POSTER · ${o.module} · ${o.date}</title>
+<link rel="stylesheet" href="../styles/hud.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
+.p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;
+padding:32px;background:${o.bg};color:${o.ink};
+--bg:${o.bg};--ink:${o.ink};--mute:${o.mute};--acc:${o.accent};
+font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+.p>*{position:relative;z-index:2}
+.grid-bg{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.07;
+background-image:linear-gradient(to right,var(--ink) 1px,transparent 1px),linear-gradient(to bottom,var(--ink) 1px,transparent 1px);
+background-size:calc(100% / 12) 100%,100% 48px}
+.k{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);line-height:1.55}
+.title{font-size:80px;line-height:.82;letter-spacing:-.045em;font-weight:800;text-transform:uppercase;margin:14px 0 0}
+.zh{font-size:11px;letter-spacing:.22em;color:var(--acc);text-transform:uppercase;margin-top:10px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.rule{height:1px;background:currentColor;opacity:.22;margin:18px 0}
+.foot{position:absolute;left:32px;right:32px;bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.bar{display:flex;gap:2px;height:10px;align-items:flex-end}
+.bar i{display:block;width:2px;background:var(--ink);opacity:.55}
+${o.extraCss || ''}
+@media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
+</style>
+</head>
+<body>
+<!-- SELF-CONSTRAINT: ${SELF_CONSTRAINT} -->
+<!-- DESIGN-RULES: title>=${RULES.titleMinPx}px · note=${RULES.notePx}px · whitespace>=${Math.round(RULES.whitespaceMin * 100)}% · accent<=${RULES.accentMax} · grid=${RULES.gridColumns}col/${RULES.gridBaselinePx}px -->
+<!-- MODULE: ${o.module} -->
+<div class="p">
+<div class="grid-bg" aria-hidden="true"></div>
+${o.body}
+</div>
+<script src="../scripts/hud.js" defer></script>
+</body>
+</html>`;
+}
+
+function footerHTML(c, note) {
+  const bars = Array.from({ length: 26 }, (_, i) => `<i style="height:${3 + ((i * 7) % 8)}px"></i>`).join('');
+  return `<div class="foot">
+    <div class="k">${note}</div>
+    <div class="bar" aria-hidden="true">${bars}</div>
+  </div>`;
+}
+
+function renderSpatial(c) {
+  const bg = '#0B0B0C', ink = '#EDEDE8', mute = '#7A817B', acc = '#FFD60A';
+  // 2:1 轴测投影
+  const P = (x, y, z) => [252 + (x - y) * 1.02, 250 + (x + y) * 0.56 - z * 1.12];
+  const pts = arr => arr.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const slab = (z, fill) => {
+    const a = P(0, 0, z), b = P(170, 0, z), d = P(170, 170, z), e = P(0, 170, z);
+    return `<polygon points="${pts([a, b, d, e])}" fill="${fill}" stroke="${ink}" stroke-opacity=".5" stroke-width="1"/>`;
+  };
+  let grid = '';
+  for (let i = 0; i <= 170; i += 34) {
+    const a = P(i, 0, 0), b = P(i, 170, 0), e = P(0, i, 0), f = P(170, i, 0);
+    grid += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${ink}" stroke-opacity=".16" stroke-width="1"/>`;
+    grid += `<line x1="${e[0]}" y1="${e[1]}" x2="${f[0]}" y2="${f[1]}" stroke="${ink}" stroke-opacity=".16" stroke-width="1"/>`;
+  }
+  const s0 = P(0, 0, 0), sx = P(210, 0, 0), sy = P(0, 210, 0), sz = P(0, 0, 120);
+  const dimA = P(0, 186, 0), dimB = P(170, 186, 0);
+  const svg = `<svg viewBox="0 0 520 470" width="100%" role="img" aria-label="isometric spatial study">
+    ${grid}
+    ${slab(0, 'rgba(255,214,10,.06)')}
+    ${slab(56, 'rgba(255,214,10,.10)')}
+    ${slab(112, 'rgba(237,237,232,.05)')}
+    <line x1="${P(0,0,0)[0]}" y1="${P(0,0,0)[1]}" x2="${P(0,0,112)[0]}" y2="${P(0,0,112)[1]}" stroke="${ink}" stroke-opacity=".35"/>
+    <line x1="${P(170,0,0)[0]}" y1="${P(170,0,0)[1]}" x2="${P(170,0,112)[0]}" y2="${P(170,0,112)[1]}" stroke="${ink}" stroke-opacity=".35"/>
+    <line x1="${P(170,170,0)[0]}" y1="${P(170,170,0)[1]}" x2="${P(170,170,112)[0]}" y2="${P(170,170,112)[1]}" stroke="${ink}" stroke-opacity=".35"/>
+    <line x1="${s0[0]}" y1="${s0[1]}" x2="${sx[0]}" y2="${sx[1]}" stroke="${acc}" stroke-width="1.6"/>
+    <line x1="${s0[0]}" y1="${s0[1]}" x2="${sy[0]}" y2="${sy[1]}" stroke="${acc}" stroke-width="1.6"/>
+    <line x1="${s0[0]}" y1="${s0[1]}" x2="${sz[0]}" y2="${sz[1]}" stroke="${acc}" stroke-width="1.6"/>
+    <text x="${sx[0] + 6}" y="${sx[1] + 4}" fill="${acc}" font-family="Courier New" font-size="11">X</text>
+    <text x="${sy[0] - 14}" y="${sy[1] + 4}" fill="${acc}" font-family="Courier New" font-size="11">Y</text>
+    <text x="${sz[0] + 6}" y="${sz[1] - 4}" fill="${acc}" font-family="Courier New" font-size="11">Z</text>
+    <line x1="${dimA[0]}" y1="${dimA[1]}" x2="${dimB[0]}" y2="${dimB[1]}" stroke="${ink}" stroke-opacity=".55" stroke-dasharray="4 4"/>
+    <line x1="${dimA[0]}" y1="${dimA[1] - 7}" x2="${dimA[0]}" y2="${dimA[1] + 7}" stroke="${ink}" stroke-opacity=".55"/>
+    <line x1="${dimB[0]}" y1="${dimB[1] - 7}" x2="${dimB[0]}" y2="${dimB[1] + 7}" stroke="${ink}" stroke-opacity=".55"/>
+    <text x="${(dimA[0] + dimB[0]) / 2 - 18}" y="${(dimA[1] + dimB[1]) / 2 + 18}" fill="${ink}" font-family="Courier New" font-size="11">8 400</text>
+    <text x="470" y="250" fill="${ink}" fill-opacity=".5" font-family="Courier New" font-size="11" transform="rotate(90 470 250)">12 600</text>
+  </svg>`;
+
+  const body = `
+<div class="top"><span class="k">MODULE / SPATIAL</span><span class="k">${c.date} · NO.${c.idx}</span></div>
+<h1 class="title">SPATIAL</h1>
+<div class="zh">空间展板 / ARCHITECTURAL BOARD · SCALE 1:200</div>
+<div class="plate" style="margin-top:6px">${svg}</div>
+<div class="rule"></div>
+<table class="spec">
+  <tr><td>PROJECT</td><td>滨海观测站 · 一期</td></tr>
+  <tr><td>MATERIAL</td><td>清水混凝土 C40 / 阳极氧化铝 / 磨砂亚克力</td></tr>
+  <tr><td>AREA</td><td>1 240 m² · 三层 · 层高 4 200</td></tr>
+  <tr><td>SITE</td><td>28.1941°N 112.9823°E · 长沙</td></tr>
+</table>
+${footerHTML(c, `${c.node} · DRAWN BY HJ / STRUCTURE · ${c.weather}`)}
+`;
+  return shellPage({
+    module: 'SPATIAL', bg, ink, mute, accent: acc, date: c.date,
+    extraCss: `.plate{margin:8px -8px 0} .spec{width:100%;border-collapse:collapse;font-family:"Courier New",monospace;font-size:11px;letter-spacing:.06em}
+.spec td{padding:7px 0;border-top:1px solid rgba(237,237,232,.16);vertical-align:top}
+.spec td:first-child{color:var(--mute);width:92px;letter-spacing:.16em}`,
+    body,
+  });
+}
+
+function renderIp(c) {
+  const bg = '#0C0C0E', ink = '#F2F0EB', mute = '#7E7A72', acc = '#FF3B30';
+  const body = `
+<div class="top"><span class="k">MODULE / IP · OPERATOR FILE</span><span class="k">${c.date} · NO.${c.idx}</span></div>
+<h1 class="title">OPERATOR</h1>
+<div class="zh">干员档案 / CLASSIFIED DOSSIER</div>
+<div class="fig">
+  <svg viewBox="0 0 380 300" width="100%" role="img" aria-label="geometric operator silhouette">
+    <circle cx="190" cy="66" r="30" fill="none" stroke="${ink}" stroke-width="1.4"/>
+    <line x1="190" y1="14" x2="190" y2="36" stroke="${acc}" stroke-width="1.6"/>
+    <line x1="190" y1="96" x2="190" y2="118" stroke="${acc}" stroke-width="1.6"/>
+    <line x1="138" y1="66" x2="160" y2="66" stroke="${acc}" stroke-width="1.6"/>
+    <line x1="220" y1="66" x2="242" y2="66" stroke="${acc}" stroke-width="1.6"/>
+    <circle cx="190" cy="66" r="4" fill="${acc}"/>
+    <path d="M158 108 L222 108 L236 196 L204 210 L176 210 L144 196 Z" fill="none" stroke="${ink}" stroke-width="1.4"/>
+    <path d="M158 112 L120 178 L132 186" fill="none" stroke="${ink}" stroke-width="1.4"/>
+    <path d="M222 112 L260 178 L248 186" fill="none" stroke="${ink}" stroke-width="1.4"/>
+    <path d="M176 210 L166 268 L184 272" fill="none" stroke="${ink}" stroke-width="1.4"/>
+    <path d="M204 210 L214 268 L196 272" fill="none" stroke="${ink}" stroke-width="1.4"/>
+    <line x1="144" y1="150" x2="236" y2="150" stroke="${acc}" stroke-width="1.2" stroke-dasharray="5 5"/>
+    <line x1="20" y1="66" x2="360" y2="66" stroke="${mute}" stroke-opacity=".35" stroke-dasharray="2 6"/>
+    <line x1="20" y1="268" x2="360" y2="268" stroke="${mute}" stroke-opacity=".35" stroke-dasharray="2 6"/>
+    <text x="24" y="60" fill="${mute}" font-family="Courier New" font-size="10">EYE-LEVEL</text>
+    <text x="24" y="286" fill="${mute}" font-family="Courier New" font-size="10">GROUND</text>
+  </svg>
+</div>
+<div class="rule"></div>
+<table class="dossier">
+  <tr><td>CODENAME</td><td>ECHO-07</td><td>代号</td></tr>
+  <tr><td>FACTION</td><td>海岸线联合体</td><td>阵营</td></tr>
+  <tr><td>CLASS</td><td>侦察 / 狙击</td><td>职业</td></tr>
+  <tr><td>RATIO</td><td>7.5 头身 · 172 cm</td><td>体态</td></tr>
+  <tr><td>STATUS</td><td style="color:${acc}">ACTIVE</td><td>状态</td></tr>
+</table>
+${footerHTML(c, `CLEARANCE · LEVEL 3 · ${c.node}`)}
+`;
+  return shellPage({
+    module: 'IP', bg, ink, mute, accent: acc, date: c.date,
+    extraCss: `.fig{margin:14px -6px 0} .dossier{width:100%;border-collapse:collapse;font-family:"Courier New",monospace;font-size:11px;letter-spacing:.05em}
+.dossier td{padding:7px 0;border-top:1px solid rgba(242,240,235,.16);vertical-align:top}
+.dossier td:first-child{color:var(--mute);width:96px;letter-spacing:.14em}
+.dossier td:last-child{text-align:right;color:var(--mute);width:44px}`,
+    body,
+  });
+}
+
+function renderUi(c) {
+  const bg = '#06080A', ink = '#DDE7EA', mute = '#6C7A80', acc = '#00E5FF';
+  const seed = Number(c.dateStr.replace(/-/g, '')) % 97;
+  const kpis = [
+    ['CPU LOAD', 42 + (seed % 38)],
+    ['MEMORY', 58 + (seed % 27)],
+    ['SIGNAL', 71 + (seed % 24)],
+  ];
+  const bars = [38, 62, 44, 86, 51, 74, 33].map((h, i) => `<i style="height:${h + ((seed + i * 5) % 12)}px"></i>`).join('');
+  const line = Array.from({ length: 9 }, (_, i) => `${20 + i * 40},${96 - (((seed * (i + 3)) % 61) + 12)}`).join(' ');
+  const body = `
+<div class="win">
+  <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+  <span class="k" style="margin-left:8px">HJ_OS · DASHBOARD v4.2</span>
+</div>
+<div class="top" style="margin-top:14px"><span class="k">MODULE / UI</span><span class="k">${c.date} · NO.${c.idx}</span></div>
+<h1 class="title">INTERFACE</h1>
+<div class="zh">界面概念 / DARK SYSTEM CONSOLE</div>
+<div class="rule"></div>
+<div class="kpi">
+  ${kpis.map(([k, v]) => `<div class="row"><span>${k}</span><b>${v}%</b><i class="track"><u style="width:${v}%"></u></i></div>`).join('')}
+</div>
+<div class="charts">
+  <div class="chart box"><span class="k">THROUGHPUT / 7D</span><div class="bars">${bars}</div></div>
+  <div class="chart box"><span class="k">LATENCY</span>
+    <svg viewBox="0 0 360 100" width="100%" height="100" preserveAspectRatio="none">
+      <polyline points="${line}" fill="none" stroke="${acc}" stroke-width="1.6"/>
+      <line x1="0" y1="96" x2="360" y2="96" stroke="${ink}" stroke-opacity=".2"/>
+    </svg>
+  </div>
+</div>
+<div class="btns"><span class="btn on">ACCEPT</span><span class="btn">ABORT</span><span class="btn">LOG</span></div>
+${footerHTML(c, `SYS_STATUS: ONLINE · ${c.weather}`)}
+`;
+  return shellPage({
+    module: 'UI', bg, ink, mute, accent: acc, date: c.date,
+    extraCss: `.win{display:flex;align-items:center;gap:4px;padding:7px 9px;border:1px solid rgba(221,231,234,.18);margin:-8px 0 0}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--mute);display:block}
+.kpi{margin-top:6px} .row{display:grid;grid-template-columns:74px 34px 1fr;align-items:center;gap:8px;
+font-family:"Courier New",monospace;font-size:11px;letter-spacing:.1em;padding:6px 0;border-bottom:1px solid rgba(221,231,234,.1)}
+.row b{color:var(--acc);font-weight:400}
+.track{display:block;height:3px;background:rgba(221,231,234,.14)} .track u{display:block;height:3px;background:var(--acc)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.box{border:1px solid rgba(221,231,234,.16);padding:8px}
+.bars{display:flex;align-items:flex-end;gap:5px;height:104px;margin-top:8px}
+.bars i{flex:1;background:var(--acc);opacity:.75;display:block}
+.btns{display:flex;gap:8px;margin-top:14px}
+.btn{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;padding:6px 12px;border:1px solid rgba(221,231,234,.3);color:var(--mute)}
+.btn.on{color:var(--bg);background:var(--acc);border-color:var(--acc)}`,
+    body,
+  });
+}
+
+function renderModule(c) {
+  if (c.module === 'SPATIAL') return renderSpatial(c);
+  if (c.module === 'IP') return renderIp(c);
+  if (c.module === 'UI') return renderUi(c);
+  return renderPoster(c);
 }
 
 /* 首页：ARCHIVE 区按日期倒序重建 + 12 色环同步 + 数据看板 */

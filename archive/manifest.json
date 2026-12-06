@@ -5,12 +5,24 @@
     {
       "date": "2026-12-06",
       "file": "poster_20261206.html",
+      "module": "WEATHER",
       "style": "y2k",
       "styleName": "Y2K",
       "styleZh": "千禧风",
       "layout": "collage",
       "motif": "chrome",
-      "idx": "001",
+      "idx": "001"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-spatial.html",
+      "module": "SPATIAL",
+      "style": "spatial",
+      "styleName": "SPATIAL",
+      "styleZh": "空间展板",
+      "layout": "module",
+      "motif": "none",
+      "idx": "002",
       "season": "WINTER"
     }
   ]

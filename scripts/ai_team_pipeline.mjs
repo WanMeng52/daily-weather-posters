@@ -51,18 +51,20 @@ function staticQA(file) {
   const html = readFileSync(p, 'utf8');
   const bytes = statSync(p).size;
 
+  const isModule = /data-module="(SPATIAL|IP|UI)"/.test(html);
   const need = [
     ['<meta name="viewport"', '缺少 viewport'],
-    ['class="p l-', '缺少版式容器'],
+    ['class="p', '缺少版式容器'],
     ['data-style="', '缺少 data-style'],
     ['data-layout="', '缺少 data-layout'],
     ['data-motif="', '缺少 data-motif'],
     ['class="title"', '缺少主标题'],
-    ['class="kicker"', '缺少 kicker'],
     ['SELF-CONSTRAINT:', '缺少自我约束注释'],
     ['</html>', '文档未闭合'],
   ];
   for (const [s, msg] of need) if (!html.includes(s)) errs.push(msg);
+  if (!isModule && !html.includes('class="p l-')) errs.push('缺少版式容器（l-*）');
+  if (!isModule && !html.includes('class="kicker"')) errs.push('缺少 kicker');
 
   if (bytes < 1200) errs.push(`文件过小 ${bytes}B`);
   if (!/body\{[^}]*overflow:hidden/.test(html.replace(/\n/g, ''))) warns.push('body 未见 overflow:hidden');

@@ -151,6 +151,17 @@
   .wheel-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
               font-family:var(--mono);font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute)}
   .wheel-head b{color:var(--ink);font-weight:400}
+  /* 分类过滤器 */
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 20px}
+  .fbtn{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);
+        background:transparent;border:1px solid color-mix(in srgb,var(--mute) 36%,transparent);
+        padding:7px 12px;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease}
+  .fbtn:hover{color:var(--ink);border-color:var(--ink)}
+  .fbtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .fbtn b{font-weight:400;opacity:.6;margin-left:5px}
+  .card[hidden]{display:none}
+  .cap .mch{font-family:var(--mono);font-size:8px;letter-spacing:.18em;color:var(--accent);
+            border:1px solid currentColor;padding:1px 5px;white-space:nowrap}
   .wheel{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-top:20px}
   .wheel-cell{
     position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:6px;
@@ -263,7 +274,7 @@
   <section class="stats" id="stats">
 <!-- STATS -->
     <div class="stat"><span class="k">UPTIME</span><div class="v" data-stat="days">01</div><span class="u">DAYS SINCE 001</span></div>
-    <div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">01</div><span class="u">ARCHIVED WORKS</span></div>
+    <div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">02</div><span class="u">ARCHIVED WORKS</span></div>
     <div class="stat"><span class="k">CURRENT_STYLE</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">Y2K</div><span class="u">LATEST EXPERIMENT · 2026.12.06</span></div>
 <!-- /STATS -->
   </section>
@@ -272,13 +283,24 @@
   <section class="wheel-sec">
     <div class="wheel-head">
       <span>ARCHIVE / <b>EVOLUTION LOG</b></span>
-      <span>20 STYLES · RANDOM DAILY · NEVER OVERWRITE</span>
+      <span>30 STYLES · 4 MODULES · NEVER OVERWRITE</span>
+    </div>
+    <div class="filters" id="filters">
+      <button type="button" class="fbtn on" data-f="ALL">全部 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="WEATHER">天气 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="SPATIAL">空间 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="IP">IP <b>—</b></button>
+      <button type="button" class="fbtn" data-f="UI">UI <b>—</b></button>
     </div>
     <div class="grid">
 <!-- ARCHIVE_CARDS -->
-    <a class="card" href="archive/poster_20261206.html">
+    <a class="card" data-module="WEATHER" href="archive/poster_20261206.html">
       <div class="shot"><iframe src="archive/poster_20261206.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span><b>2026.12.06</b></span><span>Y2K · 千禧风</span></div>
+      <div class="cap"><span><b>2026.12.06</b></span><span class="mch">WEATHER</span><span>Y2K · 千禧风</span></div>
+    </a>
+    <a class="card" data-module="SPATIAL" href="archive/poster_20261206-spatial.html">
+      <div class="shot"><iframe src="archive/poster_20261206-spatial.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>SPATIAL · 空间展板</span></div>
     </a>
     <!-- /ARCHIVE_CARDS -->
     </div>
@@ -434,5 +456,34 @@
   fit();
 </script>
 <script src="scripts/hud.js" defer></script>
+<script>
+/* 模块分类过滤器 */
+(function () {
+  var wrap = document.getElementById('filters');
+  if (!wrap) return;
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.grid .card[data-module]'));
+  function count(f) {
+    return f === 'ALL' ? cards.length : cards.filter(function (c) { return c.dataset.module === f; }).length;
+  }
+  wrap.querySelectorAll('.fbtn').forEach(function (btn) {
+    var f = btn.dataset.f;
+    var b = btn.querySelector('b');
+    if (b) b.textContent = String(count(f)).padStart(2, '0');
+    btn.addEventListener('click', function () {
+      wrap.querySelectorAll('.fbtn').forEach(function (x) { x.classList.remove('on'); });
+      btn.classList.add('on');
+      cards.forEach(function (c) {
+        c.hidden = !(f === 'ALL' || c.dataset.module === f);
+      });
+      try { history.replaceState(null, '', f === 'ALL' ? location.pathname : '?m=' + f); } catch (e) {}
+    });
+  });
+  var m = new URLSearchParams(location.search).get('m');
+  if (m) {
+    var t = wrap.querySelector('.fbtn[data-f="' + m + '"]');
+    if (t) t.click();
+  }
+})();
+</script>
 </body>
 </html>
