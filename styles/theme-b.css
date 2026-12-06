@@ -1,0 +1,22 @@
+/* 风格 B · 赛博机能 — 纯黑 / 荧光绿 / 刻度 准星 UI 边框 */
+:root{
+  --bg:#0E100F; --ink:#E9EAE4; --mute:#7A817B; --acc:#B9FF3C;
+  --pad:34px; --temp:clamp(96px,24vw,152px); --temp-weight:700; --rule:1px;
+}
+.frame{border:1px solid rgba(233,234,228,.16);box-shadow:0 40px 120px rgba(0,0,0,.65)}
+.frame::after{display:block;opacity:.16}
+.hud{color:var(--acc)}
+main{padding:18px 0 24px}
+.ring{
+  display:block;position:absolute;right:-18%;top:4%;width:78%;aspect-ratio:1;
+  border:1px solid rgba(233,234,228,.75);border-radius:50%;
+}
+.ring::after{content:"";position:absolute;inset:14%;border:1px solid rgba(233,234,228,.12);border-radius:50%}
+.cross{display:block;position:absolute;left:-2px;top:36px;width:13px;height:13px}
+.cross::before,.cross::after{content:"";position:absolute;background:var(--acc)}
+.cross::before{left:6px;top:0;width:1px;height:13px}
+.cross::after{top:6px;left:0;height:1px;width:13px}
+.temp{text-shadow:0 0 40px rgba(185,255,60,.12)}
+.meta{letter-spacing:.18em}
+.band{border-top:1px solid rgba(233,234,228,.22)}
+.band .alert{color:#FF4D17}
