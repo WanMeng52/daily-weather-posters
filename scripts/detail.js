@@ -87,4 +87,56 @@
       dragging = false;
     });
   }
+
+  /* ---------- 分享 ---------- */
+  var shareBtn = $id('share-btn');
+  var toast = $id('toast');
+  var toastTimer = null;
+  function showToast(msg) {
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+  }
+  if (shareBtn) {
+    shareBtn.addEventListener('click', function () {
+      var url = location.href;
+      var done = function () { showToast('链接已复制，快去分享吧'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done, function () { fallbackCopy(url); done(); });
+      } else {
+        fallbackCopy(url); done();
+      }
+    });
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- 点赞（localStorage） ---------- */
+  var likeBtn = $id('like-btn');
+  var likeCount = $id('like-count');
+  var LKEY = 'hjLike:' + (p || 'poster');
+  var LFLAG = 'hjLiked:' + (p || 'poster');
+  function renderLike() {
+    if (!likeCount) return;
+    likeCount.textContent = String(parseInt(localStorage.getItem(LKEY) || '0', 10));
+    if (likeBtn) likeBtn.classList.toggle('on', localStorage.getItem(LFLAG) === '1');
+  }
+  if (likeBtn) {
+    likeBtn.addEventListener('click', function () {
+      var liked = localStorage.getItem(LFLAG) === '1';
+      var n = parseInt(localStorage.getItem(LKEY) || '0', 10);
+      if (liked) { n = Math.max(0, n - 1); localStorage.setItem(LFLAG, '0'); }
+      else { n = n + 1; localStorage.setItem(LFLAG, '1'); }
+      localStorage.setItem(LKEY, String(n));
+      renderLike();
+    });
+  }
+  renderLike();
 })();

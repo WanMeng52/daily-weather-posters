@@ -177,6 +177,39 @@ a.back:hover {
   color: var(--accent);
 }
 
+/* 分享 + 点赞 + 提示 */
+.note-actions { margin-top: 4px; }
+.act {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 11px 14px; background: transparent; border: 1px solid var(--line);
+  font-family: var(--mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--ink); cursor: pointer;
+  transition: border-color .25s, color .25s, box-shadow .25s;
+}
+.act em { font-style: normal; color: var(--mute); font-size: 10px; letter-spacing: .1em; }
+.act:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 16px -8px var(--accent); }
+
+.likebar {
+  position: fixed; right: 18px; bottom: 18px; z-index: 55;
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px;
+  font-size: 12px; color: var(--ink);
+  background: rgba(10, 11, 12, .72); border: 1px solid var(--line); backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: border-color .25s, box-shadow .25s, transform .25s;
+}
+.likebar b { font-family: var(--mono); font-weight: 600; color: var(--accent); }
+.likebar:hover { transform: translateY(-1px); }
+.likebar.on { border-color: var(--accent); box-shadow: 0 0 18px -6px var(--accent); }
+.likebar.on b { color: #FF5500; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); z-index: 300;
+  padding: 9px 16px; font-size: 12px; color: var(--ink);
+  background: rgba(10, 11, 12, .9); border: 1px solid var(--accent); backdrop-filter: blur(8px);
+  opacity: 0; pointer-events: none; transition: opacity .28s, transform .28s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
 /* 移动端：上下堆叠 + 字体缩小 + 防溢出 */
 @media (max-width: 768px) {
   .viewer { grid-template-columns: 1fr; }

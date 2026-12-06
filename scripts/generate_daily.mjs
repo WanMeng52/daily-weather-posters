@@ -494,6 +494,7 @@ ${LAYOUTS[c.layout].html(c)}
 </div>
 <!-- HJ-POSTER / NO.${c.idx} · ${st.id} · layout=${c.layout} · motif=${c.motif} -->
 <script src="../scripts/hud.js" defer></script>
+<script src="../scripts/poster-nav.js" defer></script>
 </body>
 </html>
 `;
@@ -798,6 +799,7 @@ ${o.extraCss || ''}
 ${o.body}
 </div>
 <script src="../scripts/hud.js" defer></script>
+<script src="../scripts/poster-nav.js" defer></script>
 </body>
 </html>`;
 }
