@@ -28,6 +28,17 @@
   function $id(id) { return document.getElementById(id); }
   if ($id('n-category')) $id('n-category').textContent = cat.en;
   if ($id('n-style')) $id('n-style').textContent = styleName;
+  /* 右侧大标题：以流派名 + 日期制造强对比 */
+  if ($id('doc-title')) {
+    $id('doc-title').textContent = String(styleName || 'UNTITLED').toUpperCase();
+  }
+  if ($id('doc-lede')) {
+    var lede = [];
+    if (date) lede.push(date.replace(/-/g, '.'));
+    if (module) lede.push(module);
+    lede.push(cat.en);
+    $id('doc-lede').textContent = lede.join(' / ');
+  }
   if ($id('n-rules')) {
     $id('n-rules').innerHTML = cat.rules.map(function (r) {
       return '<span>' + r + '</span>';

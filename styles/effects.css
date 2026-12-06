@@ -202,12 +202,12 @@ body[data-photo] .frame{
 
 /* 禅意：白建筑，重度白色水洗 */
 body[data-photo="zen"] .p{
-  --photo:url("https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=800&h=1200&q=55&sat=-100&con=5");
+  --photo:url("https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=800&q=60&fm=webp&h=1200&sat=-100&con=5");
   --photo-wash:linear-gradient(180deg,rgba(246,246,242,.88),rgba(246,246,242,.62) 42%,rgba(246,246,242,.94));
 }
 /* 波普：彩色抽象，保留色相；标题反相 */
 body[data-photo="pop"] .p{
-  --photo:url("https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=800&h=1200&q=58&sat=-35&con=8");
+  --photo:url("https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=800&q=60&fm=webp&h=1200&sat=-35&con=8");
   --photo-wash:linear-gradient(100deg,rgba(255,61,190,.60) 0 56%,rgba(198,255,0,.52) 56% 100%);
 }
 body[data-photo="pop"] .mega{color:#FFFFFF;mix-blend-mode:difference}
@@ -215,14 +215,14 @@ body[data-photo="pop"] .mega .b em{-webkit-text-stroke-color:#FFFFFF}
 
 /* 赛博：夜城 */
 body[data-photo="cyber"] .p{
-  --photo:url("https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=800&h=1200&q=58&sat=-100&con=8");
+  --photo:url("https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=800&q=60&fm=webp&h=1200&sat=-100&con=8");
   --photo-wash:linear-gradient(180deg,rgba(8,9,10,.74),rgba(8,9,10,.52) 44%,rgba(8,9,10,.88));
 }
 body[data-photo="cyber"] .glitch .base{color:#FFFFFF;mix-blend-mode:difference}
 
 /* 古典：星云 */
 body[data-photo="classic"] .p{
-  --photo:url("https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=800&h=1200&q=58&sat=-100&con=6");
+  --photo:url("https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=800&q=60&fm=webp&h=1200&sat=-100&con=6");
   --photo-wash:linear-gradient(180deg,rgba(5,5,5,.76),rgba(5,5,5,.50) 46%,rgba(5,5,5,.90));
 }
 body[data-photo="classic"] .title .l1,
@@ -230,19 +230,19 @@ body[data-photo="classic"] .title .l2{color:#F3EDDD;mix-blend-mode:difference}
 
 /* 数据：矩阵代码，留白最大化保证密排可读 */
 body[data-photo="data"] .p{
-  --photo:url("https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&h=1200&q=50&sat=-100&con=4");
+  --photo:url("https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&q=60&fm=webp&h=1200&sat=-100&con=4");
   --photo-wash:linear-gradient(180deg,rgba(255,255,255,.91),rgba(255,255,255,.80) 46%,rgba(255,255,255,.95));
 }
 /* 孟菲斯：几何图形 */
 body[data-photo="memphis"] .p{
-  --photo:url("https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=800&h=1200&q=55&sat=-100&con=6");
+  --photo:url("https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=800&q=60&fm=webp&h=1200&sat=-100&con=6");
   --photo-wash:linear-gradient(180deg,rgba(236,236,231,.84),rgba(236,236,231,.66) 46%,rgba(236,236,231,.92));
 }
 body[data-photo="memphis"] .title .a{color:#111111;mix-blend-mode:multiply}
 
 /* 城市解构：夜景城市，标题反相 */
 body[data-photo="city"] .city{
-  --photo:url("https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=800&h=1200&q=58&sat=-100&con=8");
+  --photo:url("https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=800&q=60&fm=webp&h=1200&sat=-100&con=8");
   --photo-wash:linear-gradient(180deg,rgba(17,17,17,.74),rgba(17,17,17,.52) 44%,rgba(17,17,17,.90));
 }
 body[data-photo="city"] .title .l1,
@@ -250,7 +250,7 @@ body[data-photo="city"] .title .l2{color:#FFFFFF;mix-blend-mode:difference}
 
 /* 天气海报：城市天际线 */
 body[data-photo="weather"] .frame{
-  --photo:url("https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=800&h=1200&q=55&sat=-100&con=6");
+  --photo:url("https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=800&q=60&fm=webp&h=1200&sat=-100&con=6");
   --photo-wash:linear-gradient(180deg,rgba(11,11,12,.72),rgba(11,11,12,.46) 42%,rgba(11,11,12,.90));
 }
 body[data-photo="weather"] .megatitle{color:#FFFFFF;mix-blend-mode:difference}

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<title>ARCHIVE / 演化档案 — Daily Weather Posters</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="styles/style.css">
+<style>
+  :root{
+    --bg:#0B0B0C; --ink:#F5F6F4; --mute:#7E8489; --accent:#FF3333;
+    --line:rgba(245,246,244,.18);
+    --mono:"JetBrains Mono","SF Mono",Consolas,"Liberation Mono",monospace;
+  }
+  html[data-wx="clear"]{--bg:#0D0C09}
+  html[data-wx="cloudy"]{--bg:#0A0B0E}
+  html[data-wx="rain"]{--bg:#070A11}
+  html[data-wx="storm"]{--bg:#05070C}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:var(--mono);-webkit-font-smoothing:antialiased;
+    padding:64px 22px 96px;line-height:1.5;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+  .top{display:flex;justify-content:space-between;align-items:baseline;gap:18px;flex-wrap:wrap;
+    font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);opacity:.35}
+  .top a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
+  .top a:hover{color:#CCFF00}
+  h1{font-family:"Arial Black","Inter",sans-serif;font-weight:900;font-size:clamp(30px,6.4vw,64px);
+    line-height:1;letter-spacing:-.03em;text-transform:uppercase;margin:26px 0 0}
+  h1 em{font-style:normal;color:#CCFF00}
+  .sub{margin-top:14px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--mute);opacity:.45}
+  .head,.row{display:grid;grid-template-columns:58px 112px 104px 1fr 128px;gap:16px;align-items:baseline}
+  .head{margin-top:54px;padding:0 0 10px;border-bottom:1px solid var(--line);
+    font-size:8px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);opacity:.45}
+  .row{
+    padding:16px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;
+    transition:color .18s ease,border-color .18s ease;
+  }
+  .row:hover{color:#CCFF00;border-color:rgba(204,255,0,.55)}
+  .row .idx{color:#CCFF00;font-size:10px;letter-spacing:.18em;opacity:.7}
+  .row:hover .idx{opacity:1}
+  .row .date{font-size:10px;letter-spacing:.16em;opacity:.5}
+  .row .mod{font-size:9px;letter-spacing:.22em;text-transform:uppercase;opacity:.35}
+  .row .nm{font-size:13px;letter-spacing:.04em}
+  .row .nm i{font-style:normal;font-size:9px;letter-spacing:.18em;color:var(--mute);opacity:.5;margin-left:8px}
+  .row .go{font-size:8px;letter-spacing:.24em;text-transform:uppercase;text-align:right;opacity:.28}
+  .row:hover .go{opacity:.9}
+  .foot{margin-top:46px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);opacity:.3}
+  .empty{padding:60px 0;font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute);opacity:.4}
+  @media(max-width:720px){
+    body{padding:40px 16px 72px}
+    .head{display:none}
+    .row{grid-template-columns:46px 1fr;gap:6px 12px;padding:14px 0}
+    .row .mod{grid-column:2;font-size:8px}
+    .row .go{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span>HJ-POSTER · ARCHIVE MODE</span>
+    <span><a href="index.html">← BACK TO GALLERY / 返回画廊</a></span>
+  </div>
+
+  <h1>Archive <em>/ 演化档案</em></h1>
+  <p class="sub">纯文字索引 · 全部历史作品 · 点击任一行进入详情</p>
+
+  <div class="head">
+    <span>IDX</span><span>DATE</span><span>MODULE</span><span>STYLE / 流派</span><span>ENTRY</span>
+  </div>
+
+  <div id="list" aria-live="polite"><div class="empty">LOADING RECORDS…</div></div>
+
+  <div class="foot">
+    <span id="sum">— RECORDS</span>
+    <span>STATIC ARCHIVE · NEVER OVERWRITE</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  var CAT = { WEATHER: 'typo', SPATIAL: 'spatial', UI: 'ipui', IP: 'ipui', 'IP & UI': 'ipui' };
+  var list = document.getElementById('list');
+  var sum = document.getElementById('sum');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  fetch('archive/manifest.json', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (doc) {
+      var rows = (doc && doc.entries) || [];
+      if (!rows.length) {
+        list.innerHTML = '<div class="empty">NO RECORDS FOUND</div>';
+        return;
+      }
+      rows.sort(function (a, b) {
+        var ia = parseInt(a.idx, 10) || 0, ib = parseInt(b.idx, 10) || 0;
+        if (ia !== ib) return ib - ia;
+        return String(b.date).localeCompare(String(a.date));
+      });
+      list.innerHTML = '';
+      rows.forEach(function (e) {
+        var cat = CAT[String(e.module || '').toUpperCase()] || 'typo';
+        var styleName = e.styleName || e.style || '';
+        var href = 'detail.html?p=' + encodeURIComponent('archive/' + e.file) +
+          '&cat=' + cat +
+          '&style=' + encodeURIComponent(styleName + (e.styleZh ? ' · ' + e.styleZh : '')) +
+          '&date=' + encodeURIComponent(e.date || '') +
+          '&module=' + encodeURIComponent(e.module || '');
+        var a = document.createElement('a');
+        a.className = 'row';
+        a.href = href;
+        a.innerHTML =
+          '<span class="idx">' + esc(e.idx || '---') + '</span>' +
+          '<span class="date">' + esc(e.date || '—') + '</span>' +
+          '<span class="mod">' + esc(e.module || '—') + '</span>' +
+          '<span class="nm">' + esc(styleName || 'UNTITLED') +
+            '<i>' + esc(e.styleZh || '') + '</i></span>' +
+          '<span class="go">OPEN →</span>';
+        list.appendChild(a);
+      });
+      sum.textContent = String(rows.length).padStart(2, '0') + ' RECORDS · ' +
+        (rows[rows.length - 1].date || '') + ' — ' + (rows[0].date || '');
+    })
+    .catch(function () {
+      list.innerHTML = '<div class="empty">LOAD FAILED — OPEN GALLERY</div>';
+    });
+})();
+</script>
+</body>
+</html>

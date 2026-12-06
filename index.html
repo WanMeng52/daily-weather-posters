@@ -196,9 +196,37 @@
     border-top:1px dashed var(--line);
     display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
     font-family:var(--mono);font-size:9px;letter-spacing:.28em;text-transform:uppercase;
-    color:var(--mute);opacity:.4;
+    color:var(--mute);opacity:.2;
   }
   .log-sep b{color:#CCFF00;font-weight:400}
+
+  /* ===== 发光克制：卡片默认无发光，仅 hover 出现 1px 荧光绿描边 ===== */
+  .grid .card,
+  .grid .card:hover{box-shadow:none!important}
+  .grid .card:hover{transform:translateY(-3px)}
+  .grid .card:hover::after,
+  .card.hit::after{border-color:#CCFF00!important;box-shadow:none!important}
+  .card.hit{box-shadow:none!important}
+  /* 十字准星：只保留与卡片中心严格对齐的 1px 线，去掉外圈随机装饰 */
+  .grid .shot::before{
+    background:
+      linear-gradient(to right,transparent calc(50% - .5px),rgba(245,246,244,.42) calc(50% - .5px),rgba(245,246,244,.42) calc(50% + .5px),transparent calc(50% + .5px)),
+      linear-gradient(to bottom,transparent calc(50% - .5px),rgba(245,246,244,.42) calc(50% - .5px),rgba(245,246,244,.42) calc(50% + .5px),transparent calc(50% + .5px))!important;
+    background-size:100% 100%,100% 100%!important;
+    background-position:center!important;
+  }
+  .grid .shot::after{display:none!important}
+
+  /* 进入归档：列表页入口 */
+  .enter-archive{
+    display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
+    margin-top:64px;padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    text-decoration:none;color:var(--ink);
+    font-family:var(--mono);font-size:11px;letter-spacing:.3em;text-transform:uppercase;
+    opacity:.55;transition:opacity .22s ease,color .22s ease,border-color .22s ease;
+  }
+  .enter-archive:hover{opacity:1;color:#CCFF00;border-color:rgba(204,255,0,.55)}
+  .enter-archive b{font-weight:400;color:#CCFF00}
 
   /* 工具位 */
   .rail{
@@ -589,6 +617,11 @@
     </div>
   </section>
 
+  <!-- 归档入口：首页只渲染最新 12 张，完整记录见纯文字列表 -->
+  <a class="enter-archive" href="archive.html">
+    <b>[</b> ENTER ARCHIVE <span>/ 进入归档</span> <b>]</b>
+  </a>
+
   <!-- TOOLS / 联盟位：替换 data-slot 对应的 href 为你的联盟链接 -->
   <section class="rail">
     <a href="https://www.figma.com/" data-slot="AFFILIATE_FIGMA" target="_blank" rel="noopener">
@@ -626,12 +659,21 @@
 </div>
 
 <script>
+  /* 海报 iframe 缩放：合并到 rAF，避免 resize 抖动与重复计算 */
+  var fitQueued = false;
   function fit(){
     document.querySelectorAll('.shot').forEach(function(shot){
       var f = shot.querySelector('iframe');
       if(!f) return;
-      f.style.transform = 'scale(' + (shot.clientWidth / 560) + ')';
+      var w = shot.clientWidth;
+      if(!w) return;                       // 隐藏卡片跳过
+      f.style.transform = 'scale(' + (w / 560) + ')';
     });
+  }
+  function queueFit(){
+    if (fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(function(){ fitQueued = false; fit(); });
   }
   var cards = document.querySelectorAll('.card').length;
   document.getElementById('count').textContent = (cards < 10 ? '0' : '') + cards + ' RECORDS';
@@ -639,9 +681,9 @@
   // 未填入真实链接的占位符不显示
   document.querySelectorAll('a[href*="{{"]').forEach(function(a){ a.style.display = 'none'; });
 
-  addEventListener('load', fit);
-  addEventListener('resize', fit);
-  fit();
+  addEventListener('load', queueFit);
+  addEventListener('resize', queueFit, { passive: true });
+  queueFit();
 </script>
 <script src="scripts/main.js" defer></script>
 <script>
@@ -658,6 +700,23 @@
   var noMatch = document.getElementById('no-match');
   /* 搜索作用于全画廊（主推 + 档案），分类/年月只约束档案区 */
   var allCards = Array.prototype.slice.call(document.querySelectorAll('.grid .card[data-cat]'));
+
+  /* 性能：首屏只渲染最新 12 张；超出的卡片不挂载 iframe（不占内存） */
+  var LIMIT = 12;
+  var ordered = allCards.slice().sort(function (a, b) {
+    var da = dateOf(a), db = dateOf(b);
+    if (da !== db) return da < db ? 1 : -1;
+    return allCards.indexOf(a) - allCards.indexOf(b);
+  });
+  ordered.forEach(function (c, i) {
+    var f = c.querySelector('iframe');
+    if (f && !f.hasAttribute('data-src')) f.setAttribute('data-src', f.getAttribute('src') || '');
+    if (i >= LIMIT) {
+      c.setAttribute('data-beyond', '1');
+      c.hidden = true;
+      if (f) f.removeAttribute('src');          // 卸载 iframe，降低内存占用
+    }
+  });
 
   function dateOf(c) {
     var m = /[?&]date=([\d-]+)/.exec(c.getAttribute('href') || '');
@@ -735,14 +794,23 @@
     var mm = monthSel ? monthSel.value : 'ALL';
     var q = qInput ? qInput.value.trim().toLowerCase() : '';
     var visible = 0;
+    /* 仅在「无筛选、无搜索」的默认视图下启用 12 张渲染上限 */
+    var limitOn = cat === 'ALL' && y === 'ALL' && mm === 'ALL' && !q;
 
     allCards.forEach(function (c) {
       var isArchive = c.parentNode === grid;
       var baseOk = isArchive ? basePass(c) : true;
       var hit = !q || searchText(c).indexOf(q) !== -1;
       var show = baseOk && hit;
+      if (limitOn && c.getAttribute('data-beyond') === '1') show = false;
       c.hidden = !show;
       c.classList.toggle('hit', !!q && show);
+      var f = c.querySelector('iframe');
+      if (f) {
+        if (show && !f.getAttribute('src') && f.getAttribute('data-src')) {
+          f.setAttribute('src', f.getAttribute('data-src'));   // 筛选命中时再挂载
+        }
+      }
       if (show) visible++;
     });
 

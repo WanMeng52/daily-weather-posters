@@ -5,12 +5,12 @@
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var IMAGES = [
-    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1000',
-    'https://images.unsplash.com/photo-1513694203232-719a280e022f?q=80&w=1000',
-    'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1000',
-    'https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=1000',
-    'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000',
-    'https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=1000'
+    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=60&fm=webp',
+    'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=60&fm=webp',
+    'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=60&fm=webp',
+    'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=800&q=60&fm=webp',
+    'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=60&fm=webp',
+    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=60&fm=webp'
   ];
 
   /* ---------- 1. #bg-wall ---------- */
