@@ -177,10 +177,15 @@ a.back:hover {
   color: var(--accent);
 }
 
-/* 移动端：上下分栏 */
-@media (max-width: 760px) {
+/* 移动端：上下堆叠 + 字体缩小 + 防溢出 */
+@media (max-width: 768px) {
   .viewer { grid-template-columns: 1fr; }
-  .stage { min-height: 62vh; padding-top: 70px; }
-  .frame { height: min(640px, 56vh); width: auto; }
-  .notes { border-left: 0; border-top: 1px solid var(--line); padding-top: 28px; }
+  .stage { min-height: 58vh; padding: 66px 12px 22px; }
+  .frame { height: min(560px, 52vh); width: auto; }
+  .notes { border-left: 0; border-top: 1px solid var(--line); padding: 26px 20px 22px; }
+  .notes dd { font-size: 13px; }
+  .notes dd.rules { font-size: 12px; }
+  a.back { top: 10px; left: 10px; padding: 7px 11px; font-size: 10px; }
+  a.back em { font-size: 8px; }
+  .hint { font-size: 8px; }
 }

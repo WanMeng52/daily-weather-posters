@@ -14,7 +14,7 @@
     --mono:"JetBrains Mono","SF Mono",Consolas,"Liberation Mono",monospace;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
+  html{scroll-behavior:smooth;overflow-x:hidden}
   body{
     background:var(--bg);color:var(--ink);font-family:var(--sans);
     -webkit-font-smoothing:antialiased;padding:0 0 96px;overflow-x:hidden;
@@ -189,6 +189,45 @@
     .top{margin-bottom:26px}
     .grid{gap:30px 16px}
   }
+
+  /* ABOUT 导航链接 */
+  .about{
+    margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.28em;text-transform:uppercase;
+    color:var(--ink);text-decoration:none;border:1px solid var(--line);padding:5px 11px;
+    transition:border-color .25s,color .25s,box-shadow .25s;
+  }
+  .about:hover{border-color:var(--accent);color:var(--accent);box-shadow:0 0 14px -6px var(--accent)}
+
+  /* ABOUT 弹窗 */
+  .modal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+         background:rgba(6,7,8,.74);backdrop-filter:blur(6px);padding:20px}
+  .modal[hidden]{display:none}
+  .modal-box{position:relative;width:min(420px,92vw);background:#121416;border:1px solid var(--line);
+             padding:32px 28px;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+  .modal-x{position:absolute;top:12px;right:12px;background:none;border:1px solid var(--line);color:var(--mute);
+           font-family:var(--mono);font-size:15px;line-height:1;width:26px;height:26px;cursor:pointer}
+  .modal-x:hover{color:var(--ink);border-color:var(--accent)}
+  .modal-title{font-family:var(--mono);font-size:9px;letter-spacing:.3em;color:var(--mute);margin-bottom:20px}
+  .modal-title b{color:var(--accent)}
+  .modal-body{display:flex;flex-direction:column;gap:11px;font-size:13px;line-height:1.65}
+  .modal-body .row b{color:var(--accent);font-weight:600}
+  .modal-body a{color:var(--accent);text-decoration:none;word-break:break-all}
+  .modal-body a:hover{text-decoration:underline}
+
+  /* 手机端 */
+  @media(max-width:768px){
+    .wrap{padding:0 16px}
+    header{padding:26px 0 22px}
+    .top{font-size:8px;letter-spacing:.18em;gap:10px}
+    h1{font-size:clamp(34px,11vw,60px)}
+    .sub{font-size:9px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 14px}
+    .cap{font-size:9px;padding:9px}
+    .cap .mch{font-size:7px}
+    .stats{grid-template-columns:1fr}
+    .filters{overflow-x:auto;flex-wrap:nowrap}
+    .modal-box{padding:26px 20px}
+  }
   @media (prefers-reduced-motion:reduce){
     .scanline,.ticker div,.chip::before{animation:none}
   }
@@ -220,6 +259,7 @@
       <span>HJ-POSTER / GALLERY</span>
       <span class="chip">SYNC ACTIVE</span>
       <span>CHANGSHA · 28.1941N 112.9823E</span>
+      <a class="about" href="#" id="about-open">ABOUT</a>
     </div>
 
     <div class="loc">
@@ -500,6 +540,35 @@
     var t = wrap.querySelector('.fbtn[data-f="' + m + '"]');
     if (t) t.click();
   }
+})();
+</script>
+
+<!-- ABOUT 弹窗 -->
+<div class="modal" id="about-modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-label="关于">
+    <button class="modal-x" id="about-close" aria-label="关闭">×</button>
+    <div class="modal-title">ABOUT / <b>关于主理人</b></div>
+    <div class="modal-body">
+      <div class="row">主理人：<b>挽梦</b></div>
+      <div class="row">长沙学院 · 环境设计</div>
+      <div class="row">专注空间与 IP 视觉设计</div>
+      <div class="row">合作 / 定制请联系微信：<b>H-jh050706</b></div>
+      <div class="row">联系邮箱：<a href="mailto:2035131832@qq.com">2035131832@qq.com</a></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var modal = document.getElementById('about-modal');
+  var open = document.getElementById('about-open');
+  var close = document.getElementById('about-close');
+  function show() { if (modal) modal.hidden = false; }
+  function hide() { if (modal) modal.hidden = true; }
+  if (open) open.addEventListener('click', function (e) { e.preventDefault(); show(); });
+  if (close) close.addEventListener('click', hide);
+  if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) hide(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
 })();
 </script>
 </body>
