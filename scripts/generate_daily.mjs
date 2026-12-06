@@ -174,6 +174,10 @@ function render(wh, dateStr, w, txt, term) {
     <span>❤️ 赞助支持本站</span>
     <span class="meta-l">${live(BUY_LINK) ? 'IFDIAN · 用爱发电' : 'PENDING LINK'}</span>
   </a>
+  <a class="dl" href="products/all_posters_bundle.zip" download>
+    <span>⬇️ 免费下载今日源文件包</span>
+    <span class="meta-l">SVG · HTML · ZIP</span>
+  </a>
   <p class="legal">AI 辅助生成 · 人工网格重排 / 字体选择 / 色彩校准 · 免费学习资源，欢迎打赏</p>
   <a class="sponsor" href="${live(SPONSOR_LINK) ? SPONSOR_LINK : '#'}" data-slot="SPONSOR_LINK" target="_blank" rel="noopener">☕ 请作者喝杯咖啡</a>
 </section>
