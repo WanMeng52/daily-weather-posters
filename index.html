@@ -163,9 +163,27 @@
   }
   .navsel select:hover,.navsel select:focus{border-color:#CCFF00;color:#CCFF00;outline:none}
   .navsel option{background:#111214;color:#F5F6F4;font-family:var(--mono)}
+
+  /* 终端搜索栏 */
+  .navsearch{display:flex;align-items:center;flex:1 1 300px;min-width:260px;max-width:520px;
+             background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:0;
+             padding:9px 11px;transition:border-color .2s,box-shadow .2s}
+  .navsearch .qpre{font-family:var(--mono);font-size:9px;letter-spacing:.16em;
+                   color:#CCFF00;white-space:nowrap;opacity:.85}
+  .navsearch input{flex:1;min-width:0;background:transparent;border:0;outline:0;
+                   color:var(--ink);font-family:var(--mono);font-size:10px;
+                   letter-spacing:.06em;padding:0 0 0 6px}
+  .navsearch input::placeholder{color:var(--mute);opacity:.75;letter-spacing:.06em}
+  .navsearch input::-webkit-search-cancel-button{display:none}
+  .navsearch:focus-within{border-color:#CCFF00;box-shadow:0 0 16px -8px #CCFF00}
+  .card.hit{box-shadow:0 0 0 1px rgba(204,255,0,.55),0 0 22px -12px #CCFF00}
+  .nomatch{padding:70px 0;text-align:center;font-family:var(--mono);
+           font-size:11px;letter-spacing:.3em;color:var(--mute);text-transform:uppercase}
+  .nomatch b{color:#FF5500;font-weight:400}
   @media(max-width:768px){
     .topnav{gap:12px;margin-bottom:22px}
     .navsel select{font-size:10px;padding:6px 24px 6px 8px}
+    .navsearch{flex:1 1 100%;max-width:100%;min-width:0;padding:8px 10px}
   }
 
   /* 辅助小字统一压暗至 0.2，制造视觉层级 */
@@ -342,6 +360,12 @@
       <label class="navsel"><span>MONTH</span>
         <select id="nav-month"><option value="ALL">ALL MONTHS</option></select>
       </label>
+      <label class="navsearch" for="q">
+        <span class="qpre">[SYS_SEARCH: ]</span>
+        <input id="q" type="search" inputmode="search" autocomplete="off" spellcheck="false"
+               aria-label="搜索流派、天气或模块"
+               placeholder="输入关键词搜索流派、天气或模块...">
+      </label>
     </nav>
 
     <div class="loc">
@@ -466,6 +490,7 @@
     </a>
     <!-- /ARCHIVE_CARDS -->
     </div>
+    <div class="nomatch" id="no-match" hidden><b>ERR:</b> NO_MATCHING_LOGS_FOUND</div>
   </section>
 
   <!-- 12 色环 / 12 月 / 四季：由 scripts/generate_daily.mjs 写入 -->
@@ -629,6 +654,10 @@
   var catSel = document.getElementById('nav-cat');
   var yearSel = document.getElementById('nav-year');
   var monthSel = document.getElementById('nav-month');
+  var qInput = document.getElementById('q');
+  var noMatch = document.getElementById('no-match');
+  /* 搜索作用于全画廊（主推 + 档案），分类/年月只约束档案区 */
+  var allCards = Array.prototype.slice.call(document.querySelectorAll('.grid .card[data-cat]'));
 
   function dateOf(c) {
     var m = /[?&]date=([\d-]+)/.exec(c.getAttribute('href') || '');
@@ -661,21 +690,68 @@
     });
   }
 
+  function basePass(c) {
+    var d = dateOf(c);
+    var cat = catSel ? catSel.value : 'ALL';
+    var y = yearSel ? yearSel.value : 'ALL';
+    var mm = monthSel ? monthSel.value : 'ALL';
+    return (cat === 'ALL' || c.dataset.cat === cat)
+      && (y === 'ALL' || d.slice(0, 4) === y)
+      && (mm === 'ALL' || d.slice(5, 7) === mm);
+  }
+
+  /* 中文别名：让「空间 / 天气 / 界面 / 排版」等词也能命中 */
+  var ALIAS = {
+    WEATHER: '天气 气象 晴 雨 阴 雪 温度',
+    SPATIAL: '空间 建筑 展板 城市 室内',
+    UI: '界面 交互 组件 产品',
+    IP: '角色 形象 品牌'
+  };
+  var CAT_ALIAS = { typo: '排版 字体 构成主义', spatial: '空间 建筑', ipui: '界面 交互' };
+  /* 全站都是气象海报：天气词对每张卡都可命中 */
+  var WEATHER_WORDS = '天气 气象 晴 雨 阴 雪 多云 雾 温度 湿度';
+
+  /* 可搜索文本：分类标签 + 标题/说明 + 链接里的流派·模块·日期 */
+  function searchText(c) {
+    if (c.__st) return c.__st;
+    var tag = c.querySelector('.tag');
+    var cap = c.querySelector('.cap');
+    var href = (c.getAttribute('href') || '').replace(/&amp;/g, '&');
+    var dec = href;
+    try { dec = decodeURIComponent(href); } catch (e) {}
+    c.__st = [
+      tag ? tag.textContent : '',
+      cap ? cap.textContent : '',
+      href, dec,
+      c.dataset.cat || '', c.dataset.module || '', dateOf(c),
+      ALIAS[c.dataset.module] || '', CAT_ALIAS[c.dataset.cat] || '', WEATHER_WORDS
+    ].join(' ').toLowerCase();
+    return c.__st;
+  }
+
   function apply() {
     var cat = catSel ? catSel.value : 'ALL';
     var y = yearSel ? yearSel.value : 'ALL';
     var mm = monthSel ? monthSel.value : 'ALL';
-    cards.forEach(function (c) {
-      var d = dateOf(c);
-      var ok = (cat === 'ALL' || c.dataset.cat === cat)
-        && (y === 'ALL' || d.slice(0, 4) === y)
-        && (mm === 'ALL' || d.slice(5, 7) === mm);
-      c.hidden = !ok;
+    var q = qInput ? qInput.value.trim().toLowerCase() : '';
+    var visible = 0;
+
+    allCards.forEach(function (c) {
+      var isArchive = c.parentNode === grid;
+      var baseOk = isArchive ? basePass(c) : true;
+      var hit = !q || searchText(c).indexOf(q) !== -1;
+      var show = baseOk && hit;
+      c.hidden = !show;
+      c.classList.toggle('hit', !!q && show);
+      if (show) visible++;
     });
+
+    if (noMatch) noMatch.hidden = !(q && visible === 0);
+
     if (wrap) wrap.querySelectorAll('.fbtn').forEach(function (btn) {
       btn.classList.toggle('on', btn.dataset.f === cat);
     });
-    var filtering = cat !== 'ALL' || y !== 'ALL' || mm !== 'ALL';
+    var filtering = cat !== 'ALL' || y !== 'ALL' || mm !== 'ALL' || !!q;
     document.querySelectorAll('.log-sep').forEach(function (s) {
       s.style.display = filtering ? 'none' : '';
     });
@@ -695,6 +771,12 @@
   [catSel, yearSel, monthSel].forEach(function (s) {
     if (s) s.addEventListener('change', apply);
   });
+  if (qInput) {
+    qInput.addEventListener('input', apply);
+    qInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { qInput.value = ''; apply(); }
+    });
+  }
 
   /* URL 记忆（?m=typo 等） */
   var m = new URLSearchParams(location.search).get('m');
