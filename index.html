@@ -26,6 +26,12 @@
     --black:"Arial Black","Inter","Helvetica Neue",Arial,"PingFang SC",sans-serif;
     --mono:"JetBrains Mono","SF Mono",Consolas,"Liberation Mono",monospace;
   }
+
+  /* 天气 → 背景色温（晴偏暖 / 阴中性 / 雨偏冷 / 雷暴更深冷） */
+  html[data-wx="clear"]{--bg:#0D0C09}
+  html[data-wx="cloudy"]{--bg:#0A0B0E}
+  html[data-wx="rain"]{--bg:#070A11}
+  html[data-wx="storm"]{--bg:#05070C}
   
   html{scroll-behavior:smooth;overflow-x:hidden}
   body{
@@ -64,7 +70,7 @@
     position:fixed;left:0;right:0;top:0;height:1px;z-index:9;pointer-events:none;
     background:linear-gradient(90deg,transparent,var(--accent) 20%,var(--accent) 80%,transparent);
     box-shadow:0 0 18px 1px var(--accent);opacity:.75;
-    animation:scan 9s linear infinite;
+    animation:scan var(--scan-dur,9s) linear infinite;
   }
   @keyframes scan{0%{transform:translateY(-2px)}100%{transform:translateY(100vh)}}
 

@@ -40,9 +40,33 @@
     return 'cloudy';
   }
 
+  function condOf(code) {
+    if (code == null) return 'N/A';
+    if (code === 0) return '晴';
+    if (code === 1) return '大部晴朗';
+    if (code === 2) return '多云';
+    if (code === 3) return '阴';
+    if (code === 45 || code === 48) return '雾';
+    if (code >= 51 && code <= 55) return '毛毛雨';
+    if (code === 56 || code === 57) return '冻毛毛雨';
+    if (code >= 61 && code <= 65) return '降雨';
+    if (code === 66 || code === 67) return '冻雨';
+    if (code >= 71 && code <= 75) return '降雪';
+    if (code === 77) return '米雪';
+    if (code >= 80 && code <= 82) return '阵雨';
+    if (code === 85 || code === 86) return '阵雪';
+    if (code === 95) return '雷暴';
+    if (code === 96 || code === 99) return '雷暴冰雹';
+    return '多云';
+  }
+
+  /* 天气 → 扫描线速度（雨/雷暴加快，晴/阴放慢） */
+  var SCAN_DUR = { storm: 3.2, rain: 4.6, cloudy: 11, clear: 9 };
+
   function applyEnvironment(env) {
     var wx = (env && env.wx) || 'clear';
     html.dataset.wx = wx;
+    html.style.setProperty('--scan-dur', (SCAN_DUR[wx] || 9) + 's');
     var h = new Date().getHours();
     html.dataset.night = (h >= 18 || h < 6) ? '1' : '0';
     window.HJ_ENV = env || null;
@@ -65,7 +89,7 @@
       '<div class="hud-row"><span class="hud-k">WEATHER</span><span class="hud-v" data-hud="wx">CLEAR</span></div>',
       '<div class="hud-row"><span class="hud-k">TEMP</span><span class="hud-v" data-hud="temp">--°C</span></div>',
       '<div class="hud-row"><span class="hud-k">HUM / WIND</span><span class="hud-v" data-hud="hw">--% / --</span></div>',
-      '<div class="hud-row hud-cursor"><span class="hud-k">NODE</span><span class="hud-v" data-hud="node">CHANGSHA</span></div>'
+      '<div class="hud-row hud-cursor"><span class="hud-k">CITY</span><span class="hud-v" data-hud="node">CHANGSHA</span></div>'
     ].join('');
     body.appendChild(hud);
   }
@@ -87,7 +111,20 @@
     set('temp', env.temp != null ? env.temp + '°C' : '--°C');
     set('hw', (env.hum != null ? env.hum : '--') + '% / ' + (env.wind != null ? env.wind + 'KM/H' : '--'));
     var cond = (env.cond || '').slice(0, 12);
-    set('node', cond ? 'CHANGSHA · ' + cond : 'CHANGSHA');
+    var city = String(env.city || 'CHANGSHA').toUpperCase().slice(0, 14);
+    set('node', cond ? city + ' · ' + cond : city);
+    // 顶部地点条同步为访客城市（仅当拿到 IP 定位时）
+    if (env.city) {
+      var cn = document.querySelector('.loc .cn');
+      var en = document.querySelector('.loc .en');
+      var co = document.querySelector('.loc .coord');
+      if (cn) cn.textContent = '地点 / ' + (env.cityRaw || env.city);
+      if (en) en.textContent = env.city;
+      if (co && env.lat != null && env.lon != null) {
+        co.textContent = Math.abs(env.lat).toFixed(2) + '°' + (env.lat >= 0 ? 'N' : 'S') +
+          ' / ' + Math.abs(env.lon).toFixed(2) + '°' + (env.lon >= 0 ? 'E' : 'W');
+      }
+    }
     tick();
     if (!t) t = setInterval(tick, 1000);
   }
@@ -99,8 +136,8 @@
     if (!t) t = setInterval(tick, 1000);
     fetch(new URL('environment.json', root).href, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (env) { applyEnvironment(env); })
-      .catch(function () { fallbackEnvironment(); });
+      .then(function (env) { if (!window.HJ_VISITOR) applyEnvironment(env); })
+      .catch(function () { if (!window.HJ_VISITOR) fallbackEnvironment(); });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden && t) { clearInterval(t); t = null; }
       else if (!document.hidden && !t) { t = setInterval(tick, 1000); }
@@ -256,12 +293,85 @@
   }
 
   /* ============================================================
+     1.5 访客实时天气：IP 定位（ipwho.is）→ Open-Meteo 实时数据
+         纯静态站点可用：两个接口均免 API Key 且开放 CORS
+     ============================================================ */
+  function cityOf(loc) {
+    var c = loc.city || loc.region || loc.country || '';
+    return String(c).toUpperCase().slice(0, 14) || 'CHANGSHA';
+  }
+
+  /* IP → 经纬度 / 城市（主：ipwho.is，备：ipapi.co；两者均免密钥 + CORS） */
+  function fetchLocation() {
+    return fetch('https://ipwho.is/?lang=zh-CN', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.success !== false && d.latitude != null) {
+          return { lat: d.latitude, lon: d.longitude, city: d.city || d.region || '', region: d.region || '' };
+        }
+        throw new Error('ipwho');
+      })
+      .catch(function () {
+        return fetch('https://get.geojs.io/v1/ip/geo.json', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (!d) return null;
+            var lat = parseFloat(d.latitude), lon = parseFloat(d.longitude);
+            if (isNaN(lat) || isNaN(lon)) return null;
+            return { lat: lat, lon: lon, city: d.city || d.region || '', region: d.region || '' };
+          })
+          .catch(function () { return null; });
+      });
+  }
+
+  function bootVisitorWeather() {
+    if (isIframe) return;
+    fetchLocation()
+      .then(function (loc) {
+        if (!loc) return null;
+        var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat +
+          '&longitude=' + loc.lon +
+          '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto';
+        return fetch(url, { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (w) {
+            var c = (w && w.current) || {};
+            if (c.temperature_2m == null) return null;
+            return {
+              wx: wxOf(c.weather_code),
+              code: c.weather_code,
+              temp: Math.round(c.temperature_2m * 10) / 10,
+              hum: c.relative_humidity_2m != null ? Math.round(c.relative_humidity_2m) : null,
+              wind: c.wind_speed_10m != null ? Math.round(c.wind_speed_10m) : null,
+              cond: condOf(c.weather_code),
+              city: cityOf({ city: loc.city, region: loc.region }),
+              cityRaw: String(loc.city || loc.region || '').trim(),
+              lat: loc.lat,
+              lon: loc.lon,
+              source: 'open-meteo'
+            };
+          });
+      })
+      .then(function (env) {
+        if (!env) return;
+        window.HJ_VISITOR = env;   // 标记：后续环境文件不再覆盖
+        applyEnvironment(env);
+      })
+      .catch(function () { /* 静默回退到 environment.json（长沙） */ });
+  }
+
+  /* ============================================================
      初始化
      ============================================================ */
   function boot() {
     bootHud();
+    bootVisitorWeather();
     bootPosterNav();
     bootScrollFx();
+    // 实时刷新访客天气（10 分钟，页面隐藏时跳过）
+    if (!isIframe) {
+      setInterval(function () { if (!document.hidden) bootVisitorWeather(); }, 10 * 60 * 1000);
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
