@@ -59,6 +59,78 @@
   var iframe = $id('poster');
   if (iframe && p) iframe.src = p;
 
+  /* ---------- 风格档案：manifesto.json → STYLE PROFILE ---------- */
+  (function loadStyleProfile() {
+    var box = $id('style-profile');
+    if (!box) return;
+    var nameEl = $id('sp-name'), descEl = $id('sp-desc'), metaEl = $id('sp-meta');
+
+    function norm(s) {
+      return String(s || '').toLowerCase().replace(/[\s·・|_\-—／/]+/g, '');
+    }
+    function idFromFile(v) {
+      if (!v) return '';
+      var m = /poster_\d{8}-([a-z0-9]+)\.html/i.exec(v) || /poster_([a-z0-9]+)\.html/i.exec(v);
+      return m ? m[1].toLowerCase() : '';
+    }
+    function kindOf(x) { return x.kind || 'style'; }
+
+    var fileId = idFromFile(p);
+
+    var posterStyle = p
+      ? fetch(p, { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text() : ''; })
+          .then(function (t) {
+            var mm = /data-style="([\w-]+)"/i.exec(t || '');
+            return mm ? mm[1].toLowerCase() : '';
+          })
+          .catch(function () { return ''; })
+      : Promise.resolve('');
+
+    Promise.all([
+      fetch('manifesto.json', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; }),
+      posterStyle
+    ]).then(function (res) {
+      var doc = res[0], styleAttr = res[1];
+      if (!doc) { box.hidden = true; return; }
+      var list = []
+        .concat((doc.styles || []).map(function (x) { x.kind = 'style'; return x; }))
+        .concat((doc.modules || []).map(function (x) { x.kind = 'module'; return x; }));
+      if (!list.length) { box.hidden = true; return; }
+
+      var hit = null;
+      if (styleAttr) hit = list.filter(function (x) { return x.id === styleAttr; })[0];
+      if (!hit && fileId) hit = list.filter(function (x) { return x.id === fileId; })[0];
+      if (!hit && styleName) {
+        var ns = norm(styleName);
+        hit = list.filter(function (x) {
+          var nn = norm(x.name), nz = norm(x.zh);
+          return (nn && (ns.indexOf(nn) >= 0 || nn.indexOf(ns) >= 0)) || (nz && ns.indexOf(nz) >= 0);
+        })[0];
+      }
+      if (!hit && module) hit = list.filter(function (x) { return x.id === module.toLowerCase(); })[0];
+      if (!hit) { box.hidden = true; return; }
+
+      box.hidden = false;
+      if (nameEl) {
+        nameEl.innerHTML = '';
+        nameEl.appendChild(document.createTextNode(hit.name || hit.id));
+        if (hit.zh) {
+          var em = document.createElement('i');
+          em.textContent = hit.zh;
+          nameEl.appendChild(em);
+        }
+      }
+      if (descEl) descEl.textContent = hit.desc || '';
+      if (metaEl) {
+        metaEl.textContent = (kindOf(hit) === 'module' ? 'MODULE PROFILE' : 'STYLE PROFILE')
+          + (hit.era ? ' · ' + hit.era : '');
+      }
+    }).catch(function () { box.hidden = true; });
+  })();
+
   /* ---------- 缩放 + 拖动 ---------- */
   var stage = $id('stage');
   var frame = $id('frame');
