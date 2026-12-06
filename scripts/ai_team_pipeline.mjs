@@ -134,7 +134,7 @@ function copywriter(res) {
   mkdirSync(MKDIR, { recursive: true });
   const meta = (JSON.parse(readFileSync(join(ROOT, 'styles.json'), 'utf8')).styles || [])
     .find(s => s.id === res.styleId) || {};
-  const note = meta.note || '只留规矩、留白和一点点偏执';
+  const note = (meta.note || '只留规矩、留白和一点点偏执').replace(/[。.!！]+$/, '');
   const style = `${res.styleName} · ${res.styleZh}`;
   const layout = LAYOUT_ZH[res.layout] || res.layout;
   const season = SEASON_ZH[res.season] || '';
