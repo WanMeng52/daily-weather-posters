@@ -120,6 +120,8 @@
   var cards = document.querySelectorAll('.card').length;
   document.getElementById('count').textContent =
     (cards < 10 ? '0' : '') + cards + ' RECORDS';
+  // 未填入真实链接的占位符不显示，避免出现 {{SPONSOR_LINK}} 这类裸文本
+  document.querySelectorAll('a[href*="{{"]').forEach(function(a){ a.style.display = 'none'; });
   addEventListener('load', fit);
   addEventListener('resize', fit);
   fit();
