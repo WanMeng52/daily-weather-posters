@@ -49,10 +49,12 @@ function walk(dir, out = []) {
   return out;
 }
 
-export async function publish(msg) {
-  const token = readFileSync(TOKEN_FILE, 'utf8').trim();
-  if (!/^gh[pousr]_[A-Za-z0-9_]{20,}$/.test(token)) throw new Error('bad token file');
+/* ── 网络容错：推送失败后等待重试，最多 3 次，仍失败则抛出明确报错 ── */
+const PUSH_RETRY = 3;
+const PUSH_RETRY_DELAY_MS = 30000;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+async function publishOnce(msg, token) {
   const ref = await api(token, 'GET', `/repos/${REPO}/git/ref/heads/${BRANCH}`);
   const parent = ref.object.sha;
   const baseCommit = await api(token, 'GET', `/repos/${REPO}/git/commits/${parent}`);
@@ -76,6 +78,27 @@ export async function publish(msg) {
   });
   await api(token, 'PATCH', `/repos/${REPO}/git/refs/heads/${BRANCH}`, { sha: commit.sha, force: false });
   return { ok: true, commit: commit.sha, parent, files: entries.length, msg };
+}
+
+export async function publish(msg) {
+  const token = readFileSync(TOKEN_FILE, 'utf8').trim();
+  if (!/^gh[pousr]_[A-Za-z0-9_]{20,}$/.test(token)) throw new Error('bad token file');
+
+  let lastErr = null;
+  for (let attempt = 1; attempt <= PUSH_RETRY; attempt++) {
+    try {
+      const r = await publishOnce(msg, token);
+      r.attempts = attempt;
+      return r;
+    } catch (e) {
+      lastErr = e;
+      if (attempt < PUSH_RETRY) {
+        console.error(`[publish_api] 第 ${attempt}/${PUSH_RETRY} 次推送失败：${e.message} — ${PUSH_RETRY_DELAY_MS / 1000}s 后重试`);
+        await sleep(PUSH_RETRY_DELAY_MS);
+      }
+    }
+  }
+  throw new Error(`推送失败，请检查网络（已重试 ${PUSH_RETRY} 次）：${lastErr ? lastErr.message : 'unknown'}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

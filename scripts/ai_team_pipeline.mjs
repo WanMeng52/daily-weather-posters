@@ -187,7 +187,7 @@ async function publisher(res) {
   }
   copywriter(res);
   if (!(await publisher(res))) {
-    log('PIPELINE', 'ABORT · 发布失败');
+    log('PIPELINE', `推送失败，请检查网络 · 今日海报已本地保存 archive/${res.file}，明早定时任务会自动重试`);
     process.exit(1);
   }
   console.log('今日AI流水线作业完成，宣发文案已备好。');
