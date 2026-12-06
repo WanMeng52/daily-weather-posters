@@ -17,17 +17,64 @@
   }
 
   /* ---------- 设计说明 ---------- */
-  var cat = CATS[q('cat')] || CATS.typo;
+  var catKey = CATS[q('cat')] ? q('cat') : 'typo';
+  var cat = CATS[catKey];
   var styleName = q('style') || '—';
   var date = q('date') || '';
   var module = q('module') || '';
 
-  document.documentElement.setAttribute('data-cat', q('cat') || 'typo');
+  document.documentElement.setAttribute('data-cat', catKey);
   document.documentElement.style.setProperty('--accent', cat.color);
 
   function $id(id) { return document.getElementById(id); }
   if ($id('n-category')) $id('n-category').textContent = cat.en;
   if ($id('n-style')) $id('n-style').textContent = styleName;
+
+  /* ---------- 结构化设计笔记：STYLE / GRID / CONTRAST / NEGATIVE SPACE ---------- */
+  var GRID_NAMES = {
+    diagonal: '对角线网格 / DIAGONAL',
+    module: '模块化网格 / MODULE',
+    dashboard: '仪表盘网格 / DASH',
+    block: '块状网格 / BLOCK',
+    editorial: '编辑网格 / EDITORIAL',
+    collage: '拼贴网格 / COLLAGE'
+  };
+  var GRID_BY_STYLE = [
+    [/construct|构成/i, 'diagonal'],
+    [/brutal|粗野/i, 'block'],
+    [/data|数据|tech/i, 'dashboard'],
+    [/magazine|杂志|编辑/i, 'editorial'],
+    [/y2k|千禧|拼贴/i, 'collage'],
+    [/winter|冬|季节/i, 'module']
+  ];
+  function inferGrid(name) {
+    for (var i = 0; i < GRID_BY_STYLE.length; i++) {
+      if (GRID_BY_STYLE[i][0].test(name || '')) return GRID_BY_STYLE[i][1];
+    }
+    return 'module';
+  }
+  function renderNotes(meta) {
+    meta = meta || {};
+    var gridKey = String(meta.layout || '').toLowerCase() || inferGrid(styleName);
+    var grid = GRID_NAMES[gridKey] || GRID_NAMES.module;
+    var contrast = catKey === 'typo'
+      ? '高对比 · 巨字 / 注记 ≈ 8:1'
+      : catKey === 'spatial'
+        ? '中高对比 · 细线 / 注记 ≈ 6:1'
+        : '暗底荧光 / 注记 ≈ 7:1';
+    var space = catKey === 'typo'
+      ? '≈ 35% · 连片留白'
+      : catKey === 'spatial'
+        ? '≈ 30% · 边缘留白'
+        : '≈ 28% · 模块留白';
+    var styleEl = $id('dn-style');
+    if (styleEl) styleEl.textContent = styleName || '—';
+    if ($id('dn-grid')) $id('dn-grid').textContent = grid;
+    if ($id('dn-contrast')) $id('dn-contrast').textContent = contrast;
+    if ($id('dn-space')) $id('dn-space').textContent = space;
+  }
+  renderNotes({});
+
   /* 右侧大标题：以流派名 + 日期制造强对比 */
   if ($id('doc-title')) {
     $id('doc-title').textContent = String(styleName || 'UNTITLED').toUpperCase();
@@ -85,11 +132,15 @@
       ? fetch(p, { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.text() : ''; })
           .then(function (t) {
-            var mm = /data-style="([\w-]+)"/i.exec(t || '');
-            return mm ? mm[1].toLowerCase() : '';
+            var ms = /data-style="([\w-]+)"/i.exec(t || '');
+            var ml = /data-layout="([\w-]+)"/i.exec(t || '');
+            return {
+              style: ms ? ms[1].toLowerCase() : '',
+              layout: ml ? ml[1].toLowerCase() : ''
+            };
           })
-          .catch(function () { return ''; })
-      : Promise.resolve('');
+          .catch(function () { return { style: '', layout: '' }; })
+      : Promise.resolve({ style: '', layout: '' });
 
     Promise.all([
       fetch('manifesto.json', { cache: 'no-store' })
@@ -97,7 +148,9 @@
         .catch(function () { return null; }),
       posterStyle
     ]).then(function (res) {
-      var doc = res[0], styleAttr = res[1];
+      var doc = res[0], meta = res[1] || {};
+      var styleAttr = meta.style;
+      renderNotes(meta);
       if (!doc) { box.hidden = true; return; }
       var list = []
         .concat((doc.styles || []).map(function (x) { x.kind = 'style'; return x; }))

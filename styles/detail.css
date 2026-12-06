@@ -194,6 +194,14 @@ a.back:hover {
 .sp-desc{margin:0;font-size:14px;line-height:1.72;color:#C9CDCB}
 .sp-meta{font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--mute);opacity:.5}
 
+/* ---------- 结构化设计笔记：1px 线框 + 极小等宽字 ---------- */
+.design-notes{margin:0}
+.dn-list{border:1px solid var(--line);border-bottom:0}
+.dn-row{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;padding:7px 8px;border-bottom:1px solid var(--line)}
+.dn-row dt{font-family:var(--mono);font-size:8px;letter-spacing:.16em;color:var(--mute);opacity:.6}
+.dn-row dd{margin:0;font-family:var(--mono);font-size:8px;line-height:1.7;color:#C9CDCB;word-break:break-word}
+body.detail-page #hud{display:none!important}
+
 /* 精简元信息 */
 .meta-list{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:baseline;
            margin:0;padding-top:16px;border-top:1px solid var(--line)}
@@ -212,7 +220,7 @@ a.back:hover {
 .cta-free b{color:#CCFF00}
 .cta-pro:hover{border-bottom-color:#779E00}
 .cta-pro b{color:#ACE600}
-.cta-note{font-style:normal;font-family:var(--mono);font-size:9px;line-height:1.5;letter-spacing:.03em;
+.cta-note{font-style:normal;font-family:var(--mono);font-size:8px;line-height:1.5;letter-spacing:.03em;
   color:var(--mute);opacity:.8}
 .cta-note-hot{color:#CCFF00;opacity:.92;text-shadow:0 0 8px rgba(204,255,0,.35)}
 .kbd-hint{margin-top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:var(--mute)}
@@ -264,8 +272,9 @@ a.back:hover {
   .teach .rules { font-size: 13px; }
   .sp-desc { font-size: 13px; }
   .doc-title { font-size: clamp(26px, 9vw, 38px); }
-  /* 移动端：隐藏非必要的状态小字 */
-  .kbd-hint,.sp-meta{display:none}
+  /* 移动端：隐藏装饰性辅助线和小字 */
+  .kbd-hint,.sp-meta,.hint{display:none}
+  .stage{background-image:none}
   .cta-btn { padding: 14px 0; }
   .cta-btn b { font-size: 14px; }
 }

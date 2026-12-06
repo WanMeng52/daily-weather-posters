@@ -7,7 +7,7 @@
 :root {
   --hud-fg: #C9CDD2;
   --hud-dim: #6B7176;
-  --hud-ok: #B9FF3C;
+  --hud-ok: #CCFF00;
   --hud-alert: #FF4D17;
   --hud-line: rgba(255, 255, 255, .12);
   --hud-panel: rgba(8, 9, 10, .58);
@@ -272,6 +272,8 @@ html[data-night="1"] #bg-environment .l4 { opacity: 1; }
   fill: none;
   stroke: var(--hud-ok);
   stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 4px rgba(204, 255, 0, .45));
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;

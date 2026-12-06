@@ -20,7 +20,7 @@
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="styles/detail.css">
 </head>
-<body>
+<body class="detail-page">
 <a class="back" href="index.html">← 返回画廊 <em>BACK TO GALLERY</em></a>
 
 <div class="viewer">
@@ -63,6 +63,16 @@
       <span class="sp-meta" id="sp-meta"></span>
     </section>
 
+    <!-- 结构化设计笔记：只留 1px 线框与极小等宽字 -->
+    <section class="design-notes" id="design-notes">
+      <div class="dn-list">
+        <div class="dn-row"><dt>STYLE</dt><dd id="dn-style">—</dd></div>
+        <div class="dn-row"><dt>GRID</dt><dd id="dn-grid">—</dd></div>
+        <div class="dn-row"><dt>CONTRAST</dt><dd id="dn-contrast">—</dd></div>
+        <div class="dn-row"><dt>NEGATIVE SPACE</dt><dd id="dn-space">—</dd></div>
+      </div>
+    </section>
+
     <dl class="meta-list">
       <dt>CATEGORY</dt>
       <dd id="n-category">TYPOGRAPHY</dd>
@@ -75,12 +85,12 @@
       <a class="cta-btn cta-free" id="btn-png"
          href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">
         <b>免费下载图片 (PNG)</b><em>FREE PNG · 爱发电</em>
-        <i class="cta-note">(仅供个人学习使用)</i>
+        <i class="cta-note">(仅供个人学习)</i>
       </a>
       <a class="cta-btn cta-pro" id="btn-src"
          href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">
         <b>获取源文件 (PSD/Figma)</b><em>SOURCE FILE · 爱发电</em>
-        <i class="cta-note cta-note-hot">(包含 PSD/Figma 分层文件、可商用授权)</i>
+        <i class="cta-note cta-note-hot">(可商用授权)</i>
       </a>
     </div>
 

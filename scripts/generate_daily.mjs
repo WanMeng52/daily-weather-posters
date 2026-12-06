@@ -576,10 +576,10 @@ function archiveCards(entries) {
       const meta = MODULES[mod] || MODULES.WEATHER;
       const cat = catOf(mod);
       const href = `detail.html?p=archive/${e.file}&amp;cat=${cat.id}&amp;style=${encodeURIComponent(e.styleName)}&amp;date=${e.date}&amp;module=${mod}`;
-      return `    <a class="card" data-module="${mod}" data-cat="${cat.id}" style="--cat:${cat.color}" href="${href}">
+      return `    <a class="card" data-module="${mod}" data-title="${esc(e.styleName)}" data-cat="${cat.id}" style="--cat:${cat.color}" href="${href}">
       <span class="tag">${cat.en}</span>
       <div class="shot"><iframe src="archive/${e.file}" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span><b>${e.date.replace(/-/g, '.')}</b></span><span class="mch">${meta.en}</span><span>${esc(e.styleName)} · ${esc(e.styleZh)}</span></div>
+      <div class="cap"><span class="cap-date"><b>${e.date.replace(/-/g, '.')}</b></span><span class="mch">${meta.en}</span><span class="cap-title">${esc(e.styleName)} · ${esc(e.styleZh)}</span></div>
     </a>`;
     })
     .join('\n');

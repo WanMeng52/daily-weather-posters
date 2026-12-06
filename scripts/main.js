@@ -121,13 +121,8 @@
     if (env.city) {
       var cn = document.querySelector('.loc .cn');
       var en = document.querySelector('.loc .en');
-      var co = document.querySelector('.loc .coord');
       if (cn) cn.textContent = '地点 / ' + (env.cityRaw || env.city);
       if (en) en.textContent = env.city;
-      if (co && env.lat != null && env.lon != null) {
-        co.textContent = Math.abs(env.lat).toFixed(2) + '°' + (env.lat >= 0 ? 'N' : 'S') +
-          ' / ' + Math.abs(env.lon).toFixed(2) + '°' + (env.lon >= 0 ? 'E' : 'W');
-      }
     }
     renderTrend(env);
     tick();
@@ -160,13 +155,29 @@
     var max = Math.max.apply(null, vals);
     var span = (max - min) || 1;
     var step = W / (vals.length - 1);
-    var d = '', lx = 0, ly = H / 2;
-    for (var k = 0; k < vals.length; k++) {
+    var pts = [];
+    var k;
+    for (k = 0; k < vals.length; k++) {
       var x = k * step;
       var y = H - pad - ((vals[k] - min) / span) * (H - pad * 2);
-      d += (k ? ' L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1);
-      lx = x; ly = y;
+      pts.push({ x: x, y: y });
     }
+    /* Catmull-Rom → 三次贝塞尔：1px 平滑温度曲线 */
+    var d = 'M' + pts[0].x.toFixed(1) + ',' + pts[0].y.toFixed(1);
+    for (k = 0; k < pts.length - 1; k++) {
+      var p0 = pts[k - 1] || pts[k];
+      var p1 = pts[k];
+      var p2 = pts[k + 1];
+      var p3 = pts[k + 2] || p2;
+      var c1x = p1.x + (p2.x - p0.x) / 6;
+      var c1y = p1.y + (p2.y - p0.y) / 6;
+      var c2x = p2.x - (p3.x - p1.x) / 6;
+      var c2y = p2.y - (p3.y - p1.y) / 6;
+      d += ' C' + c1x.toFixed(1) + ',' + c1y.toFixed(1)
+        + ' ' + c2x.toFixed(1) + ',' + c2y.toFixed(1)
+        + ' ' + p2.x.toFixed(1) + ',' + p2.y.toFixed(1);
+    }
+    var lx = pts[pts.length - 1].x, ly = pts[pts.length - 1].y;
     var line = box.querySelector('.spark-line');
     var dot = box.querySelector('.spark-dot');
     var grid = box.querySelector('.spark-grid');
