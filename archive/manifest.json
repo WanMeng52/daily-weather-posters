@@ -11,7 +11,19 @@
       "styleZh": "千禧风",
       "layout": "collage",
       "motif": "chrome",
-      "idx": "001"
+      "idx": "004"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-typo.html",
+      "module": "WEATHER",
+      "style": "constructivism",
+      "styleName": "Constructivism",
+      "styleZh": "构成主义",
+      "layout": "diagonal",
+      "motif": "opart",
+      "idx": "005",
+      "season": "WINTER"
     },
     {
       "date": "2026-12-06",
@@ -21,9 +33,30 @@
       "styleName": "SPATIAL",
       "styleZh": "空间展板",
       "layout": "module",
-      "motif": "none",
-      "idx": "002",
-      "season": "WINTER"
+      "motif": "module",
+      "idx": "003"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-spatial2.html",
+      "module": "SPATIAL",
+      "style": "spatial",
+      "styleName": "SPATIAL",
+      "styleZh": "空间展板",
+      "layout": "module",
+      "motif": "module",
+      "idx": "002"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-ipui.html",
+      "module": "UI",
+      "style": "ui",
+      "styleName": "UI",
+      "styleZh": "界面概念",
+      "layout": "module",
+      "motif": "module",
+      "idx": "001"
     }
   ]
 }

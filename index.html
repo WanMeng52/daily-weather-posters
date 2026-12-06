@@ -104,12 +104,12 @@
   .shot iframe{position:absolute;top:0;left:0;width:560px;height:995px;border:0;
                transform-origin:0 0;pointer-events:none;background:#0B0B0C}
   .cap{
-    display:flex;justify-content:space-between;gap:10px;margin-top:12px;padding:7px 9px;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:9px 11px;
     border:1px solid var(--line);border-top:none;
-    font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);
+    font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--ink);
     transition:background .22s ease,color .22s ease,border-color .22s ease;
   }
-  .cap b{color:var(--ink);font-weight:600}
+  .cap b{color:var(--ink);font-weight:700;font-size:12px}
   /* 分类标签（角落） */
   .card .tag{position:absolute;top:10px;right:10px;z-index:3;padding:3px 7px;
              font-family:var(--mono);font-size:8px;letter-spacing:.16em;text-transform:uppercase;
@@ -119,6 +119,7 @@
   .card:hover::after{border-color:var(--cat,var(--accent));box-shadow:0 0 22px -8px var(--cat,var(--accent))}
   .card:hover .cap{background:var(--cat,var(--accent));border-color:var(--cat,var(--accent));color:#0B0B0C}
   .card:hover .cap b{color:#0B0B0C}
+  .card:hover .cap .mch{color:#0B0B0C;border-color:#0B0B0C}
 
   .empty{grid-column:1/-1;padding:90px 0;text-align:center;font-family:var(--mono);
          font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--mute)}
@@ -157,16 +158,17 @@
               font-family:var(--mono);font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute)}
   .wheel-head b{color:var(--ink);font-weight:400}
   /* 分类过滤器 */
-  .filters{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 20px}
-  .fbtn{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);
-        background:transparent;border:1px solid color-mix(in srgb,var(--mute) 36%,transparent);
-        padding:7px 12px;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease}
-  .fbtn:hover{color:var(--ink);border-color:var(--ink)}
-  .fbtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-  .fbtn b{font-weight:400;opacity:.6;margin-left:5px}
+  .filters{display:flex;gap:16px;flex-wrap:wrap;margin:22px 0 26px}
+  .fbtn{font-family:var(--black);font-size:18px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;
+        color:#888888;background:transparent;border:0;border-bottom:2px solid transparent;
+        padding:6px 2px;line-height:1.2;cursor:pointer;
+        transition:color .18s ease,border-color .18s ease}
+  .fbtn:hover{color:var(--ink)}
+  .fbtn.on{color:#CCFF00;border-bottom-color:#CCFF00}
+  .fbtn b{font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.06em;opacity:.55;margin-left:7px}
   .card[hidden]{display:none}
-  .cap .mch{font-family:var(--mono);font-size:8px;letter-spacing:.18em;color:var(--accent);
-            border:1px solid currentColor;padding:1px 5px;white-space:nowrap}
+  .cap .mch{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--cat,var(--accent));
+            border:1px solid currentColor;padding:2px 7px;white-space:nowrap}
   .wheel{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-top:20px}
   .wheel-cell{
     position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:6px;
@@ -225,7 +227,8 @@
     .cap{font-size:9px;padding:9px}
     .cap .mch{font-size:7px}
     .stats{grid-template-columns:1fr}
-    .filters{overflow-x:auto;flex-wrap:nowrap}
+    .filters{overflow-x:auto;flex-wrap:nowrap;gap:12px}
+    .fbtn{font-size:14px;letter-spacing:.12em}
     .modal-box{padding:26px 20px}
   }
   @media (prefers-reduced-motion:reduce){
@@ -274,50 +277,50 @@
 
   <main class="grid">
 <!-- POSTER_CARDS -->
-    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_20261206.html&amp;cat=typo&amp;style=WINTER · RED-VIOLET&amp;date=2026-12-06&amp;module=WEATHER">
+    <a class="card" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_20261206.html&amp;cat=typo&amp;style=WINTER · RED-VIOLET&amp;date=2026-12-06&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_20261206.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span>WINTER · RED-VIOLET</span></div>
     </a>
 
 <!-- /POSTER_CARDS -->
-    <a class="card" style="--cat:#00A3FF" href="detail.html?p=poster_city.html&amp;cat=spatial&amp;style=CITY DECONSTRUCTION&amp;date=2026-12-06&amp;module=SPATIAL">
+    <a class="card" data-cat="spatial" style="--cat:#00A3FF" href="detail.html?p=poster_city.html&amp;cat=spatial&amp;style=CITY DECONSTRUCTION&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
       <div class="shot"><iframe src="poster_city.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>STUDY 01</b></span><span>SPATIAL · DECONSTRUCTION</span></div>
     </a>
 
-    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_exp1.html&amp;cat=typo&amp;style=ZEN · 枯山水&amp;date=2026-12-06">
+    <a class="card" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_exp1.html&amp;cat=typo&amp;style=ZEN · 枯山水&amp;date=2026-12-06">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_exp1.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>EXP 01</b></span><span>ZEN · 枯山水</span></div>
     </a>
 
-    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_exp2.html&amp;cat=typo&amp;style=ACID · 波普&amp;date=2026-12-06">
+    <a class="card" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_exp2.html&amp;cat=typo&amp;style=ACID · 波普&amp;date=2026-12-06">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_exp2.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>EXP 02</b></span><span>ACID · 波普</span></div>
     </a>
 
-    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_exp3.html&amp;cat=typo&amp;style=GLITCH · 拼贴&amp;date=2026-12-06">
+    <a class="card" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_exp3.html&amp;cat=typo&amp;style=GLITCH · 拼贴&amp;date=2026-12-06">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_exp3.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>EXP 03</b></span><span>GLITCH · 拼贴</span></div>
     </a>
 
-    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_exp4.html&amp;cat=typo&amp;style=SERIF · 星轨&amp;date=2026-12-06">
+    <a class="card" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_exp4.html&amp;cat=typo&amp;style=SERIF · 星轨&amp;date=2026-12-06">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_exp4.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>EXP 04</b></span><span>SERIF · 星轨</span></div>
     </a>
 
-    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_exp5.html&amp;cat=typo&amp;style=DATA · 密度&amp;date=2026-12-06">
+    <a class="card" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_exp5.html&amp;cat=typo&amp;style=DATA · 密度&amp;date=2026-12-06">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_exp5.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>EXP 05</b></span><span>DATA · 密度</span></div>
     </a>
 
-    <a class="card" style="--cat:#CCFF00" href="detail.html?p=poster_exp6.html&amp;cat=typo&amp;style=MEMPHIS · 几何&amp;date=2026-12-06">
+    <a class="card" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_exp6.html&amp;cat=typo&amp;style=MEMPHIS · 几何&amp;date=2026-12-06">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="poster_exp6.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>EXP 06</b></span><span>MEMPHIS · 几何</span></div>
@@ -328,8 +331,8 @@
   <section class="stats" id="stats">
 <!-- STATS -->
     <div class="stat"><span class="k">UPTIME</span><div class="v" data-stat="days">01</div><span class="u">DAYS SINCE 001</span></div>
-    <div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">02</div><span class="u">ARCHIVED WORKS</span></div>
-    <div class="stat"><span class="k">CURRENT_STYLE</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">Y2K</div><span class="u">LATEST EXPERIMENT · 2026.12.06</span></div>
+    <div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">05</div><span class="u">ARCHIVED WORKS</span></div>
+    <div class="stat"><span class="k">CURRENT_STYLE</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">Constructivism</div><span class="u">LATEST EXPERIMENT · 2026.12.06</span></div>
 <!-- /STATS -->
   </section>
 
@@ -340,23 +343,37 @@
       <span>30 STYLES · 4 MODULES · NEVER OVERWRITE</span>
     </div>
     <div class="filters" id="filters">
-      <button type="button" class="fbtn on" data-f="ALL">全部 <b>—</b></button>
-      <button type="button" class="fbtn" data-f="WEATHER">天气 <b>—</b></button>
-      <button type="button" class="fbtn" data-f="SPATIAL">空间 <b>—</b></button>
-      <button type="button" class="fbtn" data-f="IP">IP <b>—</b></button>
-      <button type="button" class="fbtn" data-f="UI">UI <b>—</b></button>
+      <button type="button" class="fbtn on" data-f="ALL">ALL <b>—</b></button>
+      <button type="button" class="fbtn" data-f="typo">TYPOGRAPHY <b>—</b></button>
+      <button type="button" class="fbtn" data-f="spatial">SPATIAL <b>—</b></button>
+      <button type="button" class="fbtn" data-f="ipui">IP &amp; UI <b>—</b></button>
     </div>
     <div class="grid">
 <!-- ARCHIVE_CARDS -->
-    <a class="card" data-module="WEATHER" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206.html&amp;cat=typo&amp;style=Y2K&amp;date=2026-12-06&amp;module=WEATHER">
+    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-typo.html&amp;cat=typo&amp;style=Constructivism&amp;date=2026-12-06&amp;module=WEATHER">
+      <span class="tag">TYPOGRAPHY</span>
+      <div class="shot"><iframe src="archive/poster_20261206-typo.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span><b>2026.12.06</b></span><span class="mch">WEATHER</span><span>Constructivism · 构成主义</span></div>
+    </a>
+    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206.html&amp;cat=typo&amp;style=Y2K&amp;date=2026-12-06&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="archive/poster_20261206.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span class="mch">WEATHER</span><span>Y2K · 千禧风</span></div>
     </a>
-    <a class="card" data-module="SPATIAL" style="--cat:#00A3FF" href="detail.html?p=archive/poster_20261206-spatial.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
+    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#00A3FF" href="detail.html?p=archive/poster_20261206-spatial.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
       <div class="shot"><iframe src="archive/poster_20261206-spatial.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>SPATIAL · 空间展板</span></div>
+    </a>
+    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#00A3FF" href="detail.html?p=archive/poster_20261206-spatial2.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
+      <span class="tag">SPATIAL</span>
+      <div class="shot"><iframe src="archive/poster_20261206-spatial2.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span>SPATIAL · 空间展板</span></div>
+    </a>
+    <a class="card" data-module="UI" data-cat="ipui" style="--cat:#FF5500" href="detail.html?p=archive/poster_20261206-ipui.html&amp;cat=ipui&amp;style=UI&amp;date=2026-12-06&amp;module=UI">
+      <span class="tag">IP &amp; UI</span>
+      <div class="shot"><iframe src="archive/poster_20261206-ipui.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span><b>2026.12.06</b></span><span class="mch">UI</span><span>UI · 界面概念</span></div>
     </a>
     <!-- /ARCHIVE_CARDS -->
     </div>
@@ -515,13 +532,13 @@
 <script src="scripts/hud.js" defer></script>
 <script src="scripts/scrollfx.js" defer></script>
 <script>
-/* 模块分类过滤器 */
+/* 主题分类过滤器（按 data-cat：typo / spatial / ipui） */
 (function () {
   var wrap = document.getElementById('filters');
   if (!wrap) return;
-  var cards = Array.prototype.slice.call(document.querySelectorAll('.grid .card[data-module]'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.grid .card[data-cat]'));
   function count(f) {
-    return f === 'ALL' ? cards.length : cards.filter(function (c) { return c.dataset.module === f; }).length;
+    return f === 'ALL' ? cards.length : cards.filter(function (c) { return c.dataset.cat === f; }).length;
   }
   wrap.querySelectorAll('.fbtn').forEach(function (btn) {
     var f = btn.dataset.f;
@@ -531,7 +548,7 @@
       wrap.querySelectorAll('.fbtn').forEach(function (x) { x.classList.remove('on'); });
       btn.classList.add('on');
       cards.forEach(function (c) {
-        c.hidden = !(f === 'ALL' || c.dataset.module === f);
+        c.hidden = !(f === 'ALL' || c.dataset.cat === f);
       });
       try { history.replaceState(null, '', f === 'ALL' ? location.pathname : '?m=' + f); } catch (e) {}
     });
