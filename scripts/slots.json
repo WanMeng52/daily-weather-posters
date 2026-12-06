@@ -1,5 +1,5 @@
 {
-  "_readme": "把买断/赞助链接填在这里，生成器会自动替换海报页与首页的占位符。留空则页面保持『待接入』状态。",
-  "buy": "{{BUY_LINK}}",
-  "sponsor": "{{SPONSOR_LINK}}"
+  "_readme": "本站为学习资源库，不做商品买卖。buy / sponsor 两个槽位都指向爱发电打赏主页；留空则按钮保持『待接入』。",
+  "buy": "https://ifdian.net/a/weatherposter",
+  "sponsor": "https://ifdian.net/a/weatherposter"
 }

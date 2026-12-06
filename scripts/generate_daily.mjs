@@ -170,12 +170,12 @@ function render(wh, dateStr, w, txt, term) {
 </article>
 
 <section class="shopbar">
-  <a class="buy${live(BUY_LINK) ? '' : ' pending'}" href="${live(BUY_LINK) ? BUY_LINK : '#'}" data-slot="BUY_LINK">
-    <span>获取源文件 · SVG + FIGMA</span>
-    <span class="meta-l">${live(BUY_LINK) ? 'COMMERCIAL LICENSE' : 'PENDING LINK'}</span>
+  <a class="buy${live(BUY_LINK) ? '' : ' pending'}" href="${live(BUY_LINK) ? BUY_LINK : '#'}" data-slot="BUY_LINK" target="_blank" rel="noopener">
+    <span>❤️ 赞助支持本站</span>
+    <span class="meta-l">${live(BUY_LINK) ? 'IFDIAN · 用爱发电' : 'PENDING LINK'}</span>
   </a>
-  <p class="legal">AI 辅助生成 · 人工网格重排 / 字体选择 / 色彩校准 · 版权归属本站</p>
-  <a class="sponsor" href="${live(SPONSOR_LINK) ? SPONSOR_LINK : '#'}" data-slot="SPONSOR_LINK">${live(SPONSOR_LINK) ? '支持本站' : '支持本站 · 待接入'}</a>
+  <p class="legal">AI 辅助生成 · 人工网格重排 / 字体选择 / 色彩校准 · 免费学习资源，欢迎打赏</p>
+  <a class="sponsor" href="${live(SPONSOR_LINK) ? SPONSOR_LINK : '#'}" data-slot="SPONSOR_LINK" target="_blank" rel="noopener">☕ 请作者喝杯咖啡</a>
 </section>
 </body>
 </html>
