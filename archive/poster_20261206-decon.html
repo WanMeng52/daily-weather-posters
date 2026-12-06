@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="HJ-POSTER 高阶展板 · 解构主义 · 文字倾斜错位 / 大面积色块 / 细线切割 · 纯 CSS 几何构成">
+<meta name="description" content="HJ-POSTER 高阶展板 · 解构主义 · 粗野主义摄影底图 / 文字倾斜错位 / 大面积色块 / 细线切割">
 <meta name="author" content="HJ-POSTER">
 <meta property="og:title" content="HJ-POSTER · SPATIAL · DECONSTRUCTION · 2026.12.06">
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
@@ -18,9 +18,24 @@
     isolation:isolate;background:var(--bg);color:var(--ink);
     font-family:"Inter","Helvetica Neue",Arial,"PingFang SC","Noto Sans SC",sans-serif;
   }
+  /* 摄影底图：粗野主义建筑 / 灰度高对比 + 正片叠底 */
+  .photo-base{
+    position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:linear-gradient(155deg,#95999B 0%,#6E7376 46%,#4A4E51 100%);
+  }
+  .photo{
+    position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:url("https://images.unsplash.com/photo-1518005020951-eccb494ad742?q=80&w=1000&h=1600&fit=crop&auto=format") center/cover no-repeat;
+    filter:grayscale(100%) contrast(150%);
+    mix-blend-mode:multiply;opacity:.92;
+  }
+  .photo-veil{
+    position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(8,9,10,.18) 0%,rgba(8,9,10,.34) 52%,rgba(8,9,10,.58) 100%);
+  }
   /* 隐性 12 栏 + 48px 基线 */
   .p::before{
-    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
     background-image:
       linear-gradient(to right,rgba(245,246,244,.07) 1px,transparent 1px),
       linear-gradient(to bottom,rgba(245,246,244,.07) 1px,transparent 1px);
@@ -28,7 +43,7 @@
   }
   /* 点阵底噪 */
   .p::after{
-    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
     background-image:radial-gradient(rgba(245,246,244,.9) .6px,transparent .8px);
     background-size:4px 4px;opacity:.05;
   }
@@ -145,6 +160,9 @@
 <body>
 <!-- MODULE: SPATIAL · STYLE: DECONSTRUCTION (解构主义) -->
 <div class="p">
+  <div class="photo-base" aria-hidden="true"></div>
+  <div class="photo" aria-hidden="true"></div>
+  <div class="photo-veil" aria-hidden="true"></div>
   <div class="frame" aria-hidden="true"></div>
   <div class="block block-a" aria-hidden="true"><i>DECON</i></div>
   <div class="block block-b" aria-hidden="true"><i>解构</i><s>FORM / 05 SHARDS</s></div>

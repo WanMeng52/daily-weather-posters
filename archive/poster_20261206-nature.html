@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="HJ-POSTER 高阶展板 · 极简自然 · 大面积留白与极细黑线勾勒的抽象山脉与波浪 · 纯 CSS 几何构成">
+<meta name="description" content="HJ-POSTER 高阶展板 · 极简自然 · 山湖摄影底纹 × 大面积留白与极细线条 · 30% 透明度融合">
 <meta name="author" content="HJ-POSTER">
 <meta property="og:title" content="HJ-POSTER · SPATIAL · MINIMAL NATURE · 2026.12.06">
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
@@ -17,6 +17,14 @@
     position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;
     isolation:isolate;background:var(--paper);color:var(--ink);
     font-family:"Inter","Helvetica Neue",Arial,"PingFang SC","Noto Sans SC",sans-serif;
+  }
+  /* 摄影底纹：极简山湖 / 30% 透明度 + 正片叠底融入纸面 */
+  .photo{
+    position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:url("https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1000&h=1600&fit=crop&auto=format") center/cover no-repeat;
+    opacity:.30;
+    filter:grayscale(28%) contrast(108%);
+    mix-blend-mode:multiply;
   }
   /* 极淡的 48px 基线，保留网格基因但不喧宾夺主 */
   .p::before{
@@ -128,6 +136,7 @@
 <body>
 <!-- MODULE: SPATIAL · STYLE: MINIMAL NATURE (极简自然) -->
 <div class="p">
+  <div class="photo" aria-hidden="true"></div>
   <div class="sun" aria-hidden="true"></div>
   <div class="axis" aria-hidden="true"></div>
 

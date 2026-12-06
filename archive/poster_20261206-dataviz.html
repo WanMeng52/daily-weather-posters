@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="HJ-POSTER 高阶展板 · 数据可视化 · 纯 CSS 柱状图 / 饼图 / 数据曲线 · 科技感仪表盘">
+<meta name="description" content="HJ-POSTER 高阶展板 · 数据可视化 · 城市夜景摄影底图 + 深色遮罩 / 纯 CSS 柱状图 / 饼图 / 数据曲线 · 科技感仪表盘">
 <meta name="author" content="HJ-POSTER">
 <meta property="og:title" content="HJ-POSTER · SPATIAL · DATA VISUALIZATION · 2026.12.06">
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
@@ -18,15 +18,28 @@
     isolation:isolate;background:var(--bg);color:var(--ink);
     font-family:"JetBrains Mono","SF Mono",Consolas,"Courier New",monospace;
   }
+  /* 摄影底图：暗色城市夜景 + 深色遮罩，图表叠加其上 */
+  .photo{
+    position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:url("https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?q=80&w=1000&h=1600&fit=crop&auto=format") center/cover no-repeat;
+    filter:grayscale(38%) brightness(.62) contrast(118%);
+    opacity:.72;
+  }
+  .veil{
+    position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:
+      linear-gradient(180deg,rgba(5,13,24,.52) 0%,rgba(5,13,24,.74) 46%,rgba(5,13,24,.9) 100%),
+      radial-gradient(90% 46% at 76% 18%,rgba(0,180,216,.12),transparent 70%);
+  }
   .p::before{
-    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
     background-image:
       linear-gradient(to right,rgba(0,180,216,.075) 1px,transparent 1px),
       linear-gradient(to bottom,rgba(0,180,216,.075) 1px,transparent 1px);
     background-size:20px 20px;
   }
   .p::after{
-    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
     background:radial-gradient(120% 80% at 78% 16%,rgba(0,180,216,.08),transparent 62%);
   }
   .scan{
@@ -75,6 +88,7 @@
     position:absolute;left:28px;right:28px;top:244px;z-index:5;
     display:grid;grid-template-columns:repeat(3,1fr);
     border:1px solid rgba(0,180,216,.28);background:rgba(11,25,44,.62);
+    box-shadow:0 0 0 1px rgba(0,180,216,.10),0 0 16px rgba(0,180,216,.16),inset 0 0 22px rgba(0,180,216,.06);
   }
   .kpi{padding:11px 10px 10px;border-right:1px solid rgba(0,180,216,.18)}
   .kpi:last-child{border-right:0}
@@ -86,6 +100,11 @@
   .chart{
     position:absolute;left:28px;right:28px;top:338px;z-index:5;
     border-top:1px solid rgba(0,180,216,.4);padding-top:12px;
+  }
+  .chart::after{
+    content:"";position:absolute;left:-13px;right:-13px;top:-10px;bottom:-12px;
+    border:1px solid rgba(0,180,216,.30);pointer-events:none;
+    box-shadow:0 0 0 1px rgba(0,180,216,.08),0 0 18px rgba(0,180,216,.16),inset 0 0 24px rgba(0,180,216,.06);
   }
   .chart-head{display:flex;justify-content:space-between;font-size:7.5px;letter-spacing:.18em;color:var(--mute);text-transform:uppercase}
   .chart-head b{color:var(--ink);font-weight:400}
@@ -205,6 +224,8 @@
 <body>
 <!-- MODULE: SPATIAL · STYLE: DATA VISUALIZATION (数据可视化) -->
 <div class="p">
+  <div class="photo" aria-hidden="true"></div>
+  <div class="veil" aria-hidden="true"></div>
   <div class="frame" aria-hidden="true"></div>
   <div class="scan" aria-hidden="true"></div>
 
@@ -268,7 +289,7 @@
 
   <div class="foot">
     <span><b>DATA VISUALIZATION</b> / 数据可视化</span>
-    <span>CSS ONLY · NO IMAGE</span>
+    <span>PHOTO BASE · CSS CHART</span>
     <span>NO.012</span>
   </div>
 </div>
