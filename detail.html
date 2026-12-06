@@ -21,7 +21,11 @@
 <link rel="stylesheet" href="styles/detail.css">
 </head>
 <body class="detail-page">
-<a class="back" href="index.html">← 返回画廊 <em>BACK TO GALLERY</em></a>
+<a class="back" href="index.html" aria-label="返回画廊" title="返回画廊">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M14.5 7.5 10 12l4.5 4.5"/>
+  </svg>
+</a>
 
 <div class="viewer">
   <section class="stage" id="stage">
@@ -102,7 +106,12 @@
   </aside>
 </div>
 
-<button class="likebar" id="like-btn">🔥 灵感共鸣 <b id="like-count">0</b></button>
+<button class="likebar" id="like-btn" type="button" aria-label="点赞" aria-pressed="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path class="like-shape" d="M12 2.2 20.4 7v10L12 21.8 3.6 17V7Z"/>
+  </svg>
+  <b id="like-count">0</b>
+</button>
 <div class="toast" id="toast" role="status">链接已复制，快去分享吧</div>
 
 <script src="scripts/main.js" defer></script>

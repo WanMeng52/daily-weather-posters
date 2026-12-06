@@ -272,7 +272,11 @@
   function renderLike() {
     if (!likeCount) return;
     likeCount.textContent = String(parseInt(localStorage.getItem(LKEY) || '0', 10));
-    if (likeBtn) likeBtn.classList.toggle('on', localStorage.getItem(LFLAG) === '1');
+    var on = localStorage.getItem(LFLAG) === '1';
+    if (likeBtn) {
+      likeBtn.classList.toggle('on', on);
+      likeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
   }
   if (likeBtn) {
     likeBtn.addEventListener('click', function () {
