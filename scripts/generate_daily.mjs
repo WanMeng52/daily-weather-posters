@@ -7,7 +7,7 @@
  * 4. 把缩略卡插入 index.html 的 POSTER_CARDS 标记
  * 用法: node scripts/generate_daily.mjs [--date=YYYY-MM-DD] [--dry]
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -155,9 +155,137 @@ function render(tplStyle, dateStr, w, txt, term) {
     <span class="bars"></span>
   </div>
 </div>
+<section class="shopbar">
+  <a class="buy${live(BUY_LINK) ? '' : ' pending'}" href="${live(BUY_LINK) ? BUY_LINK : '#'}" data-slot="BUY_LINK">
+    <span>获取源文件 · SVG + FIGMA</span>
+    <span class="meta-l">${live(BUY_LINK) ? 'COMMERCIAL LICENSE' : 'PENDING LINK'}</span>
+  </a>
+  <p class="legal">AI 辅助生成 · 人工网格重排 / 字体选择 / 色彩校准 · 版权归属本站</p>
+  <a class="sponsor" href="${live(SPONSOR_LINK) ? SPONSOR_LINK : '#'}" data-slot="SPONSOR_LINK">${live(SPONSOR_LINK) ? '支持本站' : '支持本站 · 待接入'}</a>
+</section>
 </body>
 </html>
 `;
+}
+
+/* ------------------------------------------------------------------ */
+/* commerce slots — 替换成真实链接后即生效；未替换时页面显示为待接入占位    */
+/* ------------------------------------------------------------------ */
+const BUY_LINK = process.env.BUY_LINK || '{{BUY_LINK}}';
+const SPONSOR_LINK = process.env.SPONSOR_LINK || '{{SPONSOR_LINK}}';
+const live = v => !v.includes('{{');
+
+/* ------------------------------------------------------------------ */
+/* vector source: products/YYYY-MM-DD/poster.svg                       */
+/* ------------------------------------------------------------------ */
+const SVG_PALETTE = {
+  a: { bg: '#F2F1EC', ink: '#111110', mute: '#6E6C66', acc: '#D93025' },
+  b: { bg: '#0E100F', ink: '#E9EAE4', mute: '#7A817B', acc: '#B9FF3C' },
+  c: { bg: '#EDEBE6', ink: '#26251F', mute: '#8A877C', acc: '#3B4A3F' },
+  d: { bg: '#F0E9DA', ink: '#141414', mute: '#7A6F5F', acc: '#E03C31' },
+};
+
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const wrapCJK = (s, n) => {
+  const out = [];
+  let cur = '';
+  for (const ch of s) {
+    cur += ch;
+    if (cur.length >= n) { out.push(cur); cur = ''; }
+  }
+  if (cur) out.push(cur);
+  return out;
+};
+
+function renderSVG(styleId, dateStr, w, txt, term) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const p = SVG_PALETTE[styleId];
+  const condEn = WMO[w.code]?.[1] ?? 'UNKNOWN';
+  const node = term ? termLabel(term) : 'NODE —';
+  const lines = wrapCJK(txt.text, 14);
+  const F = 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif';
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <title>${esc(dateStr)} · ${w.temp}°C ${esc(txt.cond)} — HJ-POSTER</title>
+  <desc>AI-assisted draft, human-composed layout. © 2026 HJ-POSTER.</desc>
+  <rect width="1080" height="1920" fill="${p.bg}"/>
+  <g font-family="${F}" fill="${p.ink}">
+    <text x="72" y="120" font-size="15" letter-spacing="3">METEOROLOGICAL LOG / DAILY</text>
+    <text x="1008" y="120" font-size="15" letter-spacing="3" text-anchor="end">${y}.${pad2(m)}.${pad2(d)}</text>
+    <line x1="72" y1="146" x2="1008" y2="146" stroke="${p.ink}" stroke-width="1" opacity=".35"/>
+    <circle cx="700" cy="700" r="300" fill="none" stroke="${p.ink}" stroke-width="1.5" opacity=".5"/>
+    <circle cx="700" cy="700" r="240" fill="none" stroke="${p.mute}" stroke-width="1" opacity=".4"/>
+    <line x1="676" y1="700" x2="724" y2="700" stroke="${p.ink}" stroke-width="1" opacity=".6"/>
+    <line x1="700" y1="676" x2="700" y2="724" stroke="${p.ink}" stroke-width="1" opacity=".6"/>
+    <text x="88" y="800" font-size="300" font-weight="500" letter-spacing="-14">${w.temp.toFixed(1)}</text>
+    <text x="88" y="880" font-size="66" fill="${p.mute}">°C</text>
+    <text x="88" y="980" font-size="26">${esc(txt.cond)} / ${esc(condEn)}</text>
+    <text x="88" y="1030" font-size="22" fill="${p.mute}" letter-spacing="2">HUM ${w.hum}% · WIND ${w.wind} KM/H</text>
+    <line x1="88" y1="1090" x2="408" y2="1090" stroke="${p.acc}" stroke-width="6"/>
+    ${lines.map((ln, i) => `<text x="88" y="${1200 + i * 58}" font-size="38">${esc(ln)}</text>`).join('\n    ')}
+    <line x1="72" y1="1680" x2="1008" y2="1680" stroke="${p.ink}" stroke-width="1" opacity=".35"/>
+    <text x="72" y="1730" font-size="17" letter-spacing="2">NODE ${esc(node)}</text>
+    <text x="420" y="1730" font-size="17" letter-spacing="2">RANGE ${w.min}—${w.max}</text>
+    <text x="700" y="1730" font-size="17" letter-spacing="2" fill="${p.acc}">PRECIP ${w.precip}%</text>
+    <text x="72" y="1800" font-size="14" fill="${p.mute}" letter-spacing="2">LOG ${pad2(m)}${pad2(d)} / ${esc(condEn.replace(/\s/g, '-'))} / ${term ? 'NODE' : 'NO-NODE'}</text>
+    <text x="1008" y="1800" font-size="14" fill="${p.mute}" text-anchor="end" letter-spacing="2">HJ-POSTER / ${styleId.toUpperCase()}</text>
+    <text x="72" y="1860" font-size="11" fill="${p.mute}" letter-spacing="1.5">DATA: OPEN-METEO · AI-ASSISTED DRAFT / HUMAN-COMPOSED LAYOUT · CC-BY 4.0 DATA</text>
+  </g>
+</svg>
+`;
+}
+
+/* ------------------------------------------------------------------ */
+/* minimal zip writer (stored, no deps) — products bundle              */
+/* ------------------------------------------------------------------ */
+function crc32(buf) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) {
+    crc ^= buf[i];
+    for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function zipStore(entries) {
+  const D = ((2026 - 1980) << 9) | (1 << 5) | 1, T = 0;
+  const locals = [], centrals = [];
+  let offset = 0;
+  for (const e of entries) {
+    const name = Buffer.from(e.name, 'utf8');
+    const data = Buffer.isBuffer(e.data) ? e.data : Buffer.from(e.data, 'utf8');
+    const crc = crc32(data);
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0, 6);
+    lh.writeUInt16LE(0, 8); lh.writeUInt16LE(T, 10); lh.writeUInt16LE(D, 12);
+    lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(data.length, 18); lh.writeUInt32LE(data.length, 22);
+    lh.writeUInt16LE(name.length, 26); lh.writeUInt16LE(0, 28);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6);
+    ch.writeUInt16LE(0, 8); ch.writeUInt16LE(0, 10); ch.writeUInt16LE(T, 12); ch.writeUInt16LE(D, 14);
+    ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(data.length, 20); ch.writeUInt32LE(data.length, 24);
+    ch.writeUInt16LE(name.length, 28); ch.writeUInt32LE(offset, 42);
+    locals.push(lh, name, data);
+    centrals.push(ch, name);
+    offset += 30 + name.length + data.length;
+  }
+  const cd = Buffer.concat(centrals);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8); eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(cd.length, 12); eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, cd, eocd]);
+}
+
+function collectProducts(dir, base = 'products', acc = []) {
+  if (!existsSync(dir)) return acc;
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    const rel = `${base}/${name}`;
+    if (statSync(full).isDirectory()) collectProducts(full, rel, acc);
+    else if (/\.(svg|html)$/i.test(name)) acc.push({ name: rel, data: readFileSync(full) });
+  }
+  return acc;
 }
 
 function card(dateStr, style, w, txt) {
@@ -197,6 +325,16 @@ async function main() {
       idx = idx.replace('<!-- POSTER_CARDS -->', `<!-- POSTER_CARDS -->\n${c}`);
       writeFileSync(idxPath, idx, 'utf8');
     }
+
+    // products/YYYY-MM-DD — 可售源文件交付
+    const pdir = join(ROOT, 'products', dateStr);
+    mkdirSync(pdir, { recursive: true });
+    writeFileSync(join(pdir, 'poster.svg'), renderSVG(style.id, dateStr, w, txt, term), 'utf8');
+    writeFileSync(join(pdir, 'poster.html'), html, 'utf8');
+
+    // products/all_posters_bundle.zip — 全集包（每周手动上传 Payhip/Gumroad）
+    const bundle = collectProducts(join(ROOT, 'products'));
+    writeFileSync(join(ROOT, 'products', 'all_posters_bundle.zip'), zipStore(bundle));
   }
 
   console.log(JSON.stringify({

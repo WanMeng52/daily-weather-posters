@@ -36,9 +36,21 @@
   .empty{grid-column:1/-1;padding:80px 0;text-align:center;font-size:11px;
          letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
 
-  footer{margin-top:72px;padding-top:18px;border-top:1px solid rgba(26,26,24,.18);
-         display:flex;justify-content:space-between;font-size:10px;letter-spacing:.2em;
-         text-transform:uppercase;color:var(--mute)}
+  .rail{margin-top:88px;padding-top:26px;border-top:1px solid rgba(26,26,24,.18);
+        display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:32px 28px}
+  .rail a{display:block;text-decoration:none;color:inherit}
+  .rail .k{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
+  .rail .t{margin-top:10px;font-size:15px;letter-spacing:.01em;border-bottom:1px solid transparent;
+           display:inline-block;padding-bottom:2px;transition:border-color .2s ease}
+  .rail a:hover .t{border-color:var(--ink)}
+  .rail .d{margin-top:8px;font-size:11px;line-height:1.8;color:var(--mute)}
+
+  footer{margin-top:64px;padding-top:18px;border-top:1px solid rgba(26,26,24,.18);
+         display:flex;justify-content:space-between;align-items:baseline;gap:18px;flex-wrap:wrap;
+         font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+  footer a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:3px}
+  footer a:hover{color:var(--ink)}
+  .legalnote{flex:1 1 100%;font-size:9px;letter-spacing:.14em;line-height:1.9;opacity:.75;text-transform:none}
   @media(max-width:640px){body{padding:40px 20px 64px}.grid{gap:24px 16px}}
 </style>
 </head>
@@ -64,9 +76,34 @@
 <!-- /POSTER_CARDS -->
   </main>
 
+  <!-- TOOLS / 联盟位：替换 data-slot 对应的 href 为你的联盟链接 -->
+  <section class="rail">
+    <a href="https://www.figma.com/" data-slot="AFFILIATE_FIGMA" target="_blank" rel="noopener">
+      <span class="k">Tool 01 / Calibration</span>
+      <span class="t">Figma</span>
+      <p class="d">视觉校准与组件库。网格与字距在这里定稿。</p>
+    </a>
+    <a href="https://fonts.adobe.com/" data-slot="AFFILIATE_ADOBEFONTS" target="_blank" rel="noopener">
+      <span class="k">Tool 02 / Type</span>
+      <span class="t">Adobe Fonts</span>
+      <p class="d">正文字体的合法来源。商用授权在此取得。</p>
+    </a>
+    <a href="https://creativemarket.com/" data-slot="AFFILIATE_CREATIVEMARKET" target="_blank" rel="noopener">
+      <span class="k">Tool 03 / Reference</span>
+      <span class="t">Creative Market</span>
+      <p class="d">版式参考与纹理。只取结构，不取素材。</p>
+    </a>
+  </section>
+
   <footer>
     <span>HYPERGRYPH-SYSTEM · STATIC BUILD</span>
     <span id="count">— RECORDS</span>
+    <!-- 替换 {{SPONSOR_LINK}}：爱发电 / Buy Me a Coffee / Ko-fi -->
+    <a href="{{SPONSOR_LINK}}" data-slot="SPONSOR_LINK">支持本站 / SPONSOR</a>
+    <p class="legalnote">
+      本设计由 AI 辅助生成，经人工网格重排、字体选择与色彩校准，版权归属本站。
+      源文件商用授权与条款见 <a href="LICENSE.md">LICENSE.md</a>。
+    </p>
   </footer>
 
 </div>
