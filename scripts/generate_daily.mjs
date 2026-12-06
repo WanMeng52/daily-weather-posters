@@ -515,14 +515,16 @@ async function main() {
     || 'https://ifdian.net/a/weatherposter';
 
   if (existing && !DRY && !arg('preview')) {
-    console.log(JSON.stringify({
+    const skipped = {
       date: dateStr, file: `archive/${file}`, created: false,
       reason: '档案已存在 — 跳过生成，不覆盖旧作',
       style: `${existing.styleName} / ${existing.styleZh}`,
+      styleId: existing.style,
       layout: existing.layout, motif: existing.motif,
-    }, null, 2));
-    if (!DRY) rebuildIndex(entries);
-    return;
+    };
+    console.log(JSON.stringify(skipped, null, 2));
+    rebuildIndex(entries);
+    return skipped;
   }
 
   const chosen = pick(entries, dateStr);
@@ -554,8 +556,9 @@ async function main() {
   };
 
   if (DRY) {
-    console.log(JSON.stringify({ dry: true, ...ctx, style: chosen.style.id }, null, 2));
-    return;
+    const dryRes = { dry: true, ...ctx, style: chosen.style.id };
+    console.log(JSON.stringify(dryRes, null, 2));
+    return dryRes;
   }
 
   // 预览模式（仅供版式校验，不写档案、不改首页）
@@ -564,8 +567,9 @@ async function main() {
     const full = join(ROOT, previewPath);
     mkdirSync(dirname(full), { recursive: true });
     writeFileSync(full, renderPoster(ctx), 'utf8');
-    console.log(JSON.stringify({ preview: previewPath, style: chosen.style.id, layout: chosen.layout, motif: chosen.motif }));
-    return;
+    const pv = { preview: previewPath, style: chosen.style.id, layout: chosen.layout, motif: chosen.motif };
+    console.log(JSON.stringify(pv));
+    return pv;
   }
 
   mkdirSync(ARCDIR, { recursive: true });
@@ -599,9 +603,10 @@ async function main() {
   const bundle = collectProducts(join(ROOT, 'products'));
   writeFileSync(join(ROOT, 'products', 'all_posters_bundle.zip'), zipStore(bundle));
 
-  console.log(JSON.stringify({
+  const out = {
     date: dateStr,
     style: `${chosen.style.name} / ${chosen.style.zh}`,
+    styleId: chosen.style.id,
     layout: chosen.layout,
     motif: chosen.motif,
     file: `archive/${file}`,
@@ -609,7 +614,9 @@ async function main() {
     archives: entries.length,
     weather: w ? `${w.temp}°C` : null,
     node,
-  }, null, 2));
+  };
+  console.log(JSON.stringify(out, null, 2));
+  return out;
 }
 
 /* 首页：ARCHIVE 区按日期倒序重建 + 12 色环同步 */
@@ -638,6 +645,9 @@ function seasonOfMonth(m) {
   return 'autumn';
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+export { main };
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main().catch(e => { console.error(e); process.exit(1); });
+}
 
 

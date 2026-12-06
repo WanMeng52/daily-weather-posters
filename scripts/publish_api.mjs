@@ -4,8 +4,9 @@
  * 用途：github.com:443 的 git 通道在部分网络下不可用（Recv failure / curl 28），
  *       api.github.com 仍可访问时，走 blobs → trees → commits → refs 完成发布。
  * 用法: node scripts/publish_api.mjs [--msg="..."]
+ * 亦可被 import: await publish('commit message')
  */
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,17 +14,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TOKEN_FILE = 'E:/Deepseek_wrok/.keys/gh_token';
 const REPO = 'WanMeng52/daily-weather-posters';
 const BRANCH = 'main';
-const SKIP_DIRS = new Set(['.git', '.github', '_pv', 'node_modules']);
+const SKIP_DIRS = new Set(['.git', '.github', '_pv', 'node_modules', '.c-qa', '.c-pv']);
 const SKIP_FILE = /^(measure_.*\.html|dom_.*\.txt|.*\.log|.*\.bat)$|^\.c-/;
-const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
 
-const token = readFileSync(TOKEN_FILE, 'utf8').trim();
-if (!/^gh[pousr]_[A-Za-z0-9_]{20,}$/.test(token)) {
-  console.error('bad token file');
-  process.exit(1);
-}
-
-const api = async (method, path, body) => {
+const api = async (token, method, path, body) => {
   const res = await fetch(`https://api.github.com${path}`, {
     method,
     headers: {
@@ -48,31 +42,45 @@ function walk(dir, out = []) {
     const rel = relative(ROOT, full).split(sep).join('/');
     const st = statSync(full);
     if (st.isDirectory()) walk(full, out);
-    else if (/\.(html|css|js|mjs|json|md|svg|txt|zip|ico|png|jpg|jpeg|webp)$/i.test(name) && st.size < 8 * 1024 * 1024) out.push({ full, rel });
+    else if (/\.(html|css|js|mjs|json|md|svg|txt|zip|ico|png|jpg|jpeg|webp)$/i.test(name) && st.size < 8 * 1024 * 1024) {
+      out.push({ full, rel });
+    }
   }
   return out;
 }
 
-(async () => {
-  const msg = arg('msg') || `poster: ${new Date().toISOString().slice(0, 10)}`;
-  const ref = await api('GET', `/repos/${REPO}/git/ref/heads/${BRANCH}`);
+export async function publish(msg) {
+  const token = readFileSync(TOKEN_FILE, 'utf8').trim();
+  if (!/^gh[pousr]_[A-Za-z0-9_]{20,}$/.test(token)) throw new Error('bad token file');
+
+  const ref = await api(token, 'GET', `/repos/${REPO}/git/ref/heads/${BRANCH}`);
   const parent = ref.object.sha;
-  const baseCommit = await api('GET', `/repos/${REPO}/git/commits/${parent}`);
+  const baseCommit = await api(token, 'GET', `/repos/${REPO}/git/commits/${parent}`);
   const baseTree = baseCommit.tree.sha;
 
   const files = walk(ROOT);
   const entries = [];
   for (const f of files) {
-    const blob = await api('POST', `/repos/${REPO}/git/blobs`, {
+    const blob = await api(token, 'POST', `/repos/${REPO}/git/blobs`, {
       content: readFileSync(f.full).toString('base64'),
       encoding: 'base64',
     });
     entries.push({ path: f.rel, mode: '100644', type: 'blob', sha: blob.sha });
   }
 
-  const tree = await api('POST', `/repos/${REPO}/git/trees`, { base_tree: baseTree, tree: entries });
-  const commit = await api('POST', `/repos/${REPO}/git/commits`, { message: msg, tree: tree.sha, parents: [parent] });
-  await api('PATCH', `/repos/${REPO}/git/refs/heads/${BRANCH}`, { sha: commit.sha, force: false });
+  const tree = await api(token, 'POST', `/repos/${REPO}/git/trees`, { base_tree: baseTree, tree: entries });
+  const commit = await api(token, 'POST', `/repos/${REPO}/git/commits`, {
+    message: msg || `poster: ${new Date().toISOString().slice(0, 10)}`,
+    tree: tree.sha,
+    parents: [parent],
+  });
+  await api(token, 'PATCH', `/repos/${REPO}/git/refs/heads/${BRANCH}`, { sha: commit.sha, force: false });
+  return { ok: true, commit: commit.sha, parent, files: entries.length, msg };
+}
 
-  console.log(JSON.stringify({ ok: true, commit: commit.sha, parent, files: entries.length, msg }));
-})().catch(e => { console.error('[publish_api] ' + e.message); process.exit(1); });
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const msg = (process.argv.find(a => a.startsWith('--msg=')) || '').split('=').slice(1).join('=') || undefined;
+  publish(msg)
+    .then(r => console.log(JSON.stringify(r)))
+    .catch(e => { console.error('[publish_api] ' + e.message); process.exit(1); });
+}
