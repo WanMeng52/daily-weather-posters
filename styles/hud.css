@@ -241,3 +241,45 @@ html[data-night="1"] #bg-environment .l4 { opacity: 1; }
   #hud .hud-cursor::after { animation: none !important; }
   html[data-wx="storm"] #bg-environment .l3 { animation: none !important; opacity: .08; }
 }
+
+/* ---------- 24H 温度趋势（极简折线） ---------- */
+#hud .hud-chart {
+  margin-top: 7px;
+  padding-top: 9px;
+  border-top: 1px solid var(--hud-line);
+}
+#hud .hud-chart[hidden] { display: none; }
+#hud .hud-chart svg {
+  display: block;
+  width: 100%;
+  height: 40px;
+  overflow: visible;
+}
+#hud .hud-chart .spark-grid {
+  fill: none;
+  stroke: var(--hud-line);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  vector-effect: non-scaling-stroke;
+}
+#hud .hud-chart .spark-line {
+  fill: none;
+  stroke: var(--hud-ok);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px rgba(185, 255, 60, .45));
+}
+#hud .hud-chart .spark-dot {
+  fill: var(--hud-ok);
+  filter: drop-shadow(0 0 6px var(--hud-ok));
+  animation: spark-pulse 2.6s ease-in-out infinite;
+}
+@keyframes spark-pulse {
+  0%, 100% { opacity: .5; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud .hud-chart .spark-dot { animation: none; opacity: 1; }
+}

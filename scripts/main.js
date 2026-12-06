@@ -89,7 +89,15 @@
       '<div class="hud-row"><span class="hud-k">WEATHER</span><span class="hud-v" data-hud="wx">CLEAR</span></div>',
       '<div class="hud-row"><span class="hud-k">TEMP</span><span class="hud-v" data-hud="temp">--°C</span></div>',
       '<div class="hud-row"><span class="hud-k">HUM / WIND</span><span class="hud-v" data-hud="hw">--% / --</span></div>',
-      '<div class="hud-row hud-cursor"><span class="hud-k">CITY</span><span class="hud-v" data-hud="node">CHANGSHA</span></div>'
+      '<div class="hud-row hud-cursor"><span class="hud-k">CITY</span><span class="hud-v" data-hud="node">CHANGSHA</span></div>',
+      '<div class="hud-row"><span class="hud-k">24H TEMP</span><span class="hud-v" data-hud="range">--/--</span></div>',
+      '<div class="hud-chart" data-hud="chart" role="img" aria-label="未来 24 小时温度趋势">',
+      '<svg viewBox="0 0 200 40" preserveAspectRatio="none">',
+      '<path class="spark-grid" d="M0 12 H200 M0 20 H200 M0 28 H200"/>',
+      '<path class="spark-line" d="M0 20 L200 20"/>',
+      '<circle class="spark-dot" cx="200" cy="20" r="2.2"/>',
+      '</svg>',
+      '</div>'
     ].join('');
     body.appendChild(hud);
   }
@@ -125,8 +133,54 @@
           ' / ' + Math.abs(env.lon).toFixed(2) + '°' + (env.lon >= 0 ? 'E' : 'W');
       }
     }
+    renderTrend(env);
     tick();
     if (!t) t = setInterval(tick, 1000);
+  }
+
+  /* ---------- 24H 温度折线（1px 线 + 发光游标；无预测数据时按温湿度模拟） ---------- */
+  function renderTrend(env) {
+    var box = document.querySelector('[data-hud="chart"]');
+    if (!box) return;
+    var vals = [];
+    if (env && env.hourly && env.hourly.length) {
+      vals = env.hourly.slice(0, 24);
+    }
+    if (vals.length < 6 && env && env.temp != null && !isNaN(Number(env.temp))) {
+      var base = Number(env.temp);
+      var amp = Math.max(1.4, (env.hum != null ? Number(env.hum) : 60) / 22);
+      vals = [];
+      for (var i = 0; i < 24; i++) {
+        var diurnal = Math.sin((i / 24) * Math.PI * 2 - Math.PI / 2);   // 夜间低、午后高
+        var jitter = Math.sin(i * 1.7) * 0.22 + Math.sin(i * 0.53) * 0.12;
+        vals.push(Math.round((base + diurnal * amp + jitter * amp) * 10) / 10);
+      }
+    }
+    if (vals.length < 4) { box.hidden = true; return; }
+    box.hidden = false;
+
+    var W = 200, H = 40, pad = 5;
+    var min = Math.min.apply(null, vals);
+    var max = Math.max.apply(null, vals);
+    var span = (max - min) || 1;
+    var step = W / (vals.length - 1);
+    var d = '', lx = 0, ly = H / 2;
+    for (var k = 0; k < vals.length; k++) {
+      var x = k * step;
+      var y = H - pad - ((vals[k] - min) / span) * (H - pad * 2);
+      d += (k ? ' L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1);
+      lx = x; ly = y;
+    }
+    var line = box.querySelector('.spark-line');
+    var dot = box.querySelector('.spark-dot');
+    var grid = box.querySelector('.spark-grid');
+    if (line) line.setAttribute('d', d);
+    if (dot) { dot.setAttribute('cx', lx.toFixed(1)); dot.setAttribute('cy', ly.toFixed(1)); }
+    if (grid) {
+      grid.setAttribute('d', [10, 20, 30].map(function (gy) { return 'M0 ' + gy + ' H' + W; }).join(' '));
+    }
+    var r = document.querySelector('[data-hud="range"]');
+    if (r) r.textContent = Math.round(min) + '°/' + Math.round(max) + '°';
   }
 
   function bootHud() {
@@ -331,12 +385,21 @@
         if (!loc) return null;
         var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat +
           '&longitude=' + loc.lon +
-          '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto';
+          '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code' +
+          '&hourly=temperature_2m&forecast_days=2&timezone=auto';
         return fetch(url, { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (w) {
             var c = (w && w.current) || {};
             if (c.temperature_2m == null) return null;
+            /* 未来 24h 温度：hourly 从当日 00:00 开始，取当前小时起 24 个点 */
+            var hourly = [];
+            if (w.hourly && w.hourly.temperature_2m && w.hourly.temperature_2m.length) {
+              var from = new Date().getHours();
+              hourly = w.hourly.temperature_2m.slice(from, from + 24).map(function (v) {
+                return Math.round(v * 10) / 10;
+              });
+            }
             return {
               wx: wxOf(c.weather_code),
               code: c.weather_code,
@@ -348,6 +411,7 @@
               cityRaw: String(loc.city || loc.region || '').trim(),
               lat: loc.lat,
               lon: loc.lon,
+              hourly: hourly,
               source: 'open-meteo'
             };
           });
