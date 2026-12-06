@@ -315,6 +315,29 @@ function readManifest() {
   try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return { version: 1, entries: [] }; }
 }
 
+/* 真正的自动扫描：直接读 /archive 目录里的海报文件与其 data-* 元信息 */
+function scanArchive() {
+  if (!existsSync(ARCDIR)) return [];
+  const out = [];
+  for (const name of readdirSync(ARCDIR)) {
+    const m = name.match(/^poster_(\d{4})(\d{2})(\d{2})\.html$/);
+    if (!m) continue;
+    const html = readFileSync(join(ARCDIR, name), 'utf8');
+    const st = (html.match(/data-style="([\w-]+)"/) || [])[1] || 'unknown';
+    const lay = (html.match(/data-layout="([\w-]+)"/) || [])[1] || 'unknown';
+    const mot = (html.match(/data-motif="([\w-]+)"/) || [])[1] || 'unknown';
+    const meta = STYLES.find(x => x.id === st);
+    out.push({
+      date: `${m[1]}-${m[2]}-${m[3]}`, file: name,
+      style: st, styleName: meta ? meta.name : st, styleZh: meta ? meta.zh : '',
+      layout: lay, motif: mot,
+    });
+  }
+  out.sort((a, b) => (a.date < b.date ? 1 : -1));
+  out.forEach((e, i) => { e.idx = pad3(out.length - i); });
+  return out;
+}
+
 function pick(pastEntries, dateStr) {
   const past = pastEntries.filter(e => e.date < dateStr)
     .sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -478,7 +501,7 @@ async function main() {
   const holiday = HOLIDAYS[`${pad2(m)}-${pad2(d)}`];
 
   const manifest = readManifest();
-  let entries = manifest.entries || [];
+  let entries = scanArchive();
   const file = `poster_${dateStr.replace(/-/g, '')}.html`;
   const target = join(ARCDIR, file);
 
