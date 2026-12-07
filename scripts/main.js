@@ -489,6 +489,30 @@
   }
 
   /* ============================================================
+     1.7 最新优先：每个画廊（含进化档案）按海报日期倒序排列，
+         保证首页最新的一张永远排在最前，不依赖生成时的写入顺序。
+     ============================================================ */
+  function bootNewestFirst() {
+    var grids = [].slice.call(document.querySelectorAll('.grid'));
+    if (!grids.length) return;
+    grids.forEach(function (g) {
+      var cards = [].slice.call(g.children).filter(function (el) {
+        return el.nodeType === 1 && el.classList.contains('card') && el.hasAttribute('data-cat');
+      });
+      if (cards.length < 2) return;
+      var keyed = cards.map(function (el, i) {
+        var m = /[?&]date=([\d-]+)/.exec(el.getAttribute('href') || '');
+        return { el: el, d: m ? m[1] : '', i: i };
+      });
+      keyed.sort(function (a, b) {
+        if (a.d !== b.d) return a.d < b.d ? 1 : -1;
+        return a.i - b.i;
+      });
+      keyed.forEach(function (k) { g.appendChild(k.el); });
+    });
+  }
+
+  /* ============================================================
      初始化
      ============================================================ */
   function boot() {
@@ -498,6 +522,7 @@
       if (document.querySelector('.loc')) renderHud();
     });
     bootPosterNav();
+    bootNewestFirst();
     bootScrollFx();
     bootCardVirtualize();
     // 实时刷新访客天气（10 分钟，页面隐藏时跳过）

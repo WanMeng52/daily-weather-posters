@@ -136,7 +136,12 @@
     share_zh: { zh: '分享', en: 'SHARE' },
     kbd_hint: { zh: '← / → 切换上一张 / 下一张', en: '← / → PREV / NEXT' },
     toast_copied: { zh: '链接已复制，快去分享吧', en: 'Link copied — go share it' },
-    like_aria: { zh: '点赞', en: 'Like' }
+    like_aria: { zh: '点赞', en: 'Like' },
+    luck_title: {
+      zh: '[ 🎲 LUCK FORECAST / 今日运势 ]',
+      en: '[ 🎲 LUCK FORECAST / DAILY FORTUNE ]'
+    },
+    luck_aria: { zh: '今日运势', en: 'Luck forecast' }
   };
 
   var lang = 'zh';

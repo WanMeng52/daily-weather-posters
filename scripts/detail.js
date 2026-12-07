@@ -37,6 +37,31 @@
     ]
   };
 
+  /* ---------- 今日运势：10 条极客 / 设计师格言，按日期取模 ---------- */
+  var LUCK = [
+    { k: '宜重构代码', ke: 'REFACTOR', d: '旧结构让位，新秩序才会浮现。', de: 'Let the old structure go — order emerges.' },
+    { k: '忌过度设计', ke: 'NO OVER-DESIGN', d: '删掉最后一层装饰，作品才开始呼吸。', de: 'Remove the last layer of ornament and the work breathes.' },
+    { k: '灵感爆棚', ke: 'INSPIRATION SURGE', d: '把脑内草图全部落成画布，今天不要克制。', de: 'Dump every sketch onto the canvas. Do not hold back today.' },
+    { k: '宜校准网格', ke: 'CALIBRATE THE GRID', d: '先对齐基线，再谈风格。', de: 'Align the baseline before you argue about style.' },
+    { k: '忌深夜改版', ke: 'NO LATE-NIGHT REDESIGN', d: '凌晨三点的配色，明早一定后悔。', de: 'The 3 a.m. palette will be regretted by morning.' },
+    { k: '宜备份', ke: 'BACK IT UP', d: '版本控制是创作者唯一的护身符。', de: 'Version control is a maker’s only talisman.' },
+    { k: '忌无限滚动', ke: 'STOP SCROLLING', d: '关掉信息流，去看一张真实的照片。', de: 'Close the feed and look at one real photograph.' },
+    { k: '宜单点突破', ke: 'ONE BOLD MOVE', d: '只用一个强调色，把对比拉到 8:1。', de: 'One accent color, contrast pushed to 8:1.' },
+    { k: '忌完美主义', ke: 'SHIP IT', d: '交付比完美更重要，先发第一版。', de: 'Shipping beats perfect — publish version one.' },
+    { k: '宜观察天气', ke: 'WATCH THE SKY', d: '云的灰度，是最好的无彩色训练。', de: 'The gray of clouds is the best neutral-scale drill.' }
+  ];
+
+  function renderLuck() {
+    var el = $id('luck-text');
+    if (!el) return;
+    var day = parseInt(String(date || '').slice(8, 10), 10);
+    if (!day) day = new Date().getDate();
+    var item = LUCK[((day % LUCK.length) + LUCK.length) % LUCK.length];
+    el.textContent = isEn() ? item.ke + ' — ' + item.de : item.k + ' — ' + item.d;
+    var dayEl = $id('luck-day');
+    if (dayEl) dayEl.textContent = 'NO.' + ('0' + day).slice(-2) + ' / ' + LUCK.length;
+  }
+
   function q(name) {
     var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
     return m ? decodeURIComponent(m[1]) : '';
@@ -122,19 +147,26 @@
     $id('n-system').textContent = (date ? date.replace(/-/g, '.') : '—') + ' · ' + (module || 'ARCHIVE');
   }
 
-  /* ---------- 延伸阅读：静态渲染 3 本分类书目 ---------- */
+  /* ---------- 延伸阅读：静态渲染 3 本分类书目（书名跳转豆瓣读书搜索） ---------- */
+  function doubanBook(title) {
+    return 'https://search.douban.com/book/subject_search?search_text=' +
+      encodeURIComponent(title) + '&cat=1001';
+  }
   function renderReading() {
     var list = $id('er-list');
     if (!list) return;
     var books = BOOKS[catKey] || BOOKS.typo;
     list.innerHTML = books.map(function (b) {
+      var zh = '<a href="' + doubanBook(b.t) + '" target="_blank" rel="noopener noreferrer">《' + b.t + '》</a>';
+      var en = '<a href="' + doubanBook(b.te) + '" target="_blank" rel="noopener noreferrer">' + b.te + '</a>';
       return isEn()
-        ? '<li>&gt; ' + b.te + ' — ' + b.ae + '</li>'
-        : '<li>&gt; 《' + b.t + '》 - ' + b.a + '</li>';
+        ? '<li>&gt; ' + en + ' — ' + b.ae + '</li>'
+        : '<li>&gt; ' + zh + ' - ' + b.a + '</li>';
     }).join('');
     if ($id('er-cat')) $id('er-cat').textContent = 'CURATED FOR · ' + cat.en;
   }
   renderReading();
+  renderLuck();
 
   /* ---------- 教学信息：当天数据（温度 / 天气） ---------- */
   var COND_EN = {
@@ -698,6 +730,7 @@
     renderSummary();
     renderNotes(lastMeta);
     renderReading();
+    renderLuck();
     renderData();
     renderProfile();
   });

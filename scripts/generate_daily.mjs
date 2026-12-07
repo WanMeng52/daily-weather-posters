@@ -404,6 +404,36 @@ const MOTIFS = {
 /* ---------------------------- 选择：随机 + 强制创新 ---------------------------- */
 
 const hashSeed = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+/* ==================================================================
+   摄影底图：所有展板强制带一张 Unsplash 直链照片作为最底层
+   —— 纯白 / 纯黑的“无图展板”从此不再生成；日期 + 流派决定选图
+   ================================================================== */
+const PHOTO_POOL = [
+  '1519681393784-d120267933ba', // 星空雪山
+  '1470252649378-9c29740c9fa8', // 落日山脉
+  '1470071459604-3b5ec3a7fe05', // 雾林
+  '1441974231531-c6227db76b6e', // 林间光
+  '1500534314209-a25ddb2bd429', // 高山湖
+  '1451187580459-43490279c0fa', // 全球网络
+  '1462331940025-496dfbfc7564', // 星云
+  '1518770660439-4636190af475', // 电路板微距
+  '1526374965328-7f61d4dc18c5', // 代码矩阵
+  '1493246507139-91e8fad9978e', // 湖面山影
+  '1483728642387-6c3bdd6c93e5', // 远山
+  '1444080748397-f442aa95c3e5'  // 雾中林道
+];
+
+/* 同一日期 / 流派永远取到同一张图：可复现，且每天换一张 */
+function unsplashFor(seed) {
+  const id = PHOTO_POOL[hashSeed(String(seed)) % PHOTO_POOL.length];
+  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&h=1600&q=70`;
+}
+
+/* 底图图层：照片 + 底色纱 + 点缀色染色 + 细噪点（样式见 styles/photo.css） */
+function photoLayer(seed) {
+  return `<div class="photo" aria-hidden="true"><img src="${unsplashFor(seed)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none'"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
+}
 function mulberry32(a) {
   return function () {
     a |= 0; a = (a + 0x6D2B79F5) | 0;
@@ -538,6 +568,7 @@ ${typeRules}
 ${seoMeta(`${c.date} · ${st.name} — HJ-POSTER`, `archive/${c.file}`)}
 <link rel="stylesheet" href="../styles/style.css">
 <link rel="stylesheet" href="../styles/hud.css">
+<link rel="stylesheet" href="../styles/photo.css">
 <style>${css}</style>
 </head>
 <body>
@@ -545,6 +576,7 @@ ${seoMeta(`${c.date} · ${st.name} — HJ-POSTER`, `archive/${c.file}`)}
 <!-- PIONEER-PROMPT: ${PIONEER_PROMPT} -->
 <!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace/type-scale=free -->
 <div class="p l-${LAYOUTS[c.layout].cls || c.layout}">
+${photoLayer(`${c.date}|${st.id}`)}
 <div class="motif m-${c.motif}" aria-hidden="true"></div>
 <div class="rules-grid" aria-hidden="true"></div>
 ${LAYOUTS[c.layout].html(c)}
@@ -825,6 +857,7 @@ function shellPage(o) {
 ${seoMeta(`HJ-POSTER · ${o.module} · ${o.date}`, `archive/${o.file}`)}
 <link rel="stylesheet" href="../styles/style.css">
 <link rel="stylesheet" href="../styles/hud.css">
+<link rel="stylesheet" href="../styles/photo.css">
 <style>
 html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
@@ -854,6 +887,7 @@ ${o.extraCss || ''}
 <!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace/type-scale=free -->
 <!-- MODULE: ${o.module} -->
 <div class="p">
+${photoLayer(`${o.module}|${o.date}`)}
 <div class="grid-bg" aria-hidden="true"></div>
 ${o.body}
 </div>
