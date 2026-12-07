@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.css">
 <link rel="stylesheet" href="styles/ambience.css">
 <link rel="stylesheet" href="styles/i18n.css">
+<link rel="stylesheet" href="styles/skin.css">
 </head>
 <body class="detail-page">
 <a class="back" href="index.html" data-i18n-aria="back_label" data-i18n-title="back_label" aria-label="返回画廊" title="返回画廊">
@@ -32,6 +33,9 @@
 </a>
 <button class="lang-toggle" id="lang-toggle" type="button" aria-label="切换语言 / Switch language">
   <span class="lt-b">[</span><span class="lt-opt" data-lang-opt="zh">ZH</span><span class="lt-sep">/</span><span class="lt-opt" data-lang-opt="en">EN</span><span class="lt-b">]</span>
+</button>
+<button class="skin-toggle" id="skin-toggle" type="button" aria-label="切换皮肤 / Switch skin" title="SKIN">
+  <span class="skin-b" aria-hidden="true">[</span><span class="skin-icon" aria-hidden="true">🎨</span><span class="skin-word">SKIN</span><span class="skin-sep" aria-hidden="true">/</span><span class="skin-name">AUTO</span><span class="skin-b" aria-hidden="true">]</span>
 </button>
 
 <div class="viewer">
@@ -161,5 +165,11 @@
 <script src="https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.js"></script>
 <script src="https://unpkg.com/meting@1.2/dist/Meting.min.js"></script>
 <script src="scripts/ambience.js"></script>
+<script src="scripts/skin.js"></script>
+
+<!-- SKIN · 动态准星鼠标（移动端自动禁用） -->
+<div id="cursor" aria-hidden="true">
+  <i class="cursor-ring"></i><i class="cursor-line h"></i><i class="cursor-line v"></i><i class="cursor-dot"></i>
+</div>
 </body>
 </html>

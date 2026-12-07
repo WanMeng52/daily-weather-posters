@@ -27,10 +27,10 @@
   .top{display:flex;justify-content:space-between;align-items:baseline;gap:18px;flex-wrap:wrap;
     font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);opacity:.35}
   .top a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
-  .top a:hover{color:#CCFF00}
+  .top a:hover{color:var(--accent)}
   h1{font-family:"Arial Black","Inter",sans-serif;font-weight:900;font-size:clamp(30px,6.4vw,64px);
     line-height:1;letter-spacing:-.03em;text-transform:uppercase;margin:26px 0 0}
-  h1 em{font-style:normal;color:#CCFF00}
+  h1 em{font-style:normal;color:var(--accent)}
   .sub{margin-top:14px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;
     color:var(--mute);opacity:.45}
   .head,.row{display:grid;grid-template-columns:58px 112px 104px 1fr 128px;gap:16px;align-items:baseline}
@@ -40,8 +40,8 @@
     padding:16px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;
     transition:color .18s ease,border-color .18s ease;
   }
-  .row:hover{color:#CCFF00;border-color:rgba(204,255,0,.55)}
-  .row .idx{color:#CCFF00;font-size:10px;letter-spacing:.18em;opacity:.7}
+  .row:hover{color:var(--accent);border-color:var(--accent)}
+  .row .idx{color:var(--accent);font-size:10px;letter-spacing:.18em;opacity:.7}
   .row:hover .idx{opacity:1}
   .row .date{font-size:10px;letter-spacing:.16em;opacity:.5}
   .row .mod{font-size:9px;letter-spacing:.22em;text-transform:uppercase;opacity:.35}
@@ -63,12 +63,18 @@
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.css">
 <link rel="stylesheet" href="styles/ambience.css">
+<link rel="stylesheet" href="styles/skin.css">
 </head>
 <body>
 <div class="wrap">
   <div class="top">
     <span>HJ-POSTER · ARCHIVE MODE</span>
-    <span><a href="index.html">← BACK TO GALLERY / 返回画廊</a></span>
+    <span>
+      <button class="skin-toggle" id="skin-toggle" type="button" aria-label="切换皮肤 / Switch skin" title="SKIN">
+        <span class="skin-b" aria-hidden="true">[</span><span class="skin-icon" aria-hidden="true">🎨</span><span class="skin-word">SKIN</span><span class="skin-sep" aria-hidden="true">/</span><span class="skin-name">AUTO</span><span class="skin-b" aria-hidden="true">]</span>
+      </button>
+      <a href="index.html">← BACK TO GALLERY / 返回画廊</a>
+    </span>
   </div>
 
   <h1>Archive <em>/ 演化档案</em></h1>
@@ -153,5 +159,11 @@
 <script src="https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.js"></script>
 <script src="https://unpkg.com/meting@1.2/dist/Meting.min.js"></script>
 <script src="scripts/ambience.js"></script>
+<script src="scripts/skin.js"></script>
+
+<!-- SKIN · 动态准星鼠标（移动端自动禁用） -->
+<div id="cursor" aria-hidden="true">
+  <i class="cursor-ring"></i><i class="cursor-line h"></i><i class="cursor-line v"></i><i class="cursor-dot"></i>
+</div>
 </body>
 </html>

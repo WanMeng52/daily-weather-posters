@@ -1,0 +1,318 @@
+/* ==========================================================================
+   HJ-POSTER · skin.css —— 主题皮肤系统 + 动态准星鼠标
+   1) :root 定义三枚全局色：--bg-color / --text-color / --accent-color
+   2) 三套皮肤挂在 body[data-theme]：default / light / cyber
+   3) 旧变量 --bg/--ink/--accent/--mute/--line/--panel 全部映射到新变量，
+      因此全站卡片、边框、文字自动跟随皮肤
+   4) 右上角 [ 🎨 SKIN ] 按钮 + div#cursor 准星
+   ========================================================================== */
+
+/* ---------- 1. 全局色变量（默认 = 机能风） ---------- */
+:root{
+  --bg-color:#0B0B0C;
+  --text-color:#F5F6F4;
+  --accent-color:#CCFF00;
+  --mute-color:#7E8489;
+  --line-color:rgba(245,246,244,.18);
+  --panel-color:#111214;
+  --glow-color:rgba(204,255,0,.45);
+}
+
+/* ---------- 2. 三套皮肤 ---------- */
+body[data-theme="default"],
+html[data-theme="default"]{
+  --bg-color:#0B0B0C;
+  --text-color:#F5F6F4;
+  --accent-color:#CCFF00;
+  --mute-color:#7E8489;
+  --line-color:rgba(245,246,244,.18);
+  --panel-color:#111214;
+  --glow-color:rgba(204,255,0,.45);
+}
+
+/* 浅色：极简 / 杂志 / 编辑风 */
+body[data-theme="light"],
+html[data-theme="light"]{
+  --bg-color:#F1F0EA;
+  --text-color:#14151A;
+  --accent-color:#2E6BFF;
+  --mute-color:#6C6A61;
+  --line-color:rgba(20,21,26,.16);
+  --panel-color:#E7E5DC;
+  --glow-color:rgba(46,107,255,.32);
+}
+
+/* 赛博：赛博 / 极繁 / 解构风 */
+body[data-theme="cyber"],
+html[data-theme="cyber"]{
+  --bg-color:#160A28;
+  --text-color:#FF77D9;
+  --accent-color:#00E8FF;
+  --mute-color:#A98BC6;
+  --line-color:rgba(255,119,217,.22);
+  --panel-color:#1E0F35;
+  --glow-color:rgba(0,232,255,.42);
+}
+
+/* ---------- 3. 旧变量映射（全站卡片 / 边框 / 文字统一取皮肤色） ---------- */
+body{
+  --bg:var(--bg-color);
+  --ink:var(--text-color);
+  --accent:var(--accent-color);
+  --mute:var(--mute-color);
+  --line:var(--line-color);
+  --panel:var(--panel-color);
+  background:var(--bg-color);
+  color:var(--text-color);
+  transition:background-color .38s ease,color .38s ease;
+}
+
+/* 卡片与面板：背景 / 边框 / 文字 */
+.card,
+.gacha-card,
+.panel,
+.notes,
+.teach,
+.profile,
+.design-notes,
+.ext-read,
+.meta-list{
+  color:var(--text-color);
+}
+.card{
+  background:var(--panel-color);
+  border-color:var(--line-color);
+}
+.card .shot,
+.shot{
+  border-color:var(--line-color);
+}
+.card:hover .shot,
+.card:focus-visible .shot{
+  border-color:var(--accent-color);
+  box-shadow:0 0 22px -10px var(--glow-color);
+}
+.gacha-back{
+  background:var(--bg-color);
+  border-color:var(--accent-color);
+  color:var(--accent-color);
+}
+.gacha-sub,
+.card .cap,
+.card .meta,
+.stats,
+.foot{
+  color:var(--mute-color);
+}
+
+/* gacha 背面细节色 */
+.gacha-back-k,
+.gacha-back-arrow,
+.gacha-title{
+  color:var(--accent-color);
+}
+.gacha-back{
+  box-shadow:inset 0 0 40px -24px var(--glow-color);
+}
+
+/* 站点底图 / 数据看板 */
+#bg-environment,
+.stats .stat{
+  background:var(--bg-color);
+}
+.stat b,
+.stats b{
+  color:var(--text-color);
+}
+.hud,
+.scan{
+  color:var(--text-color);
+}
+
+/* 详情页正文 / 线索 / 元信息 */
+body.detail-page .frame{
+  background:var(--panel-color);
+}
+body.detail-page .hint{
+  color:var(--mute-color);
+}
+body.detail-page .notes,
+body.detail-page .dn-list,
+body.detail-page .er-list,
+body.detail-page .meta-list,
+body.detail-page .cta{
+  border-color:var(--line-color);
+}
+body.detail-page .luck{
+  border-color:var(--accent-color);
+  background:transparent;
+}
+body.detail-page .luck-title,
+body.detail-page .luck-text{
+  color:var(--accent-color);
+}
+body.detail-page .er-list a{
+  border-bottom-color:var(--accent-color);
+}
+body.detail-page .er-list a:hover{
+  color:var(--accent-color);
+}
+
+/* 顶部按钮：语言 / 皮肤 —— 同一套 HUD 按钮语言 */
+.lang-toggle,
+.skin-toggle{
+  background:var(--panel-color);
+  border-color:var(--accent-color);
+  color:var(--text-color);
+  box-shadow:0 0 16px -10px var(--glow-color);
+}
+.lang-toggle:hover,
+.lang-toggle:focus-visible,
+.skin-toggle:hover,
+.skin-toggle:focus-visible{
+  background:var(--accent-color);
+  border-color:var(--accent-color);
+  color:var(--bg-color);
+  box-shadow:0 0 22px -4px var(--glow-color);
+}
+.lang-toggle .lt-opt.on,
+.skin-toggle .skin-opt{
+  color:var(--accent-color);
+}
+.lang-toggle:hover .lt-opt.on,
+.skin-toggle:hover .skin-opt{
+  color:var(--bg-color);
+}
+
+/* ---------- 4. SKIN 按钮 ---------- */
+.top-actions{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.skin-toggle{
+  margin-left:8px;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:6px 10px;
+  font-family:var(--mono,"JetBrains Mono",Consolas,monospace);
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.14em;
+  line-height:1;
+  text-transform:uppercase;
+  border:1px solid var(--accent-color);
+  cursor:pointer;
+  -webkit-appearance:none;
+  appearance:none;
+  transition:background-color .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+.skin-toggle .skin-icon{font-size:12px;line-height:1}
+.skin-toggle .skin-word{letter-spacing:.16em}
+.skin-toggle .skin-b{opacity:.75}
+.skin-toggle .skin-sep{opacity:.6}
+.skin-toggle .skin-name{
+  font-size:9px;
+  letter-spacing:.18em;
+  opacity:.8;
+  min-width:3.4em;
+}
+@media (max-width:520px){
+  .skin-toggle{padding:5px 7px;font-size:10px;gap:5px}
+  .skin-toggle .skin-name{display:none}
+}
+
+/* 详情页：HUD 隐藏，[ 🎨 SKIN ] 固定在语言按钮左侧 */
+body.detail-page .skin-toggle{
+  position:fixed;
+  top:16px;
+  right:112px;
+  z-index:70;
+  padding:8px 12px;
+}
+@media (max-width:768px){
+  body.detail-page .skin-toggle{
+    top:10px;
+    right:92px;
+    padding:7px 9px;
+    font-size:10px;
+  }
+}
+
+/* ---------- 5. 动态准星鼠标 ---------- */
+html.has-cursor,
+html.has-cursor body,
+html.has-cursor a,
+html.has-cursor button,
+html.has-cursor select,
+html.has-cursor input,
+html.has-cursor label{
+  cursor:none;
+}
+#cursor{
+  position:fixed;
+  left:0;
+  top:0;
+  width:26px;
+  height:26px;
+  margin:-13px 0 0 -13px;
+  z-index:2147483000;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .22s ease;
+  will-change:transform;
+}
+#cursor.on{opacity:1}
+#cursor .cursor-ring{
+  position:absolute;
+  inset:0;
+  border:1px solid var(--accent-color);
+  border-radius:50%;
+  opacity:.55;
+  transition:transform .2s ease,border-color .3s ease;
+}
+#cursor .cursor-line{
+  position:absolute;
+  background:var(--accent-color);
+  transition:background-color .3s ease;
+}
+#cursor .cursor-line.h{
+  left:0;right:0;top:50%;height:1px;
+}
+#cursor .cursor-line.v{
+  top:0;bottom:0;left:50%;width:1px;
+}
+#cursor .cursor-dot{
+  position:absolute;
+  left:50%;top:50%;
+  width:4px;height:4px;
+  margin:-2px 0 0 -2px;
+  border-radius:50%;
+  background:var(--accent-color);
+  transition:background-color .3s ease,transform .18s ease;
+}
+#cursor.is-hot .cursor-ring{
+  transform:scale(1.45);
+  opacity:.9;
+}
+#cursor.is-down .cursor-dot{
+  transform:scale(1.8);
+}
+@media (hover:none),(pointer:coarse){
+  #cursor{display:none!important}
+  html.has-cursor,
+  html.has-cursor body,
+  html.has-cursor a,
+  html.has-cursor button,
+  html.has-cursor select,
+  html.has-cursor input{cursor:auto}
+}
+
+/* 皮肤切换时，卡片取景框与文字不过渡到闪烁 */
+@media (prefers-reduced-motion:reduce){
+  body,
+  #cursor,
+  #cursor *{transition:none!important}
+}
