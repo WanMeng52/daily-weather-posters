@@ -372,6 +372,9 @@
 <link rel="stylesheet" href="styles/effects.css">
 <link rel="stylesheet" href="styles/hud.css">
 <link rel="stylesheet" href="styles/scroll.css">
+<!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.css">
+<link rel="stylesheet" href="styles/ambience.css">
 </head>
 <body data-scroll="1">
 <div class="boot" id="boot" aria-hidden="true">
@@ -516,9 +519,9 @@
   <!-- 数据看板：由 scripts/generate_daily.mjs 在 rebuildIndex 时重写 -->
   <section class="stats" id="stats">
 <!-- STATS -->
-    <div class="stat"><span class="k">UPTIME</span><div class="v" data-stat="days">01</div><span class="u">DAYS SINCE 001</span></div>
-    <div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">12</div><span class="u">ARCHIVED WORKS</span></div>
-    <div class="stat"><span class="k">CURRENT_STYLE</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">Maximalism</div><span class="u">LATEST EXPERIMENT · 2026.12.06</span></div>
+    <div class="stat"><span class="k">UPTIME</span><div class="v" data-stat="days">02</div><span class="u">DAYS SINCE 001</span></div>
+    <div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">14</div><span class="u">ARCHIVED WORKS</span></div>
+    <div class="stat"><span class="k">CURRENT_STYLE</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">Editorial</div><span class="u">LATEST EXPERIMENT · 2026.12.07</span></div>
 <!-- /STATS -->
   </section>
 
@@ -536,62 +539,72 @@
     </div>
     <div class="grid" id="archive-grid">
 <!-- ARCHIVE_CARDS -->
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-decon.html&amp;cat=spatial&amp;style=Deconstruction · 解构主义&amp;date=2026-12-06&amp;module=SPATIAL" data-title="Deconstruction · 解构主义">
-      <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-decon.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">Deconstruction · 解构主义</span></div>
+    <a class="card" data-module="WEATHER" data-title="Editorial" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261207.html&amp;cat=typo&amp;style=Editorial&amp;date=2026-12-07&amp;module=WEATHER">
+      <span class="tag">TYPOGRAPHY</span>
+      <div class="shot"><iframe src="archive/poster_20261207.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.07</b></span><span class="mch">WEATHER</span><span class="cap-title">Editorial · 杂志编辑</span></div>
     </a>
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-maximal.html&amp;cat=typo&amp;style=Maximalism · 极繁主义&amp;date=2026-12-06&amp;module=WEATHER" data-title="Maximalism · 极繁主义">
+    <a class="card" data-module="WEATHER" data-title="Maximalism" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-maximal.html&amp;cat=typo&amp;style=Maximalism&amp;date=2026-12-06&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="archive/poster_20261206-maximal.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">Maximalism · 极繁主义</span></div>
     </a>
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-nature.html&amp;cat=spatial&amp;style=Minimal Nature · 极简自然&amp;date=2026-12-06&amp;module=SPATIAL" data-title="Minimal Nature · 极简自然">
-      <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-nature.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">Minimal Nature · 极简自然</span></div>
-    </a>
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-dataviz.html&amp;cat=spatial&amp;style=Data Visualization · 数据可视化&amp;date=2026-12-06&amp;module=SPATIAL" data-title="Data Visualization · 数据可视化">
-      <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-dataviz.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">Data Visualization · 数据可视化</span></div>
-    </a>
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-popdot.html&amp;cat=typo&amp;style=Pop Dots · 波普圆点&amp;date=2026-12-06&amp;module=WEATHER" data-title="Pop Dots · 波普圆点">
+    <a class="card" data-module="WEATHER" data-title="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-popdot.html&amp;cat=typo&amp;style=WEATHER&amp;date=2026-12-06&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="archive/poster_20261206-popdot.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">Pop Dots · 波普圆点</span></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">WEATHER · 天气海报</span></div>
     </a>
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-typo.html&amp;cat=typo&amp;style=Constructivism&amp;date=2026-12-06&amp;module=WEATHER" data-title="Constructivism · 构成主义">
+    <a class="card" data-module="WEATHER" data-title="Constructivism" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-typo.html&amp;cat=typo&amp;style=Constructivism&amp;date=2026-12-06&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="archive/poster_20261206-typo.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">Constructivism · 构成主义</span></div>
     </a>
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206.html&amp;cat=typo&amp;style=Y2K&amp;date=2026-12-06&amp;module=WEATHER" data-title="Y2K · 千禧风">
+    <a class="card" data-module="WEATHER" data-title="Y2K" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206.html&amp;cat=typo&amp;style=Y2K&amp;date=2026-12-06&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe src="archive/poster_20261206.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">Y2K · 千禧风</span></div>
     </a>
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-spatial.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL" data-title="SPATIAL · 空间展板">
-      <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-spatial.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">SPATIAL · 空间展板</span></div>
-    </a>
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-magazine.html&amp;cat=spatial&amp;style=Magazine&amp;date=2026-12-06&amp;module=SPATIAL" data-title="Magazine · 杂志风">
-      <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-magazine.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">Magazine · 杂志风</span></div>
-    </a>
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-brutalism.html&amp;cat=spatial&amp;style=Brutalism&amp;date=2026-12-06&amp;module=SPATIAL" data-title="Brutalism · 粗野主义">
+    <a class="card" data-module="SPATIAL" data-title="Brutalism" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-brutalism.html&amp;cat=spatial&amp;style=Brutalism&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
       <div class="shot"><iframe src="archive/poster_20261206-brutalism.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">Brutalism · 粗野主义</span></div>
     </a>
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-datatech.html&amp;cat=spatial&amp;style=Data Tech&amp;date=2026-12-06&amp;module=SPATIAL" data-title="Data Tech · 数据科技风">
+    <a class="card" data-module="SPATIAL" data-title="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-datatech.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
       <div class="shot"><iframe src="archive/poster_20261206-datatech.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">Data Tech · 数据科技风</span></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">SPATIAL · 空间展板</span></div>
     </a>
-    <a class="card" data-module="UI" data-cat="ipui" style="--cat:#779E00" href="detail.html?p=archive/poster_20261206-ipui.html&amp;cat=ipui&amp;style=UI&amp;date=2026-12-06&amp;module=UI" data-title="UI · 界面概念">
+    <a class="card" data-module="SPATIAL" data-title="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-dataviz.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
+      <span class="tag">SPATIAL</span>
+      <div class="shot"><iframe src="archive/poster_20261206-dataviz.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">SPATIAL · 空间展板</span></div>
+    </a>
+    <a class="card" data-module="SPATIAL" data-title="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-decon.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
+      <span class="tag">SPATIAL</span>
+      <div class="shot"><iframe src="archive/poster_20261206-decon.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">SPATIAL · 空间展板</span></div>
+    </a>
+    <a class="card" data-module="SPATIAL" data-title="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-magazine.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
+      <span class="tag">SPATIAL</span>
+      <div class="shot"><iframe src="archive/poster_20261206-magazine.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">SPATIAL · 空间展板</span></div>
+    </a>
+    <a class="card" data-module="SPATIAL" data-title="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-nature.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
+      <span class="tag">SPATIAL</span>
+      <div class="shot"><iframe src="archive/poster_20261206-nature.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">SPATIAL · 空间展板</span></div>
+    </a>
+    <a class="card" data-module="SPATIAL" data-title="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-spatial.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
+      <span class="tag">SPATIAL</span>
+      <div class="shot"><iframe src="archive/poster_20261206-spatial.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">SPATIAL · 空间展板</span></div>
+    </a>
+    <a class="card" data-module="SPATIAL" data-title="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-spatial2.html&amp;cat=spatial&amp;style=SPATIAL&amp;date=2026-12-06&amp;module=SPATIAL">
+      <span class="tag">SPATIAL</span>
+      <div class="shot"><iframe src="archive/poster_20261206-spatial2.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">SPATIAL · 空间展板</span></div>
+    </a>
+    <a class="card" data-module="UI" data-title="UI" data-cat="ipui" style="--cat:#779E00" href="detail.html?p=archive/poster_20261206-ipui.html&amp;cat=ipui&amp;style=UI&amp;date=2026-12-06&amp;module=UI">
       <span class="tag">IP &amp; UI</span>
       <div class="shot"><iframe src="archive/poster_20261206-ipui.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">UI</span><span class="cap-title">UI · 界面概念</span></div>
@@ -974,6 +987,19 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
 })();
 </script>
+
+<!-- AMBIENCE · 环境音：网易云 Lo-fi 歌单（APlayer + MetingJS） -->
+<div id="ambience" aria-label="AMBIENCE / 环境音播放器">
+  <div class="amb-status" role="status" aria-live="polite">
+    <span class="amb-tag">[🎵 AMBIENCE]</span>
+    <span class="amb-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="amb-state" id="amb-state">STANDBY</span>
+  </div>
+  <meting-js server="netease" type="playlist" id="7079681151" fixed="true" autoplay="false" theme="#CCFF00" preload="none"></meting-js>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.js"></script>
+<script src="https://unpkg.com/meting@1.2/dist/Meting.min.js"></script>
+<script src="scripts/ambience.js"></script>
 
 </body>
 </html>

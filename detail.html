@@ -19,6 +19,9 @@
 <link rel="stylesheet" href="styles/style.css">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="styles/detail.css">
+<!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.css">
+<link rel="stylesheet" href="styles/ambience.css">
 </head>
 <body class="detail-page">
 <a class="back" href="index.html" aria-label="返回画廊" title="返回画廊">
@@ -77,6 +80,20 @@
       </div>
     </section>
 
+    <!-- 延伸阅读：按海报分类静态匹配 3 本经典书目 -->
+    <section class="ext-read" id="ext-read" aria-label="延伸阅读">
+      <div class="er-head">
+        <span class="er-title"><i>📖</i>延伸阅读</span>
+        <span class="er-en">FURTHER READING</span>
+      </div>
+      <ul class="er-list" id="er-list">
+        <li>&gt; 《写给大家看的设计书》 - 罗宾·威廉姆斯</li>
+        <li>&gt; 《设计中的设计》 - 原研哉</li>
+        <li>&gt; 《平面设计中的网格系统》 - 约瑟夫·米勒-布罗克曼</li>
+      </ul>
+      <p class="er-cat" id="er-cat">CURATED FOR · TYPOGRAPHY</p>
+    </section>
+
     <dl class="meta-list">
       <dt>CATEGORY</dt>
       <dd id="n-category">TYPOGRAPHY</dd>
@@ -117,5 +134,18 @@
 <!-- 一键下载：把海报 DOM 截取为不可编辑的 PNG -->
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
 <script src="scripts/detail.js" defer></script>
+
+<!-- AMBIENCE · 环境音：网易云 Lo-fi 歌单（APlayer + MetingJS） -->
+<div id="ambience" aria-label="AMBIENCE / 环境音播放器">
+  <div class="amb-status" role="status" aria-live="polite">
+    <span class="amb-tag">[🎵 AMBIENCE]</span>
+    <span class="amb-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="amb-state" id="amb-state">STANDBY</span>
+  </div>
+  <meting-js server="netease" type="playlist" id="7079681151" fixed="true" autoplay="false" theme="#CCFF00" preload="none"></meting-js>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.js"></script>
+<script src="https://unpkg.com/meting@1.2/dist/Meting.min.js"></script>
+<script src="scripts/ambience.js"></script>
 </body>
 </html>

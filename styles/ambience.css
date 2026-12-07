@@ -1,0 +1,278 @@
+/* ============================================================
+   AMBIENCE · 全站环境音（APlayer + MetingJS）
+   1) 把 APlayer 固定播放器改造成暗黑机能风：1px 荧光线、等宽字
+   2) [🎵 AMBIENCE] 状态条 + 三根跳动音轨（播放时动，暂停时直线）
+   3) 桌面：首页贴系统日志左侧；其它页左下角
+      移动端（≤768px）：折叠为左下角 58×58 迷你方块，不挡正文
+   只新增模块，不改主页画廊 / HUD 面板的任何几何。
+   ============================================================ */
+
+#ambience {
+  --amb-accent: #CCFF00;
+  --amb-ink: #F5F6F4;
+  --amb-mute: #7E8489;
+  --amb-line: rgba(245, 246, 244, .16);
+  --amb-panel: rgba(7, 8, 9, .88);
+  --amb-mono: "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+  --amb-w: 300px;
+  --amb-left: 16px;
+  --amb-right: auto;
+  --amb-bottom: 16px;
+}
+
+/* ---------- 播放器定位：外层与 body 同步，覆盖 APlayer 默认左下 ---------- */
+#ambience .aplayer.aplayer-fixed,
+#ambience .aplayer.aplayer-fixed .aplayer-body {
+  position: fixed !important;
+  left: var(--amb-left) !important;
+  right: var(--amb-right) !important;
+  bottom: var(--amb-bottom) !important;
+  top: auto !important;
+  margin: 0 !important;
+  width: var(--amb-w) !important;
+  max-width: calc(100vw - 32px) !important;
+  z-index: 99 !important;
+}
+
+#ambience .aplayer.aplayer-fixed {
+  box-sizing: border-box;
+  overflow: visible;
+  max-width: var(--amb-w) !important;
+}
+
+#ambience .aplayer.aplayer-fixed .aplayer-body {
+  box-sizing: border-box;
+  height: 66px;
+  padding-right: 18px !important;
+  background: var(--amb-panel) !important;
+  border: 1px solid rgba(204, 255, 0, .30) !important;
+  border-bottom: 0 !important;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, .45),
+    0 -18px 40px -24px rgba(0, 0, 0, .95),
+    inset 0 1px 0 rgba(204, 255, 0, .16);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: left .25s ease, right .25s ease, bottom .25s ease, width .25s ease;
+}
+
+/* 固定歌词会横贯屏幕，环境音不需要 */
+#ambience .aplayer.aplayer-fixed .aplayer-lrc { display: none !important; }
+
+/* ---------- 封面 ---------- */
+#ambience .aplayer-pic {
+  width: 66px;
+  height: 66px;
+  background-color: #0B0B0C;
+  background-size: cover;
+  border-right: 1px solid rgba(245, 246, 244, .10);
+  filter: saturate(.72) contrast(1.08) brightness(.92);
+  transition: filter .25s ease;
+}
+#ambience .aplayer-pic:hover { filter: saturate(1) contrast(1.06) brightness(1); }
+#ambience .aplayer-pic .aplayer-play,
+#ambience .aplayer-pic .aplayer-pause {
+  border-color: var(--amb-accent);
+  background: rgba(7, 8, 9, .55);
+  box-shadow: 0 0 14px -4px var(--amb-accent);
+}
+#ambience .aplayer-pic .aplayer-play svg,
+#ambience .aplayer-pic .aplayer-pause svg { fill: var(--amb-accent); }
+
+/* ---------- 曲目信息（极小等宽字） ---------- */
+#ambience .aplayer-info {
+  height: 66px;
+  padding: 12px 7px 0 10px;
+  border-top: 0 !important;
+}
+#ambience .aplayer-info .aplayer-music {
+  margin: 0 0 12px 3px;
+  padding-bottom: 0;
+  line-height: 1.35;
+}
+#ambience .aplayer-title,
+#ambience .aplayer-author {
+  font-family: var(--amb-mono);
+  font-weight: 400;
+  letter-spacing: .05em;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#ambience .aplayer-title { font-size: 10px; color: var(--amb-ink); }
+#ambience .aplayer-author { font-size: 8px; color: var(--amb-mute); margin-top: 3px; letter-spacing: .12em; }
+
+/* ---------- 进度条 / 时间 ---------- */
+#ambience .aplayer-controller { align-items: center; }
+#ambience .aplayer-bar-wrap { margin: 0 0 0 3px; }
+#ambience .aplayer-bar,
+#ambience .aplayer-bar .aplayer-loaded,
+#ambience .aplayer-bar .aplayer-played { height: 1px; }
+#ambience .aplayer-bar { background: rgba(245, 246, 244, .16); }
+#ambience .aplayer-bar .aplayer-loaded { background: rgba(245, 246, 244, .28); }
+#ambience .aplayer-bar .aplayer-played {
+  background: var(--amb-accent) !important;
+  box-shadow: 0 0 8px rgba(204, 255, 0, .65);
+}
+#ambience .aplayer-thumb { background: var(--amb-accent) !important; }
+#ambience .aplayer-time { color: var(--amb-mute); font-family: var(--amb-mono); font-size: 8px; letter-spacing: .08em; }
+#ambience .aplayer-time .aplayer-icon path { fill: var(--amb-mute); }
+#ambience .aplayer-icon path { transition: fill .2s ease; }
+#ambience .aplayer-icon:hover path { fill: var(--amb-accent); }
+
+/* ---------- 收起 / 展开按钮 ---------- */
+#ambience .aplayer-miniswitcher {
+  width: 18px;
+  background: rgba(204, 255, 0, .06);
+  border-left: 1px solid rgba(204, 255, 0, .16);
+  border-radius: 0;
+}
+#ambience .aplayer-miniswitcher .aplayer-icon path { fill: var(--amb-mute); }
+#ambience .aplayer-miniswitcher:hover .aplayer-icon path { fill: var(--amb-accent); }
+
+/* ---------- 播放列表：暗底细线 ---------- */
+#ambience .aplayer-list {
+  background: rgba(7, 8, 9, .96) !important;
+  border: 1px solid rgba(204, 255, 0, .22) !important;
+  border-bottom: 0 !important;
+  margin-bottom: 65px !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+#ambience .aplayer-list ol { max-height: 208px; }
+#ambience .aplayer-list ol li {
+  height: 28px;
+  line-height: 28px;
+  padding: 0 12px;
+  font-family: var(--amb-mono);
+  font-size: 9px;
+  letter-spacing: .04em;
+  color: #C9CDCB;
+  background: transparent;
+  border-top: 1px solid rgba(245, 246, 244, .06);
+}
+#ambience .aplayer-list ol li:hover { background: rgba(204, 255, 0, .07); }
+#ambience .aplayer-list ol li.aplayer-list-light { background: rgba(204, 255, 0, .12); color: var(--amb-accent); }
+#ambience .aplayer-list ol li .aplayer-list-index,
+#ambience .aplayer-list ol li .aplayer-list-author { color: var(--amb-mute); }
+#ambience .aplayer-list ol li .aplayer-list-cur { background: var(--amb-accent) !important; }
+
+/* ---------- [🎵 AMBIENCE] 状态条 + 跳动音轨 ---------- */
+.amb-status {
+  position: fixed;
+  left: var(--amb-left, 16px);
+  right: auto;
+  bottom: 90px;
+  z-index: 98;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0 9px;
+  font-family: var(--amb-mono, "JetBrains Mono", Consolas, monospace);
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #C9CDCB;
+  background: rgba(7, 8, 9, .82);
+  border: 1px solid rgba(245, 246, 244, .16);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  transition: border-color .25s ease, color .25s ease;
+}
+.amb-status .amb-tag { white-space: nowrap; opacity: .92; }
+.amb-status .amb-state { color: var(--amb-mute, #7E8489); letter-spacing: .14em; }
+#ambience.is-playing .amb-status { border-color: rgba(204, 255, 0, .42); color: #F5F6F4; }
+#ambience.is-playing .amb-status .amb-state { color: #CCFF00; }
+
+.amb-eq {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 12px;
+  height: 11px;
+  flex: 0 0 auto;
+}
+.amb-eq i {
+  display: block;
+  width: 2px;
+  height: 2px;
+  background: #CCFF00;
+  box-shadow: 0 0 6px rgba(204, 255, 0, .6);
+  /* 暂停：三条等高静止直线 */
+  transition: height .22s ease;
+}
+#ambience.is-playing .amb-eq i {
+  animation: amb-eq-bounce .78s ease-in-out infinite;
+}
+#ambience.is-playing .amb-eq i:nth-child(2) { animation-duration: .54s; animation-delay: -.18s; }
+#ambience.is-playing .amb-eq i:nth-child(3) { animation-duration: .92s; animation-delay: -.34s; }
+@keyframes amb-eq-bounce {
+  0%, 100% { height: 2px; }
+  32% { height: 10px; }
+  64% { height: 4px; }
+}
+
+/* 详情页：为固定播放器留出底部呼吸位 */
+body.detail-page .notes { padding-bottom: 112px; }
+
+/* ---------- 桌面：首页播放器贴到系统日志左侧 ---------- */
+@media (min-width: 1100px) {
+  body:has(#syslog) #ambience {
+    --amb-left: auto;
+    --amb-right: 332px;
+  }
+  body:has(#syslog) .amb-status {
+    left: auto;
+    right: 332px;
+  }
+}
+
+/* ---------- 移动端：折叠为左下角迷你方块 ---------- */
+@media (max-width: 768px) {
+  #ambience {
+    --amb-w: 58px;
+    --amb-left: 12px;
+    --amb-right: auto;
+    --amb-bottom: 12px;
+  }
+  #ambience .aplayer.aplayer-fixed,
+  #ambience .aplayer.aplayer-fixed .aplayer-body {
+    width: 58px !important;
+    max-width: 58px !important;
+    height: 58px !important;
+  }
+  #ambience .aplayer.aplayer-fixed .aplayer-body {
+    padding-right: 0 !important;
+    border-bottom: 1px solid rgba(204, 255, 0, .30) !important;
+  }
+  #ambience .aplayer-pic {
+    width: 58px;
+    height: 58px;
+    border-right: 0;
+  }
+  #ambience .aplayer.aplayer-fixed .aplayer-info,
+  #ambience .aplayer.aplayer-fixed .aplayer-miniswitcher,
+  #ambience .aplayer.aplayer-fixed .aplayer-list { display: none !important; }
+  #ambience .aplayer-pic .aplayer-play { width: 24px; height: 24px; margin: 0 -14px -14px 0; }
+  #ambience .aplayer-pic .aplayer-pause { width: 15px; height: 15px; }
+  .amb-status {
+    left: 12px;
+    right: auto;
+    bottom: 78px;
+    height: 22px;
+    padding: 0 8px;
+    font-size: 7px;
+    letter-spacing: .13em;
+  }
+  body.detail-page .notes { padding-bottom: 96px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ambience.is-playing .amb-eq i { animation: none; height: 5px; }
+  #ambience .aplayer.aplayer-fixed .aplayer-body { transition: none; }
+}

@@ -60,6 +60,9 @@
     .row .go{display:none}
   }
 </style>
+<!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.css">
+<link rel="stylesheet" href="styles/ambience.css">
 </head>
 <body>
 <div class="wrap">
@@ -137,5 +140,18 @@
     });
 })();
 </script>
+
+<!-- AMBIENCE · 环境音：网易云 Lo-fi 歌单（APlayer + MetingJS） -->
+<div id="ambience" aria-label="AMBIENCE / 环境音播放器">
+  <div class="amb-status" role="status" aria-live="polite">
+    <span class="amb-tag">[🎵 AMBIENCE]</span>
+    <span class="amb-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="amb-state" id="amb-state">STANDBY</span>
+  </div>
+  <meting-js server="netease" type="playlist" id="7079681151" fixed="true" autoplay="false" theme="#CCFF00" preload="none"></meting-js>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.js"></script>
+<script src="https://unpkg.com/meting@1.2/dist/Meting.min.js"></script>
+<script src="scripts/ambience.js"></script>
 </body>
 </html>

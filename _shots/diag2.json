@@ -1,0 +1,23 @@
+{
+  "before": {
+    "loadMeting": "function",
+    "aplayers": "object",
+    "errs": [],
+    "metingScript": "https://unpkg.com/meting@1.2/dist/Meting.min.js",
+    "elems": 1,
+    "bodyChildren": [],
+    "aplayerCount": 0
+  },
+  "manual": {
+    "ok": true,
+    "aplayerCount": 0,
+    "html": ""
+  },
+  "events": [
+    "LOG error Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "LOG error Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "LOG error Failed to load resource: the server responded with a status of 429 ()"
+  ],
+  "textLen": 1795,
+  "textTail": "atechange=function(){if(4===h.readyState&&(200<=h.status&&300>h.status||304===h.status)){var b=JSON.parse(h.responseText);a(d,b)}},h.open('get',g,!0),h.send(null)}else if(d.dataset.url){var i=[{name:d.dataset.name||d.dataset.title||'Audio name',artist:d.dataset.artist||d.dataset.author||'Audio artist',url:d.dataset.url,cover:d.dataset.cover||d.dataset.pic,lrc:d.dataset.lrc,type:d.dataset.type||'auto'}];a(d,i)}},e=0;e<c.length;e++)d()};document.addEventListener('DOMContentLoaded',loadMeting,!1);\n"
+}

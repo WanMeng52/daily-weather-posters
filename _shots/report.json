@@ -1,0 +1,751 @@
+{
+  "detailDesktop": {
+    "url": "http://127.0.0.1:8125/detail.html?cat=spatial&style=BRUTALISM&date=2026-12-06&module=spatial",
+    "viewport": {
+      "w": 1418,
+      "h": 1002
+    },
+    "scrollW": 1418,
+    "scrollH": 1504,
+    "reading": [
+      "> 《建筑：形式、空间和秩序》 - 程大锦",
+      "> 《外部空间设计》 - 芦原义信",
+      "> 《设计中的设计》 - 原研哉"
+    ],
+    "readingHead": "📖延伸阅读",
+    "readingCat": "CURATED FOR · SPATIAL",
+    "readingRects": [
+      {
+        "t": "> 《建筑：形式、空间和秩序》 - 程大锦",
+        "y": 815.7,
+        "h": 33.4
+      },
+      {
+        "t": "> 《外部空间设计》 - 芦原义信",
+        "y": 849.1,
+        "h": 33.4
+      },
+      {
+        "t": "> 《设计中的设计》 - 原研哉",
+        "y": 882.5,
+        "h": 32.4
+      }
+    ],
+    "notesRect": {
+      "x": 992.6,
+      "y": 0,
+      "w": 425.4,
+      "h": 1504.4,
+      "pos": "static",
+      "display": "flex",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "ctaRect": {
+      "x": 1027.6,
+      "y": 1131.4,
+      "w": 356.4,
+      "h": 173,
+      "pos": "static",
+      "display": "flex",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "playerHost": {
+      "x": 0,
+      "y": 1504.4,
+      "w": 1418,
+      "h": 0,
+      "pos": "static",
+      "display": "block",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "status": {
+      "x": 16,
+      "y": 888,
+      "w": 161.4,
+      "h": 24,
+      "pos": "fixed",
+      "display": "flex",
+      "z": "98",
+      "ov": "visible",
+      "font": "\"JetBrains Mono\"",
+      "fs": "8px"
+    },
+    "statusText": "STANDBY",
+    "eqBars": [
+      "2px",
+      "2px",
+      "2px"
+    ],
+    "rootClass": "",
+    "meting": {
+      "x": 0,
+      "y": 1504.4,
+      "w": 0,
+      "h": 0,
+      "pos": "static",
+      "display": "inline",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "aplayer": null,
+    "aBody": null,
+    "aPic": null,
+    "aInfo": null,
+    "aMini": null,
+    "syslog": null,
+    "likebar": {
+      "x": 1358,
+      "y": 942,
+      "w": 42,
+      "h": 42,
+      "pos": "fixed",
+      "display": "grid",
+      "z": "55",
+      "ov": "visible",
+      "font": "Arial",
+      "fs": "13.3333px"
+    },
+    "audio": null,
+    "backLink": {
+      "x": 16,
+      "y": 16,
+      "w": 40,
+      "h": 40,
+      "pos": "fixed",
+      "display": "grid",
+      "z": "60",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    }
+  },
+  "detailAfterPlay": {
+    "url": "http://127.0.0.1:8125/detail.html?cat=spatial&style=BRUTALISM&date=2026-12-06&module=spatial",
+    "viewport": {
+      "w": 1418,
+      "h": 1002
+    },
+    "scrollW": 1418,
+    "scrollH": 1504,
+    "reading": [
+      "> 《建筑：形式、空间和秩序》 - 程大锦",
+      "> 《外部空间设计》 - 芦原义信",
+      "> 《设计中的设计》 - 原研哉"
+    ],
+    "readingHead": "📖延伸阅读",
+    "readingCat": "CURATED FOR · SPATIAL",
+    "readingRects": [
+      {
+        "t": "> 《建筑：形式、空间和秩序》 - 程大锦",
+        "y": 815.7,
+        "h": 33.4
+      },
+      {
+        "t": "> 《外部空间设计》 - 芦原义信",
+        "y": 849.1,
+        "h": 33.4
+      },
+      {
+        "t": "> 《设计中的设计》 - 原研哉",
+        "y": 882.5,
+        "h": 32.4
+      }
+    ],
+    "notesRect": {
+      "x": 992.6,
+      "y": 0,
+      "w": 425.4,
+      "h": 1504.4,
+      "pos": "static",
+      "display": "flex",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "ctaRect": {
+      "x": 1027.6,
+      "y": 1131.4,
+      "w": 356.4,
+      "h": 173,
+      "pos": "static",
+      "display": "flex",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "playerHost": {
+      "x": 0,
+      "y": 1504.4,
+      "w": 1418,
+      "h": 0,
+      "pos": "static",
+      "display": "block",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "status": {
+      "x": 16,
+      "y": 888,
+      "w": 161.4,
+      "h": 24,
+      "pos": "fixed",
+      "display": "flex",
+      "z": "98",
+      "ov": "visible",
+      "font": "\"JetBrains Mono\"",
+      "fs": "8px"
+    },
+    "statusText": "OFFLINE",
+    "eqBars": [
+      "2px",
+      "2px",
+      "2px"
+    ],
+    "rootClass": "",
+    "meting": {
+      "x": 0,
+      "y": 1504.4,
+      "w": 0,
+      "h": 0,
+      "pos": "static",
+      "display": "inline",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "aplayer": null,
+    "aBody": null,
+    "aPic": null,
+    "aInfo": null,
+    "aMini": null,
+    "syslog": null,
+    "likebar": {
+      "x": 1358,
+      "y": 942,
+      "w": 42,
+      "h": 42,
+      "pos": "fixed",
+      "display": "grid",
+      "z": "55",
+      "ov": "visible",
+      "font": "Arial",
+      "fs": "13.3333px"
+    },
+    "audio": null,
+    "backLink": {
+      "x": 16,
+      "y": 16,
+      "w": 40,
+      "h": 40,
+      "pos": "fixed",
+      "display": "grid",
+      "z": "60",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    }
+  },
+  "detailAfterPause": {
+    "url": "http://127.0.0.1:8125/detail.html?cat=spatial&style=BRUTALISM&date=2026-12-06&module=spatial",
+    "viewport": {
+      "w": 1418,
+      "h": 1002
+    },
+    "scrollW": 1418,
+    "scrollH": 1504,
+    "reading": [
+      "> 《建筑：形式、空间和秩序》 - 程大锦",
+      "> 《外部空间设计》 - 芦原义信",
+      "> 《设计中的设计》 - 原研哉"
+    ],
+    "readingHead": "📖延伸阅读",
+    "readingCat": "CURATED FOR · SPATIAL",
+    "readingRects": [
+      {
+        "t": "> 《建筑：形式、空间和秩序》 - 程大锦",
+        "y": 815.7,
+        "h": 33.4
+      },
+      {
+        "t": "> 《外部空间设计》 - 芦原义信",
+        "y": 849.1,
+        "h": 33.4
+      },
+      {
+        "t": "> 《设计中的设计》 - 原研哉",
+        "y": 882.5,
+        "h": 32.4
+      }
+    ],
+    "notesRect": {
+      "x": 992.6,
+      "y": 0,
+      "w": 425.4,
+      "h": 1504.4,
+      "pos": "static",
+      "display": "flex",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "ctaRect": {
+      "x": 1027.6,
+      "y": 1131.4,
+      "w": 356.4,
+      "h": 173,
+      "pos": "static",
+      "display": "flex",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "playerHost": {
+      "x": 0,
+      "y": 1504.4,
+      "w": 1418,
+      "h": 0,
+      "pos": "static",
+      "display": "block",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "status": {
+      "x": 16,
+      "y": 888,
+      "w": 161.4,
+      "h": 24,
+      "pos": "fixed",
+      "display": "flex",
+      "z": "98",
+      "ov": "visible",
+      "font": "\"JetBrains Mono\"",
+      "fs": "8px"
+    },
+    "statusText": "OFFLINE",
+    "eqBars": [
+      "2px",
+      "2px",
+      "2px"
+    ],
+    "rootClass": "",
+    "meting": {
+      "x": 0,
+      "y": 1504.4,
+      "w": 0,
+      "h": 0,
+      "pos": "static",
+      "display": "inline",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "aplayer": null,
+    "aBody": null,
+    "aPic": null,
+    "aInfo": null,
+    "aMini": null,
+    "syslog": null,
+    "likebar": {
+      "x": 1358,
+      "y": 942,
+      "w": 42,
+      "h": 42,
+      "pos": "fixed",
+      "display": "grid",
+      "z": "55",
+      "ov": "visible",
+      "font": "Arial",
+      "fs": "13.3333px"
+    },
+    "audio": null,
+    "backLink": {
+      "x": 16,
+      "y": 16,
+      "w": 40,
+      "h": 40,
+      "pos": "fixed",
+      "display": "grid",
+      "z": "60",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    }
+  },
+  "logsDesktop": [
+    "[log:error] Failed to load resource: the server responded with a status of 429 ()"
+  ],
+  "indexDesktop": {
+    "url": "http://127.0.0.1:8125/index.html",
+    "viewport": {
+      "w": 1418,
+      "h": 1002
+    },
+    "scrollW": 1418,
+    "scrollH": 6107,
+    "reading": [],
+    "readingRects": [],
+    "notesRect": null,
+    "ctaRect": null,
+    "playerHost": {
+      "x": 0,
+      "y": 6011,
+      "w": 1418,
+      "h": 0,
+      "pos": "static",
+      "display": "block",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "status": {
+      "x": 924.6,
+      "y": 888,
+      "w": 161.4,
+      "h": 24,
+      "pos": "fixed",
+      "display": "flex",
+      "z": "98",
+      "ov": "visible",
+      "font": "\"JetBrains Mono\"",
+      "fs": "8px"
+    },
+    "statusText": "STANDBY",
+    "eqBars": [
+      "2px",
+      "2px",
+      "2px"
+    ],
+    "rootClass": "",
+    "meting": {
+      "x": 0,
+      "y": 6011,
+      "w": 0,
+      "h": 0,
+      "pos": "static",
+      "display": "inline",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "aplayer": null,
+    "aBody": null,
+    "aPic": null,
+    "aInfo": null,
+    "aMini": null,
+    "syslog": {
+      "x": 1102,
+      "y": 806.2,
+      "w": 300,
+      "h": 179.8,
+      "pos": "fixed",
+      "display": "block",
+      "z": "60",
+      "ov": "hidden",
+      "font": "ui-monospace",
+      "fs": "9px"
+    },
+    "likebar": null,
+    "audio": null,
+    "backLink": null
+  },
+  "logsIndex": [
+    "[log:error] Failed to load resource: the server responded with a status of 429 ()"
+  ],
+  "detailMobile": {
+    "url": "http://127.0.0.1:8125/detail.html?cat=typo&style=SWISS&date=2026-12-06&module=typo",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "scrollW": 390,
+    "scrollH": 1903,
+    "reading": [
+      "> 《写给大家看的设计书》 - 罗宾·威廉姆斯",
+      "> 《设计中的设计》 - 原研哉",
+      "> 《平面设计中的网格系统》 - 约瑟夫·米勒-布罗克曼"
+    ],
+    "readingHead": "📖延伸阅读",
+    "readingCat": "CURATED FOR · TYPOGRAPHY",
+    "readingRects": [
+      {
+        "t": "> 《写给大家看的设计书》 - 罗宾·威廉姆斯",
+        "y": 1268.8,
+        "h": 30.6
+      },
+      {
+        "t": "> 《设计中的设计》 - 原研哉",
+        "y": 1299.4,
+        "h": 30.6
+      },
+      {
+        "t": "> 《平面设计中的网格系统》 - 约瑟夫·米勒-布罗克曼",
+        "y": 1330,
+        "h": 29.6
+      }
+    ],
+    "notesRect": {
+      "x": 0,
+      "y": 526.9,
+      "w": 390,
+      "h": 1376.2,
+      "pos": "static",
+      "display": "flex",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "ctaRect": {
+      "x": 20,
+      "y": 1576.1,
+      "w": 350,
+      "h": 163,
+      "pos": "static",
+      "display": "flex",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "playerHost": {
+      "x": 0,
+      "y": 1903.1,
+      "w": 390,
+      "h": 0,
+      "pos": "static",
+      "display": "block",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "status": {
+      "x": 12,
+      "y": 744,
+      "w": 142.7,
+      "h": 22,
+      "pos": "fixed",
+      "display": "flex",
+      "z": "98",
+      "ov": "visible",
+      "font": "\"JetBrains Mono\"",
+      "fs": "7px"
+    },
+    "statusText": "STANDBY",
+    "eqBars": [
+      "2px",
+      "2px",
+      "2px"
+    ],
+    "rootClass": "",
+    "meting": {
+      "x": 0,
+      "y": 1903.1,
+      "w": 0,
+      "h": 0,
+      "pos": "static",
+      "display": "inline",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "aplayer": null,
+    "aBody": null,
+    "aPic": null,
+    "aInfo": null,
+    "aMini": null,
+    "syslog": null,
+    "likebar": {
+      "x": 330,
+      "y": 784,
+      "w": 42,
+      "h": 42,
+      "pos": "fixed",
+      "display": "grid",
+      "z": "55",
+      "ov": "visible",
+      "font": "Arial",
+      "fs": "13.3333px"
+    },
+    "audio": null,
+    "backLink": {
+      "x": 10,
+      "y": 10,
+      "w": 40,
+      "h": 40,
+      "pos": "fixed",
+      "display": "grid",
+      "z": "60",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "10px"
+    }
+  },
+  "detailMobileBottom": {
+    "url": "http://127.0.0.1:8125/detail.html?cat=typo&style=SWISS&date=2026-12-06&module=typo",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "scrollW": 390,
+    "scrollH": 1903,
+    "reading": [
+      "> 《写给大家看的设计书》 - 罗宾·威廉姆斯",
+      "> 《设计中的设计》 - 原研哉",
+      "> 《平面设计中的网格系统》 - 约瑟夫·米勒-布罗克曼"
+    ],
+    "readingHead": "📖延伸阅读",
+    "readingCat": "CURATED FOR · TYPOGRAPHY",
+    "readingRects": [
+      {
+        "t": "> 《写给大家看的设计书》 - 罗宾·威廉姆斯",
+        "y": 209.8,
+        "h": 30.6
+      },
+      {
+        "t": "> 《设计中的设计》 - 原研哉",
+        "y": 240.4,
+        "h": 30.6
+      },
+      {
+        "t": "> 《平面设计中的网格系统》 - 约瑟夫·米勒-布罗克曼",
+        "y": 271,
+        "h": 29.6
+      }
+    ],
+    "notesRect": {
+      "x": 0,
+      "y": -532.1,
+      "w": 390,
+      "h": 1376.2,
+      "pos": "static",
+      "display": "flex",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "ctaRect": {
+      "x": 20,
+      "y": 517.1,
+      "w": 350,
+      "h": 163,
+      "pos": "static",
+      "display": "flex",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "playerHost": {
+      "x": 0,
+      "y": 844.1,
+      "w": 390,
+      "h": 0,
+      "pos": "static",
+      "display": "block",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "status": {
+      "x": 12,
+      "y": 744,
+      "w": 142.7,
+      "h": 22,
+      "pos": "fixed",
+      "display": "flex",
+      "z": "98",
+      "ov": "visible",
+      "font": "\"JetBrains Mono\"",
+      "fs": "7px"
+    },
+    "statusText": "STANDBY",
+    "eqBars": [
+      "2px",
+      "2px",
+      "2px"
+    ],
+    "rootClass": "",
+    "meting": {
+      "x": 0,
+      "y": 844.1,
+      "w": 0,
+      "h": 0,
+      "pos": "static",
+      "display": "inline",
+      "z": "auto",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "16px"
+    },
+    "aplayer": null,
+    "aBody": null,
+    "aPic": null,
+    "aInfo": null,
+    "aMini": null,
+    "syslog": null,
+    "likebar": {
+      "x": 330,
+      "y": 784,
+      "w": 42,
+      "h": 42,
+      "pos": "fixed",
+      "display": "grid",
+      "z": "55",
+      "ov": "visible",
+      "font": "Arial",
+      "fs": "13.3333px"
+    },
+    "audio": null,
+    "backLink": {
+      "x": 10,
+      "y": 10,
+      "w": 40,
+      "h": 40,
+      "pos": "fixed",
+      "display": "grid",
+      "z": "60",
+      "ov": "visible",
+      "font": "Inter",
+      "fs": "10px"
+    }
+  },
+  "mobileOverlap": {
+    "playerRect": null,
+    "ctaVisible": true,
+    "ctaY": 517.1,
+    "notesY": -532.1,
+    "playerVsCta": null,
+    "hitPlayerCenter": null,
+    "hitBottomLeft": "notes"
+  },
+  "console": [
+    "[log:error] Failed to load resource: the server responded with a status of 429 ()"
+  ]
+}

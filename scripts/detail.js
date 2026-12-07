@@ -11,6 +11,25 @@
                rules: ['几何人形 / 界面构件', '进度与数据可视化', '暗黑科技风'] }
   };
 
+  /* ---------- 延伸阅读：按分类静态匹配的经典书目 ---------- */
+  var BOOKS = {
+    typo: [
+      { t: '写给大家看的设计书', a: '罗宾·威廉姆斯' },
+      { t: '设计中的设计', a: '原研哉' },
+      { t: '平面设计中的网格系统', a: '约瑟夫·米勒-布罗克曼' }
+    ],
+    spatial: [
+      { t: '建筑：形式、空间和秩序', a: '程大锦' },
+      { t: '外部空间设计', a: '芦原义信' },
+      { t: '设计中的设计', a: '原研哉' }
+    ],
+    ipui: [
+      { t: '设计心理学', a: '唐纳德·诺曼' },
+      { t: '界面设计模式', a: 'Jenifer Tidwell' },
+      { t: '原动画基础教程', a: '理查德·威廉姆斯' }
+    ]
+  };
+
   function q(name) {
     var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
     return m ? decodeURIComponent(m[1]) : '';
@@ -87,6 +106,18 @@
   if ($id('n-system')) {
     $id('n-system').textContent = (date ? date.replace(/-/g, '.') : '—') + ' · ' + (module || 'ARCHIVE');
   }
+
+  /* ---------- 延伸阅读：静态渲染 3 本分类书目 ---------- */
+  function renderReading() {
+    var list = $id('er-list');
+    if (!list) return;
+    var books = BOOKS[catKey] || BOOKS.typo;
+    list.innerHTML = books.map(function (b) {
+      return '<li>&gt; 《' + b.t + '》 - ' + b.a + '</li>';
+    }).join('');
+    if ($id('er-cat')) $id('er-cat').textContent = 'CURATED FOR · ' + cat.en;
+  }
+  renderReading();
 
   /* ---------- 教学信息：当天数据（温度 / 天气） ---------- */
   var dataEl = $id('n-data');

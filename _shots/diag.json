@@ -1,0 +1,60 @@
+{
+  "info": {
+    "APlayer": "function",
+    "Meting": "undefined",
+    "metingDefined": false,
+    "scripts": [
+      "http://127.0.0.1:8125/scripts/main.js",
+      "https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.js",
+      "https://unpkg.com/meting@1.2/dist/Meting.min.js",
+      "http://127.0.0.1:8125/scripts/ambience.js"
+    ],
+    "sheets": [
+      "http://127.0.0.1:8125/styles/style.css",
+      "http://127.0.0.1:8125/styles/effects.css",
+      "http://127.0.0.1:8125/styles/hud.css",
+      "http://127.0.0.1:8125/styles/scroll.css",
+      "https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.css",
+      "http://127.0.0.1:8125/styles/ambience.css"
+    ],
+    "aplayerCss": true,
+    "metingHTML": "<meting-js server=\"netease\" type=\"playlist\" id=\"7079681151\" fixed=\"true\" autoplay=\"false\" theme=\"#CCFF00\" preload=\"none\"></meting-js>",
+    "results": [
+      {
+        "u": "https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.js",
+        "status": 200,
+        "len": 59127,
+        "head": "!function(e,t){\"object\"==typeof exports&&\"object\"==typeof module?module.exports="
+      },
+      {
+        "u": "https://unpkg.com/meting@1.2/dist/Meting.min.js",
+        "status": 200,
+        "len": 1795,
+        "head": "'use strict';console.log('\\n %c MetingJS v1.2.0 %c https://github.com/metowolf/M"
+      },
+      {
+        "u": "https://api.i-meto.com/meting/api?server=netease&type=playlist&id=7079681151",
+        "status": 200,
+        "len": 183408,
+        "head": "[{\"title\":\"七大大-不要对我说再见（DJ版）（七大大 remix）\",\"author\":\"xxxKiiiu\",\"url\":\"https://api.i"
+      }
+    ]
+  },
+  "events": [
+    "200 https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.css",
+    "200 https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.js",
+    "200 https://unpkg.com/meting@1.2.0/dist/Meting.min.js",
+    "FAILED net::ERR_ABORTED ",
+    "FAILED net::ERR_ABORTED ",
+    "FAILED net::ERR_ABORTED ",
+    "FAILED net::ERR_ABORTED ",
+    "FAILED net::ERR_ABORTED ",
+    "FAILED net::ERR_ABORTED ",
+    "FAILED net::ERR_ABORTED ",
+    "FAILED net::ERR_ABORTED ",
+    "LOG error Failed to load resource: the server responded with a status of 429 () https://ipwho.is/?lang=zh-CN",
+    "200 https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.js",
+    "200 https://unpkg.com/meting@1.2.0/dist/Meting.min.js",
+    "200 https://api.i-meto.com/meting/api?server=netease&type=playlist&id=7079681151"
+  ]
+}

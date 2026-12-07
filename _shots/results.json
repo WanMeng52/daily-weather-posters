@@ -1,0 +1,135 @@
+{
+  "reading": {
+    "exists": true,
+    "rows": [
+      "> 《建筑：形式、空间和秩序》 - 程大锦",
+      "> 《外部空间设计》 - 芦原义信",
+      "> 《设计中的设计》 - 原研哉"
+    ],
+    "cat": "CURATED FOR · SPATIAL",
+    "rect": {
+      "x": 1032.5,
+      "y": 795.3125,
+      "w": 358.5,
+      "h": 137.171875
+    },
+    "notesRect": {
+      "x": 997.5,
+      "y": 0,
+      "w": 427.5,
+      "h": 1504.984375
+    },
+    "afterNotes": true,
+    "overflowX": 0,
+    "amb": {
+      "x": 0,
+      "y": 1504.984375,
+      "w": 1425,
+      "h": 0,
+      "state": "STANDBY"
+    }
+  },
+  "reading_typo": {
+    "rows": [
+      "> 《写给大家看的设计书》 - 罗宾·威廉姆斯",
+      "> 《设计中的设计》 - 原研哉",
+      "> 《平面设计中的网格系统》 - 约瑟夫·米勒-布罗克曼"
+    ],
+    "cat": "CURATED FOR · TYPOGRAPHY"
+  },
+  "reading_ipui": {
+    "rows": [
+      "> 《设计心理学》 - 唐纳德·诺曼",
+      "> 《界面设计模式》 - Jenifer Tidwell",
+      "> 《原动画基础教程》 - 理查德·威廉姆斯"
+    ],
+    "cat": "CURATED FOR · IP & UI"
+  },
+  "mobileDetail": {
+    "body": null,
+    "bodyPos": null,
+    "status": {
+      "x": 111.875,
+      "y": 751.5,
+      "w": 33.8125,
+      "h": 7,
+      "txt": "STANDBY"
+    },
+    "er": {
+      "x": 20,
+      "y": 1247.8125,
+      "w": 350,
+      "h": 128.78125
+    },
+    "notes": {
+      "x": 0,
+      "y": 526.875,
+      "w": 390,
+      "h": 1376.21875
+    },
+    "overflowX": 0
+  },
+  "home": {
+    "player": {
+      "x": 793,
+      "y": 818,
+      "w": 300,
+      "h": 66
+    },
+    "syslog": {
+      "x": 1109,
+      "y": 704.21875,
+      "w": 300,
+      "h": 179.78125
+    },
+    "hud": {
+      "x": 1181,
+      "y": 16,
+      "w": 228,
+      "h": 167.890625
+    },
+    "cards": 25,
+    "grid": "280.5px 280.5px 280.5px 280.5px",
+    "overflowX": 0
+  },
+  "playerBefore": {
+    "hasBtn": true,
+    "state": "STANDBY",
+    "playingClass": false,
+    "audio": false
+  },
+  "playerPlaying": {
+    "state": "STANDBY",
+    "isPlaying": false,
+    "eqAnim": "none",
+    "eqPlayingAnim": "none",
+    "heights": [
+      2,
+      2,
+      2
+    ],
+    "anyAudio": []
+  },
+  "playerPaused": {
+    "state": "STANDBY",
+    "isPlaying": false,
+    "eqAnim": "none",
+    "heights": [
+      2,
+      2,
+      2
+    ],
+    "anyAudio": []
+  },
+  "homeMobile": {
+    "player": null,
+    "status": {
+      "x": 111.875,
+      "y": 751.5,
+      "w": 33.8125,
+      "h": 7
+    },
+    "overflowX": 0,
+    "gridCols": "172px 172px"
+  }
+}
