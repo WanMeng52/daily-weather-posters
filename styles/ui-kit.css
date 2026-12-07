@@ -948,3 +948,24 @@ body.archive-page .top > span:last-child {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   6. 主标题配色修复 · 强制主题主字色 + 半透明故障错位
+   说明：只调整颜色/投影，不改任何布局或结构。
+   ========================================================================== */
+h1,
+h1 .hero-title {
+  color: var(--text-color, #F5F6F4) !important;
+}
+
+/* 底部亮色单词（POSTERS）：跟随主题强调色，不再固定刺眼蓝 */
+h1 em,
+h1 .hero-title em {
+  color: var(--accent-color, #CCFF00) !important;
+}
+
+/* 故障错位：改为半透明红/青亮色，避免纯黑纯蓝压住主文字 */
+.hero-title::before,
+.hero-title::after {
+  text-shadow: -2px 0 rgba(255, 0, 0, .7), 2px 0 rgba(0, 255, 255, .7) !important;
+}
