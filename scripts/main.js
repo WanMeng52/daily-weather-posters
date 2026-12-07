@@ -67,13 +67,10 @@
     return '多云';
   }
 
-  /* 天气 → 扫描线速度（雨/雷暴加快，晴/阴放慢） */
-  var SCAN_DUR = { storm: 3.2, rain: 4.6, cloudy: 11, clear: 9 };
-
+  /* 天气环境（扫描线已移除，仅保留昼夜/天气状态） */
   function applyEnvironment(env) {
     var wx = (env && env.wx) || 'clear';
     html.dataset.wx = wx;
-    html.style.setProperty('--scan-dur', (SCAN_DUR[wx] || 9) + 's');
     var h = new Date().getHours();
     html.dataset.night = (h >= 18 || h < 6) ? '1' : '0';
     window.HJ_ENV = env || null;
@@ -538,6 +535,52 @@
   }
 
   /* ============================================================
+     1.6.5 iframe 降噪：旧归档海报不直接改文件，
+          载入后注入样式隐藏扫描线、压暗经纬度小字。
+     ============================================================ */
+  function bootQuietFrames() {
+    function dimNoise(d) {
+      var root = d.body;
+      if (!root) return;
+      var walker = d.createTreeWalker(root, 4);
+      var hits = [];
+      while (walker.nextNode()) {
+        var t = walker.currentNode.nodeValue || '';
+        if (!t || t.length > 90) continue;
+        if (/\b\d{2,3}\.\d{2,6}\s*°?\s*[NS]\b/i.test(t) ||
+            /\b\d{2,3}\.\d{2,6}\s*°?\s*[EW]\b/i.test(t) ||
+            /\bSYS(?:TEM)?[_ .]?(?:OK|STATUS|LOG)\b/i.test(t)) {
+          hits.push(walker.currentNode.parentElement);
+        }
+      }
+      hits.forEach(function (el) {
+        if (el && el !== root && el !== d.documentElement) {
+          el.style.setProperty('opacity', '.15', 'important');
+        }
+      });
+    }
+    function quiet(f) {
+      try {
+        var d = f.contentDocument;
+        if (!d || d.__hjQuiet || !d.documentElement) return;
+        var s = d.createElement('style');
+        s.setAttribute('data-hj-quiet', '1');
+        s.textContent =
+          '.scan,.scanline,.boot-scan{display:none!important;animation:none!important;box-shadow:none!important}' +
+          '.loc-coord,.coord{opacity:.15!important}';
+        (d.head || d.documentElement).appendChild(s);
+        dimNoise(d);
+        d.__hjQuiet = 1;
+      } catch (e) { /* 跨域或尚未就绪，静默跳过 */ }
+    }
+    document.addEventListener('load', function (e) {
+      var t = e.target;
+      if (t && t.tagName === 'IFRAME') quiet(t);
+    }, true);
+    Array.prototype.forEach.call(document.querySelectorAll('iframe'), quiet);
+  }
+
+  /* ============================================================
      1.7 最新优先：每个画廊（含进化档案）按海报日期倒序排列，
          保证首页最新的一张永远排在最前，不依赖生成时的写入顺序。
      ============================================================ */
@@ -573,6 +616,7 @@
     bootPosterNav();
     bootNewestFirst();
     bootScrollFx();
+    bootQuietFrames();
     bootCardVirtualize();
     // 实时刷新访客天气（10 分钟，页面隐藏时跳过）
     if (!isIframe) {

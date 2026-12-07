@@ -219,23 +219,6 @@ html[data-night="1"] #bg-environment .l4 { opacity: 1; }
     linear-gradient(90deg, rgba(204, 255, 0, .16), transparent 26%);
   opacity: .55;
 }
-#syslog::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--hud-ok) 38%, transparent);
-  box-shadow: 0 0 12px rgba(204, 255, 0, .65);
-  opacity: .8;
-  animation: sys-scan 5.5s linear infinite;
-}
-@keyframes sys-scan {
-  0% { transform: translateY(0); opacity: .15; }
-  45% { opacity: .85; }
-  100% { transform: translateY(168px); opacity: .1; }
-}
 #syslog .sys-head {
   position: relative;
   z-index: 1;
@@ -302,7 +285,6 @@ html[data-night="1"] #bg-environment .l4 { opacity: 1; }
   #syslog { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #syslog::after,
   #syslog .sys-head .sys-dot,
   #syslog .sys-foot .caret { animation: none !important; }
 }

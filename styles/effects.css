@@ -2,7 +2,6 @@
    FX LAYER · 质感与动效叠加层（HYPERGRYPH / HJ-POSTER）
    只做视觉叠加，不参与布局；任何页面删除本文件后版式不变。
    钩子：
-     body[data-fx~="crt"]      CRT 扫描线（暗色海报）
      body[data-fx~="glitch"]   EXP 03 标题抖动
      body[data-fx~="astro"]    EXP 04 星轨慢转
      body[data-fx~="float"]    EXP 06 几何漂移
@@ -25,22 +24,6 @@ body::after{
   33%{background-position:-7px 5px}
   66%{background-position:4px -6px}
   100%{background-position:0 0}
-}
-
-/* ---------- 1b. CRT 扫描线（缓慢下移，周期与线条周期一致） ---------- */
-body[data-fx~="crt"]::before{
-  content:"";position:fixed;inset:-6px 0;z-index:8990;pointer-events:none;
-  opacity:.55;
-  background:repeating-linear-gradient(
-    to bottom,
-    rgba(0,0,0,.34) 0 1px,
-    rgba(0,0,0,0) 1px 3px
-  );
-  animation:fx-crt 6s linear infinite;
-}
-@keyframes fx-crt{
-  from{transform:translateY(0)}
-  to{transform:translateY(3px)}
 }
 
 /* ---------- 2. 音频波形 / 雷达波纹 ---------- */
@@ -281,7 +264,6 @@ body[data-fx~="glitch"] .glitch .base::after{color:#FF2E63;animation:fx-rgb-b 6.
 
 /* ---------- 5. 无障碍：尊重减少动态偏好 ---------- */@media (prefers-reduced-motion:reduce){
   body::after,
-  body[data-fx~="crt"]::before,
   .fx-wave i,
   .fx-ripple span,
   body[data-fx~="glitch"] .glitch .c1,

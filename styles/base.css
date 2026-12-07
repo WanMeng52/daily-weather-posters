@@ -52,18 +52,6 @@ body{
 }
 .frame > *{position:relative;z-index:2}
 
-/* 扫描线 */
-.scan{
-  position:absolute;left:0;right:0;top:0;height:1px;z-index:3;pointer-events:none;
-  background:linear-gradient(90deg,transparent,var(--accent) 18%,var(--accent) 82%,transparent);
-  box-shadow:0 0 14px 1px var(--accent);
-  animation:scanline 7.5s linear infinite;opacity:.85;
-}
-@keyframes scanline{
-  0%{transform:translateY(-4px)}
-  100%{transform:translateY(calc(100vh + 4px))}
-}
-
 /* ---- 3. HUD --------------------------------------------------------------- */
 .hud{
   display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
@@ -80,7 +68,7 @@ body{
 }
 .loc-cn{font-size:12px;letter-spacing:.18em;color:var(--mute);text-transform:uppercase}
 .loc-en{font-family:var(--black);font-size:20px;line-height:1;letter-spacing:.02em;text-transform:uppercase}
-.loc-coord{font-family:var(--mono);font-size:8px;letter-spacing:.2em;color:var(--mute);padding-bottom:3px}
+.loc-coord{font-family:var(--mono);font-size:8px;letter-spacing:.2em;color:var(--mute);padding-bottom:3px;opacity:.15}
 
 /* ---- 5. 巨大错位标题 ------------------------------------------------------ */
 .megatitle{
@@ -246,5 +234,5 @@ body{
 
 /* ---- 11. 无障碍：尊重 reduced motion ------------------------------------- */
 @media (prefers-reduced-motion:reduce){
-  .scan,.ring::after,.chip.live::before,.radar,.frame::before{animation:none}
+  .ring::after,.chip.live::before,.radar,.frame::before{animation:none}
 }

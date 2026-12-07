@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "constraint": "今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效｜请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性",
+  "bottomline": {
+    "forbidOverlapOverflow": true,
+    "maxSaturatedColors": 3,
+    "constrainWhitespace": false,
+    "constrainTypeScale": false
+  },
+  "entries": [
+    {
+      "date": "2026-12-07",
+      "file": "poster_20261207.html",
+      "module": "WEATHER",
+      "style": "editorial",
+      "styleName": "Editorial",
+      "styleZh": "杂志编辑",
+      "layout": "split",
+      "motif": "hairlines",
+      "idx": "014",
+      "season": "WINTER"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-maximal.html",
+      "module": "WEATHER",
+      "style": "maximalism",
+      "styleName": "Maximalism",
+      "styleZh": "极繁主义",
+      "layout": "dense",
+      "motif": "grid",
+      "idx": "013"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-popdot.html",
+      "module": "WEATHER",
+      "style": "popdots",
+      "styleName": "WEATHER",
+      "styleZh": "天气海报",
+      "layout": "poster",
+      "motif": "dots",
+      "idx": "012"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-typo.html",
+      "module": "WEATHER",
+      "style": "constructivism",
+      "styleName": "Constructivism",
+      "styleZh": "构成主义",
+      "layout": "diagonal",
+      "motif": "opart",
+      "idx": "011"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206.html",
+      "module": "WEATHER",
+      "style": "y2k",
+      "styleName": "Y2K",
+      "styleZh": "千禧风",
+      "layout": "collage",
+      "motif": "chrome",
+      "idx": "010"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-brutalism.html",
+      "module": "SPATIAL",
+      "style": "brutalism",
+      "styleName": "Brutalism",
+      "styleZh": "粗野主义",
+      "layout": "block",
+      "motif": "concrete",
+      "idx": "009"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-datatech.html",
+      "module": "SPATIAL",
+      "style": "datatech",
+      "styleName": "SPATIAL",
+      "styleZh": "空间展板",
+      "layout": "dashboard",
+      "motif": "scan",
+      "idx": "008"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-dataviz.html",
+      "module": "SPATIAL",
+      "style": "dataviz",
+      "styleName": "SPATIAL",
+      "styleZh": "空间展板",
+      "layout": "dashboard",
+      "motif": "chart",
+      "idx": "007"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-decon.html",
+      "module": "SPATIAL",
+      "style": "deconstruct",
+      "styleName": "SPATIAL",
+      "styleZh": "空间展板",
+      "layout": "shard",
+      "motif": "cut",
+      "idx": "006"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-magazine.html",
+      "module": "SPATIAL",
+      "style": "magazine",
+      "styleName": "SPATIAL",
+      "styleZh": "空间展板",
+      "layout": "editorial",
+      "motif": "photo",
+      "idx": "005"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-nature.html",
+      "module": "SPATIAL",
+      "style": "minimalnature",
+      "styleName": "SPATIAL",
+      "styleZh": "空间展板",
+      "layout": "quiet",
+      "motif": "line",
+      "idx": "004"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-spatial.html",
+      "module": "SPATIAL",
+      "style": "spatial",
+      "styleName": "SPATIAL",
+      "styleZh": "空间展板",
+      "layout": "module",
+      "motif": "module",
+      "idx": "003"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-spatial2.html",
+      "module": "SPATIAL",
+      "style": "spatial",
+      "styleName": "SPATIAL",
+      "styleZh": "空间展板",
+      "layout": "module",
+      "motif": "module",
+      "idx": "002"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_20261206-ipui.html",
+      "module": "UI",
+      "style": "ui",
+      "styleName": "UI",
+      "styleZh": "界面概念",
+      "layout": "module",
+      "motif": "module",
+      "idx": "001"
+    }
+  ]
+}

@@ -853,8 +853,10 @@ async function main() {
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
     return MODULE_ORDER.indexOf(a.module) - MODULE_ORDER.indexOf(b.module);
   });
-  writeFileSync(join(ARCDIR, 'manifest.json'),
-    JSON.stringify({ version: 1, constraint: PROMPT, bottomline: BOTTOMLINE, entries }, null, 2), 'utf8');
+  const manifest = { version: 1, constraint: PROMPT, bottomline: BOTTOMLINE, entries };
+  writeFileSync(join(ARCDIR, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+  /* 首页月度日历通过根目录 manifest.json 读取，保持与归档清单同步 */
+  writeFileSync(join(ROOT, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
 
   rebuildIndex(entries);
 

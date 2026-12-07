@@ -265,8 +265,7 @@ html:not(.boot-pending):not(.boot-leaving) #boot-screen {
 .boot-grid,
 .boot-bg,
 .boot-vignette,
-.boot-frame,
-.boot-scan {
+.boot-frame {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -338,26 +337,6 @@ html:not(.boot-pending):not(.boot-leaving) #boot-screen {
   left: 0;
   border-bottom-width: 1px;
   border-left-width: 1px;
-}
-
-.boot-scan {
-  inset: 0 0 auto 0;
-  height: 1px;
-  background: linear-gradient(90deg,
-    transparent,
-    var(--accent-color, #CCFF00) 18%,
-    var(--accent-color, #CCFF00) 82%,
-    transparent);
-  box-shadow: 0 0 22px 1px color-mix(in srgb, var(--accent-color, #CCFF00) 80%, transparent);
-  opacity: .55;
-  animation: boot-scan 4.2s cubic-bezier(.45, 0, .55, 1) infinite;
-}
-
-@keyframes boot-scan {
-  0%   { transform: translateY(-2px); opacity: 0; }
-  8%   { opacity: .55; }
-  92%  { opacity: .4; }
-  100% { transform: translateY(100vh); opacity: 0; }
 }
 
 /* 主体 */
@@ -936,7 +915,6 @@ body.archive-page .top > span:last-child {
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   .boot-panel > *,
-  .boot-scan,
   .boot-caret,
   .boot-dot,
   .boot-enter {

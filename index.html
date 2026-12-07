@@ -58,15 +58,6 @@
   @media(min-width:1100px){.top,.topnav{padding-right:232px}}
   @media(max-width:1099px){#hud{display:none!important}}
 
-    /* 扫描线 */
-  .scanline{
-    position:fixed;left:0;right:0;top:0;height:1px;z-index:9;pointer-events:none;
-    background:linear-gradient(90deg,transparent,var(--accent) 20%,var(--accent) 80%,transparent);
-    box-shadow:0 0 18px 1px var(--accent);opacity:.75;
-    animation:scan var(--scan-dur,9s) linear infinite;
-  }
-  @keyframes scan{0%{transform:translateY(-2px)}100%{transform:translateY(100vh)}}
-
   header{padding:56px 0 34px;border-bottom:1px solid var(--line);position:relative}
   .top{
     display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
@@ -188,9 +179,12 @@
     .navsearch{flex:1 1 100%;max-width:100%;min-width:0;padding:8px 10px}
   }
 
-  /* 辅助小字统一压暗至 0.2，制造视觉层级 */
-  .top,.sub,.loc .cn,.rail .k,.rail .d,
-  .wheel-head,.legalnote,.wc-cn,.wc-hex,.wc-top i,footer{opacity:.2}
+  /* 去 AI 感：无意义英文小字压暗至 0.15，只作背景暗纹；功能文字保持可读 */
+  .top .chip,.sub,.loc .cn,.rail .k,
+  .wheel-head,.legalnote,.wc-hex,
+  .stats .k,.stats .u,
+  #hud,#syslog,.boot-kicker,.boot-sub,.boot-meta,.boot-side,
+  footer > span:first-child{opacity:.15}
 
   /* ===== 视觉纪律：单一荧光绿点缀；分类仅以明度区分（同一色相） ===== */
   .card[data-cat="spatial"]{--cat:#ACE600}
@@ -272,6 +266,15 @@
   .wc-name{font-family:var(--black);font-size:10px;line-height:1.05;letter-spacing:.02em;text-transform:uppercase}
   .wc-cn{font-family:var(--mono);font-size:7px;line-height:1.5;letter-spacing:.04em;opacity:.75}
   .wc-hex{font-family:var(--mono);font-size:7px;letter-spacing:.1em;opacity:.7}
+  /* 月份色块可点击：打开月度日历弹窗 */
+  .wheel-cell{cursor:pointer;text-align:left;font:inherit;border:0;outline:none}
+  .wheel-cell:focus-visible{box-shadow:0 0 0 2px #0B0B0C,0 0 0 3px var(--accent)}
+  .wheel-cell::after{
+    content:"";position:absolute;right:8px;bottom:8px;width:5px;height:5px;
+    border-right:1px solid currentColor;border-bottom:1px solid currentColor;opacity:.35;
+    transition:opacity .18s ease,transform .18s ease;
+  }
+  .wheel-cell:hover::after{opacity:.9;transform:translate(1px,1px)}
   @media(max-width:1100px){.wheel{grid-template-columns:repeat(6,1fr)}}
   @media(max-width:560px){.wheel{grid-template-columns:repeat(3,1fr)}}
 
@@ -306,6 +309,46 @@
   .modal-body a{color:var(--accent);text-decoration:none;word-break:break-all}
   .modal-body a:hover{text-decoration:underline}
 
+  /* ===== 月度日历弹窗：暗黑机能风 / 1px 荧光绿边框 ===== */
+  .month-modal{padding:22px;background:rgba(4,5,6,.84)}
+  .month-box{
+    position:relative;width:min(980px,96vw);max-height:90vh;overflow:auto;overscroll-behavior:contain;
+    background:#0A0C0D;border:1px solid var(--accent);padding:30px 30px 28px;
+    box-shadow:0 0 0 1px rgba(204,255,0,.16),0 0 64px -26px var(--accent);
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);
+    scrollbar-width:thin;scrollbar-color:var(--accent) transparent;
+  }
+  .month-box::-webkit-scrollbar{width:5px}
+  .month-box::-webkit-scrollbar-thumb{background:var(--accent)}
+  .month-box::-webkit-scrollbar-track{background:transparent}
+  .month-kicker{font-family:var(--mono);font-size:8px;letter-spacing:.32em;color:var(--mute);text-transform:uppercase;margin-bottom:9px}
+  .month-kicker b{color:var(--accent);font-weight:400}
+  .month-title{font-family:var(--black);font-size:clamp(22px,3.2vw,34px);line-height:1;letter-spacing:.02em;text-transform:uppercase;margin:0 44px 6px 0}
+  .month-title em{font-style:normal;color:var(--accent)}
+  .month-sub{font-family:var(--mono);font-size:8px;letter-spacing:.24em;color:var(--mute);text-transform:uppercase}
+  .month-sec{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+  .month-sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:13px}
+  .month-sec-head h3{font-family:var(--mono);font-size:9px;font-weight:400;letter-spacing:.3em;text-transform:uppercase;color:var(--ink);margin:0}
+  .month-sec-head h3 b{color:var(--accent);font-weight:400}
+  .month-sec-head span{font-family:var(--mono);font-size:8px;letter-spacing:.18em;color:var(--mute)}
+  .month-festivals ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px 18px;list-style:none;margin:0;padding:0}
+  .month-festivals li{display:flex;align-items:baseline;gap:8px;padding:4px 0;border-bottom:1px dotted rgba(245,246,244,.1);min-width:0}
+  .month-festivals time{font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:.05em;flex:0 0 auto}
+  .month-festivals .f-name{font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .month-festivals .f-tag{margin-left:auto;font-family:var(--mono);font-size:7px;letter-spacing:.14em;color:var(--mute);text-transform:uppercase;flex:0 0 auto}
+  .month-festivals .f-tag.solar{color:var(--accent);opacity:.55}
+  .month-poster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 12px}
+  .month-thumb{display:block;min-width:0;color:inherit;text-decoration:none}
+  .month-thumb-shot{position:relative;aspect-ratio:9/16;overflow:hidden;background:var(--panel);border:1px solid var(--line);transition:border-color .18s ease,box-shadow .18s ease}
+  .month-thumb-shot iframe{position:absolute;top:0;left:0;width:560px;height:995px;border:0;transform-origin:0 0;pointer-events:none;background:#0B0B0C}
+  .month-thumb:hover .month-thumb-shot{border-color:var(--accent);box-shadow:0 0 22px -12px var(--accent)}
+  .month-thumb-cap{display:flex;justify-content:space-between;gap:6px;padding-top:6px;font-family:var(--mono);font-size:8px;letter-spacing:.06em;color:var(--mute);text-transform:uppercase}
+  .month-thumb-cap b{color:var(--ink);font-weight:400}
+  .month-thumb-cap span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .month-state{grid-column:1/-1;padding:26px 0;font-family:var(--mono);font-size:9px;letter-spacing:.24em;color:var(--mute);text-transform:uppercase}
+  .month-state b{color:var(--accent);font-weight:400}
+  body.month-open{overflow:hidden}
+
   /* 手机端 */
   @media(max-width:768px){
     html,body{overflow-x:hidden;max-width:100vw}
@@ -324,17 +367,21 @@
     .filters{overflow-x:auto;flex-wrap:nowrap;gap:12px}
     .fbtn{font-size:14px;letter-spacing:.12em}
     .modal-box{padding:26px 20px}
+    .month-modal{padding:8px}
+    .month-box{padding:24px 16px 20px;max-height:94vh}
+    .month-poster-grid{grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:12px 8px}
+    .month-festivals ul{grid-template-columns:1fr 1fr;gap:4px 12px}
     /* 移动端：隐藏一切非必要状态小字与辅助线（只留内容与分类） */
     .sub,.chip,.loc .cn,.wheel-head,.rail .k,.rail .d,
     .legalnote,.wc-cn,.wc-hex,.wc-top i,.enter-archive span,footer span:first-child,
     .card .tag,.fbtn b,.stats .u{display:none}
-    /* 装饰线：点阵、扫描线、卡片编号在窄屏退场 */
-    body::after,.scanline{display:none}
+    /* 装饰线：点阵、卡片编号在窄屏退场 */
+    body::after{display:none}
     /* 滚动指示条为装饰，移动端退场 */
     #scroll-pct,#scroll-hud{display:none}
   }
   @media (prefers-reduced-motion:reduce){
-    .scanline,.chip::before{animation:none}
+    .chip::before{animation:none}
   }
 
   /* ===== 气象时间轴：中央 1px 主题色细线，卡片左右交错 ===== */
@@ -419,7 +466,6 @@
     </div>
   </div>
   <div class="boot-side" aria-hidden="true">BOOT SEQUENCE <b>01</b></div>
-  <div class="boot-scan" aria-hidden="true"></div>
 </div>
 <script>
 (function () {
@@ -464,7 +510,6 @@
   }, 760);
 })();
 </script>
-<div class="scanline"></div>
 
 <div class="wrap">
 
@@ -719,31 +764,33 @@
   </section>
 
   <script>
-  /* 性能急救：首页画廊按海报路径去重，只保留最近 15 张，其余连同 iframe 从 DOM 移除 */
+  /* 性能急救：每个画廊按海报路径去重并只保留最近 15 张，iframe 由 main.js 视口虚拟化按需挂载 */
   (function pruneGallery() {
-    var cards = Array.prototype.slice.call(document.querySelectorAll('.grid > .card[data-cat]'));
-    var seen = Object.create(null);
-    var picked = [];
+    Array.prototype.forEach.call(document.querySelectorAll('.grid'), function (grid) {
+      var cards = Array.prototype.slice.call(grid.querySelectorAll(':scope > .card[data-cat]'));
+      var seen = Object.create(null);
+      var picked = [];
 
-    cards.forEach(function (c) {
-      var href = (c.getAttribute('href') || '').replace(/&amp;/g, '&');
-      var m = /[?&]p=([^&]+)/.exec(href);
-      var key = href;
-      if (m) {
-        try { key = decodeURIComponent(m[1]); } catch (e) { key = m[1]; }
-      }
-      if (seen[key]) { c.remove(); return; }
-      seen[key] = 1;
-      picked.push(c);
+      cards.forEach(function (c) {
+        var href = (c.getAttribute('href') || '').replace(/&amp;/g, '&');
+        var m = /[?&]p=([^&]+)/.exec(href);
+        var key = href;
+        if (m) {
+          try { key = decodeURIComponent(m[1]); } catch (e) { key = m[1]; }
+        }
+        if (seen[key]) { c.remove(); return; }
+        seen[key] = 1;
+        picked.push(c);
+      });
+
+      picked.sort(function (a, b) {
+        var da = (/[?&]date=([\d-]+)/.exec(a.getAttribute('href') || '') || [])[1] || '';
+        var db = (/[?&]date=([\d-]+)/.exec(b.getAttribute('href') || '') || [])[1] || '';
+        return da === db ? 0 : (da < db ? 1 : -1);
+      });
+
+      picked.slice(15).forEach(function (c) { c.remove(); });
     });
-
-    picked.sort(function (a, b) {
-      var da = (/[?&]date=([\d-]+)/.exec(a.getAttribute('href') || '') || [])[1] || '';
-      var db = (/[?&]date=([\d-]+)/.exec(b.getAttribute('href') || '') || [])[1] || '';
-      return da === db ? 0 : (da < db ? 1 : -1);
-    });
-
-    picked.slice(15).forEach(function (c) { c.remove(); });
   })();
   </script>
 
@@ -1101,6 +1148,34 @@
   </div>
 </div>
 
+<!-- 月度日历弹窗：12 个月份色块 → 节气/节日 + 当月海报 -->
+<div class="modal month-modal" id="month-modal" hidden>
+  <div class="month-box" role="dialog" aria-modal="true" aria-labelledby="month-title">
+    <button class="modal-x" id="month-close" aria-label="关闭月度日历">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <div class="month-kicker">CALENDAR <b>/</b> 2026—2027 <b>/</b> SOLAR TERMS &amp; FESTIVALS</div>
+    <h2 class="month-title" id="month-title">DECEMBER <em>/ 十二月</em></h2>
+    <div class="month-sub" id="month-sub">CLICK A MONTH BLOCK · 2026—2027</div>
+
+    <section class="month-sec month-festivals" aria-labelledby="month-fest-title">
+      <div class="month-sec-head">
+        <h3 id="month-fest-title"><b>01</b> FESTIVALS / 节日 · 节气</h3>
+        <span id="month-festival-count"></span>
+      </div>
+      <ul id="month-festival-list"></ul>
+    </section>
+
+    <section class="month-sec month-posters" aria-labelledby="month-poster-title">
+      <div class="month-sec-head">
+        <h3 id="month-poster-title"><b>02</b> ARCHIVE / 当月海报</h3>
+        <span id="month-poster-count"></span>
+      </div>
+      <div class="month-poster-grid" id="month-poster-grid"></div>
+    </section>
+  </div>
+</div>
+
 <!-- SYSTEM LOG HUD：首页右下角固定终端框（近 3 天） -->
 <aside id="syslog" aria-label="SYSTEM LOG / 系统更新日志">
   <div class="sys-head">
@@ -1127,6 +1202,253 @@
   if (close) close.addEventListener('click', hide);
   if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) hide(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+})();
+</script>
+
+<script>
+/* ===== 12 个月份日历：2026—2027 节日/节气字典 + manifest 海报筛选 ===== */
+(function () {
+  var modal = document.getElementById('month-modal');
+  if (!modal) return;
+
+  var titleEl = document.getElementById('month-title');
+  var subEl = document.getElementById('month-sub');
+  var listEl = document.getElementById('month-festival-list');
+  var countEl = document.getElementById('month-festival-count');
+  var gridEl = document.getElementById('month-poster-grid');
+  var posterCountEl = document.getElementById('month-poster-count');
+  var closeBtn = document.getElementById('month-close');
+  var lastFocus = null;
+  var manifestPromise = null;
+  var currentMonth = '';
+
+  var MONTH_META = {
+    '01': { en: 'JANUARY', zh: '一月' },
+    '02': { en: 'FEBRUARY', zh: '二月' },
+    '03': { en: 'MARCH', zh: '三月' },
+    '04': { en: 'APRIL', zh: '四月' },
+    '05': { en: 'MAY', zh: '五月' },
+    '06': { en: 'JUNE', zh: '六月' },
+    '07': { en: 'JULY', zh: '七月' },
+    '08': { en: 'AUGUST', zh: '八月' },
+    '09': { en: 'SEPTEMBER', zh: '九月' },
+    '10': { en: 'OCTOBER', zh: '十月' },
+    '11': { en: 'NOVEMBER', zh: '十一月' },
+    '12': { en: 'DECEMBER', zh: '十二月' }
+  };
+
+  /* 写死的 2026—2027 节日 / 二十四节气字典；solar=节气，fest=节日 */
+  var FESTIVALS = {
+    '01': [
+      ['2026-01-01', '元旦', 'fest'], ['2026-01-05', '小寒', 'solar'], ['2026-01-20', '大寒', 'solar'], ['2026-01-26', '腊八节', 'fest'],
+      ['2027-01-01', '元旦', 'fest'], ['2027-01-05', '小寒', 'solar'], ['2027-01-15', '腊八节', 'fest'], ['2027-01-20', '大寒', 'solar']
+    ],
+    '02': [
+      ['2026-02-04', '立春', 'solar'], ['2026-02-14', '情人节', 'fest'], ['2026-02-17', '春节', 'fest'], ['2026-02-18', '雨水', 'solar'],
+      ['2027-02-04', '立春', 'solar'], ['2027-02-06', '春节', 'fest'], ['2027-02-14', '情人节', 'fest'], ['2027-02-19', '雨水', 'solar'], ['2027-02-20', '元宵节', 'fest']
+    ],
+    '03': [
+      ['2026-03-03', '元宵节', 'fest'], ['2026-03-05', '惊蛰', 'solar'], ['2026-03-08', '妇女节', 'fest'], ['2026-03-12', '植树节', 'fest'], ['2026-03-20', '春分', 'solar'], ['2026-03-20', '龙抬头', 'fest'],
+      ['2027-03-06', '惊蛰', 'solar'], ['2027-03-08', '妇女节', 'fest'], ['2027-03-09', '龙抬头', 'fest'], ['2027-03-12', '植树节', 'fest'], ['2027-03-21', '春分', 'solar']
+    ],
+    '04': [
+      ['2026-04-01', '愚人节', 'fest'], ['2026-04-05', '清明', 'solar'], ['2026-04-20', '谷雨', 'solar'], ['2026-04-22', '世界地球日', 'fest'],
+      ['2027-04-01', '愚人节', 'fest'], ['2027-04-05', '清明', 'solar'], ['2027-04-20', '谷雨', 'solar'], ['2027-04-22', '世界地球日', 'fest']
+    ],
+    '05': [
+      ['2026-05-01', '劳动节', 'fest'], ['2026-05-04', '青年节', 'fest'], ['2026-05-05', '立夏', 'solar'], ['2026-05-10', '母亲节', 'fest'], ['2026-05-20', '520', 'fest'], ['2026-05-21', '小满', 'solar'],
+      ['2027-05-01', '劳动节', 'fest'], ['2027-05-04', '青年节', 'fest'], ['2027-05-06', '立夏', 'solar'], ['2027-05-09', '母亲节', 'fest'], ['2027-05-20', '520', 'fest'], ['2027-05-21', '小满', 'solar']
+    ],
+    '06': [
+      ['2026-06-01', '儿童节', 'fest'], ['2026-06-05', '芒种', 'solar'], ['2026-06-19', '端午节', 'fest'], ['2026-06-21', '夏至', 'solar'], ['2026-06-21', '父亲节', 'fest'],
+      ['2027-06-01', '儿童节', 'fest'], ['2027-06-06', '芒种', 'solar'], ['2027-06-09', '端午节', 'fest'], ['2027-06-20', '父亲节', 'fest'], ['2027-06-21', '夏至', 'solar']
+    ],
+    '07': [
+      ['2026-07-01', '建党节', 'fest'], ['2026-07-07', '小暑', 'solar'], ['2026-07-23', '大暑', 'solar'],
+      ['2027-07-01', '建党节', 'fest'], ['2027-07-07', '小暑', 'solar'], ['2027-07-23', '大暑', 'solar']
+    ],
+    '08': [
+      ['2026-08-01', '建军节', 'fest'], ['2026-08-07', '立秋', 'solar'], ['2026-08-19', '七夕', 'fest'], ['2026-08-23', '处暑', 'solar'], ['2026-08-27', '中元节', 'fest'],
+      ['2027-08-01', '建军节', 'fest'], ['2027-08-08', '立秋', 'solar'], ['2027-08-08', '七夕', 'fest'], ['2027-08-16', '中元节', 'fest'], ['2027-08-23', '处暑', 'solar']
+    ],
+    '09': [
+      ['2026-09-07', '白露', 'solar'], ['2026-09-10', '教师节', 'fest'], ['2026-09-23', '秋分', 'solar'], ['2026-09-25', '中秋节', 'fest'],
+      ['2027-09-08', '白露', 'solar'], ['2027-09-10', '教师节', 'fest'], ['2027-09-15', '中秋节', 'fest'], ['2027-09-23', '秋分', 'solar']
+    ],
+    '10': [
+      ['2026-10-01', '国庆节', 'fest'], ['2026-10-08', '寒露', 'solar'], ['2026-10-18', '重阳节', 'fest'], ['2026-10-23', '霜降', 'solar'], ['2026-10-31', '万圣夜', 'fest'],
+      ['2027-10-01', '国庆节', 'fest'], ['2027-10-08', '寒露', 'solar'], ['2027-10-08', '重阳节', 'fest'], ['2027-10-24', '霜降', 'solar'], ['2027-10-31', '万圣夜', 'fest']
+    ],
+    '11': [
+      ['2026-11-07', '立冬', 'solar'], ['2026-11-11', '双十一', 'fest'], ['2026-11-22', '小雪', 'solar'], ['2026-11-26', '感恩节', 'fest'],
+      ['2027-11-08', '立冬', 'solar'], ['2027-11-11', '双十一', 'fest'], ['2027-11-22', '小雪', 'solar'], ['2027-11-25', '感恩节', 'fest']
+    ],
+    '12': [
+      ['2026-12-07', '大雪', 'solar'], ['2026-12-22', '冬至', 'solar'], ['2026-12-24', '平安夜', 'fest'], ['2026-12-25', '圣诞节', 'fest'], ['2026-12-31', '跨年夜', 'fest'],
+      ['2027-12-07', '大雪', 'solar'], ['2027-12-22', '冬至', 'solar'], ['2027-12-24', '平安夜', 'fest'], ['2027-12-25', '圣诞节', 'fest'], ['2027-12-31', '跨年夜', 'fest']
+    ]
+  };
+
+  function catOf(mod) {
+    mod = String(mod || '').toUpperCase();
+    if (mod === 'SPATIAL') return 'spatial';
+    if (mod === 'IP' || mod === 'UI' || mod === 'IP & UI' || mod === 'IPUI') return 'ipui';
+    return 'typo';
+  }
+
+  function loadManifest() {
+    if (!manifestPromise) {
+      function get(url) {
+        return fetch(url, { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        });
+      }
+      manifestPromise = get('manifest.json').catch(function () {
+        return get('archive/manifest.json');
+      }).catch(function () { return null; });
+    }
+    return manifestPromise;
+  }
+
+  function renderFestivals(mm) {
+    var items = FESTIVALS[mm] || [];
+    listEl.innerHTML = '';
+    var frag = document.createDocumentFragment();
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      var time = document.createElement('time');
+      time.dateTime = item[0];
+      time.textContent = item[0].slice(2).replace(/-/g, '.');
+      var name = document.createElement('span');
+      name.className = 'f-name';
+      name.textContent = item[1];
+      var tag = document.createElement('em');
+      tag.className = 'f-tag' + (item[2] === 'solar' ? ' solar' : '');
+      tag.textContent = item[2] === 'solar' ? 'SOLAR' : 'FEST';
+      li.appendChild(time);
+      li.appendChild(name);
+      li.appendChild(tag);
+      frag.appendChild(li);
+    });
+    listEl.appendChild(frag);
+    countEl.textContent = items.length + ' ENTRIES';
+  }
+
+  function fitMonthThumbs() {
+    Array.prototype.forEach.call(gridEl.querySelectorAll('.month-thumb-shot'), function (box) {
+      var f = box.querySelector('iframe');
+      if (!f) return;
+      var w = box.clientWidth;
+      if (w) f.style.transform = 'scale(' + (w / 560) + ')';
+    });
+  }
+
+  function renderPosters(mm) {
+    currentMonth = mm;
+    gridEl.innerHTML = '<div class="month-state"><b>LOADING</b> /*/ MANIFEST.JSON</div>';
+    posterCountEl.textContent = 'FILTER: ' + mm;
+    loadManifest().then(function (doc) {
+      if (currentMonth !== mm) return;
+      var rows = ((doc && doc.entries) || []).filter(function (e) {
+        return String(e.date || '').slice(5, 7) === mm;
+      });
+      rows.sort(function (a, b) {
+        return String(b.date || '').localeCompare(String(a.date || ''));
+      });
+      gridEl.innerHTML = '';
+      posterCountEl.textContent = 'FILTER: ' + mm + ' · ' + rows.length + ' POSTERS';
+      if (!rows.length) {
+        gridEl.innerHTML = '<div class="month-state"><b>NO DATA</b> / 本月暂无归档海报，节日与节气照常显示。</div>';
+        return;
+      }
+      var frag = document.createDocumentFragment();
+      rows.forEach(function (e) {
+        var p = e.path || ('archive/' + e.file);
+        var cat = catOf(e.module);
+        var styleLabel = (e.styleName || '') + (e.styleZh ? ' · ' + e.styleZh : '');
+        var a = document.createElement('a');
+        a.className = 'month-thumb';
+        a.href = 'detail.html?p=' + encodeURIComponent(p) +
+          '&cat=' + cat +
+          '&style=' + encodeURIComponent(styleLabel) +
+          '&date=' + encodeURIComponent(e.date || '') +
+          '&module=' + encodeURIComponent(e.module || '');
+        a.title = (e.date || '') + ' · ' + (styleLabel || 'POSTER');
+
+        var box = document.createElement('span');
+        box.className = 'month-thumb-shot';
+        var f = document.createElement('iframe');
+        f.src = p;
+        f.loading = 'lazy';
+        f.tabIndex = -1;
+        f.setAttribute('title', (e.styleName || 'POSTER') + ' ' + (e.date || ''));
+        box.appendChild(f);
+
+        var cap = document.createElement('span');
+        cap.className = 'month-thumb-cap';
+        var d = document.createElement('b');
+        d.textContent = String(e.date || '').slice(5).replace('-', '.');
+        var s = document.createElement('span');
+        s.textContent = styleLabel || e.module || 'POSTER';
+        cap.appendChild(d);
+        cap.appendChild(s);
+
+        a.appendChild(box);
+        a.appendChild(cap);
+        frag.appendChild(a);
+      });
+      gridEl.appendChild(frag);
+      requestAnimationFrame(fitMonthThumbs);
+    });
+  }
+
+  function openMonth(cell) {
+    var mm = cell.getAttribute('data-month');
+    if (!FESTIVALS[mm]) return;
+    var meta = MONTH_META[mm];
+    lastFocus = document.activeElement;
+    titleEl.innerHTML = meta.en + ' <em>/ ' + meta.zh + '</em>';
+    subEl.textContent = '2026—2027 · SOLAR TERMS & FESTIVALS · ' + mm;
+    renderFestivals(mm);
+    renderPosters(mm);
+    modal.hidden = false;
+    document.body.classList.add('month-open');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeMonth() {
+    if (modal.hidden) return;
+    modal.hidden = true;
+    document.body.classList.remove('month-open');
+    currentMonth = '';
+    if (lastFocus && typeof lastFocus.focus === 'function') {
+      try { lastFocus.focus({ preventScroll: true }); } catch (e) { lastFocus.focus(); }
+    }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.wheel-cell[data-month]'), function (cell) {
+    cell.setAttribute('role', 'button');
+    cell.setAttribute('tabindex', '0');
+    cell.setAttribute('aria-haspopup', 'dialog');
+    cell.setAttribute('aria-label', (MONTH_META[cell.getAttribute('data-month')] || {}).zh + ' 节日与海报');
+    cell.addEventListener('click', function () { openMonth(cell); });
+    cell.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        openMonth(cell);
+      }
+    });
+  });
+
+  if (closeBtn) closeBtn.addEventListener('click', closeMonth);
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeMonth(); });
+  document.addEventListener('keydown', function (e) {
+    if (!modal.hidden && e.key === 'Escape') { e.preventDefault(); closeMonth(); }
+  });
+  window.addEventListener('resize', function () {
+    if (!modal.hidden) fitMonthThumbs();
+  }, { passive: true });
 })();
 </script>
 
