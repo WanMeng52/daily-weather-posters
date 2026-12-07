@@ -969,3 +969,105 @@ h1 .hero-title em {
 .hero-title::after {
   text-shadow: -2px 0 rgba(255, 0, 0, .7), 2px 0 rgba(0, 255, 255, .7) !important;
 }
+
+/* ==========================================================================
+   7. 白色残留清剿 · 纯 CSS 覆盖（不新增任何 HTML 节点）
+   目标：滚动条白轨、iframe / 图片加载失败白底、白色包裹容器、白边、
+        页面中央白色轴线、遗留调试占位文本。
+   ========================================================================== */
+
+/* 7.1 浏览器原生滚动条强制暗色：根除右侧整条白色竖轨 */
+html {
+  color-scheme: dark;
+  scrollbar-color: rgba(204, 255, 0, .32) #0A0A0A;
+  scrollbar-width: thin;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: #0A0A0A;
+}
+::-webkit-scrollbar-track {
+  background: #0A0A0A;
+}
+::-webkit-scrollbar-thumb {
+  background: #2A2D2A;
+  border: 2px solid #0A0A0A;
+  border-radius: 0;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-color, #CCFF00);
+}
+::-webkit-scrollbar-corner {
+  background: #0A0A0A;
+}
+
+/* 7.2 所有图片 / iframe 包裹容器禁止纯白背景（保留原有背景图） */
+.card,
+.frame,
+.shot,
+.stage,
+.photo,
+.poster,
+.poster-wrap,
+.gacha-stage,
+.gacha-front,
+.gacha-flip,
+.gacha-card,
+.thumb,
+.month-thumb,
+.month-thumb-shot,
+.viewer,
+.notes,
+.filter-grid,
+.grid,
+main,
+section,
+article,
+figure,
+div[class*="shot"],
+div[class*="frame"],
+div[class*="card"],
+div[class*="poster"],
+div[class*="thumb"],
+div[class*="stage"],
+div[class*="photo"] {
+  background-color: transparent !important;
+}
+
+/* 7.3 图片加载失败 / 透明图不再露出刺眼白底 */
+img,
+picture,
+video,
+canvas {
+  background-color: #0A0A0A !important;
+}
+
+/* 7.4 iframe 未加载、404 或透明文档时统一深色兜底 */
+iframe {
+  background-color: #0A0A0A !important;
+  color-scheme: dark;
+  border: 0 !important;
+}
+
+/* 7.5 媒体元素与白色描边：统一压掉，避免白框 */
+img,
+iframe,
+video,
+canvas {
+  border-color: transparent !important;
+}
+
+/* 7.6 页面中央的白色时间轴、右侧白色滚动轨道改为极淡荧光绿 */
+.grid.timeline::before {
+  background: rgba(204, 255, 0, .18) !important;
+  box-shadow: none !important;
+}
+#scroll-hud .track {
+  background: rgba(204, 255, 0, .08) !important;
+}
+
+/* 7.7 调试占位文本 "LATEST 7 · 500 × 70VH · CONTAIN" 退场 */
+.module-head > span:nth-child(2) {
+  display: none !important;
+}
