@@ -336,6 +336,42 @@
   @media (prefers-reduced-motion:reduce){
     .scanline,.chip::before{animation:none}
   }
+
+  /* ===== 气象时间轴：中央 1px 主题色细线，卡片左右交错 ===== */
+  .grid.timeline{
+    position:relative;display:block;max-width:1120px;margin:0 auto;
+    padding:12px 0 6px;
+  }
+  .grid.timeline::before{
+    content:"";position:absolute;top:0;bottom:0;left:50%;
+    width:1px;background:var(--accent);opacity:.48;
+    transform:translateX(-.5px);pointer-events:none;
+  }
+  .grid.timeline > .card{
+    position:relative;z-index:1;
+    width:calc(50% - 62px);margin:0 0 78px;
+  }
+  .grid.timeline > .card:nth-of-type(odd){margin-left:0;margin-right:auto}
+  .grid.timeline > .card:nth-of-type(even){
+    margin-left:auto;margin-right:0;
+    /* 与上一张交错半个海报高度（9:16 的一半），形成时间轴节奏 */
+    margin-top:calc(-44.444% + 55.111px);
+  }
+  .grid.timeline > .card:first-of-type{margin-top:0}
+  .grid.timeline > .card:last-of-type{margin-bottom:0}
+  .grid.timeline > .empty,
+  .grid.timeline > .log-sep,
+  .grid.timeline > .nomatch{display:none!important}
+
+  @media(max-width:768px){
+    .grid.timeline{max-width:none;padding:4px 0 0}
+    .grid.timeline::before{left:9px;opacity:.55;transform:none}
+    .grid.timeline > .card,
+    .grid.timeline > .card:nth-of-type(even){
+      width:auto;margin:0 0 44px 30px;
+    }
+    .grid.timeline > .card:last-of-type{margin-bottom:0}
+  }
 </style>
 <link rel="stylesheet" href="styles/effects.css">
 <link rel="stylesheet" href="styles/hud.css">
@@ -502,7 +538,7 @@
     </div>
   </section>
 
-  <main class="grid">
+  <main class="grid timeline">
 <!-- POSTER_CARDS -->
     <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-decon.html&amp;cat=spatial&amp;style=Deconstruction · 解构主义&amp;date=2026-12-06&amp;module=SPATIAL" data-title="Deconstruction · 解构主义">
       <span class="tag">SPATIAL</span>
@@ -605,7 +641,7 @@
       <button type="button" class="fbtn" data-f="spatial">SPATIAL <b>—</b></button>
       <button type="button" class="fbtn" data-f="ipui">IP &amp; UI <b>—</b></button>
     </div>
-    <div class="grid" id="archive-grid">
+    <div class="grid timeline" id="archive-grid">
 <!-- ARCHIVE_CARDS -->
     <a class="card" data-module="WEATHER" data-title="Editorial" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261207.html&amp;cat=typo&amp;style=Editorial&amp;date=2026-12-07&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
@@ -681,6 +717,35 @@
     </div>
     <div class="nomatch" id="no-match" hidden><b>ERR:</b> NO_MATCHING_LOGS_FOUND</div>
   </section>
+
+  <script>
+  /* 性能急救：首页画廊按海报路径去重，只保留最近 15 张，其余连同 iframe 从 DOM 移除 */
+  (function pruneGallery() {
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.grid > .card[data-cat]'));
+    var seen = Object.create(null);
+    var picked = [];
+
+    cards.forEach(function (c) {
+      var href = (c.getAttribute('href') || '').replace(/&amp;/g, '&');
+      var m = /[?&]p=([^&]+)/.exec(href);
+      var key = href;
+      if (m) {
+        try { key = decodeURIComponent(m[1]); } catch (e) { key = m[1]; }
+      }
+      if (seen[key]) { c.remove(); return; }
+      seen[key] = 1;
+      picked.push(c);
+    });
+
+    picked.sort(function (a, b) {
+      var da = (/[?&]date=([\d-]+)/.exec(a.getAttribute('href') || '') || [])[1] || '';
+      var db = (/[?&]date=([\d-]+)/.exec(b.getAttribute('href') || '') || [])[1] || '';
+      return da === db ? 0 : (da < db ? 1 : -1);
+    });
+
+    picked.slice(15).forEach(function (c) { c.remove(); });
+  })();
+  </script>
 
   <!-- 12 色环 / 12 月 / 四季：由 scripts/generate_daily.mjs 写入 -->
   <section class="wheel-sec">
@@ -848,6 +913,7 @@
 (function () {
   var grid = document.getElementById('archive-grid');
   if (!grid) return;
+
   var wrap = document.getElementById('filters');
   var catSel = document.getElementById('nav-cat');
   var yearSel = document.getElementById('nav-year');
@@ -856,7 +922,7 @@
   var noMatch = document.getElementById('no-match');
   var allCards = Array.prototype.slice.call(document.querySelectorAll('.grid .card[data-cat], .daily-gacha .card[data-cat]'));
 
-  /* 性能：所有卡片保留在 DOM 中；iframe 由 main.js 的视口虚拟化按需挂载 */
+  /* 性能：仅保留裁剪后的卡片；iframe 由 main.js 的视口虚拟化按需挂载 */
   allCards.forEach(function (c) {
     var f = c.querySelector('iframe');
     if (f && !f.hasAttribute('data-src')) f.setAttribute('data-src', f.getAttribute('src') || '');
