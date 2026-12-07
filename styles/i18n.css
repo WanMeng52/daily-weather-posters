@@ -1,0 +1,77 @@
+/* ==========================================================================
+   HJ-POSTER · i18n.css —— [ZH / EN] 极简语言切换按钮
+   与现有终端风一致：1px 细线 + 等宽字 + 荧光绿激活态
+   ========================================================================== */
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin: 0;
+  padding: 4px 9px;
+  background: transparent;
+  border: 1px solid var(--line, rgba(245, 246, 244, .18));
+  border-radius: 0;
+  color: var(--ink, #F5F6F4);
+  font-family: var(--mono, "JetBrains Mono", "SF Mono", Consolas, monospace);
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+
+.lang-toggle:hover,
+.lang-toggle:focus-visible {
+  border-color: var(--accent, #CCFF00);
+  color: var(--accent, #CCFF00);
+  outline: none;
+  box-shadow: 0 0 14px -7px var(--accent, #CCFF00);
+}
+
+.lang-toggle .lt-b,
+.lang-toggle .lt-sep {
+  opacity: .42;
+}
+
+.lang-toggle .lt-opt {
+  opacity: .32;
+  transition: opacity .2s ease, color .2s ease;
+}
+
+.lang-toggle .lt-opt.on {
+  opacity: 1;
+  color: var(--accent, #CCFF00);
+}
+
+/* 详情页：HUD 在该页隐藏，切换按钮固定在右上角 */
+body.detail-page .lang-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 70;
+  padding: 7px 11px;
+  background: rgba(10, 11, 12, .72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+@media (max-width: 768px) {
+  body.detail-page .lang-toggle {
+    top: 10px;
+    right: 10px;
+    padding: 6px 9px;
+    font-size: 8px;
+  }
+}
+
+/* 英文模式下，纯中文补充标签（如「/ 进入归档」「延伸阅读」）置空后自动收起 */
+.enter-archive span:empty,
+.er-title span:empty,
+.loc .en:empty {
+  display: none;
+}

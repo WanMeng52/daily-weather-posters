@@ -16,7 +16,7 @@
 <meta name="twitter:title" content="Daily Weather Posters — 每日气象与视觉排版研究">
 <meta name="twitter:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<title>Daily Weather Posters — 每日气象与视觉排版研究</title>
+<title data-i18n="title_index">Daily Weather Posters — 每日气象与视觉排版研究</title>
 <link rel="stylesheet" href="styles/style.css">
 <style>
   :root{
@@ -372,6 +372,8 @@
 <link rel="stylesheet" href="styles/effects.css">
 <link rel="stylesheet" href="styles/hud.css">
 <link rel="stylesheet" href="styles/scroll.css">
+<link rel="stylesheet" href="styles/i18n.css">
+<script src="scripts/i18n.js" defer></script>
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.css">
 <link rel="stylesheet" href="styles/ambience.css">
@@ -400,10 +402,13 @@
     <div class="top">
       <span class="chip">SYNC ACTIVE</span>
       <a class="about" href="#" id="about-open">ABOUT</a>
+      <button class="lang-toggle" id="lang-toggle" type="button" aria-label="切换语言 / Switch language">
+        <span class="lt-b">[</span><span class="lt-opt" data-lang-opt="zh">ZH</span><span class="lt-sep">/</span><span class="lt-opt" data-lang-opt="en">EN</span><span class="lt-b">]</span>
+      </button>
     </div>
 
     <nav class="topnav" id="topnav" aria-label="分类与时间筛选">
-      <label class="navsel"><span>TYPE</span>
+      <label class="navsel"><span data-i18n="nav_type">TYPE</span>
         <select id="nav-cat">
           <option value="ALL">ALL TYPES</option>
           <option value="typo">Typography</option>
@@ -411,27 +416,28 @@
           <option value="ipui">IP / UI</option>
         </select>
       </label>
-      <label class="navsel"><span>YEAR</span>
+      <label class="navsel"><span data-i18n="nav_year">YEAR</span>
         <select id="nav-year"><option value="ALL">ALL YEARS</option></select>
       </label>
-      <label class="navsel"><span>MONTH</span>
+      <label class="navsel"><span data-i18n="nav_month">MONTH</span>
         <select id="nav-month"><option value="ALL">ALL MONTHS</option></select>
       </label>
       <label class="navsearch" for="q">
         <span class="qpre">[SYS_SEARCH: ]</span>
         <input id="q" type="search" inputmode="search" autocomplete="off" spellcheck="false"
+               data-i18n-placeholder="search_ph" data-i18n-aria="search_aria"
                aria-label="搜索标题、分类或日期"
                placeholder="搜索标题 / 分类 / 日期...">
       </label>
     </nav>
 
     <div class="loc">
-      <span class="cn">地点 / 长沙</span>
+      <span class="cn" data-i18n="loc_label">地点 / 长沙</span>
       <span class="en">Changsha</span>
     </div>
 
     <h1><img src="logo.svg" alt="logo" style="height: 36px; width: 36px; vertical-align: middle; margin-right: 8px;">Daily Weather<br><em>Posters</em></h1>
-    <p class="sub">每日视觉实验 · 30 种流派随机演化 · <b>结构强制不重复</b></p>
+    <p class="sub" data-i18n="sub" data-i18n-html>每日视觉实验 · 30 种流派随机演化 · <b>结构强制不重复</b></p>
   </header>
 
   <main class="grid">
@@ -618,92 +624,92 @@
   <section class="wheel-sec">
     <div class="wheel-head">
       <span>LIGHTNESS SYSTEM / <b>12-STEP</b></span>
-      <span>12 MONTHS · 4 SEASONS · SINGLE ACCENT · 单一荧光绿明度阶</span>
+      <span data-i18n="wheel_sub">12 MONTHS · 4 SEASONS · SINGLE ACCENT · 单一荧光绿明度阶</span>
     </div>
     <div class="wheel">
 <!-- COLOR_WHEEL -->
     <div class="wheel-cell" style="--c:#F7FFE0;--fg:#0B0B0C"
          data-month="01" data-season="winter">
-      <span class="wc-top"><b>01</b><i>冬</i></span>
+      <span class="wc-top"><b>01</b><i data-i18n="season_winter">冬</i></span>
       <span class="wc-name">JANUARY</span>
-      <span class="wc-cn">一月 · 静默 · 冷缩</span>
+      <span class="wc-cn" data-i18n="month_01">一月 · 静默 · 冷缩</span>
       <span class="wc-hex">#F7FFE0</span>
     </div>
     <div class="wheel-cell" style="--c:#EEFFBD;--fg:#0B0B0C"
          data-month="02" data-season="winter">
-      <span class="wc-top"><b>02</b><i>冬</i></span>
+      <span class="wc-top"><b>02</b><i data-i18n="season_winter">冬</i></span>
       <span class="wc-name">FEBRUARY</span>
-      <span class="wc-cn">二月 · 冻结 · 低功耗</span>
+      <span class="wc-cn" data-i18n="month_02">二月 · 冻结 · 低功耗</span>
       <span class="wc-hex">#EEFFBD</span>
     </div>
     <div class="wheel-cell" style="--c:#E6FF99;--fg:#0B0B0C"
          data-month="03" data-season="spring">
-      <span class="wc-top"><b>03</b><i>春</i></span>
+      <span class="wc-top"><b>03</b><i data-i18n="season_spring">春</i></span>
       <span class="wc-name">MARCH</span>
-      <span class="wc-cn">三月 · 初始化 · 上行</span>
+      <span class="wc-cn" data-i18n="month_03">三月 · 初始化 · 上行</span>
       <span class="wc-hex">#E6FF99</span>
     </div>
     <div class="wheel-cell" style="--c:#DDFF75;--fg:#0B0B0C"
          data-month="04" data-season="spring">
-      <span class="wc-top"><b>04</b><i>春</i></span>
+      <span class="wc-top"><b>04</b><i data-i18n="season_spring">春</i></span>
       <span class="wc-name">APRIL</span>
-      <span class="wc-cn">四月 · 生长 · 分叉</span>
+      <span class="wc-cn" data-i18n="month_04">四月 · 生长 · 分叉</span>
       <span class="wc-hex">#DDFF75</span>
     </div>
     <div class="wheel-cell" style="--c:#D4FF52;--fg:#0B0B0C"
          data-month="05" data-season="spring">
-      <span class="wc-top"><b>05</b><i>春</i></span>
+      <span class="wc-top"><b>05</b><i data-i18n="season_spring">春</i></span>
       <span class="wc-name">MAY</span>
-      <span class="wc-cn">五月 · 扩散 · 同步</span>
+      <span class="wc-cn" data-i18n="month_05">五月 · 扩散 · 同步</span>
       <span class="wc-hex">#D4FF52</span>
     </div>
     <div class="wheel-cell" style="--c:#CBFF2E;--fg:#0B0B0C"
          data-month="06" data-season="summer">
-      <span class="wc-top"><b>06</b><i>夏</i></span>
+      <span class="wc-top"><b>06</b><i data-i18n="season_summer">夏</i></span>
       <span class="wc-name">JUNE</span>
-      <span class="wc-cn">六月 · 高能 · 充能</span>
+      <span class="wc-cn" data-i18n="month_06">六月 · 高能 · 充能</span>
       <span class="wc-hex">#CBFF2E</span>
     </div>
     <div class="wheel-cell" style="--c:#C2FF0A;--fg:#F5F6F4"
          data-month="07" data-season="summer">
-      <span class="wc-top"><b>07</b><i>夏</i></span>
+      <span class="wc-top"><b>07</b><i data-i18n="season_summer">夏</i></span>
       <span class="wc-name">JULY</span>
-      <span class="wc-cn">七月 · 过载 · 峰值</span>
+      <span class="wc-cn" data-i18n="month_07">七月 · 过载 · 峰值</span>
       <span class="wc-hex">#C2FF0A</span>
     </div>
     <div class="wheel-cell" style="--c:#ACE600;--fg:#F5F6F4"
          data-month="08" data-season="summer">
-      <span class="wc-top"><b>08</b><i>夏</i></span>
+      <span class="wc-top"><b>08</b><i data-i18n="season_summer">夏</i></span>
       <span class="wc-name">AUGUST</span>
-      <span class="wc-cn">八月 · 极限 · 报警</span>
+      <span class="wc-cn" data-i18n="month_08">八月 · 极限 · 报警</span>
       <span class="wc-hex">#ACE600</span>
     </div>
     <div class="wheel-cell" style="--c:#91C200;--fg:#F5F6F4"
          data-month="09" data-season="autumn">
-      <span class="wc-top"><b>09</b><i>秋</i></span>
+      <span class="wc-top"><b>09</b><i data-i18n="season_autumn">秋</i></span>
       <span class="wc-name">SEPTEMBER</span>
-      <span class="wc-cn">九月 · 衰减 · 卸载</span>
+      <span class="wc-cn" data-i18n="month_09">九月 · 衰减 · 卸载</span>
       <span class="wc-hex">#91C200</span>
     </div>
     <div class="wheel-cell" style="--c:#779E00;--fg:#F5F6F4"
          data-month="10" data-season="autumn">
-      <span class="wc-top"><b>10</b><i>秋</i></span>
+      <span class="wc-top"><b>10</b><i data-i18n="season_autumn">秋</i></span>
       <span class="wc-name">OCTOBER</span>
-      <span class="wc-cn">十月 · 警告 · 校准</span>
+      <span class="wc-cn" data-i18n="month_10">十月 · 警告 · 校准</span>
       <span class="wc-hex">#779E00</span>
     </div>
     <div class="wheel-cell" style="--c:#5C7A00;--fg:#F5F6F4"
          data-month="11" data-season="autumn">
-      <span class="wc-top"><b>11</b><i>秋</i></span>
+      <span class="wc-top"><b>11</b><i data-i18n="season_autumn">秋</i></span>
       <span class="wc-name">NOVEMBER</span>
-      <span class="wc-cn">十一月 · 余温 · 回收</span>
+      <span class="wc-cn" data-i18n="month_11">十一月 · 余温 · 回收</span>
       <span class="wc-hex">#5C7A00</span>
     </div>
     <div class="wheel-cell" style="--c:#415700;--fg:#F5F6F4"
          data-month="12" data-season="winter">
-      <span class="wc-top"><b>12</b><i>冬</i></span>
+      <span class="wc-top"><b>12</b><i data-i18n="season_winter">冬</i></span>
       <span class="wc-name">DECEMBER</span>
-      <span class="wc-cn">十二月 · 冷却 · 归档</span>
+      <span class="wc-cn" data-i18n="month_12">十二月 · 冷却 · 归档</span>
       <span class="wc-hex">#415700</span>
     </div>
     <!-- /COLOR_WHEEL -->
@@ -720,25 +726,25 @@
     <a href="https://www.figma.com/" data-slot="AFFILIATE_FIGMA" target="_blank" rel="noopener">
       <span class="k">Tool 01 / Calibration</span>
       <span class="t">Figma</span>
-      <p class="d">视觉校准与组件库。网格与字距在这里定稿。</p>
+      <p class="d" data-i18n="rail_figma">视觉校准与组件库。网格与字距在这里定稿。</p>
     </a>
     <a href="https://fonts.adobe.com/" data-slot="AFFILIATE_ADOBEFONTS" target="_blank" rel="noopener">
       <span class="k">Tool 02 / Type</span>
       <span class="t">Adobe Fonts</span>
-      <p class="d">正文字体的合法来源。商用授权在此取得。</p>
+      <p class="d" data-i18n="rail_adobe">正文字体的合法来源。商用授权在此取得。</p>
     </a>
     <a href="https://creativemarket.com/" data-slot="AFFILIATE_CREATIVEMARKET" target="_blank" rel="noopener">
       <span class="k">Tool 03 / Reference</span>
       <span class="t">Creative Market</span>
-      <p class="d">版式参考与纹理。只取结构，不取素材。</p>
+      <p class="d" data-i18n="rail_cm">版式参考与纹理。只取结构，不取素材。</p>
     </a>
   </section>
 
   <footer>
     <span>HYPERGRYPH-SYSTEM · STATIC BUILD</span>
     <!-- 打赏入口：爱发电主页 -->
-    <a href="https://ifdian.net/a/weatherposter" data-slot="SPONSOR_LINK" target="_blank" rel="noopener">❤️ 赞助支持本站</a>
-    <p class="legalnote">
+    <a href="https://ifdian.net/a/weatherposter" data-slot="SPONSOR_LINK" target="_blank" rel="noopener" data-i18n="sponsor">❤️ 赞助支持本站</a>
+    <p class="legalnote" data-i18n="legalnote" data-i18n-html>
       本设计由 AI 辅助生成，经人工网格重排、字体选择与色彩校准。本站为免费学习资源库，
       不销售任何商品；若内容对你有用，可到爱发电请作者喝杯咖啡。
       摄影底图来自 <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>（Unsplash License，免费可商用），
@@ -948,13 +954,13 @@
 <div class="modal" id="about-modal" hidden>
   <div class="modal-box" role="dialog" aria-modal="true" aria-label="关于">
     <button class="modal-x" id="about-close" aria-label="关闭">×</button>
-    <div class="modal-title">ABOUT / <b>关于主理人</b></div>
+    <div class="modal-title" data-i18n="about_title" data-i18n-html>ABOUT / <b>关于主理人</b></div>
     <div class="modal-body">
-      <div class="row">主理人：<b>挽梦</b></div>
-      <div class="row">长沙学院 · 环境设计</div>
-      <div class="row">专注空间与 IP 视觉设计</div>
-      <div class="row">合作 / 定制请联系微信：<b>H-jh050706</b></div>
-      <div class="row">联系邮箱：<a href="mailto:2035131832@qq.com">2035131832@qq.com</a></div>
+      <div class="row" data-i18n="about_name" data-i18n-html>主理人：<b>挽梦</b></div>
+      <div class="row" data-i18n="about_school">长沙学院 · 环境设计</div>
+      <div class="row" data-i18n="about_focus">专注空间与 IP 视觉设计</div>
+      <div class="row" data-i18n="about_wechat" data-i18n-html>合作 / 定制请联系微信：<b>H-jh050706</b></div>
+      <div class="row"><span data-i18n="about_email">联系邮箱：</span><a href="mailto:2035131832@qq.com">2035131832@qq.com</a></div>
     </div>
   </div>
 </div>

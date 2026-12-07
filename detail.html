@@ -15,33 +15,37 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Poster Detail — 海报详情">
 <meta name="twitter:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
-<title>Poster Detail — 海报详情</title>
+<title data-i18n="title_detail">Poster Detail — 海报详情</title>
 <link rel="stylesheet" href="styles/style.css">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="styles/detail.css">
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer@1.10.0/dist/APlayer.min.css">
 <link rel="stylesheet" href="styles/ambience.css">
+<link rel="stylesheet" href="styles/i18n.css">
 </head>
 <body class="detail-page">
-<a class="back" href="index.html" aria-label="返回画廊" title="返回画廊">
+<a class="back" href="index.html" data-i18n-aria="back_label" data-i18n-title="back_label" aria-label="返回画廊" title="返回画廊">
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M14.5 7.5 10 12l4.5 4.5"/>
   </svg>
 </a>
+<button class="lang-toggle" id="lang-toggle" type="button" aria-label="切换语言 / Switch language">
+  <span class="lt-b">[</span><span class="lt-opt" data-lang-opt="zh">ZH</span><span class="lt-sep">/</span><span class="lt-opt" data-lang-opt="en">EN</span><span class="lt-b">]</span>
+</button>
 
 <div class="viewer">
   <section class="stage" id="stage">
     <div class="frame" id="frame">
       <iframe id="poster" src="" loading="eager" title="poster"></iframe>
     </div>
-    <div class="hint" id="hint">CLICK TO ZOOM · 点击放大</div>
+    <div class="hint" id="hint" data-i18n="hint">CLICK TO ZOOM · 点击放大</div>
   </section>
 
   <aside class="notes">
     <div class="notes-head">
       <span class="dot"></span>
-      <span>DESIGN NOTES / 设计说明</span>
+      <span data-i18n="notes_head">DESIGN NOTES / 设计说明</span>
     </div>
 
     <h2 class="doc-title" id="doc-title">—</h2>
@@ -49,22 +53,22 @@
     <!-- 教学信息：当天数据 / 流派风格 / 核心排版法则 -->
     <section class="teach" id="teaching">
       <div class="teach-row">
-        <span class="teach-k">当天数据 / DATA</span>
+        <span class="teach-k" data-i18n="teach_data">当天数据 / DATA</span>
         <span class="teach-v" id="n-data">—</span>
       </div>
       <div class="teach-row">
-        <span class="teach-k">流派风格 / GENRE</span>
+        <span class="teach-k" data-i18n="teach_genre">流派风格 / GENRE</span>
         <span class="teach-v" id="n-style">—</span>
       </div>
       <div class="teach-row">
-        <span class="teach-k">核心排版法则 / GRID LAW</span>
+        <span class="teach-k" data-i18n="teach_grid">核心排版法则 / GRID LAW</span>
         <div class="rules" id="n-rules"></div>
       </div>
     </section>
 
     <!-- 风格档案：由 manifesto.json 自动填充 -->
     <section class="profile" id="style-profile" hidden>
-      <span class="teach-k">风格档案 / STYLE PROFILE</span>
+      <span class="teach-k" data-i18n="profile_label">风格档案 / STYLE PROFILE</span>
       <b class="sp-name" id="sp-name">—</b>
       <p class="sp-desc" id="sp-desc"></p>
       <span class="sp-meta" id="sp-meta"></span>
@@ -81,9 +85,9 @@
     </section>
 
     <!-- 延伸阅读：按海报分类静态匹配 3 本经典书目 -->
-    <section class="ext-read" id="ext-read" aria-label="延伸阅读">
+    <section class="ext-read" id="ext-read" data-i18n-aria="reading_aria" aria-label="延伸阅读">
       <div class="er-head">
-        <span class="er-title"><i>📖</i>延伸阅读</span>
+        <span class="er-title"><i>📖</i><span data-i18n="reading_title">延伸阅读</span></span>
         <span class="er-en">FURTHER READING</span>
       </div>
       <ul class="er-list" id="er-list">
@@ -104,32 +108,33 @@
     <!-- 商业 / 教学闭环：一键下载图片（不可编辑 PNG） + 源文件 -->
     <div class="cta">
       <button class="cta-btn cta-free" id="btn-png" type="button" aria-live="polite">
-        <b>📥 免费下载图片</b><em>FREE PNG · 一键下载 · 不可编辑</em>
-        <i class="cta-note">(仅供学习)</i>
+        <b data-i18n="btn_download">📥 免费下载图片</b><em data-i18n="btn_download_em">FREE PNG · 一键下载 · 不可编辑</em>
+        <i class="cta-note" data-i18n="btn_download_note">(仅供学习)</i>
       </button>
       <a class="cta-btn cta-pro" id="btn-src"
          href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">
-        <b>获取源文件 (PSD/Figma)</b><em>SOURCE FILE · 爱发电</em>
-        <i class="cta-note cta-note-hot">(可商用授权)</i>
+        <b data-i18n="btn_source">获取源文件 (PSD/Figma)</b><em data-i18n="btn_source_em">SOURCE FILE · 爱发电</em>
+        <i class="cta-note cta-note-hot" data-i18n="btn_source_note">(可商用授权)</i>
       </a>
     </div>
 
     <div class="note-actions">
-      <button class="act" id="share-btn">SHARE LINK <em>分享</em></button>
-      <div class="kbd-hint">← / → 切换上一张 / 下一张</div>
+      <button class="act" id="share-btn">SHARE LINK <em data-i18n="share_zh">分享</em></button>
+      <div class="kbd-hint" data-i18n="kbd_hint">← / → 切换上一张 / 下一张</div>
     </div>
 
   </aside>
 </div>
 
-<button class="likebar" id="like-btn" type="button" aria-label="点赞" aria-pressed="false">
+<button class="likebar" id="like-btn" type="button" data-i18n-aria="like_aria" aria-label="点赞" aria-pressed="false">
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path class="like-shape" d="M12 2.2 20.4 7v10L12 21.8 3.6 17V7Z"/>
   </svg>
   <b id="like-count">0</b>
 </button>
-<div class="toast" id="toast" role="status">链接已复制，快去分享吧</div>
+<div class="toast" id="toast" role="status" data-i18n="toast_copied">链接已复制，快去分享吧</div>
 
+<script src="scripts/i18n.js" defer></script>
 <script src="scripts/main.js" defer></script>
 <!-- 一键下载：把海报 DOM 截取为不可编辑的 PNG -->
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>

@@ -2,31 +2,38 @@
 (function () {
   'use strict';
 
+  var I18N = window.HJ_I18N || null;
+  function isEn() { return !!(I18N && I18N.lang === 'en'); }
+  function T(zh, en) { return isEn() ? en : zh; }
+
   var CATS = {
     typo:    { en: 'TYPOGRAPHY', zh: '字体实验', color: '#CCFF00',
-               rules: ['巨幅字号对比', '≥30% 留白率', '单点缀色 + 双无彩色'] },
+               rules: ['巨幅字号对比', '≥30% 留白率', '单点缀色 + 双无彩色'],
+               rulesEn: ['Huge type-scale contrast', '≥30% negative space', 'One accent + two neutrals'] },
     spatial: { en: 'SPATIAL',    zh: '空间展板', color: '#ACE600',
-               rules: ['轴测透视网格', '工程尺寸标注', '1px 细线描边'] },
+               rules: ['轴测透视网格', '工程尺寸标注', '1px 细线描边'],
+               rulesEn: ['Axonometric perspective grid', 'Engineering dimension callouts', '1px hairline outlines'] },
     ipui:    { en: 'IP & UI',    zh: '角色与界面', color: '#779E00',
-               rules: ['几何人形 / 界面构件', '进度与数据可视化', '暗黑科技风'] }
+               rules: ['几何人形 / 界面构件', '进度与数据可视化', '暗黑科技风'],
+               rulesEn: ['Geometric figures / UI parts', 'Progress and data visualization', 'Dark tech aesthetic'] }
   };
 
   /* ---------- 延伸阅读：按分类静态匹配的经典书目 ---------- */
   var BOOKS = {
     typo: [
-      { t: '写给大家看的设计书', a: '罗宾·威廉姆斯' },
-      { t: '设计中的设计', a: '原研哉' },
-      { t: '平面设计中的网格系统', a: '约瑟夫·米勒-布罗克曼' }
+      { t: '写给大家看的设计书', a: '罗宾·威廉姆斯', te: "The Non-Designer's Design Book", ae: 'Robin Williams' },
+      { t: '设计中的设计', a: '原研哉', te: 'Designing Design', ae: 'Kenya Hara' },
+      { t: '平面设计中的网格系统', a: '约瑟夫·米勒-布罗克曼', te: 'Grid Systems in Graphic Design', ae: 'Josef Müller-Brockmann' }
     ],
     spatial: [
-      { t: '建筑：形式、空间和秩序', a: '程大锦' },
-      { t: '外部空间设计', a: '芦原义信' },
-      { t: '设计中的设计', a: '原研哉' }
+      { t: '建筑：形式、空间和秩序', a: '程大锦', te: 'Architecture: Form, Space, and Order', ae: 'Francis D. K. Ching' },
+      { t: '外部空间设计', a: '芦原义信', te: 'Exterior Design in Architecture', ae: 'Yoshinobu Ashihara' },
+      { t: '设计中的设计', a: '原研哉', te: 'Designing Design', ae: 'Kenya Hara' }
     ],
     ipui: [
-      { t: '设计心理学', a: '唐纳德·诺曼' },
-      { t: '界面设计模式', a: 'Jenifer Tidwell' },
-      { t: '原动画基础教程', a: '理查德·威廉姆斯' }
+      { t: '设计心理学', a: '唐纳德·诺曼', te: 'The Design of Everyday Things', ae: 'Don Norman' },
+      { t: '界面设计模式', a: 'Jenifer Tidwell', te: 'Designing Interfaces', ae: 'Jenifer Tidwell' },
+      { t: '原动画基础教程', a: '理查德·威廉姆斯', te: "The Animator's Survival Kit", ae: 'Richard Williams' }
     ]
   };
 
@@ -51,12 +58,12 @@
 
   /* ---------- 结构化设计笔记：STYLE / GRID / CONTRAST / NEGATIVE SPACE ---------- */
   var GRID_NAMES = {
-    diagonal: '对角线网格 / DIAGONAL',
-    module: '模块化网格 / MODULE',
-    dashboard: '仪表盘网格 / DASH',
-    block: '块状网格 / BLOCK',
-    editorial: '编辑网格 / EDITORIAL',
-    collage: '拼贴网格 / COLLAGE'
+    diagonal: { zh: '对角线网格 / DIAGONAL', en: 'DIAGONAL GRID' },
+    module: { zh: '模块化网格 / MODULE', en: 'MODULAR GRID' },
+    dashboard: { zh: '仪表盘网格 / DASH', en: 'DASHBOARD GRID' },
+    block: { zh: '块状网格 / BLOCK', en: 'BLOCK GRID' },
+    editorial: { zh: '编辑网格 / EDITORIAL', en: 'EDITORIAL GRID' },
+    collage: { zh: '拼贴网格 / COLLAGE', en: 'COLLAGE GRID' }
   };
   var GRID_BY_STYLE = [
     [/construct|构成/i, 'diagonal'],
@@ -72,20 +79,25 @@
     }
     return 'module';
   }
+  var lastMeta = null;
+  var CONTRAST = {
+    typo: ['高对比 · 巨字 / 注记 ≈ 8:1', 'HIGH CONTRAST · DISPLAY / CAPTION ≈ 8:1'],
+    spatial: ['中高对比 · 细线 / 注记 ≈ 6:1', 'MID-HIGH CONTRAST · HAIRLINE / CAPTION ≈ 6:1'],
+    ipui: ['暗底荧光 / 注记 ≈ 7:1', 'DARK LIME · CAPTION ≈ 7:1']
+  };
+  var SPACE = {
+    typo: ['≈ 35% · 连片留白', '≈ 35% · CONTIGUOUS NEGATIVE SPACE'],
+    spatial: ['≈ 30% · 边缘留白', '≈ 30% · EDGE NEGATIVE SPACE'],
+    ipui: ['≈ 28% · 模块留白', '≈ 28% · MODULE NEGATIVE SPACE']
+  };
   function renderNotes(meta) {
     meta = meta || {};
+    lastMeta = meta;
     var gridKey = String(meta.layout || '').toLowerCase() || inferGrid(styleName);
-    var grid = GRID_NAMES[gridKey] || GRID_NAMES.module;
-    var contrast = catKey === 'typo'
-      ? '高对比 · 巨字 / 注记 ≈ 8:1'
-      : catKey === 'spatial'
-        ? '中高对比 · 细线 / 注记 ≈ 6:1'
-        : '暗底荧光 / 注记 ≈ 7:1';
-    var space = catKey === 'typo'
-      ? '≈ 35% · 连片留白'
-      : catKey === 'spatial'
-        ? '≈ 30% · 边缘留白'
-        : '≈ 28% · 模块留白';
+    var gridEntry = GRID_NAMES[gridKey] || GRID_NAMES.module;
+    var grid = isEn() ? gridEntry.en : gridEntry.zh;
+    var contrast = isEn() ? CONTRAST[catKey][1] : CONTRAST[catKey][0];
+    var space = isEn() ? SPACE[catKey][1] : SPACE[catKey][0];
     var styleEl = $id('dn-style');
     if (styleEl) styleEl.textContent = styleName || '—';
     if ($id('dn-grid')) $id('dn-grid').textContent = grid;
@@ -98,11 +110,14 @@
   if ($id('doc-title')) {
     $id('doc-title').textContent = String(styleName || 'UNTITLED').toUpperCase();
   }
-  if ($id('n-rules')) {
-    $id('n-rules').innerHTML = cat.rules.map(function (r) {
+  function renderSummary() {
+    if (!$id('n-rules')) return;
+    var rules = isEn() ? (cat.rulesEn || cat.rules) : cat.rules;
+    $id('n-rules').innerHTML = rules.map(function (r) {
       return '<span>' + r + '</span>';
     }).join('');
   }
+  renderSummary();
   if ($id('n-system')) {
     $id('n-system').textContent = (date ? date.replace(/-/g, '.') : '—') + ' · ' + (module || 'ARCHIVE');
   }
@@ -113,27 +128,42 @@
     if (!list) return;
     var books = BOOKS[catKey] || BOOKS.typo;
     list.innerHTML = books.map(function (b) {
-      return '<li>&gt; 《' + b.t + '》 - ' + b.a + '</li>';
+      return isEn()
+        ? '<li>&gt; ' + b.te + ' — ' + b.ae + '</li>'
+        : '<li>&gt; 《' + b.t + '》 - ' + b.a + '</li>';
     }).join('');
     if ($id('er-cat')) $id('er-cat').textContent = 'CURATED FOR · ' + cat.en;
   }
   renderReading();
 
   /* ---------- 教学信息：当天数据（温度 / 天气） ---------- */
-  var dataEl = $id('n-data');
-  if (dataEl) {
+  var COND_EN = {
+    '晴': 'CLEAR', '大部晴朗': 'MOSTLY CLEAR', '多云': 'PARTLY CLOUDY', '阴': 'OVERCAST',
+    '雾': 'FOG', '毛毛雨': 'DRIZZLE', '冻毛毛雨': 'FREEZING DRIZZLE', '降雨': 'RAIN',
+    '冻雨': 'FREEZING RAIN', '降雪': 'SNOW', '米雪': 'SNOW GRAINS', '阵雨': 'SHOWERS',
+    '阵雪': 'SNOW SHOWERS', '雷暴': 'THUNDERSTORM', '雷暴冰雹': 'THUNDERSTORM + HAIL'
+  };
+  var envData = null;
+  function renderData() {
+    var dataEl = $id('n-data');
+    if (!dataEl) return;
+    if (!envData) { dataEl.textContent = 'N/A'; return; }
+    var env = envData;
+    var parts = [];
+    if (env.temp != null) parts.push(env.temp + '°C');
+    if (env.cond) parts.push(isEn() ? (COND_EN[env.cond] || env.cond) : env.cond);
+    if (env.hum != null) parts.push('HUM ' + env.hum + '%');
+    if (env.wind != null) parts.push('WIND ' + env.wind);
+    dataEl.textContent = parts.join(' · ') || 'N/A';
+  }
+  if ($id('n-data')) {
     fetch('environment.json', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (env) {
-        if (!env) { dataEl.textContent = 'N/A'; return; }
-        var parts = [];
-        if (env.temp != null) parts.push(env.temp + '°C');
-        if (env.cond) parts.push(env.cond);
-        if (env.hum != null) parts.push('HUM ' + env.hum + '%');
-        if (env.wind != null) parts.push('WIND ' + env.wind);
-        dataEl.textContent = parts.join(' · ') || 'N/A';
+        envData = env || null;
+        renderData();
       })
-      .catch(function () { dataEl.textContent = 'N/A'; });
+      .catch(function () { envData = null; renderData(); });
   }
 
   /* ---------- 海报 iframe ---------- */
@@ -398,28 +428,51 @@
       pngBtn.disabled = true;
       pngBtn.classList.add('is-busy');
       var label = pngBtn.querySelector('b');
-      if (label) label.textContent = '⏳ 正在生成图片…';
+      if (label) label.textContent = T('⏳ 正在生成图片…', '⏳ GENERATING…');
 
       var restore = function () {
         pngBusy = false;
         pngBtn.disabled = false;
         pngBtn.classList.remove('is-busy');
         if (pngBtnHTML) pngBtn.innerHTML = pngBtnHTML;
+        if (I18N) I18N.apply(pngBtn);
       };
 
       var fileName = posterFileName();
       capturePoster()
         .then(function (canvas) { return saveCanvas(canvas, fileName); })
-        .then(function () { showToast('已开始下载 · ' + fileName); })
+        .then(function () { showToast(T('已开始下载 · ', 'DOWNLOAD STARTED · ') + fileName); })
         .catch(function (err) {
           console.error('[poster-download]', err);
-          showToast('生成失败：' + (err && err.message ? err.message : '请稍后重试'));
+          var msg = err && err.message ? err.message : '请稍后重试';
+          showToast(isEn() ? 'FAILED: ' + msg : '生成失败：' + msg);
         })
         .then(restore, restore);
     });
   }
 
   /* ---------- 风格档案：manifesto.json → STYLE PROFILE ---------- */
+  var lastProfile = null;
+  function renderProfile() {
+    var box = $id('style-profile');
+    if (!box || !lastProfile) return;
+    var hit = lastProfile;
+    var nameEl = $id('sp-name'), descEl = $id('sp-desc'), metaEl = $id('sp-meta');
+    if (nameEl) {
+      nameEl.innerHTML = '';
+      nameEl.appendChild(document.createTextNode(hit.name || hit.id));
+      if (hit.zh && !isEn()) {
+        var em = document.createElement('i');
+        em.textContent = hit.zh;
+        nameEl.appendChild(em);
+      }
+    }
+    if (descEl) descEl.textContent = hit.desc || '';
+    if (metaEl) {
+      metaEl.textContent = (hit.kind === 'module' ? 'MODULE PROFILE' : 'STYLE PROFILE')
+        + (hit.era ? ' · ' + hit.era : '');
+    }
+  }
   (function loadStyleProfile() {
     var box = $id('style-profile');
     if (!box) return;
@@ -480,20 +533,8 @@
       if (!hit) { box.hidden = true; return; }
 
       box.hidden = false;
-      if (nameEl) {
-        nameEl.innerHTML = '';
-        nameEl.appendChild(document.createTextNode(hit.name || hit.id));
-        if (hit.zh) {
-          var em = document.createElement('i');
-          em.textContent = hit.zh;
-          nameEl.appendChild(em);
-        }
-      }
-      if (descEl) descEl.textContent = hit.desc || '';
-      if (metaEl) {
-        metaEl.textContent = (kindOf(hit) === 'module' ? 'MODULE PROFILE' : 'STYLE PROFILE')
-          + (hit.era ? ' · ' + hit.era : '');
-      }
+      lastProfile = hit;
+      renderProfile();
     }).catch(function () { box.hidden = true; });
   })();
 
@@ -557,7 +598,7 @@
   if (shareBtn) {
     shareBtn.addEventListener('click', function () {
       var url = location.href;
-      var done = function () { showToast('链接已复制，快去分享吧'); };
+      var done = function () { showToast(T('链接已复制，快去分享吧', 'Link copied — go share it')); };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(url).then(done, function () { fallbackCopy(url); done(); });
       } else {
@@ -651,4 +692,13 @@
       bootKeyboard();
     })
     .catch(function () { /* file:// 环境无法 fetch，静默降级 */ });
+
+  /* 语言切换：重绘所有由 JS 生成的动态文案 */
+  window.addEventListener('hj:langchange', function () {
+    renderSummary();
+    renderNotes(lastMeta);
+    renderReading();
+    renderData();
+    renderProfile();
+  });
 })();

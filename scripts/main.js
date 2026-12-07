@@ -16,6 +16,13 @@
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var isIframe = window.self !== window.top;
 
+  function isEn() {
+    var l = (window.HJ_I18N && window.HJ_I18N.lang) || '';
+    if (!l) { try { l = localStorage.getItem('hj-lang') || ''; } catch (e) { /* 忽略 */ } }
+    return l === 'en';
+  }
+  function T(zh, en) { return isEn() ? en : zh; }
+
   /* ============================================================
      1. 天气环境层 + HUD
      ============================================================ */
@@ -121,7 +128,7 @@
     if (env.city) {
       var cn = document.querySelector('.loc .cn');
       var en = document.querySelector('.loc .en');
-      if (cn) cn.textContent = '地点 / ' + (env.cityRaw || env.city);
+      if (cn) cn.textContent = (isEn() ? 'LOCATION / ' : '地点 / ') + (env.cityRaw || env.city);
       if (en) en.textContent = env.city;
     }
     renderTrend(env);
@@ -233,7 +240,7 @@
     var a = document.createElement('a');
     a.className = 'pnav-back';
     a.href = inArchive ? '../index.html' : 'index.html';
-    a.textContent = '← 返回画廊';
+    a.textContent = T('← 返回画廊', '← BACK TO GALLERY');
     body.appendChild(a);
   }
 
@@ -485,6 +492,9 @@
   function boot() {
     bootHud();
     bootVisitorWeather();
+    window.addEventListener('hj:langchange', function () {
+      if (document.querySelector('.loc')) renderHud();
+    });
     bootPosterNav();
     bootScrollFx();
     bootCardVirtualize();
