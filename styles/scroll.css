@@ -1,7 +1,7 @@
 /* ============================================================
-   SCROLL FX v3 · 海报墙拼贴背景 + 滚动视差（无外部依赖）
-   1) #bg-wall 6 图拼贴海报墙 + 极暗遮罩
-   2) 滚动视差（墙 / 标题反向）
+   SCROLL FX v4 · 全屏背景层 + 滚动切换（无外部依赖）
+   1) #bg-wall 固定铺满全屏，多图按滚动进度交叉淡化 + 底部渐变
+   2) 标题反向视差
    3) .poster-card 入场浮现（交错）
    4) 滚动进度 HUD
    ============================================================ */
@@ -11,7 +11,7 @@
 }
 
 html {
-  background: #0A0A0A;      /* 底墙位移时露出的区域始终为暗色 */
+  background: var(--bg-color, #0A0A0A);  /* 兜底色与主题一致，避免任何露底 */
 }
 body {
   background-color: transparent;
@@ -20,30 +20,36 @@ body {
   background: transparent !important;   /* 露出 #bg-wall */
 }
 
-/* ---------- 1. 海报墙 ---------- */
+/* ---------- 1. 全屏背景层（fixed 铺满，随滚动交叉淡化） ---------- */
 #bg-wall {
   position: fixed;
-  top: -10%;
-  left: -10%;
-  width: 120vw;
-  height: 120vh;
-  z-index: -2;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
   pointer-events: none;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  will-change: transform;
+  background: var(--bg-color, #0A0A0A);
 }
 #bg-wall .tile {
+  position: absolute;
+  inset: 0;
   background-size: cover;
   background-position: center;
+  opacity: 0;
+  transform: scale(1.1);                /* 轻微放大，边缘永不露底 */
   filter: grayscale(80%) contrast(120%);
+  transition: opacity 1.1s ease;
+  will-change: opacity;
 }
+#bg-wall .tile.is-active { opacity: 1; }
+/* 暗化 + 底部渐变过渡到主题底色：绝无生硬截断 */
 #bg-wall::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(10, 10, 10, .85);
+  background: linear-gradient(180deg,
+    rgba(10, 10, 10, .58) 0%,
+    rgba(10, 10, 10, .70) 62%,
+    var(--bg-color, #0A0A0A) 100%);
 }
 
 /* ---------- 2. 标题反向位移 ---------- */

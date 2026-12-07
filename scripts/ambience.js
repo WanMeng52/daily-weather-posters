@@ -1,11 +1,17 @@
 /* ============================================================
-   AMBIENCE · 原生 HTML5 Audio 播放桥
-   点击 [🎵 AMBIENCE] 状态条 → 播放 / 暂停 <audio loop>。
-   播放时状态文字为 PLAYING，暂停 / 未开始为 STANDBY，
-   并驱动 CSS 呼吸闪烁与三根跳动音轨。
+   AMBIENCE · 原生 HTML5 Audio 播放桥（随机曲库）
+   曲库为 3 首免版权纯音乐直链；每次开始播放随机挑选一首，
+   点击状态条 → 播放 / 暂停 <audio loop>。
+   播放时状态文字为 PLAYING（呼吸闪烁），暂停 / 未开始为 STANDBY。
    ============================================================ */
 (function () {
   'use strict';
+
+  var TRACKS = [
+    'https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3',
+    'https://cdn.pixabay.com/download/audio/2021/08/04/audio_0625c1539c.mp3',
+    'https://cdn.pixabay.com/download/audio/2022/03/10/audio_2c3759a7bd.mp3'
+  ];
 
   var root = document.getElementById('ambience');
   if (!root) return;
@@ -15,6 +21,8 @@
   var stateEl = document.getElementById('amb-state');
   if (!toggle || !audio || !stateEl) return;
 
+  var currentIndex = -1;
+
   function setStatus(label, playing) {
     if (stateEl.textContent !== label) stateEl.textContent = label;
     root.classList.toggle('is-playing', !!playing);
@@ -22,18 +30,25 @@
     toggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
   }
 
-  function play() {
-    var p = audio.play();
-    // 浏览器自动播放策略可能拒绝：回落到 STANDBY，避免假播放态
-    if (p && typeof p.catch === 'function') {
-      p.catch(function () { setStatus('STANDBY', false); });
-    }
+  function pickTrack() {
+    var i = Math.floor(Math.random() * TRACKS.length);
+    // 避免连续两次抽到同一首，让切换可感知
+    if (TRACKS.length > 1 && i === currentIndex) i = (i + 1) % TRACKS.length;
+    currentIndex = i;
+    return TRACKS[i];
+  }
+
+  function startPlayback() {
+    audio.src = pickTrack();
+    audio.load();
+    setStatus('PLAYING', true);
+    // 网络 / 自动播放策略失败时只记录，不让 JS 崩溃或卡死
+    audio.play().catch(function (e) { console.log('播放失败', e); setStatus('STANDBY', false); });
   }
 
   function togglePlay() {
     if (audio.paused || audio.ended) {
-      setStatus('PLAYING', true);
-      play();
+      startPlayback();
     } else {
       audio.pause();
     }
@@ -54,7 +69,10 @@
     if (!audio.ended) setStatus('STANDBY', false);
   });
   audio.addEventListener('ended', function () { setStatus('STANDBY', false); });
-  audio.addEventListener('error', function () { setStatus('STANDBY', false); });
+  audio.addEventListener('error', function () {
+    console.log('播放失败', audio.error);
+    setStatus('STANDBY', false);
+  });
 
   setStatus('STANDBY', false);
 })();

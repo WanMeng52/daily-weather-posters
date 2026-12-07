@@ -262,7 +262,22 @@
     ];
 
     var wall = document.getElementById('bg-wall');
+    var tiles = [];
+    var activeTile = -1;
     var tileURLs = IMAGES;
+
+    /* 按滚动进度切换背景层：整屏叠放，CSS 负责透明度交叉淡化 */
+    function showTile(index) {
+      if (!tiles.length || index === activeTile) return;
+      if (activeTile >= 0 && tiles[activeTile]) tiles[activeTile].classList.remove('is-active');
+      activeTile = index;
+      if (tiles[activeTile]) tiles[activeTile].classList.add('is-active');
+    }
+    function syncWall(p) {
+      if (!tiles.length) return;
+      showTile(Math.min(tiles.length - 1, Math.floor(p * tiles.length)));
+    }
+
     /* 装饰墙延后到空闲时构建，且移动端不构建（省内存） */
     function buildWall() {
       if (wall || matchMedia('(max-width: 768px)').matches) return;
@@ -276,6 +291,8 @@
         wall.appendChild(tile);
       });
       body.insertBefore(wall, body.firstChild);
+      tiles = [].slice.call(wall.querySelectorAll('.tile'));
+      request();
     }
     if ('requestIdleCallback' in window) requestIdleCallback(buildWall, { timeout: 1800 });
     else setTimeout(buildWall, 900);
@@ -306,13 +323,13 @@
     function paint() {
       ticking = false;
       var y = window.scrollY || window.pageYOffset || 0;
-      if (!reduced) {
-        // 视差降幅：背景墙系数 0.18（0.15–0.2 区间）
-        if (wall) wall.style.transform = 'translateY(' + (y * 0.18).toFixed(1) + 'px)';
-        if (title) title.style.transform = 'translateY(' + (y * -0.2).toFixed(1) + 'px)';
-      }
       var max = Math.max(1, html.scrollHeight - window.innerHeight);
       var p = Math.min(1, Math.max(0, y / max));
+      if (!reduced) {
+        // 标题反向视差；背景墙不再位移，改为随进度交叉淡化，杜绝露底
+        if (title) title.style.transform = 'translateY(' + (y * -0.2).toFixed(1) + 'px)';
+      }
+      syncWall(p);
       fill.style.height = (p * 100).toFixed(2) + '%';
       if (pctNum) pctNum.textContent = Math.round(p * 100) + '%';
     }
