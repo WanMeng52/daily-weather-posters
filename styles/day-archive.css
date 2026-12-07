@@ -204,6 +204,20 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%);
   transition:border-color .28s ease,background .28s ease,transform .34s cubic-bezier(.22,.85,.2,1);
 }
+/* 封面图：当天第一张海报的图片铺满折叠盒外层，上覆极暗遮罩保证日期清晰 */
+.day-shell.has-cover::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:rgba(10,10,10,.85);
+  transition:background .3s ease;
+}
+.day-box:hover .day-shell.has-cover::before,
+.day-box.is-open .day-shell.has-cover::before{background:rgba(10,10,10,.6)}
+.day-head,
+.day-panel{position:relative;z-index:1}
 .day-box:hover::before{transform:translateY(2px)}
 .day-box:hover::after{transform:translateY(3px)}
 .day-box:hover .day-shell,

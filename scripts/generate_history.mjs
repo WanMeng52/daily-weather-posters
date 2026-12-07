@@ -233,9 +233,13 @@ function main() {
     const st = (prior && STYLES.find(s => s.id === prior.style)) || deck[i % deck.length];
     const wx = (prior && prior.weather) || simulateWeather(date);
     const term = nearestTerm(y, m, d);
-    const node = term ? termLabel(term) : 'NO NODE';
-    const termName = currentTerm(y, m, d);
-    const festival = festivalOf(m, d);
+    /* 节气只在「当天正好交节」时保留（如 12-07 大雪），其余日期一律留空，
+       避免时间轴把同一个节气词硬塞给前后十几天。 */
+    const isTermDay = !!(term && term.diff === 0);
+    const node = isTermDay ? term.name : 'NO NODE';
+    const termName = isTermDay ? term.name : '';
+    /* 节日同理：只有真实对应的公历节日才写值，其余为空字符串。 */
+    const festival = festivalOf(m, d) || '';
     const photoUrl = photoFor(date);
 
     let idx = (prior && prior.idx) || pad3(nextIdx);
@@ -270,7 +274,7 @@ function main() {
       idx,
       foot: `NO.${idx} · ${WEEK_EN[dom].slice(0, 3)} · ${MONTH_EN[m - 1]}`,
       sponsor,
-      festival: null,
+      festival: festival || null,
       file,
       y, m, d, dom,
     };
@@ -303,8 +307,10 @@ function main() {
       temp: Math.round(wx.temp),
       cond: wx.cond,
       term: termName,
-      termNode: term ? { name: term.name, diff: term.diff } : null,
+      solarTerm: termName,
+      termNode: isTermDay ? { name: term.name, diff: 0 } : null,
       festival,
+      photo: photoUrl,
     };
     if (prior) {
       Object.assign(prior, fields);

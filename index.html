@@ -2020,10 +2020,12 @@
   }
 
   function weatherOf(entries, date) {
-    var wx = null, term = '';
+    var wx = null, term = '', festival = '';
     for (var i = 0; i < entries.length; i++) {
       var e = entries[i];
-      if (!term && e && e.term) term = e.term;
+      /* 只认清单里真实登记的节气/节日；为空就保持空，绝不用日期推算兜底硬塞 */
+      if (!term && e && (e.solarTerm || e.term)) term = e.solarTerm || e.term;
+      if (!festival && e && e.festival) festival = e.festival;
       if (!wx && e && e.weather && typeof e.weather.temp === 'number') {
         wx = { temp: Math.round(e.weather.temp), cond: e.weather.cond || '—' };
       } else if (!wx && e && typeof e.temp === 'number') {
@@ -2031,7 +2033,7 @@
       }
     }
     if (!wx) wx = simWx(date);
-    return { temp: wx.temp, cond: wx.cond, term: term || termOf(date) };
+    return { temp: wx.temp, cond: wx.cond, term: term, festival: festival };
   }
 
   function titleOf(e) {
@@ -2076,6 +2078,18 @@
     var shell = document.createElement('div');
     shell.className = 'day-shell';
 
+    /* 折叠盒外层容器：提取当天第一张海报的图片链接作为封面背景 */
+    var cover = '';
+    for (var ci = 0; ci < entries.length; ci++) {
+      if (entries[ci] && entries[ci].photo) { cover = entries[ci].photo; break; }
+    }
+    if (cover) {
+      shell.style.backgroundImage = 'url("' + String(cover).replace(/"/g, '%22') + '")';
+      shell.style.backgroundSize = 'cover';
+      shell.style.backgroundPosition = 'center';
+      shell.classList.add('has-cover');
+    }
+
     var panelId = 'day-panel-' + date;
     var head = document.createElement('button');
     head.type = 'button';
@@ -2112,16 +2126,19 @@
     shell.appendChild(head);
     shell.appendChild(panel);
 
-    /* 盒外气象标注：贴在档案盒顶部边框上方，随左右交错镜像对齐 */
+    /* 盒外气象标注：贴在档案盒顶部边框上方，随左右交错镜像对齐。
+       节气/节日为空时只显示日期与温度，绝不硬塞节气词。 */
+    var hasTag = !!(wx.term || wx.festival);
     var note = document.createElement('div');
     note.className = 'day-wx';
     note.innerHTML =
       '<i class="day-wx-tick" aria-hidden="true"></i>' +
       '<span class="day-wx-txt">[ ' +
         '<span class="day-wx-date">' + esc(date.replace(/-/g, '.')) + '</span>' +
-        ' <b>/</b> <em>' + esc(wx.term) + '</em>' +
+        (wx.term ? ' <b>/</b> <em class="day-wx-term">' + esc(wx.term) + '</em>' : '') +
+        (wx.festival ? ' <b>/</b> <em class="day-wx-fest">' + esc(wx.festival) + '</em>' : '') +
         ' <b>/</b> <span class="day-wx-temp">' + esc(wx.temp) + '°C</span>' +
-        ' <b>/</b> <span class="day-wx-cond">' + esc(wx.cond) + '</span>' +
+        (hasTag ? ' <b>/</b> <span class="day-wx-cond">' + esc(wx.cond) + '</span>' : '') +
       ' ]</span>';
 
     box.appendChild(note);

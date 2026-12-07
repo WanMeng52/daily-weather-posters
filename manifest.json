@@ -18,7 +18,8 @@
       "layout": "split",
       "motif": "hairlines",
       "idx": "014",
-      "season": "WINTER"
+      "season": "WINTER",
+      "photo": "assets/photo-1451187580459-43490279c0fa.jpg"
     },
     {
       "date": "2026-12-06",
@@ -29,7 +30,8 @@
       "styleZh": "极繁主义",
       "layout": "dense",
       "motif": "grid",
-      "idx": "013"
+      "idx": "013",
+      "photo": "assets/photo-1470071459604-3b5ec3a7fe05.jpg"
     },
     {
       "date": "2026-12-06",
@@ -40,7 +42,8 @@
       "styleZh": "天气海报",
       "layout": "poster",
       "motif": "dots",
-      "idx": "012"
+      "idx": "012",
+      "photo": "assets/photo-1518770660439-4636190af475.jpg"
     },
     {
       "date": "2026-12-06",
@@ -51,7 +54,8 @@
       "styleZh": "构成主义",
       "layout": "diagonal",
       "motif": "opart",
-      "idx": "011"
+      "idx": "011",
+      "photo": "assets/photo-1441974231531-c6227db76b6e.jpg"
     },
     {
       "date": "2026-12-06",
@@ -62,7 +66,8 @@
       "styleZh": "千禧风",
       "layout": "collage",
       "motif": "chrome",
-      "idx": "010"
+      "idx": "010",
+      "photo": "assets/photo-1462331940025-496dfbfc7564.jpg"
     },
     {
       "date": "2026-12-06",
@@ -73,7 +78,8 @@
       "styleZh": "粗野主义",
       "layout": "block",
       "motif": "concrete",
-      "idx": "009"
+      "idx": "009",
+      "photo": "assets/photo-1526374965328-7f61d4dc18c5.jpg"
     },
     {
       "date": "2026-12-06",
@@ -84,7 +90,8 @@
       "styleZh": "空间展板",
       "layout": "dashboard",
       "motif": "scan",
-      "idx": "008"
+      "idx": "008",
+      "photo": "assets/photo-1451187580459-43490279c0fa.jpg"
     },
     {
       "date": "2026-12-06",
@@ -139,7 +146,8 @@
       "styleZh": "空间展板",
       "layout": "module",
       "motif": "module",
-      "idx": "003"
+      "idx": "003",
+      "photo": "assets/photo-1444080748397-f442aa95c3e5.jpg"
     },
     {
       "date": "2026-12-06",
@@ -150,7 +158,8 @@
       "styleZh": "空间展板",
       "layout": "module",
       "motif": "module",
-      "idx": "002"
+      "idx": "002",
+      "photo": "assets/photo-1518770660439-4636190af475.jpg"
     },
     {
       "date": "2026-12-06",
@@ -161,7 +170,8 @@
       "styleZh": "界面概念",
       "layout": "module",
       "motif": "module",
-      "idx": "001"
+      "idx": "001",
+      "photo": "assets/photo-1483728642387-6c3bdd6c93e5.jpg"
     },
     {
       "date": "2026-12-06",
@@ -184,12 +194,11 @@
       },
       "temp": 7,
       "cond": "多云",
-      "term": "小雪",
-      "termNode": {
-        "name": "大雪",
-        "diff": 1
-      },
-      "festival": null
+      "term": "",
+      "termNode": null,
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-12-05",
@@ -212,12 +221,11 @@
       },
       "temp": 8,
       "cond": "晴",
-      "term": "小雪",
-      "termNode": {
-        "name": "大雪",
-        "diff": 2
-      },
-      "festival": null
+      "term": "",
+      "termNode": null,
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-12-04",
@@ -240,12 +248,11 @@
       },
       "temp": 14,
       "cond": "多云",
-      "term": "小雪",
-      "termNode": {
-        "name": "大雪",
-        "diff": 3
-      },
-      "festival": null
+      "term": "",
+      "termNode": null,
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1505765050516-f72dcac9c60e?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-12-03",
@@ -268,9 +275,11 @@
       },
       "temp": 12,
       "cond": "晴",
-      "term": "小雪",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-12-02",
@@ -293,9 +302,11 @@
       },
       "temp": 9,
       "cond": "多云",
-      "term": "小雪",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-12-01",
@@ -318,9 +329,11 @@
       },
       "temp": 17,
       "cond": "晴",
-      "term": "小雪",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1519681393784-d120267933ba?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-30",
@@ -343,9 +356,11 @@
       },
       "temp": 18,
       "cond": "晴",
-      "term": "小雪",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1426604966848-d7adac402bff?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-29",
@@ -368,9 +383,11 @@
       },
       "temp": 10,
       "cond": "多云",
-      "term": "小雪",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1517299321609-52687d1bc55a?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-28",
@@ -393,9 +410,11 @@
       },
       "temp": 14,
       "cond": "小雨",
-      "term": "小雪",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1491002052546-bf38f186af56?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-27",
@@ -418,9 +437,11 @@
       },
       "temp": 16,
       "cond": "晴",
-      "term": "小雪",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-26",
@@ -443,9 +464,11 @@
       },
       "temp": 12,
       "cond": "晴",
-      "term": "小雪",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1519681393784-d120267933ba?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-25",
@@ -468,12 +491,11 @@
       },
       "temp": 8,
       "cond": "晴",
-      "term": "小雪",
-      "termNode": {
-        "name": "小雪",
-        "diff": -3
-      },
-      "festival": null
+      "term": "",
+      "termNode": null,
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1502082553048-f009c37129b9?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-24",
@@ -496,12 +518,11 @@
       },
       "temp": 6,
       "cond": "多云",
-      "term": "小雪",
-      "termNode": {
-        "name": "小雪",
-        "diff": -2
-      },
-      "festival": null
+      "term": "",
+      "termNode": null,
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-23",
@@ -524,12 +545,11 @@
       },
       "temp": 10,
       "cond": "多云",
-      "term": "小雪",
-      "termNode": {
-        "name": "小雪",
-        "diff": -1
-      },
-      "festival": null
+      "term": "",
+      "termNode": null,
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1504198453319-5ce911bafcde?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-22",
@@ -557,7 +577,9 @@
         "name": "小雪",
         "diff": 0
       },
-      "festival": null
+      "festival": "",
+      "solarTerm": "小雪",
+      "photo": "https://images.unsplash.com/photo-1518837695005-2083093ee35b?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-21",
@@ -580,12 +602,11 @@
       },
       "temp": 15,
       "cond": "多云",
-      "term": "立冬",
-      "termNode": {
-        "name": "小雪",
-        "diff": 1
-      },
-      "festival": null
+      "term": "",
+      "termNode": null,
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-20",
@@ -608,12 +629,11 @@
       },
       "temp": 11,
       "cond": "晴",
-      "term": "立冬",
-      "termNode": {
-        "name": "小雪",
-        "diff": 2
-      },
-      "festival": null
+      "term": "",
+      "termNode": null,
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-19",
@@ -636,12 +656,11 @@
       },
       "temp": 9,
       "cond": "小雨",
-      "term": "立冬",
-      "termNode": {
-        "name": "小雪",
-        "diff": 3
-      },
-      "festival": null
+      "term": "",
+      "termNode": null,
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1502082553048-f009c37129b9?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-18",
@@ -664,9 +683,11 @@
       },
       "temp": 6,
       "cond": "多云",
-      "term": "立冬",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-17",
@@ -689,9 +710,11 @@
       },
       "temp": 7,
       "cond": "小雨",
-      "term": "立冬",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1504198453319-5ce911bafcde?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-16",
@@ -714,9 +737,11 @@
       },
       "temp": 9,
       "cond": "多云",
-      "term": "立冬",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1504198453319-5ce911bafcde?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-15",
@@ -739,9 +764,11 @@
       },
       "temp": 9,
       "cond": "多云",
-      "term": "立冬",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-14",
@@ -764,9 +791,11 @@
       },
       "temp": 16,
       "cond": "晴",
-      "term": "立冬",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1491002052546-bf38f186af56?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-13",
@@ -789,9 +818,11 @@
       },
       "temp": 11,
       "cond": "多云",
-      "term": "立冬",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1518837695005-2083093ee35b?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-12",
@@ -814,9 +845,11 @@
       },
       "temp": 17,
       "cond": "多云",
-      "term": "立冬",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1517299321609-52687d1bc55a?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-11",
@@ -839,9 +872,11 @@
       },
       "temp": 8,
       "cond": "晴",
-      "term": "立冬",
+      "term": "",
       "termNode": null,
-      "festival": null
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-10",
@@ -864,12 +899,11 @@
       },
       "temp": 10,
       "cond": "小雨",
-      "term": "立冬",
-      "termNode": {
-        "name": "立冬",
-        "diff": -3
-      },
-      "festival": null
+      "term": "",
+      "termNode": null,
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1502082553048-f009c37129b9?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-09",
@@ -892,12 +926,11 @@
       },
       "temp": 14,
       "cond": "小雨",
-      "term": "立冬",
-      "termNode": {
-        "name": "立冬",
-        "diff": -2
-      },
-      "festival": null
+      "term": "",
+      "termNode": null,
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1518837695005-2083093ee35b?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-08",
@@ -920,12 +953,11 @@
       },
       "temp": 7,
       "cond": "多云",
-      "term": "立冬",
-      "termNode": {
-        "name": "立冬",
-        "diff": -1
-      },
-      "festival": null
+      "term": "",
+      "termNode": null,
+      "festival": "",
+      "solarTerm": "",
+      "photo": "https://images.unsplash.com/photo-1444464666168-49d633b86797?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     },
     {
       "date": "2026-11-07",
@@ -953,7 +985,9 @@
         "name": "立冬",
         "diff": 0
       },
-      "festival": null
+      "festival": "",
+      "solarTerm": "立冬",
+      "photo": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp"
     }
   ]
 }
