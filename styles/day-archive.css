@@ -33,7 +33,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   position:relative;
   display:flex;
   flex-direction:column;
-  gap:26px;
+  gap:36px;
   max-width:1120px;
   margin:0 auto;
   padding:36px 0 12px;
@@ -143,6 +143,56 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
 }
 .day-box::before{top:6px;bottom:-6px;left:8px;right:8px}
 .day-box::after{top:12px;bottom:-12px;left:16px;right:16px;opacity:.62}
+
+/* ---------- 3.5 盒外气象标注：档案盒顶部边框上方 ---------- */
+.day-wx{
+  position:absolute;
+  top:-19px;
+  z-index:3;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  max-width:100%;
+  white-space:nowrap;
+  pointer-events:none;
+  font-family:var(--mono);
+  font-size:8px;
+  line-height:1;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:rgba(245,246,244,.46);
+  font-variant-numeric:tabular-nums;
+}
+.day-stack:nth-child(odd) .day-wx{left:0}
+.day-stack:nth-child(even) .day-wx{right:0;flex-direction:row-reverse}
+.day-wx-tick{
+  position:relative;
+  display:block;
+  flex:0 0 auto;
+  width:18px;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),.8));
+}
+.day-wx-tick::before{
+  content:"";
+  position:absolute;
+  right:0;
+  top:-2px;
+  width:1px;
+  height:5px;
+  background:rgba(var(--accent-rgb),.9);
+}
+.day-stack:nth-child(even) .day-wx-tick{
+  background:linear-gradient(270deg,transparent,rgba(var(--accent-rgb),.8));
+}
+.day-stack:nth-child(even) .day-wx-tick::before{right:auto;left:0}
+.day-wx-txt{min-width:0}
+.day-wx b{font-weight:400;color:rgba(var(--accent-rgb),.42)}
+.day-wx em{font-style:normal;color:rgba(var(--accent-rgb),.82)}
+.day-wx-date{color:rgba(245,246,244,.55)}
+.day-wx-temp{color:rgba(245,246,244,.72)}
+.day-wx-cond{color:rgba(245,246,244,.58)}
+.day-box:hover .day-wx{color:rgba(245,246,244,.62)}
 
 .day-shell{
   position:relative;
@@ -427,7 +477,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   .day-stack::after{width:40px}
 }
 @media(max-width:768px){
-  .day-archive{gap:22px;padding-top:24px}
+  .day-archive{gap:30px;padding-top:24px}
   .day-archive::before{left:15px;margin-left:0}
   .day-archive::after{left:15px;margin-left:0;width:7px}
   .day-stack,
@@ -443,6 +493,17 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   .day-box{width:calc(100% - 51px);max-width:500px;margin-left:51px}
   .day-box::before{left:6px;right:6px}
   .day-box::after{left:12px;right:12px}
+  .day-wx,
+  .day-stack:nth-child(odd) .day-wx,
+  .day-stack:nth-child(even) .day-wx{
+    top:-14px;
+    left:0;
+    right:auto;
+    flex-direction:row;
+  }
+  .day-wx-tick{width:14px;background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),.8))}
+  .day-wx-tick::before{right:0;left:auto}
+  .day-wx{font-size:7.5px;letter-spacing:.08em}
   .day-head{gap:10px;padding:15px 15px 15px 16px;grid-template-columns:auto 1fr}
   .day-date{font-size:18px}
   .day-mid{display:none}

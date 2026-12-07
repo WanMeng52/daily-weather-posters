@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-history="1" data-style="editorial" data-layout="split" data-motif="hairlines">
+<html lang="zh-CN" data-history="1" data-photo="unsplash" data-style="editorial" data-layout="split" data-motif="hairlines">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -56,13 +56,23 @@ background-size:calc(100% / 12) 100%,100% 48px}
 .p .title{line-height:.82!important;letter-spacing:-.035em!important;white-space:normal!important;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.motif::before,.motif::after,.p *{animation:none!important}}
 </style>
+<style id="history-photo">
+/* HISTORY · 强制摄影底图：图片在最底层，文字始终位于其上方 */
+.p .photo.photo-live{background:#0B0B0C}
+.p .photo.photo-live img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;
+  filter:grayscale(.32) contrast(1.07) brightness(.9) saturate(.92);opacity:.94;mix-blend-mode:luminosity}
+.p .photo.photo-live .veil{opacity:.5}
+.p .photo.photo-live .tint{opacity:.16;mix-blend-mode:color}
+.p .photo.photo-live.photo-css{background:radial-gradient(120% 80% at 18% 0%,var(--accent) 0%,transparent 55%),radial-gradient(90% 60% at 92% 100%,var(--accent2,var(--accent)) 0%,transparent 60%),linear-gradient(160deg,var(--bg) 0%,var(--panel,#111214) 100%)}
+.p .photo.photo-live.photo-css img{display:none}
+</style>
 </head>
 <body>
 <!-- SELF-CONSTRAINT: 今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效｜请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- PIONEER-PROMPT: 请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- BOTTOMLINE: overlap/overflow=forbid · saturated-colors<=3 · whitespace/type-scale=free -->
 <div class="p l-split">
-<div class="photo photo-css" aria-hidden="true"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
+<div class="photo photo-live" aria-hidden="true"><img src="https://images.unsplash.com/photo-1502082553048-f009c37129b9?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
 <div class="motif m-hairlines" aria-hidden="true"></div>
 <div class="rules-grid" aria-hidden="true"></div>
 <div class="top"><span class="kicker">HJ-POSTER / WEATHER · HISTORY</span><span class="tag">HAIRLINES</span></div>
@@ -77,7 +87,7 @@ background-size:calc(100% / 12) 100%,100% 48px}
       <div><dt>NO.</dt><dd>018</dd></div>
     </dl>
     <span class="rule" style="height:1px;background:var(--mute);display:block"></span>
-    <p class="sub">长沙 10.1°C 小雨 · HUM 58% · WIND 16 KM/H</p>
+    <p class="sub">长沙 10°C 小雨 · HUM 58% · WIND 16 KM/H</p>
   </div>
 </div>
 <div class="foot"><span>NO.018 · TUE · NOVEMBER</span><a class="sp" href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">❤ 赞助</a></div>

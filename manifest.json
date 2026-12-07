@@ -181,7 +181,15 @@
         "cond": "多云",
         "hum": 75,
         "wind": 13
-      }
+      },
+      "temp": 7,
+      "cond": "多云",
+      "term": "小雪",
+      "termNode": {
+        "name": "大雪",
+        "diff": 1
+      },
+      "festival": null
     },
     {
       "date": "2026-12-05",
@@ -201,7 +209,15 @@
         "cond": "晴",
         "hum": 77,
         "wind": 6
-      }
+      },
+      "temp": 8,
+      "cond": "晴",
+      "term": "小雪",
+      "termNode": {
+        "name": "大雪",
+        "diff": 2
+      },
+      "festival": null
     },
     {
       "date": "2026-12-04",
@@ -221,7 +237,15 @@
         "cond": "多云",
         "hum": 71,
         "wind": 11
-      }
+      },
+      "temp": 14,
+      "cond": "多云",
+      "term": "小雪",
+      "termNode": {
+        "name": "大雪",
+        "diff": 3
+      },
+      "festival": null
     },
     {
       "date": "2026-12-03",
@@ -241,7 +265,12 @@
         "cond": "晴",
         "hum": 66,
         "wind": 12
-      }
+      },
+      "temp": 12,
+      "cond": "晴",
+      "term": "小雪",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-12-02",
@@ -261,7 +290,12 @@
         "cond": "多云",
         "hum": 65,
         "wind": 13
-      }
+      },
+      "temp": 9,
+      "cond": "多云",
+      "term": "小雪",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-12-01",
@@ -281,7 +315,12 @@
         "cond": "晴",
         "hum": 57,
         "wind": 12
-      }
+      },
+      "temp": 17,
+      "cond": "晴",
+      "term": "小雪",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-30",
@@ -301,7 +340,12 @@
         "cond": "晴",
         "hum": 94,
         "wind": 10
-      }
+      },
+      "temp": 18,
+      "cond": "晴",
+      "term": "小雪",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-29",
@@ -321,7 +365,12 @@
         "cond": "多云",
         "hum": 90,
         "wind": 7
-      }
+      },
+      "temp": 10,
+      "cond": "多云",
+      "term": "小雪",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-28",
@@ -341,7 +390,12 @@
         "cond": "小雨",
         "hum": 68,
         "wind": 16
-      }
+      },
+      "temp": 14,
+      "cond": "小雨",
+      "term": "小雪",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-27",
@@ -361,7 +415,12 @@
         "cond": "晴",
         "hum": 76,
         "wind": 7
-      }
+      },
+      "temp": 16,
+      "cond": "晴",
+      "term": "小雪",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-26",
@@ -381,7 +440,12 @@
         "cond": "晴",
         "hum": 77,
         "wind": 7
-      }
+      },
+      "temp": 12,
+      "cond": "晴",
+      "term": "小雪",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-25",
@@ -401,7 +465,15 @@
         "cond": "晴",
         "hum": 87,
         "wind": 5
-      }
+      },
+      "temp": 8,
+      "cond": "晴",
+      "term": "小雪",
+      "termNode": {
+        "name": "小雪",
+        "diff": -3
+      },
+      "festival": null
     },
     {
       "date": "2026-11-24",
@@ -421,7 +493,15 @@
         "cond": "多云",
         "hum": 72,
         "wind": 5
-      }
+      },
+      "temp": 6,
+      "cond": "多云",
+      "term": "小雪",
+      "termNode": {
+        "name": "小雪",
+        "diff": -2
+      },
+      "festival": null
     },
     {
       "date": "2026-11-23",
@@ -441,7 +521,15 @@
         "cond": "多云",
         "hum": 57,
         "wind": 10
-      }
+      },
+      "temp": 10,
+      "cond": "多云",
+      "term": "小雪",
+      "termNode": {
+        "name": "小雪",
+        "diff": -1
+      },
+      "festival": null
     },
     {
       "date": "2026-11-22",
@@ -461,7 +549,15 @@
         "cond": "多云",
         "hum": 68,
         "wind": 14
-      }
+      },
+      "temp": 16,
+      "cond": "多云",
+      "term": "小雪",
+      "termNode": {
+        "name": "小雪",
+        "diff": 0
+      },
+      "festival": null
     },
     {
       "date": "2026-11-21",
@@ -481,7 +577,15 @@
         "cond": "多云",
         "hum": 67,
         "wind": 3
-      }
+      },
+      "temp": 15,
+      "cond": "多云",
+      "term": "立冬",
+      "termNode": {
+        "name": "小雪",
+        "diff": 1
+      },
+      "festival": null
     },
     {
       "date": "2026-11-20",
@@ -501,7 +605,15 @@
         "cond": "晴",
         "hum": 67,
         "wind": 5
-      }
+      },
+      "temp": 11,
+      "cond": "晴",
+      "term": "立冬",
+      "termNode": {
+        "name": "小雪",
+        "diff": 2
+      },
+      "festival": null
     },
     {
       "date": "2026-11-19",
@@ -521,7 +633,15 @@
         "cond": "小雨",
         "hum": 65,
         "wind": 5
-      }
+      },
+      "temp": 9,
+      "cond": "小雨",
+      "term": "立冬",
+      "termNode": {
+        "name": "小雪",
+        "diff": 3
+      },
+      "festival": null
     },
     {
       "date": "2026-11-18",
@@ -541,7 +661,12 @@
         "cond": "多云",
         "hum": 91,
         "wind": 4
-      }
+      },
+      "temp": 6,
+      "cond": "多云",
+      "term": "立冬",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-17",
@@ -561,7 +686,12 @@
         "cond": "小雨",
         "hum": 71,
         "wind": 7
-      }
+      },
+      "temp": 7,
+      "cond": "小雨",
+      "term": "立冬",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-16",
@@ -581,7 +711,12 @@
         "cond": "多云",
         "hum": 94,
         "wind": 15
-      }
+      },
+      "temp": 9,
+      "cond": "多云",
+      "term": "立冬",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-15",
@@ -601,7 +736,12 @@
         "cond": "多云",
         "hum": 61,
         "wind": 7
-      }
+      },
+      "temp": 9,
+      "cond": "多云",
+      "term": "立冬",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-14",
@@ -621,7 +761,12 @@
         "cond": "晴",
         "hum": 79,
         "wind": 4
-      }
+      },
+      "temp": 16,
+      "cond": "晴",
+      "term": "立冬",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-13",
@@ -641,7 +786,12 @@
         "cond": "多云",
         "hum": 71,
         "wind": 5
-      }
+      },
+      "temp": 11,
+      "cond": "多云",
+      "term": "立冬",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-12",
@@ -661,7 +811,12 @@
         "cond": "多云",
         "hum": 79,
         "wind": 9
-      }
+      },
+      "temp": 17,
+      "cond": "多云",
+      "term": "立冬",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-11",
@@ -681,7 +836,12 @@
         "cond": "晴",
         "hum": 88,
         "wind": 16
-      }
+      },
+      "temp": 8,
+      "cond": "晴",
+      "term": "立冬",
+      "termNode": null,
+      "festival": null
     },
     {
       "date": "2026-11-10",
@@ -701,7 +861,15 @@
         "cond": "小雨",
         "hum": 58,
         "wind": 16
-      }
+      },
+      "temp": 10,
+      "cond": "小雨",
+      "term": "立冬",
+      "termNode": {
+        "name": "立冬",
+        "diff": -3
+      },
+      "festival": null
     },
     {
       "date": "2026-11-09",
@@ -721,7 +889,15 @@
         "cond": "小雨",
         "hum": 83,
         "wind": 3
-      }
+      },
+      "temp": 14,
+      "cond": "小雨",
+      "term": "立冬",
+      "termNode": {
+        "name": "立冬",
+        "diff": -2
+      },
+      "festival": null
     },
     {
       "date": "2026-11-08",
@@ -741,7 +917,15 @@
         "cond": "多云",
         "hum": 82,
         "wind": 15
-      }
+      },
+      "temp": 7,
+      "cond": "多云",
+      "term": "立冬",
+      "termNode": {
+        "name": "立冬",
+        "diff": -1
+      },
+      "festival": null
     },
     {
       "date": "2026-11-07",
@@ -761,7 +945,15 @@
         "cond": "小雨",
         "hum": 82,
         "wind": 15
-      }
+      },
+      "temp": 13,
+      "cond": "小雨",
+      "term": "立冬",
+      "termNode": {
+        "name": "立冬",
+        "diff": 0
+      },
+      "festival": null
     }
   ]
 }

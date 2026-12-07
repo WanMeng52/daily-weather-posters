@@ -6,8 +6,10 @@
  *  1. 纯本地模拟长沙气候数据（温度 5–18℃ / 晴·多云·小雨 / 湿度 / 风速）；
  *  2. 每天从现有风格池随机抽取一种设计流派；
  *  3. 复用 generate_daily.mjs 的既有海报 HTML/CSS 模板渲染；
- *  4. 只新建 archive/poster_history_YYYYMMDD.html，已存在则跳过，绝不覆盖；
- *  5. 将新条目追加进 archive/manifest.json 与根目录 manifest.json。
+ *  4. 每天强制注入一张随机 Unsplash 摄影底图（带 &w=600&q=50&fm=webp），
+ *     以 mix-blend-mode 叠加在文字下方，拒绝纯文字白板；
+ *  5. 重新生成并覆盖 archive/poster_history_*.html（仅限历史文件）；
+ *  6. 将日期、流派、天气、温度、节气显式写入 archive/manifest.json 与根目录 manifest.json。
  *
  * 不联网、不调用任何外部天气 API。
  * 用法: node scripts/generate_history.mjs [--days=30] [--end=YYYY-MM-DD] [--dry]
@@ -72,6 +74,26 @@ function termLabel(t) {
   const n = Math.abs(t.diff);
   return `${t.name} T${t.diff > 0 ? '−' + n : t.diff < 0 ? '+' + n : '±0'}`;
 }
+/* 当天所处的节气（最近一个已交节），保证每一天都能挂上节气名 */
+function currentTerm(y, m, d) {
+  const base = Date.UTC(y, m - 1, d);
+  let best = null;
+  for (const yy of [y - 1, y, y + 1]) {
+    for (const [name, tm, td] of TERMS) {
+      const at = Date.UTC(yy, tm - 1, td);
+      if (at <= base && (!best || at > best.at)) best = { name, at };
+    }
+  }
+  return best ? best.name : '—';
+}
+const FESTIVALS = [
+  ['元旦', 1, 1], ['情人节', 2, 14], ['劳动节', 5, 1], ['国庆节', 10, 1],
+  ['平安夜', 12, 24], ['圣诞节', 12, 25], ['跨年夜', 12, 31],
+];
+function festivalOf(m, d) {
+  const hit = FESTIVALS.find(([, fm, fd]) => fm === m && fd === d);
+  return hit ? hit[0] : null;
+}
 
 /* ---------------------------- 纯本地模拟天气 ---------------------------- */
 /* 长沙冬季特征：湿冷、多阴雨、风不大。温度 5–18℃，湿度 55–95%，风速 3–18 km/h */
@@ -83,6 +105,41 @@ function simulateWeather(date) {
   const hum = Math.round(55 + rng() * 40);
   const wind = Math.round(3 + rng() * 15);
   return { temp, cond, hum, wind };
+}
+
+/* ---------------------------- Unsplash 摄影底图 ---------------------------- */
+/* 只写 URL、不下载：每张展板都必须带 &w=600&q=50&fm=webp 的摄影底图。
+   按日期确定性抽图，同一日期每次重跑得到同一张，方便复现。 */
+const UNSPLASH_PHOTOS = [
+  'photo-1506905925346-21bda4d32df4',
+  'photo-1470071459604-3b5ec3a7fe05',
+  'photo-1441974231531-c6227db76b6e',
+  'photo-1501785888041-af3ef285b470',
+  'photo-1519681393784-d120267933ba',
+  'photo-1469474968028-56623f02e42e',
+  'photo-1472214103451-9374bd1c798e',
+  'photo-1447752875215-b2761acb3c5d',
+  'photo-1426604966848-d7adac402bff',
+  'photo-1475924156734-496f6cac6ec1',
+  'photo-1500534314209-a25ddb2bd429',
+  'photo-1518837695005-2083093ee35b',
+  'photo-1454496522488-7a8e488e8606',
+  'photo-1483728642387-6c3bdd6c93e5',
+  'photo-1507525428034-b723cf961d3e',
+  'photo-1502082553048-f009c37129b9',
+  'photo-1504198453319-5ce911bafcde',
+  'photo-1491002052546-bf38f186af56',
+  'photo-1470252649378-9c29740c9fa8',
+  'photo-1444464666168-49d633b86797',
+  'photo-1464822759023-fed622ff2c3b',
+  'photo-1517299321609-52687d1bc55a',
+  'photo-1483664852095-d6cc6870702d',
+  'photo-1505765050516-f72dcac9c60e',
+];
+function photoFor(date) {
+  const rng = mulberry32(hashSeed(`${date}|HJ-HISTORY-UNSPLASH-2`));
+  const id = UNSPLASH_PHOTOS[Math.floor(rng() * UNSPLASH_PHOTOS.length)];
+  return `https://images.unsplash.com/${id}?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp`;
 }
 
 /* ---------------------------- 风格池随机分配 ---------------------------- */
@@ -125,11 +182,27 @@ function sponsorLink() {
   } catch (e) { return 'https://ifdian.net/a/weatherposter'; }
 }
 
-/* 给模板产物打上“历史档案”标记，不改动任何旧文件 */
-function markHistory(html) {
+/* 给模板产物打上“历史档案 + 摄影底图”标记。
+   把模板的纯 CSS 占位层替换成真实 Unsplash <img>，并在文字下方做混合叠加。 */
+function markHistory(html, photoUrl) {
+  const photoCss = `<style id="history-photo">
+/* HISTORY · 强制摄影底图：图片在最底层，文字始终位于其上方 */
+.p .photo.photo-live{background:#0B0B0C}
+.p .photo.photo-live img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;
+  filter:grayscale(.32) contrast(1.07) brightness(.9) saturate(.92);opacity:.94;mix-blend-mode:luminosity}
+.p .photo.photo-live .veil{opacity:.5}
+.p .photo.photo-live .tint{opacity:.16;mix-blend-mode:color}
+.p .photo.photo-live.photo-css{background:radial-gradient(120% 80% at 18% 0%,var(--accent) 0%,transparent 55%),radial-gradient(90% 60% at 92% 100%,var(--accent2,var(--accent)) 0%,transparent 60%),linear-gradient(160deg,var(--bg) 0%,var(--panel,#111214) 100%)}
+.p .photo.photo-live.photo-css img{display:none}
+</style>`;
   return html
-    .replace('<html lang="zh-CN"', '<html lang="zh-CN" data-history="1"')
-    .replace('— HJ-POSTER / EVOLUTION</title>', '— HJ-POSTER / HISTORY</title>');
+    .replace(
+      '<div class="photo photo-css" aria-hidden="true">',
+      `<div class="photo photo-live" aria-hidden="true"><img src="${photoUrl}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('photo-css')">`,
+    )
+    .replace('<html lang="zh-CN"', '<html lang="zh-CN" data-history="1" data-photo="unsplash"')
+    .replace('— HJ-POSTER / EVOLUTION</title>', '— HJ-POSTER / HISTORY</title>')
+    .replace('</head>', `${photoCss}\n</head>`);
 }
 
 /* ---------------------------- 主流程 ---------------------------- */
@@ -140,16 +213,14 @@ function main() {
 
   const manifest = readManifest();
   const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
-  const known = new Set(entries.map(e => e.file));
   const entryByFile = new Map(entries.map(e => [e.file, e]));
   const deck = shuffleStyles();
   const sponsor = sponsorLink();
   let nextIdx = nextIndexFrom(entries);
-  let created = 0;
-  let skipped = 0;
-  const added = [];
+  let rebuilt = 0;
+  let written = 0;
 
-  console.log(`[HISTORY] 区间 ${start} → ${end}（${days} 天）· 风格池 ${STYLES.length} 种 · 纯本地模拟数据`);
+  console.log(`[HISTORY] 区间 ${start} → ${end}（${days} 天）· 风格池 ${STYLES.length} 种 · 强制 Unsplash 底图`);
 
   for (let i = 0; i < days; i++) {
     const date = shiftDate(start, i);
@@ -158,81 +229,89 @@ function main() {
     const file = `poster_history_${date.replace(/-/g, '')}.html`;
     const target = join(ARCDIR, file);
     const prior = entryByFile.get(file);
-    /* 局部补生成时沿用清单里已登记的流派 / 编号 / 模拟数据，避免与 manifest 脱节 */
+    /* 局部补生成时沿用清单里已登记的流派 / 编号，避免与 manifest 脱节 */
     const st = (prior && STYLES.find(s => s.id === prior.style)) || deck[i % deck.length];
     const wx = (prior && prior.weather) || simulateWeather(date);
     const term = nearestTerm(y, m, d);
     const node = term ? termLabel(term) : 'NO NODE';
+    const termName = currentTerm(y, m, d);
+    const festival = festivalOf(m, d);
+    const photoUrl = photoFor(date);
 
     let idx = (prior && prior.idx) || pad3(nextIdx);
-    let html = '';
-    let existed = false;
-
-    if (existsSync(target)) {
-      existed = true;
-      skipped++;
+    let existed = existsSync(target);
+    if (existed) {
+      rebuilt++;
       try {
         const old = readFileSync(target, 'utf8');
         const hit = old.match(/NO\.(\d{3})/);
         if (hit) idx = hit[1];
-      } catch (e) { /* 读取失败时仍不覆盖 */ }
-    } else {
-      if (!prior) nextIdx++;
-      const weatherLine = `长沙 ${wx.temp}°C ${wx.cond} · HUM ${wx.hum}% · WIND ${wx.wind} KM/H`;
-      /* wall / center / diagonal 三个版式没有独立气象字段，把数据并入副标题，确保每张海报都带天气 */
-      const noWeatherSlot = st.layout === 'wall' || st.layout === 'center' || st.layout === 'diagonal';
-      const ctx = {
-        style: st,
-        layout: st.layout,
-        motif: st.motif,
-        photo: '',
-        kicker: 'HJ-POSTER / WEATHER · HISTORY',
-        date: `${y}.${pad2(m)}.${pad2(d)}`,
-        day: pad2(d),
-        title: st.name.toUpperCase(),
-        sub: `${st.zh} · ${st.era} · ${WEEK_ZH[dom]}${noWeatherSlot ? ' · ' + weatherLine : ''}`,
-        note: st.note || '',
-        node,
-        weather: weatherLine,
-        idx,
-        foot: `NO.${idx} · ${WEEK_EN[dom].slice(0, 3)} · ${MONTH_EN[m - 1]}`,
-        sponsor,
-        festival: null,
-        file,
-        y, m, d, dom,
-      };
-      html = markHistory(renderPoster(ctx));
+      } catch (e) { /* 读取失败则沿用清单编号 */ }
+    } else if (!prior) {
+      nextIdx++;
     }
 
-    if (!DRY && !existed) {
+    const weatherLine = `长沙 ${Math.round(wx.temp)}°C ${wx.cond} · HUM ${wx.hum}% · WIND ${wx.wind} KM/H`;
+    /* wall / center / diagonal 三个版式没有独立气象字段，把数据并入副标题，确保每张海报都带天气 */
+    const noWeatherSlot = st.layout === 'wall' || st.layout === 'center' || st.layout === 'diagonal';
+    const ctx = {
+      style: st,
+      layout: st.layout,
+      motif: st.motif,
+      photo: '',
+      kicker: 'HJ-POSTER / WEATHER · HISTORY',
+      date: `${y}.${pad2(m)}.${pad2(d)}`,
+      day: pad2(d),
+      title: st.name.toUpperCase(),
+      sub: `${st.zh} · ${st.era} · ${WEEK_ZH[dom]}${noWeatherSlot ? ' · ' + weatherLine : ''}`,
+      note: st.note || '',
+      node,
+      weather: weatherLine,
+      idx,
+      foot: `NO.${idx} · ${WEEK_EN[dom].slice(0, 3)} · ${MONTH_EN[m - 1]}`,
+      sponsor,
+      festival: null,
+      file,
+      y, m, d, dom,
+    };
+    const html = markHistory(renderPoster(ctx), photoUrl);
+
+    if (!DRY) {
       mkdirSync(ARCDIR, { recursive: true });
-      /* flag:'wx' 是最后一道保险：文件已存在会抛 EEXIST，绝不覆盖旧作 */
-      writeFileSync(target, html, { encoding: 'utf8', flag: 'wx' });
-      created++;
-      console.log(`[NEW] ${file} · ${st.name} / ${st.zh} · ${wx.temp}°C ${wx.cond}`);
-    } else if (!existed) {
-      console.log(`[DRY] ${file} · ${st.name} / ${st.zh} · ${wx.temp}°C ${wx.cond}`);
+      writeFileSync(target, html, 'utf8');
+      written++;
+      console.log(`[${existed ? 'REBUILD' : 'NEW'}] ${file} · ${st.name} / ${st.zh} · ${Math.round(wx.temp)}°C ${wx.cond} · ${termName}`);
+    } else {
+      console.log(`[DRY] ${file} · ${st.name} / ${st.zh} · ${Math.round(wx.temp)}°C ${wx.cond} · ${termName}`);
     }
 
-    if (!known.has(file)) {
-      const entry = {
-        date,
-        file,
-        module: 'WEATHER',
-        style: st.id,
-        styleName: st.name,
-        styleZh: st.zh,
-        layout: st.layout,
-        motif: st.motif,
-        idx,
-        season: seasonOfMonth(m),
-        history: true,
-        simulated: true,
-        weather: { temp: wx.temp, cond: wx.cond, hum: wx.hum, wind: wx.wind },
-      };
+    /* ---------- 清单：无论新旧，都显式写入天气 / 温度 / 节气 ---------- */
+    const fields = {
+      date,
+      file,
+      module: 'WEATHER',
+      style: st.id,
+      styleName: st.name,
+      styleZh: st.zh,
+      layout: st.layout,
+      motif: st.motif,
+      idx,
+      season: seasonOfMonth(m),
+      history: true,
+      simulated: true,
+      weather: { temp: wx.temp, cond: wx.cond, hum: wx.hum, wind: wx.wind },
+      temp: Math.round(wx.temp),
+      cond: wx.cond,
+      term: termName,
+      termNode: term ? { name: term.name, diff: term.diff } : null,
+      festival,
+    };
+    if (prior) {
+      Object.assign(prior, fields);
+    } else {
+      const entry = { ...fields };
       entries.push(entry);
-      known.add(file);
-      added.push(file);
+      entryByFile.set(file, entry);
     }
   }
 
@@ -248,11 +327,9 @@ function main() {
   const result = {
     range: `${start} → ${end}`,
     days,
-    created,
-    skipped,
-    manifestAdded: added.length,
+    rebuilt,
+    written,
     manifestTotal: entries.length,
-    files: added,
     dry: DRY,
   };
   console.log(JSON.stringify(result, null, 2));
