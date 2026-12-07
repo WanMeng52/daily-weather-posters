@@ -1,0 +1,149 @@
+/* ==========================================================================
+   HJ-POSTER · gacha.css —— TODAY'S DRAW / 今日盲盒
+   1) 画廊上方的居中置顶区块（单列，不参与瀑布流）
+   2) 纯 CSS 3D 翻转卡：正面海报预览 / 背面黑色观测数据入口
+   3) 桌面与移动端均居中、限宽，不横向溢出
+   ========================================================================== */
+
+.daily-gacha {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 0 56px;
+  border-bottom: 1px solid var(--line);
+}
+
+.daily-gacha.is-hidden { display: none; }
+
+/* ---------- 极简标题 ---------- */
+.gacha-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 32px;
+  text-align: center;
+  font-family: var(--mono);
+  text-transform: uppercase;
+}
+
+.gacha-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .24em;
+  color: var(--ink);
+}
+
+.gacha-sub {
+  font-size: 9px;
+  letter-spacing: .22em;
+  color: var(--mute);
+}
+
+/* ---------- 舞台：居中并建立 3D 空间 ---------- */
+.gacha-stage {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.gacha-loading {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .3em;
+  color: var(--mute);
+}
+
+/* ---------- 卡片：perspective 必须挂在翻转元素的父级 ---------- */
+.gacha-card {
+  display: block;
+  position: relative;
+  width: min(86vw, 380px);
+  color: inherit;
+  text-decoration: none;
+  perspective: 1000px;
+  /* 覆盖 .card:hover 的位移，避免翻转时整卡上浮 */
+  transition: none;
+}
+
+.gacha-card:hover,
+.gacha-card:focus-visible {
+  transform: none;
+  outline: none;
+}
+
+.gacha-flip {
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform .8s cubic-bezier(.4, 0, .2, 1);
+  will-change: transform;
+}
+
+.gacha-card:hover .gacha-flip,
+.gacha-card:focus-visible .gacha-flip {
+  transform: rotateY(180deg);
+}
+
+.gacha-face {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.gacha-front { position: relative; }
+
+/* ---------- 背面：纯黑 + 荧光绿文案 ---------- */
+.gacha-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 30px 24px;
+  text-align: center;
+  background: #000;
+  border: 1px solid #CCFF00;
+}
+
+.gacha-back-k {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .3em;
+  color: rgba(204, 255, 0, .55);
+}
+
+.gacha-back-t {
+  font-family: var(--mono);
+  font-size: clamp(15px, 3.4vw, 20px);
+  font-weight: 700;
+  letter-spacing: .14em;
+  line-height: 1.7;
+  color: #CCFF00;
+}
+
+.gacha-back-arrow {
+  font-family: var(--mono);
+  font-size: 26px;
+  line-height: 1;
+  color: #CCFF00;
+  opacity: .8;
+}
+
+/* ---------- 移动端：标题与卡片同步收窄 ---------- */
+@media (max-width: 560px) {
+  .daily-gacha { padding: 38px 0 44px; }
+  .gacha-head { margin-bottom: 26px; }
+  .gacha-title { font-size: 11px; letter-spacing: .18em; }
+  .gacha-sub { font-size: 8px; letter-spacing: .16em; }
+  .gacha-card { width: min(88vw, 330px); }
+}
+
+/* 减少动态偏好：取消过渡，保留正 / 背面语义 */
+@media (prefers-reduced-motion: reduce) {
+  .gacha-flip { transition: none; }
+}

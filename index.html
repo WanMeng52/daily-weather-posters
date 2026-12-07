@@ -372,6 +372,7 @@
 <link rel="stylesheet" href="styles/effects.css">
 <link rel="stylesheet" href="styles/hud.css">
 <link rel="stylesheet" href="styles/scroll.css">
+<link rel="stylesheet" href="styles/gacha.css">
 <link rel="stylesheet" href="styles/i18n.css">
 <script src="scripts/i18n.js" defer></script>
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
@@ -439,6 +440,17 @@
     <h1><img src="logo.svg" alt="logo" style="height: 36px; width: 36px; vertical-align: middle; margin-right: 8px;"><span class="hero-title" data-i18n="hero_title" data-i18n-html>DAILY WEATHER<br><em>POSTERS</em></span></h1>
     <p class="sub" data-i18n="sub" data-i18n-html>每日视觉实验 · 30 种流派随机演化 · <b>结构强制不重复</b></p>
   </header>
+
+  <!-- TODAY'S DRAW · 今日海报：由 scripts/gacha.js 取画廊中日期最新的一张置顶 -->
+  <section class="daily-gacha" id="daily-gacha" aria-label="TODAY'S DRAW">
+    <div class="gacha-head">
+      <span class="gacha-title" data-i18n="gacha_title">[ 📅 TODAY'S DRAW / 今日盲盒 ]</span>
+      <span class="gacha-sub" data-i18n="gacha_sub">最新归档 · 悬停翻面 · 点击查看</span>
+    </div>
+    <div class="gacha-stage" id="gacha-stage">
+      <span class="gacha-loading">LOADING /*/</span>
+    </div>
+  </section>
 
   <main class="grid">
 <!-- POSTER_CARDS -->
@@ -751,6 +763,7 @@
       仅作混合模式处理，不与原图构成再分发。
     </p>
   </footer>
+<script src="scripts/gacha.js"></script>
 
 </div>
 
@@ -791,7 +804,7 @@
   var monthSel = document.getElementById('nav-month');
   var qInput = document.getElementById('q');
   var noMatch = document.getElementById('no-match');
-  var allCards = Array.prototype.slice.call(document.querySelectorAll('.grid .card[data-cat]'));
+  var allCards = Array.prototype.slice.call(document.querySelectorAll('.grid .card[data-cat], .daily-gacha .card[data-cat]'));
 
   /* 性能：所有卡片保留在 DOM 中；iframe 由 main.js 的视口虚拟化按需挂载 */
   allCards.forEach(function (c) {
@@ -912,6 +925,11 @@
     });
 
     if (noMatch) noMatch.hidden = visible !== 0;
+
+    /* 置顶盲盒跟随筛选：当日海报被筛掉时整块收起，避免与结果矛盾 */
+    var gachaSec = document.getElementById('daily-gacha');
+    var gachaCard = document.querySelector('.daily-gacha .card');
+    if (gachaSec) gachaSec.classList.toggle('is-hidden', !!(gachaCard && gachaCard.hidden));
 
     if (wrap) wrap.querySelectorAll('.fbtn').forEach(function (btn) {
       btn.classList.toggle('on', btn.dataset.f === cat);
