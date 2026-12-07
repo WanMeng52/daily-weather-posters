@@ -6,7 +6,7 @@
 /* 顶部状态行整体被压暗到 .2，按钮必须脱离该透明度才能成为真实控件 */
 .top { opacity: 1; }
 .top > .chip,
-.top > .about { opacity: .2; }
+.top > .about { opacity: .6; }
 
 /* 与 [ 🎨 SKIN ] 完全同一套按钮语言：透明底 + 1px 点缀色描边 + 主字色 */
 .lang-toggle {
@@ -38,7 +38,6 @@
   border-color: var(--accent-color, #CCFF00);
   color: var(--bg-color, #0B0B0C);
   outline: none;
-  box-shadow: 0 0 22px -6px var(--glow-color, rgba(204, 255, 0, .6));
 }
 
 .lang-toggle .lt-b,
