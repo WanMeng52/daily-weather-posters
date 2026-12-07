@@ -147,3 +147,57 @@
 @media (prefers-reduced-motion: reduce) {
   .gacha-flip { transition: none; }
 }
+
+/* ==========================================================================
+   盲盒卡片留白修复 · 内部海报强制撑满
+   仅调整尺寸/间距样式，不改结构与脚本。
+   ========================================================================== */
+.gacha-card,
+.gacha-front,
+.gacha-flip {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* 容器占满卡片宽度，按海报 9:16 撑开 */
+.gacha-card .shot {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 9 / 16 !important;
+  max-width: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  background: #0B0B0C !important;
+}
+
+/* iframe 铺满并居中：覆盖 JS 内联缩放，消除 transform-origin:0 0 造成的右侧空白 */
+.gacha-card .shot iframe {
+  position: absolute !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  transform: none !important;
+  transform-origin: 50% 50% !important;
+  background: #0B0B0C !important;
+}
+
+/* 图片兜底：撑满并居中裁切，不拉伸变形 */
+.gacha-card .shot img,
+.gacha-card .shot video,
+.gacha-card .shot canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+}
