@@ -1,9 +1,17 @@
 /* ==========================================================================
-   HJ-POSTER · day-archive.css —— 时间轴「按天分组」折叠档案盒
-   1) 30 天档案盒：右上角斜切 clip-path + 1px 荧光描边 + 叠放纸张厚度
-   2) 折叠交互：max-height 过渡展开当天海报网格
-   3) 与主题皮肤联动：--accent-rgb 跟随 --accent-color
+   HJ-POSTER · day-archive.css —— 垂直交错「胶片长廊」时间轴
+   1) 按天档案盒固定在中轴线左右交错，单卡 max-width:500px
+   2) 右上角 clip-path 斜切 + 1px 荧光描边 + ::before/::after 叠纸厚度
+   3) 点击展开当天海报网格（max-height 过渡 + loading="lazy" 小图）
+   4) 长列表性能：content-visibility 跳过离屏渲染
    ========================================================================== */
+
+/* ---------- 0. 离屏渲染优化：画廊卡片跳过屏外布局与绘制 ---------- */
+.card,
+.timeline-item{
+  content-visibility:auto;
+  contain-intrinsic-size:300px 400px;
+}
 
 /* ---------- 1. 主题色 → rgb 分量（供 rgba(var(--accent-rgb), a) 使用） ---------- */
 :root,
@@ -20,28 +28,46 @@ body[data-theme="ocean"]{ --accent-rgb:34,224,214; }
 html[data-theme="crimson"],
 body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
 
-/* ---------- 2. 档案盒列表 ---------- */
+/* ---------- 2. 胶片长廊：中轴线 + 上下交错 ---------- */
 .day-archive{
   position:relative;
   display:flex;
   flex-direction:column;
-  gap:30px;
+  gap:26px;
   max-width:1120px;
   margin:0 auto;
-  padding:32px 0 10px;
+  padding:36px 0 12px;
 }
+/* 垂直中轴线 */
 .day-archive::before{
   content:"";
   position:absolute;
-  left:26px;
+  left:50%;
   top:0;
   bottom:0;
   width:1px;
+  margin-left:-.5px;
   background:linear-gradient(180deg,
     transparent 0,
-    rgba(var(--accent-rgb),.34) 6%,
-    rgba(var(--accent-rgb),.10) 60%,
+    rgba(var(--accent-rgb),.34) 4%,
+    rgba(var(--accent-rgb),.12) 55%,
+    rgba(var(--accent-rgb),.16) 92%,
     transparent 100%);
+  pointer-events:none;
+}
+/* 逐条轴刻度 */
+.day-archive::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:0;
+  bottom:0;
+  width:9px;
+  margin-left:-4.5px;
+  background:repeating-linear-gradient(180deg,
+    rgba(var(--accent-rgb),.22) 0 1px,
+    transparent 1px 96px);
+  opacity:.6;
   pointer-events:none;
 }
 
@@ -56,12 +82,53 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
 .day-state b{color:var(--accent);font-weight:400}
 .day-state.err b{color:#FF5C5C}
 
-/* ---------- 3. 单个档案盒：叠放纸张 + 斜切主体 ---------- */
-.day-stack{position:relative}
+/* 每条：卡片靠左 / 靠右 —— 中轴留出 46px 连接段 */
+.day-stack{
+  position:relative;
+  display:flex;
+  width:100%;
+}
+.day-stack:nth-child(odd){justify-content:flex-start}
+.day-stack:nth-child(even){justify-content:flex-end}
+
+/* 中轴节点 */
+.day-stack::before{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:34px;
+  width:9px;
+  height:9px;
+  margin-left:-4.5px;
+  transform:rotate(45deg);
+  background:#0A0B0C;
+  border:1px solid rgba(var(--accent-rgb),.65);
+  box-shadow:0 0 14px -4px rgba(var(--accent-rgb),.75);
+  z-index:2;
+  pointer-events:none;
+  transition:border-color .3s ease,box-shadow .3s ease;
+}
+.day-stack:has(.day-box.is-open)::before{background:var(--accent);border-color:var(--accent)}
+
+/* 中轴 → 卡片 的连接线 */
+.day-stack::after{
+  content:"";
+  position:absolute;
+  top:38px;
+  height:1px;
+  width:46px;
+  background:linear-gradient(90deg,rgba(var(--accent-rgb),.5),rgba(var(--accent-rgb),.08));
+  pointer-events:none;
+}
+.day-stack:nth-child(odd)::after{right:50%}
+.day-stack:nth-child(even)::after{left:50%;
+  background:linear-gradient(270deg,rgba(var(--accent-rgb),.5),rgba(var(--accent-rgb),.08));}
+
+/* ---------- 3. 档案盒：单卡 500px + 叠纸厚度 ---------- */
 .day-box{
   position:relative;
-  display:block;
-  /* 叠放纸张：::before 偏移 6px，::after 偏移 12px —— 纸张厚度感 */
+  width:min(500px,calc(50% - 46px));
+  max-width:500px;
 }
 .day-box::before,
 .day-box::after{
@@ -71,29 +138,30 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   pointer-events:none;
   background:rgba(var(--accent-rgb),.04);
   border:1px solid rgba(var(--accent-rgb),.2);
-  clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,0 100%);
+  clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%);
   transition:transform .34s cubic-bezier(.22,.85,.2,1),border-color .34s ease;
 }
-.day-box::before{top:6px;bottom:-6px;left:10px;right:10px}
-.day-box::after{top:12px;bottom:-12px;left:20px;right:20px;opacity:.62}
+.day-box::before{top:6px;bottom:-6px;left:8px;right:8px}
+.day-box::after{top:12px;bottom:-12px;left:16px;right:16px;opacity:.62}
 
 .day-shell{
   position:relative;
   z-index:1;
   background:
-    linear-gradient(135deg,rgba(var(--accent-rgb),.055) 0%,rgba(var(--accent-rgb),0) 34%),
-    rgba(11,12,13,.94);
+    linear-gradient(135deg,rgba(var(--accent-rgb),.055) 0%,rgba(var(--accent-rgb),0) 40%),
+    rgba(11,12,13,.95);
   border:1px solid rgba(var(--accent-rgb),.4);
-  clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,0 100%);
-  transition:border-color .28s ease,background .28s ease;
+  clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%);
+  transition:border-color .28s ease,background .28s ease,transform .34s cubic-bezier(.22,.85,.2,1);
 }
 .day-box:hover::before{transform:translateY(2px)}
 .day-box:hover::after{transform:translateY(3px)}
 .day-box:hover .day-shell,
 .day-box.is-open .day-shell{border-color:rgba(var(--accent-rgb),.78)}
+.day-box:hover .day-shell{transform:translateY(-1px)}
 .day-box.is-open .day-shell{
   background:
-    linear-gradient(135deg,rgba(var(--accent-rgb),.085) 0%,rgba(var(--accent-rgb),0) 40%),
+    linear-gradient(135deg,rgba(var(--accent-rgb),.085) 0%,rgba(var(--accent-rgb),0) 46%),
     rgba(9,10,11,.96);
 }
 
@@ -102,9 +170,9 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   display:grid;
   grid-template-columns:auto 1fr auto;
   align-items:center;
-  gap:20px;
+  gap:14px;
   width:100%;
-  padding:19px 26px 19px 24px;
+  padding:17px 22px 17px 20px;
   background:none;
   border:0;
   color:inherit;
@@ -123,7 +191,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   align-items:baseline;
   gap:1px;
   font-family:var(--mono);
-  font-size:clamp(18px,2.2vw,24px);
+  font-size:clamp(17px,1.9vw,22px);
   font-weight:700;
   letter-spacing:.02em;
   line-height:1;
@@ -160,13 +228,13 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
 .day-meta{
   display:inline-flex;
   align-items:center;
-  gap:14px;
+  gap:12px;
   flex:0 0 auto;
 }
 .day-files{
   font-family:var(--mono);
-  font-size:9px;
-  letter-spacing:.18em;
+  font-size:8.5px;
+  letter-spacing:.14em;
   text-transform:uppercase;
   color:var(--accent);
   opacity:.82;
@@ -175,8 +243,9 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
 .day-plus{
   position:relative;
   display:block;
-  width:22px;
-  height:22px;
+  width:20px;
+  height:20px;
+  flex:0 0 auto;
   border:1px solid rgba(var(--accent-rgb),.5);
   transition:transform .34s cubic-bezier(.22,.85,.2,1),border-color .28s ease,background .28s ease;
 }
@@ -186,7 +255,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   position:absolute;
   top:50%;
   left:50%;
-  width:9px;
+  width:8px;
   height:1px;
   background:var(--accent);
   transform:translate(-50%,-50%);
@@ -204,20 +273,19 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
 }
 .day-box.is-open .day-panel{opacity:1}
 .day-inner{
-  padding:2px 26px 26px;
+  padding:18px 20px 20px;
   border-top:1px solid rgba(var(--accent-rgb),.16);
-  padding-top:20px;
 }
 .day-grid{
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:16px 14px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px 12px;
 }
 
 .day-thumb{
   display:flex;
   flex-direction:column;
-  gap:8px;
+  gap:7px;
   min-width:0;
   color:inherit;
   text-decoration:none;
@@ -288,19 +356,42 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   white-space:nowrap;
   text-overflow:ellipsis;
   font-weight:400;
-  font-size:9.5px;
+  font-size:9px;
   letter-spacing:.04em;
   color:var(--ink);
 }
 .day-cap em{
   flex:0 0 auto;
   font-style:normal;
-  font-size:7.5px;
-  letter-spacing:.14em;
+  font-size:7px;
+  letter-spacing:.12em;
   color:var(--accent);
   opacity:.7;
 }
 
+/* ---------- 6. 加载更多 ---------- */
+.day-more{
+  align-self:center;
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  margin:6px auto 0;
+  padding:11px 18px;
+  background:rgba(var(--accent-rgb),.03);
+  border:1px solid rgba(var(--accent-rgb),.3);
+  color:var(--accent);
+  font-family:var(--mono);
+  font-size:9px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:border-color .25s ease,background .25s ease;
+}
+.day-more:hover{border-color:rgba(var(--accent-rgb),.7);background:rgba(var(--accent-rgb),.07)}
+.day-more em{color:var(--mute);font-style:normal;letter-spacing:.12em}
+.day-more[hidden]{display:none}
+
+/* ---------- 7. 统计 ---------- */
 .timeline-foot{
   display:flex;
   align-items:center;
@@ -319,48 +410,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   opacity:.55;
 }
 
-/* ---------- 6. 渲染跳过 + 分批加载按钮 ---------- */
-/* 屏外缩略图不参与绘制；离屏即由 JS 卸载 iframe，双重省内存。
-   作用在 .day-shot（有 aspect-ratio，尺寸可预期）而非 .day-thumb，避免估高差导致滚动跳动 */
-.day-shot{
-  content-visibility:auto;
-  contain-intrinsic-size:auto 320px;
-}
-
-.day-more{
-  align-self:center;
-  display:inline-flex;
-  align-items:center;
-  gap:12px;
-  margin:2px auto 6px;
-  padding:12px 24px;
-  background:transparent;
-  border:1px solid rgba(var(--accent-rgb),.42);
-  color:var(--accent);
-  font-family:var(--mono);
-  font-size:9px;
-  font-weight:500;
-  letter-spacing:.22em;
-  text-transform:uppercase;
-  cursor:pointer;
-  transition:border-color .2s ease,background .2s ease,color .2s ease;
-}
-.day-more:hover,
-.day-more:focus-visible{
-  border-color:var(--accent);
-  background:rgba(var(--accent-rgb),.08);
-  outline:none;
-}
-.day-more em{
-  font-style:normal;
-  font-size:8px;
-  letter-spacing:.14em;
-  color:var(--mute);
-  opacity:.8;
-}
-.day-more[hidden]{display:none}
-
-/* ---------- 7. 入场：整盒浮现（尊重 reduced-motion） ---------- */
+/* ---------- 8. 入场 ---------- */
 .day-archive.day-anim .day-box{
   opacity:0;
   transform:translateY(14px);
@@ -371,34 +421,47 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   transition:opacity .5s ease,transform .55s cubic-bezier(.22,.85,.2,1);
 }
 
-/* ---------- 8. 响应式 ---------- */
-@media(max-width:900px){
-  .day-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* ---------- 9. 响应式 ---------- */
+@media(max-width:1024px){
+  .day-box{width:min(460px,calc(50% - 40px))}
+  .day-stack::after{width:40px}
 }
 @media(max-width:768px){
-  .day-archive{gap:24px;padding-top:22px}
-  .day-archive::before{left:13px;opacity:.7}
-  .day-head{gap:12px;padding:16px 16px 16px 18px;grid-template-columns:auto 1fr}
-  .day-date{font-size:19px}
-  .day-date s{display:none}
+  .day-archive{gap:22px;padding-top:24px}
+  .day-archive::before{left:15px;margin-left:0}
+  .day-archive::after{left:15px;margin-left:0;width:7px}
+  .day-stack,
+  .day-stack:nth-child(odd),
+  .day-stack:nth-child(even){justify-content:flex-start}
+  .day-stack::before{left:15px;margin-left:0;top:28px;width:8px;height:8px}
+  .day-stack::after,
+  .day-stack:nth-child(odd)::after,
+  .day-stack:nth-child(even)::after{
+    left:15px;right:auto;top:32px;width:26px;
+    background:linear-gradient(90deg,rgba(var(--accent-rgb),.5),rgba(var(--accent-rgb),.08));
+  }
+  .day-box{width:calc(100% - 51px);max-width:500px;margin-left:51px}
+  .day-box::before{left:6px;right:6px}
+  .day-box::after{left:12px;right:12px}
+  .day-head{gap:10px;padding:15px 15px 15px 16px;grid-template-columns:auto 1fr}
+  .day-date{font-size:18px}
   .day-mid{display:none}
   .day-meta{gap:10px;justify-self:end}
   .day-files{font-size:8px}
   .day-plus{width:18px;height:18px}
   .day-plus::before,.day-plus::after{width:7px}
-  .day-box::before{left:6px;right:6px}
-  .day-box::after{left:12px;right:12px}
-  .day-inner{padding:16px 16px 18px}
-  .day-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+  .day-inner{padding:14px 14px 16px}
+  .day-grid{gap:12px 10px}
 }
 @media(max-width:420px){
-  .day-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .day-head{padding:14px 13px 14px 15px}
-  .day-date{font-size:17px}
+  .day-head{padding:13px 12px 13px 14px}
+  .day-date{font-size:16px}
+  .day-more{width:100%;justify-content:center;margin-left:51px;width:calc(100% - 51px)}
 }
 
 @media(prefers-reduced-motion:reduce){
   .day-box::before,.day-box::after,
-  .day-panel,.day-plus,.day-shell{transition:none}
+  .day-panel,.day-plus,.day-shell,
+  .day-archive.day-anim .day-box{transition:none}
   .day-archive.day-anim .day-box{opacity:1;transform:none}
 }

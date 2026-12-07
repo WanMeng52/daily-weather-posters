@@ -1898,7 +1898,7 @@
   window.addEventListener('resize', onResize, { passive: true });
 
   /* ---------- 渲染：首批只出最新 10 天，之后按批追加 ---------- */
-  var BATCH = 10;
+  var BATCH = 15; /* 首屏只渲染最新 15 个档案盒，其余按按钮追加 */
   var days = [];
   var rendered = 0;
   var moreBtn = null;
