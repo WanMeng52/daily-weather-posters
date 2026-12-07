@@ -9,7 +9,7 @@
 
 /* 首帧淡入：消除浏览器“白屏→黑底”的硬切 */
 body {
-  animation: uxFadeIn .4s ease-in-out both;
+  animation: uxFadeIn .3s ease-in-out both;
 }
 
 /* 跳转前由 scripts/transition.js 挂类：先淡出再真正导航 */

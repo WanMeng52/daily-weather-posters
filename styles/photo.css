@@ -31,7 +31,7 @@
   inset: 0;
   display: block;
   background: var(--bg, #0B0B0C);
-  opacity: 0.5;
+  opacity: var(--veil-opacity, 0.5);
 }
 
 /* 点缀色染色：与流派配色统一，避免照片“外来感” */

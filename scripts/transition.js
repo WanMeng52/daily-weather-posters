@@ -1,6 +1,6 @@
 /* ==================================================================
    transition.js —— 全站 <a> 点击淡出转场（原生 JS，无依赖）
-   逻辑：拦截同源链接 → body 淡出 → 300ms 后真实跳转
+   逻辑：拦截同源链接 → body 淡出 → 200ms 后真实跳转
    ================================================================== */
 (function () {
   'use strict';
@@ -34,7 +34,7 @@
     if (reduced) { location.href = url.href; return; }
 
     leave();
-    setTimeout(function () { location.href = url.href; }, 300);
+    setTimeout(function () { location.href = url.href; }, 200);
   }, true);
 
   // 从缓存返回（bfcache）时恢复可见

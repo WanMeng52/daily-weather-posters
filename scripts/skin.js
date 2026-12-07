@@ -8,15 +8,33 @@
 (function () {
   'use strict';
 
-  var KEY = 'hj-skin';
-  var ORDER = ['default', 'light', 'cyber', 'auto'];
-  var LABEL = { default: 'DEFAULT', light: 'LIGHT', cyber: 'CYBER', auto: 'AUTO' };
+  /* ---------------- 主题表：六套预设配色（严格可控） ---------------- */
+  var THEMES = [
+    { id: 'default',   label: 'MECHA',     cn: '默认机能' },
+    { id: 'light',     label: 'DAYLIGHT',  cn: '极简日光' },
+    { id: 'cyber',     label: 'CYBER',     cn: '赛博紫'  },
+    { id: 'wasteland', label: 'WASTELAND', cn: '废土黄'  },
+    { id: 'ocean',     label: 'OCEAN',     cn: '深海蓝'  },
+    { id: 'crimson',   label: 'CRIMSON',   cn: '赛博红'  }
+  ];
   var body = document.body;
   if (!body) return;
 
-  /* ---------------- 1. 识别今日海报流派 ---------------- */
   var LIGHT_RE = /极简|编辑|杂志|minimal|editorial|magazine|nature|swiss|瑞士|留白/i;
   var CYBER_RE = /赛博|极繁|解构|赛博朋克|cyber|maximal|decon|glitch|故障/i;
+
+  function themeById(id) {
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
+    return THEMES[0];
+  }
+  function indexOfTheme(id) {
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return i;
+    return 0;
+  }
+  /* 随机抽取：刷新页面 / 首次进入时应用 */
+  function randomTheme() {
+    return THEMES[Math.floor(Math.random() * THEMES.length)].id;
+  }
 
   function styleFromHref(href) {
     if (!href) return '';
@@ -26,7 +44,6 @@
   }
 
   function latestCard() {
-    /* 首页：置顶盲盒优先，其次进化档案第一张，最后主画廊第一张 */
     return document.querySelector('.daily-gacha .card[data-cat]')
       || document.querySelector('#archive-grid .card[data-cat]')
       || document.querySelector('.grid .card[data-cat]')
@@ -45,76 +62,42 @@
       || '';
   }
 
-  function autoTheme(styleName) {
-    if (LIGHT_RE.test(styleName)) return 'light';
-    if (CYBER_RE.test(styleName)) return 'cyber';
-    return 'default';
-  }
-
-  /* ---------------- 2. 主题应用 ---------------- */
-  function readStored() {
-    try {
-      var v = localStorage.getItem(KEY);
-      return ORDER.indexOf(v) >= 0 ? v : '';
-    } catch (e) { return ''; }
-  }
-  function store(v) {
-    try { localStorage.setItem(KEY, v); } catch (e) {}
-  }
-
+  /* 六套之间完全随机：不再按流派锁定，保证每次刷新的高级感 */
   var styleName = '';
-  var auto = 'default';
-  var state = ''; /* 当前按钮状态：default / light / cyber / auto */
+  var state = 'default';
 
-  function apply(theme, stateName) {
-    document.documentElement.setAttribute('data-theme', theme);
-    body.setAttribute('data-theme', theme);
-    state = stateName;
+  function apply(id) {
+    var t = themeById(id);
+    state = t.id;
+    document.documentElement.setAttribute('data-theme', t.id);
+    body.setAttribute('data-theme', t.id);
 
     var btn = document.getElementById('skin-toggle');
     if (btn) {
-      btn.setAttribute('data-skin', theme);
-      btn.setAttribute('aria-label', '切换皮肤 / Switch skin：' + LABEL[stateName]);
-      btn.setAttribute('title', 'SKIN · ' + LABEL[stateName] + ' / ' + theme);
+      btn.setAttribute('data-skin', t.id);
+      btn.setAttribute('aria-label', '切换皮肤 / Switch skin：' + t.cn);
+      btn.setAttribute('title', 'SKIN · ' + t.cn + ' / ' + t.label);
       var nameEl = btn.querySelector('.skin-name');
-      if (nameEl) nameEl.textContent = LABEL[stateName];
+      if (nameEl) nameEl.textContent = t.label;
     }
-    /* 主题色变化时让准星立即取到新的 accent（CSS 变量自动生效） */
-    document.dispatchEvent(new CustomEvent('hj:skinchange', { detail: { theme: theme, state: stateName } }));
+    document.dispatchEvent(new CustomEvent('hj:skinchange', { detail: { theme: t.id, label: t.label } }));
   }
 
-  function current() {
-    var saved = readStored();
+  function bootTheme() {
     styleName = detectStyle();
-    auto = autoTheme(styleName);
     if (styleName) body.setAttribute('data-style', styleName);
-
-    if (saved && saved !== 'auto') return apply(saved === 'auto' ? auto : saved, saved);
-    apply(auto, saved === 'auto' ? 'auto' : 'auto');
+    apply(window.__hjTheme || randomTheme());
   }
 
-  /* ---------------- 3. 按钮 ---------------- */
+  /* ---------------- 3. 按钮：在六套里循环 ---------------- */
   function bindButton() {
     var btn = document.getElementById('skin-toggle');
     if (!btn) return;
     btn.addEventListener('click', function (e) {
       e.preventDefault();
-      var saved = readStored();
-      var idx;
-
-      if (!saved) {
-        /* 首次点击：从自动结果切到 default，开始手动序列 */
-        store('default');
-        apply('default', 'default');
-        return;
-      }
-      idx = ORDER.indexOf(saved) + 1;
-      if (idx >= ORDER.length) idx = 0;
-      var next = ORDER[idx];
-
-      store(next);
-      if (next === 'auto') apply(autoTheme(styleName), 'auto');
-      else apply(next, next);
+      var cur = body.getAttribute('data-theme') || 'default';
+      var next = THEMES[(indexOfTheme(cur) + 1) % THEMES.length];
+      apply(next.id);
     });
   }
 
@@ -178,17 +161,13 @@
 
   /* ---------------- 5. 启动 ---------------- */
   function init() {
-    current();
+    bootTheme();
     bindButton();
     bootCursor();
     /* 归档列表 / 画廊异步渲染后再应用一次自动映射（不覆盖手动设定） */
     window.addEventListener('load', function () {
-      if (!readStored()) {
-        styleName = detectStyle();
-        auto = autoTheme(styleName);
-        if (styleName) body.setAttribute('data-style', styleName);
-        apply(auto, 'auto');
-      }
+      styleName = detectStyle();
+      if (styleName) body.setAttribute('data-style', styleName);
     });
   }
 
@@ -199,11 +178,11 @@
     get theme() { return body.getAttribute('data-theme') || 'default'; },
     get state() { return state; },
     get style() { return styleName; },
+    list: THEMES.map(function (t) { return t.id; }),
     set: function (v) {
-      if (ORDER.indexOf(v) < 0) return;
-      store(v);
-      if (v === 'auto') apply(autoTheme(styleName), 'auto');
-      else apply(v, v);
+      var ok = THEMES.some(function (t) { return t.id === v; });
+      if (!ok) return;
+      apply(v);
     }
   };
 })();

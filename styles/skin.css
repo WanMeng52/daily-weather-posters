@@ -16,42 +16,58 @@
   --line-color:rgba(245,246,244,.18);
   --panel-color:#111214;
   --glow-color:rgba(204,255,0,.45);
+  --txt-shadow:0 1px 2px rgba(0,0,0,.6),0 0 20px rgba(0,0,0,.45);
+  --veil-opacity:.55;
 }
 
-/* ---------- 2. 三套皮肤 ---------- */
-body[data-theme="default"],
-html[data-theme="default"]{
-  --bg-color:#0B0B0C;
-  --text-color:#F5F6F4;
-  --accent-color:#CCFF00;
-  --mute-color:#7E8489;
-  --line-color:rgba(245,246,244,.18);
-  --panel-color:#111214;
-  --glow-color:rgba(204,255,0,.45);
+/* ---------- 2. 六套预设配色（严格绑定背景 / 主字 / 点缀） ---------- */
+/* 1 默认机能：黑底 · 白字 · 荧光绿 */
+body[data-theme="default"],html[data-theme="default"]{
+  --bg-color:#0B0B0C; --text-color:#F5F6F4; --accent-color:#CCFF00;
+  --mute-color:#8A9096; --line-color:rgba(245,246,244,.18);
+  --panel-color:#111214; --glow-color:rgba(204,255,0,.45);
+  --txt-shadow:0 1px 2px rgba(0,0,0,.6),0 0 20px rgba(0,0,0,.45);
+  --veil-opacity:.55;
 }
-
-/* 浅色：极简 / 杂志 / 编辑风 */
-body[data-theme="light"],
-html[data-theme="light"]{
-  --bg-color:#F1F0EA;
-  --text-color:#14151A;
-  --accent-color:#2E6BFF;
-  --mute-color:#6C6A61;
-  --line-color:rgba(20,21,26,.16);
-  --panel-color:#E7E5DC;
-  --glow-color:rgba(46,107,255,.32);
+/* 2 极简日光：浅灰白底 · 深黑字 · 亮蓝 */
+body[data-theme="light"],html[data-theme="light"]{
+  --bg-color:#EDECE6; --text-color:#0E0F13; --accent-color:#1D5BFF;
+  --mute-color:#5F5E57; --line-color:rgba(14,15,19,.18);
+  --panel-color:#E4E2DA; --glow-color:rgba(29,91,255,.28);
+  --txt-shadow:0 1px 0 rgba(255,255,255,.85);
+  --veil-opacity:.32;
 }
-
-/* 赛博：赛博 / 极繁 / 解构风 */
-body[data-theme="cyber"],
-html[data-theme="cyber"]{
-  --bg-color:#160A28;
-  --text-color:#FF77D9;
-  --accent-color:#00E8FF;
-  --mute-color:#A98BC6;
-  --line-color:rgba(255,119,217,.22);
-  --panel-color:#1E0F35;
-  --glow-color:rgba(0,232,255,.42);
+/* 3 赛博紫：深紫底 · 亮灰字 · 霓虹粉 */
+body[data-theme="cyber"],html[data-theme="cyber"]{
+  --bg-color:#140A24; --text-color:#E9E3F5; --accent-color:#FF3DDB;
+  --mute-color:#A792C4; --line-color:rgba(233,227,245,.2);
+  --panel-color:#1D1133; --glow-color:rgba(255,61,219,.45);
+  --txt-shadow:0 1px 2px rgba(0,0,0,.65),0 0 22px rgba(255,61,219,.28);
+  --veil-opacity:.55;
+}
+/* 4 废土黄：暗褐底 · 米白字 · 警示橙 */
+body[data-theme="wasteland"],html[data-theme="wasteland"]{
+  --bg-color:#211913; --text-color:#F2E8D5; --accent-color:#FF7A18;
+  --mute-color:#B5A48C; --line-color:rgba(242,232,213,.18);
+  --panel-color:#2A2019; --glow-color:rgba(255,122,24,.45);
+  --txt-shadow:0 1px 2px rgba(0,0,0,.6),0 0 20px rgba(0,0,0,.45);
+  --veil-opacity:.55;
+}
+/* 5 深海蓝：极暗蓝底 · 银白字 · 青色 */
+body[data-theme="ocean"],html[data-theme="ocean"]{
+  --bg-color:#050C16; --text-color:#DCE6F5; --accent-color:#22E0D6;
+  --mute-color:#8DA2BB; --line-color:rgba(220,230,245,.16);
+  --panel-color:#0A1523; --glow-color:rgba(34,224,214,.42);
+  --txt-shadow:0 1px 2px rgba(0,0,0,.6),0 0 20px rgba(0,0,0,.45);
+  --veil-opacity:.55;
+}
+/* 6 赛博红：纯黑底 · 纯白字 · 亮红 */
+body[data-theme="crimson"],html[data-theme="crimson"]{
+  --bg-color:#000000; --text-color:#FFFFFF; --accent-color:#FF2B2B;
+  --mute-color:#9A9A9A; --line-color:rgba(255,255,255,.18);
+  --panel-color:#0A0A0A; --glow-color:rgba(255,43,43,.45);
+  --txt-shadow:0 1px 2px rgba(0,0,0,.7),0 0 20px rgba(255,43,43,.22);
+  --veil-opacity:.6;
 }
 
 /* ---------- 3. 旧变量映射（全站卡片 / 边框 / 文字统一取皮肤色） ---------- */
@@ -65,6 +81,25 @@ body{
   background:var(--bg-color);
   color:var(--text-color);
   transition:background-color .38s ease,color .38s ease;
+}
+
+
+/* ---------- 3b. 可读性兜底：主字色 + 投影压住背景图 ---------- */
+h1,h2,h3,h4,
+.hero-title,
+.card .cap,.card .cap .t,
+.stats,.foot,
+.notes h2,.notes p,
+.teach p,.profile p,
+.ext-read li,.dn-list li,
+.luck-text,.luck-title,
+.top,.navsel,.navsearch,
+.enter-archive,.archive-link{
+  color:var(--text-color);
+}
+h1,h2,h3,h4,.hero-title,.notes h2,.card .cap,
+.gacha-title,.gacha-sub{
+  text-shadow:var(--txt-shadow);
 }
 
 /* 卡片与面板：背景 / 边框 / 文字 */
@@ -161,7 +196,7 @@ body.detail-page .er-list a:hover{
 /* 顶部按钮：语言 / 皮肤 —— 同一套 HUD 按钮语言 */
 .lang-toggle,
 .skin-toggle{
-  background:var(--panel-color);
+  background:transparent;
   border-color:var(--accent-color);
   color:var(--text-color);
   box-shadow:0 0 16px -10px var(--glow-color);
