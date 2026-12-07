@@ -97,6 +97,13 @@
     display:block;text-decoration:none;color:inherit;position:relative;
     transition:transform .22s ease;
   }
+  /* ===== 渲染跳过：屏外卡片不参与排版 / 绘制 / 合成，直接省掉大半内存 ===== */
+  .card,
+  .frame,
+  .timeline-item{
+    content-visibility:auto;
+    contain-intrinsic-size:300px 400px;
+  }
   .card::after{
     content:"";position:absolute;inset:-1px;border:1px solid transparent;pointer-events:none;
     transition:border-color .22s ease;
@@ -613,6 +620,7 @@
 <link rel="stylesheet" href="styles/i18n.css">
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/ux.css">
+<link rel="stylesheet" href="styles/day-archive.css">
 <script>window.__hjTheme=(function(){var t=['default','light','cyber','wasteland','ocean','crimson'];return t[Math.floor(Math.random()*t.length)];})();document.documentElement.setAttribute('data-theme',window.__hjTheme);</script>
 <script>
 /* 启动台防闪烁：首帧前决定是否显示，避免先闪一下画廊 */
@@ -771,99 +779,15 @@
 
   <div class="module-head">
     <span>01 / WEATHER TIMELINE</span>
-    <span>LATEST 7 · 500 × 70VH · CONTAIN</span>
+    <span>DAILY ARCHIVE · 按天分组 · CLICK TO EXPAND</span>
   </div>
 
-  <main class="grid timeline" id="timeline">
-<!-- POSTER_CARDS -->
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261207.html&amp;cat=typo&amp;style=Editorial&amp;date=2026-12-07&amp;module=WEATHER" data-title="Editorial · 杂志编辑">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="archive/poster_20261207.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.07</b></span><span class="mch">WEATHER</span><span class="cap-title">Editorial · 杂志编辑</span></div>
-    </a>
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-decon.html&amp;cat=spatial&amp;style=Deconstruction · 解构主义&amp;date=2026-12-06&amp;module=SPATIAL" data-title="Deconstruction · 解构主义">
-      <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-decon.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">Deconstruction · 解构主义</span></div>
-    </a>
-
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-maximal.html&amp;cat=typo&amp;style=Maximalism · 极繁主义&amp;date=2026-12-06&amp;module=WEATHER" data-title="Maximalism · 极繁主义">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="archive/poster_20261206-maximal.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">Maximalism · 极繁主义</span></div>
-    </a>
-
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-nature.html&amp;cat=spatial&amp;style=Minimal Nature · 极简自然&amp;date=2026-12-06&amp;module=SPATIAL" data-title="Minimal Nature · 极简自然">
-      <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-nature.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">Minimal Nature · 极简自然</span></div>
-    </a>
-
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-dataviz.html&amp;cat=spatial&amp;style=Data Visualization · 数据可视化&amp;date=2026-12-06&amp;module=SPATIAL" data-title="Data Visualization · 数据可视化">
-      <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-dataviz.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">Data Visualization · 数据可视化</span></div>
-    </a>
-
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-popdot.html&amp;cat=typo&amp;style=Pop Dots · 波普圆点&amp;date=2026-12-06&amp;module=WEATHER" data-title="Pop Dots · 波普圆点">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="archive/poster_20261206-popdot.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">Pop Dots · 波普圆点</span></div>
-    </a>
-
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_20261206.html&amp;cat=typo&amp;style=WINTER · RED-VIOLET&amp;date=2026-12-06&amp;module=WEATHER" data-title="WINTER · RED-VIOLET">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="poster_20261206.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">WINTER · RED-VIOLET</span></div>
-    </a>
-
-<!-- /POSTER_CARDS -->
-    <a class="card" data-module="SPATIAL" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=poster_city.html&amp;cat=spatial&amp;style=CITY DECONSTRUCTION&amp;date=2026-12-06&amp;module=SPATIAL" data-title="SPATIAL · DECONSTRUCTION">
-      <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="poster_city.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">SPATIAL · DECONSTRUCTION</span></div>
-    </a>
-
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_exp1.html&amp;cat=typo&amp;style=ZEN · 枯山水&amp;date=2026-12-06" data-title="ZEN · 枯山水">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="poster_exp1.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">ZEN · 枯山水</span></div>
-    </a>
-
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_exp2.html&amp;cat=typo&amp;style=ACID · 波普&amp;date=2026-12-06" data-title="ACID · 波普">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="poster_exp2.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">ACID · 波普</span></div>
-    </a>
-
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_exp3.html&amp;cat=typo&amp;style=GLITCH · 拼贴&amp;date=2026-12-06" data-title="GLITCH · 拼贴">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="poster_exp3.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">GLITCH · 拼贴</span></div>
-    </a>
-
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_exp4.html&amp;cat=typo&amp;style=SERIF · 星轨&amp;date=2026-12-06" data-title="SERIF · 星轨">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="poster_exp4.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">SERIF · 星轨</span></div>
-    </a>
-
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_exp5.html&amp;cat=typo&amp;style=DATA · 密度&amp;date=2026-12-06" data-title="DATA · 密度">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="poster_exp5.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">DATA · 密度</span></div>
-    </a>
-
-    <a class="card" data-module="WEATHER" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=poster_exp6.html&amp;cat=typo&amp;style=MEMPHIS · 几何&amp;date=2026-12-06" data-title="MEMPHIS · 几何">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="poster_exp6.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">MEMPHIS · 几何</span></div>
-    </a>
+  <main class="day-archive" id="timeline" aria-label="按天分组的档案盒" aria-busy="true">
+    <div class="day-state" id="day-state"><b>LOADING</b> /*/ MANIFEST.JSON</div>
   </main>
 
   <div class="timeline-foot">
-    <button type="button" class="timeline-toggle" id="timeline-toggle" aria-expanded="false" aria-controls="timeline">[ 展开历史记录 / EXPAND ]</button>
-    <span class="timeline-count" id="timeline-count">07 / 15</span>
+    <span class="timeline-count" id="timeline-count">— DAYS · — FILES</span>
   </div>
 
   <!-- 演化档案：由 scripts/generate_daily.mjs 扫描 archive/ 后按日期倒序写入 -->
@@ -1705,5 +1629,295 @@
   <i class="cursor-ring"></i><i class="cursor-line h"></i><i class="cursor-line v"></i><i class="cursor-dot"></i>
 </div>
 
+<script>
+/* ==========================================================================
+   DAY ARCHIVE · 按天分组的折叠档案盒
+   —— 读取 manifest.json，按 date 分组；时间轴只渲染「每天一个档案盒」，
+      当天海报的 iframe 仅在展开时挂载，收起后卸载，控制内存占用。
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var root = document.getElementById('timeline');
+  if (!root) return;
+
+  var countEl = document.getElementById('timeline-count');
+  var stateEl = document.getElementById('day-state');
+  var reduced = false;
+  try { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  var SOURCES = ['manifest.json', 'archive/manifest.json'];
+  var DAY_LIMIT = 90; /* 安全上限：每天一个盒，防止未来无限增长 */
+
+  function getJSON(url) {
+    return fetch(url, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function loadManifest(i) {
+    i = i || 0;
+    if (i >= SOURCES.length) return Promise.reject(new Error('MANIFEST_UNREACHABLE'));
+    return getJSON(SOURCES[i]).catch(function (err) {
+      if (i + 1 < SOURCES.length) return loadManifest(i + 1);
+      throw err;
+    });
+  }
+
+  function pad2(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function catOf(mod) {
+    var s = String(mod || '').toUpperCase();
+    if (s === 'SPATIAL') return 'spatial';
+    if (s === 'UI' || s === 'IP & UI' || s === 'IPUI' || s === 'IP') return 'ipui';
+    return 'typo';
+  }
+
+  function titleOf(e) {
+    var a = e.styleName || e.style || 'POSTER';
+    var b = e.styleZh || '';
+    if (b && String(b).toUpperCase() !== String(a).toUpperCase()) return a + ' · ' + b;
+    return String(a);
+  }
+
+  function buildThumb(e, i, date) {
+    var file = e.file || '';
+    if (!file) return null;
+    var p = e.path || ('archive/' + file);
+    var mod = e.module || 'WEATHER';
+    var title = titleOf(e);
+    var href = 'detail.html?p=' + encodeURIComponent(p) +
+      '&cat=' + catOf(mod) +
+      '&style=' + encodeURIComponent(title) +
+      '&date=' + encodeURIComponent(date) +
+      '&module=' + encodeURIComponent(mod);
+
+    var a = document.createElement('a');
+    a.className = 'day-thumb';
+    a.href = href;
+    a.title = title + ' · ' + date;
+    a.innerHTML =
+      '<span class="day-shot">' +
+        '<span class="day-idx">' + pad2(i + 1) + '</span>' +
+        '<iframe loading="lazy" tabindex="-1" scrolling="no" data-src="' + esc(p) + '" title="' + esc(title) + '"></iframe>' +
+        '<span class="day-shot-veil"></span>' +
+      '</span>' +
+      '<span class="day-cap"><b>' + esc(title) + '</b><em>' + esc(mod) + '</em></span>';
+    return a;
+  }
+
+  function buildDay(date, entries) {
+    var box = document.createElement('article');
+    box.className = 'day-box';
+    box.setAttribute('data-date', date);
+
+    var shell = document.createElement('div');
+    shell.className = 'day-shell';
+
+    var panelId = 'day-panel-' + date;
+    var head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'day-head';
+    head.setAttribute('aria-expanded', 'false');
+    head.setAttribute('aria-controls', panelId);
+
+    head.innerHTML =
+      '<span class="day-date"><i>' + esc(date.slice(0, 4)) + '</i>.' +
+        esc(date.slice(5, 7)) + '.' + esc(date.slice(8, 10)) + '</span>' +
+      '<span class="day-mid"><span class="day-rule"></span></span>' +
+      '<span class="day-meta">' +
+        '<span class="day-files">[ ' + pad2(entries.length) + ' FILES ]</span>' +
+        '<span class="day-plus" aria-hidden="true"></span>' +
+      '</span>';
+
+    var panel = document.createElement('div');
+    panel.className = 'day-panel';
+    panel.id = panelId;
+    panel.setAttribute('role', 'region');
+
+    var inner = document.createElement('div');
+    inner.className = 'day-inner';
+    var grid = document.createElement('div');
+    grid.className = 'day-grid';
+
+    entries.forEach(function (e, i) {
+      var t = buildThumb(e, i, date);
+      if (t) grid.appendChild(t);
+    });
+
+    inner.appendChild(grid);
+    panel.appendChild(inner);
+    shell.appendChild(head);
+    shell.appendChild(panel);
+    box.appendChild(shell);
+
+    head.addEventListener('click', function () {
+      setOpen(box, !box.classList.contains('is-open'));
+    });
+    return box;
+  }
+
+  /* ---------- iframe 缩放：560×995 原稿 → 缩略框 ---------- */
+  function fitShot(shot, frame) {
+    var w = shot.clientWidth;
+    if (!w) return;
+    frame.style.transform = 'scale(' + (w / 560) + ')';
+  }
+
+  function fitPanel(panel) {
+    var shots = panel.querySelectorAll('.day-shot');
+    for (var i = 0; i < shots.length; i++) {
+      var f = shots[i].querySelector('iframe');
+      if (f && f.getAttribute('src')) fitShot(shots[i], f);
+    }
+  }
+
+  function mountPanel(panel) {
+    var frames = panel.querySelectorAll('iframe[data-src]');
+    for (var i = 0; i < frames.length; i++) {
+      var f = frames[i];
+      if (!f.getAttribute('src')) f.setAttribute('src', f.getAttribute('data-src'));
+    }
+    requestAnimationFrame(function () { fitPanel(panel); });
+  }
+
+  function unmountPanel(panel) {
+    var frames = panel.querySelectorAll('iframe[src]');
+    for (var i = 0; i < frames.length; i++) {
+      var f = frames[i];
+      f.setAttribute('data-src', f.getAttribute('src'));
+      f.removeAttribute('src');
+    }
+  }
+
+  function setOpen(box, open) {
+    var head = box.querySelector('.day-head');
+    var panel = box.querySelector('.day-panel');
+    if (!head || !panel) return;
+
+    if (open) {
+      box.classList.add('is-open');
+      head.setAttribute('aria-expanded', 'true');
+      mountPanel(panel);
+      /* 先量出内容高度，再用 max-height 过渡展开 */
+      panel.style.maxHeight = panel.scrollHeight + 'px';
+    } else {
+      box.classList.remove('is-open');
+      head.setAttribute('aria-expanded', 'false');
+      panel.style.maxHeight = panel.scrollHeight + 'px';
+      void panel.offsetHeight;
+      panel.style.maxHeight = '0px';
+      window.setTimeout(function () {
+        if (!box.classList.contains('is-open')) unmountPanel(panel);
+      }, 580);
+    }
+  }
+
+  function syncHeight(box) {
+    var panel = box.querySelector('.day-panel');
+    if (!panel) return;
+    if (box.classList.contains('is-open')) {
+      panel.style.maxHeight = panel.scrollHeight + 'px';
+      fitPanel(panel);
+    }
+  }
+
+  var resizeQueued = false;
+  function onResize() {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(function () {
+      resizeQueued = false;
+      var open = root.querySelectorAll('.day-box.is-open');
+      for (var i = 0; i < open.length; i++) syncHeight(open[i]);
+    });
+  }
+  window.addEventListener('resize', onResize, { passive: true });
+
+  /* ---------- 渲染 ---------- */
+  function render(entries) {
+    var groups = Object.create(null);
+    var order = [];
+    var total = 0;
+
+    entries.forEach(function (e) {
+      if (!e || !e.date || !e.file) return;
+      var d = e.date;
+      if (!groups[d]) { groups[d] = []; order.push(d); }
+      groups[d].push(e);
+    });
+
+    order.sort(function (a, b) { return a < b ? 1 : a > b ? -1 : 0; });
+    if (order.length > DAY_LIMIT) order = order.slice(0, DAY_LIMIT);
+
+    var frag = document.createDocumentFragment();
+    order.forEach(function (date) {
+      var list = groups[date].slice();
+      list.sort(function (a, b) {
+        return (parseInt(b.idx, 10) || 0) - (parseInt(a.idx, 10) || 0);
+      });
+      /* 同日同文件去重 */
+      var seen = Object.create(null);
+      list = list.filter(function (e) {
+        var key = String(e.file);
+        if (seen[key]) return false;
+        seen[key] = 1;
+        return true;
+      });
+      total += list.length;
+      var holder = document.createElement('div');
+      holder.className = 'day-stack';
+      holder.appendChild(buildDay(date, list));
+      frag.appendChild(holder);
+    });
+
+    root.innerHTML = '';
+    root.appendChild(frag);
+
+    if (countEl) {
+      countEl.textContent = pad2(order.length) + ' DAYS · ' + pad2(total) + ' FILES';
+    }
+
+    /* 入场：每个盒独立浮现 */
+    var boxes = root.querySelectorAll('.day-box');
+    if (!reduced && 'IntersectionObserver' in window) {
+      root.classList.add('day-anim');
+      var io = new IntersectionObserver(function (list) {
+        list.forEach(function (en) {
+          if (en.isIntersecting) {
+            en.target.classList.add('in');
+            io.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });
+      for (var i = 0; i < boxes.length; i++) io.observe(boxes[i]);
+    }
+  }
+
+  loadManifest(0).then(function (doc) {
+    var entries = (doc && doc.entries) || [];
+    if (!entries.length) throw new Error('EMPTY_MANIFEST');
+    render(entries);
+  }).catch(function () {
+    if (countEl) countEl.textContent = '00 DAYS · 00 FILES';
+    if (stateEl) {
+      stateEl.className = 'day-state err';
+      stateEl.innerHTML = '<b>ERR:</b> MANIFEST_UNREACHABLE';
+    } else if (root) {
+      root.innerHTML = '<div class="day-state err"><b>ERR:</b> MANIFEST_UNREACHABLE</div>';
+    }
+  });
+})();
+
+</script>
 </body>
 </html>
