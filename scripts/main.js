@@ -252,7 +252,22 @@
   function bootScrollFx() {
     if (body.getAttribute('data-scroll') !== '1') return;
 
-    var IMAGES = [
+    /* 暗色 / 机能风图片池（Unsplash 直链，加载失败回退本地素材） */
+    var WALL_IMAGES = [
+      'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=70',
+      'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1200&q=70',
+      'https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?auto=format&fit=crop&w=1200&q=70',
+      'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=70',
+      'https://images.unsplash.com/photo-1487058792275-0ad4aaf24ca7?auto=format&fit=crop&w=1200&q=70',
+      'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=70',
+      'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=70',
+      'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&q=70',
+      'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=1200&q=70',
+      'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=70',
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=70',
+      'https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=1200&q=70'
+    ];
+    var LOCAL_FALLBACKS = [
       'assets/photo-1600585154340-be6161a56a0c.jpg',
       'assets/photo-1513694203232-719a280e022f.jpg',
       'assets/photo-1486406146926-c627a92ad1ab.jpg',
@@ -260,42 +275,103 @@
       'assets/photo-1618005182384-a83a8bd57fbe.jpg',
       'assets/photo-1497366216548-37526070297c.jpg'
     ];
+    var SWAP_LEVELS = [0.15, 0.30, 0.45];
 
     var wall = document.getElementById('bg-wall');
-    var tiles = [];
-    var activeTile = -1;
-    var tileURLs = IMAGES;
+    var frames = [];
+    var tier = 0;
 
-    /* 按滚动进度切换背景层：整屏叠放，CSS 负责透明度交叉淡化 */
-    function showTile(index) {
-      if (!tiles.length || index === activeTile) return;
-      if (activeTile >= 0 && tiles[activeTile]) tiles[activeTile].classList.remove('is-active');
-      activeTile = index;
-      if (tiles[activeTile]) tiles[activeTile].classList.add('is-active');
-    }
-    function syncWall(p) {
-      if (!tiles.length) return;
-      showTile(Math.min(tiles.length - 1, Math.floor(p * tiles.length)));
+    function poolIndex(i) {
+      return ((i % WALL_IMAGES.length) + WALL_IMAGES.length) % WALL_IMAGES.length;
     }
 
-    /* 装饰墙延后到空闲时构建，且移动端不构建（省内存） */
-    function buildWall() {
-      if (wall || matchMedia('(max-width: 768px)').matches) return;
-      wall = document.createElement('div');
-      wall.id = 'bg-wall';
-      wall.setAttribute('aria-hidden', 'true');
-      tileURLs.forEach(function (u) {
-        var tile = document.createElement('div');
-        tile.className = 'tile';
-        tile.style.backgroundImage = 'url("' + u + '")';
-        wall.appendChild(tile);
+    function bindFallback(img, index) {
+      img.addEventListener('error', function onError() {
+        img.removeEventListener('error', onError);
+        img.src = LOCAL_FALLBACKS[index % LOCAL_FALLBACKS.length];
       });
-      body.insertBefore(wall, body.firstChild);
-      tiles = [].slice.call(wall.querySelectorAll('.tile'));
-      request();
     }
-    if ('requestIdleCallback' in window) requestIdleCallback(buildWall, { timeout: 1800 });
-    else setTimeout(buildWall, 900);
+
+    function makeLayer(cls, index) {
+      var img = document.createElement('img');
+      img.className = cls;
+      img.alt = '';
+      img.decoding = 'async';
+      bindFallback(img, index);
+      img.src = WALL_IMAGES[poolIndex(index)];
+      return img;
+    }
+
+    /* 固定斜线相框：6 格 × 双层图片，初始 layer-a 可见 */
+    function buildWall() {
+      if (wall) wall.innerHTML = '';
+      else {
+        wall = document.createElement('div');
+        wall.id = 'bg-wall';
+        wall.setAttribute('aria-hidden', 'true');
+      }
+
+      for (var i = 0; i < 6; i++) {
+        var frame = document.createElement('div');
+        frame.className = 'bg-frame';
+        frame.setAttribute('data-front', 'a');
+
+        var layerA = makeLayer('layer-a', i);
+        var layerB = makeLayer('layer-b', i);
+
+        frame.appendChild(layerA);
+        frame.appendChild(layerB);
+        wall.appendChild(frame);
+
+        frames.push({ el: frame, a: layerA, b: layerB, front: 'a', cursor: i });
+      }
+
+      var mask = document.createElement('div');
+      mask.className = 'bg-mask';
+      mask.setAttribute('aria-hidden', 'true');
+      wall.appendChild(mask);
+
+      body.insertBefore(wall, body.firstChild);
+
+      /* 空闲时预热图片池，滚动换图时不出现空白帧 */
+      var preloadIndex = 0;
+      function preloadNext() {
+        if (preloadIndex >= WALL_IMAGES.length) return;
+        var img = new Image();
+        img.onload = img.onerror = preloadNext;
+        img.src = WALL_IMAGES[preloadIndex++];
+      }
+      if ('requestIdleCallback' in window) requestIdleCallback(preloadNext, { timeout: 2200 });
+      else setTimeout(preloadNext, 700);
+    }
+    buildWall();
+
+    /* 单格交替换图：修改隐藏层的 src，再反转两层透明度 */
+    function swapFrame(frame) {
+      var incoming = frame.front === 'a' ? frame.b : frame.a;
+      frame.cursor = (frame.cursor + 1) % WALL_IMAGES.length;
+      incoming.src = WALL_IMAGES[frame.cursor];
+      frame.front = frame.front === 'a' ? 'b' : 'a';
+      frame.el.setAttribute('data-front', frame.front);
+    }
+
+    function tierOf(p) {
+      var t = 0;
+      for (var i = 0; i < SWAP_LEVELS.length; i++) {
+        if (p >= SWAP_LEVELS[i]) t = i + 1;
+      }
+      return t;
+    }
+
+    function syncWall(p) {
+      var next = tierOf(p);
+      if (next === tier) return;
+      var steps = Math.abs(next - tier);
+      for (var s = 0; s < steps; s++) {
+        frames.forEach(swapFrame);
+      }
+      tier = next;
+    }
 
     var title = document.querySelector('header h1, [data-parallax]');
 
@@ -323,10 +399,10 @@
     function paint() {
       ticking = false;
       var y = window.scrollY || window.pageYOffset || 0;
-      var max = Math.max(1, html.scrollHeight - window.innerHeight);
+      var max = Math.max(1, document.body.scrollHeight - window.innerHeight);
       var p = Math.min(1, Math.max(0, y / max));
       if (!reduced) {
-        // 标题反向视差；背景墙不再位移，改为随进度交叉淡化，杜绝露底
+        // 标题反向视差；背景墙的位移只由鼠标视差驱动
         if (title) title.style.transform = 'translateY(' + (y * -0.2).toFixed(1) + 'px)';
       }
       syncWall(p);
@@ -341,6 +417,28 @@
     addEventListener('scroll', request, { passive: true });
     addEventListener('resize', request, { passive: true });
     paint();
+
+    /* 鼠标极轻视差：rAF 插值，位移上限 ±14px / ±9px */
+    var mouseRaf = 0;
+    var mx = 0, my = 0, targetX = 0, targetY = 0;
+    function paintWallParallax() {
+      mouseRaf = 0;
+      mx += (targetX - mx) * 0.16;
+      my += (targetY - my) * 0.16;
+      wall.style.setProperty('--mx', mx.toFixed(2) + 'px');
+      wall.style.setProperty('--my', my.toFixed(2) + 'px');
+      if (Math.abs(targetX - mx) > 0.05 || Math.abs(targetY - my) > 0.05) {
+        mouseRaf = requestAnimationFrame(paintWallParallax);
+      }
+    }
+    function onMouseMove(e) {
+      var nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      var ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      targetX = -nx * 14;
+      targetY = -ny * 9;
+      if (!mouseRaf) mouseRaf = requestAnimationFrame(paintWallParallax);
+    }
+    if (!reduced) addEventListener('mousemove', onMouseMove, { passive: true });
 
     var cards = [].slice.call(document.querySelectorAll('.grid .card'));
     cards.forEach(function (c) { c.classList.add('poster-card'); });

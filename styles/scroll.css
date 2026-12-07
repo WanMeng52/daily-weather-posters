@@ -1,6 +1,6 @@
 /* ============================================================
-   SCROLL FX v4 · 全屏背景层 + 滚动切换（无外部依赖）
-   1) #bg-wall 固定铺满全屏，多图按滚动进度交叉淡化 + 底部渐变
+   SCROLL FX v5 · 斜线相框背景墙 + 滚动换图（无外部依赖）
+   1) #bg-wall 固定斜线网格，每个相框双层图片交叉淡化
    2) 标题反向视差
    3) .poster-card 入场浮现（交错）
    4) 滚动进度 HUD
@@ -20,36 +20,60 @@ body {
   background: transparent !important;   /* 露出 #bg-wall */
 }
 
-/* ---------- 1. 全屏背景层（fixed 铺满，随滚动交叉淡化） ---------- */
+/* ---------- 1. 斜线相框网格（fixed 铺满，skew 制造错位感） ---------- */
 #bg-wall {
+  --mx: 0px;
+  --my: 0px;
   position: fixed;
-  inset: 0;
-  z-index: -1;
+  inset: -5%;
+  width: 110vw;
+  height: 110vh;
+  z-index: -2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 10px;
   overflow: hidden;
   pointer-events: none;
   background: var(--bg-color, #0A0A0A);
+  transform: translate3d(var(--mx), var(--my), 0) skewY(-4deg) scale(1.04);
+  transform-origin: 50% 50%;
+  will-change: transform;
 }
-#bg-wall .tile {
+
+#bg-wall .bg-frame {
+  position: relative;
+  overflow: hidden;
+  background: var(--panel, #121416);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+}
+
+/* 相框内部双层图片：初始 layer-a 可见，layer-b 隐藏 */
+#bg-wall .bg-frame img {
   position: absolute;
   inset: 0;
-  background-size: cover;
-  background-position: center;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
   opacity: 0;
-  transform: scale(1.1);                /* 轻微放大，边缘永不露底 */
-  filter: grayscale(80%) contrast(120%);
-  transition: opacity 1.1s ease;
+  filter: grayscale(40%) contrast(118%) brightness(.7);
+  transition: opacity 1s ease-in-out;
   will-change: opacity;
 }
-#bg-wall .tile.is-active { opacity: 1; }
-/* 暗化 + 底部渐变过渡到主题底色：绝无生硬截断 */
-#bg-wall::after {
-  content: "";
+#bg-wall .bg-frame .layer-a { opacity: 1; }
+#bg-wall .bg-frame .layer-b { opacity: 0; }
+#bg-wall .bg-frame[data-front="b"] .layer-a { opacity: 0; }
+#bg-wall .bg-frame[data-front="b"] .layer-b { opacity: 1; }
+
+/* 主题色遮罩：压暗图片，保证文字极其清晰 */
+#bg-wall .bg-mask {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg,
-    rgba(10, 10, 10, .58) 0%,
-    rgba(10, 10, 10, .70) 62%,
-    var(--bg-color, #0A0A0A) 100%);
+  z-index: 5;
+  background-color: var(--bg-color, #0A0A0A);
+  opacity: .85;
+  pointer-events: none;
 }
 
 /* ---------- 2. 标题反向位移 ---------- */
