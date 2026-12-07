@@ -485,15 +485,27 @@
     var cards = [].slice.call(document.querySelectorAll('.card'));
     if (!cards.length) return;
 
+    function fitFrame(c, f) {
+      var shot = c.querySelector('.shot');
+      if (!shot) return;
+      var w = shot.clientWidth;
+      var h = shot.clientHeight;
+      if (!w || !h) return;
+      var contain = !!c.closest('.grid.timeline');
+      var scale = contain
+        ? Math.min(w / 560, h / 995)
+        : Math.max(w / 560, h / 995);
+      f.style.left = '50%';
+      f.style.top = '50%';
+      f.style.transform = 'translate(-50%,-50%) scale(' + scale + ')';
+    }
+
     function mount(c, f) {
       c.classList.remove('shot-idle');
       var src = f.getAttribute('data-src');
       if (!src || f.getAttribute('src')) return;
       f.setAttribute('src', src);
-      requestAnimationFrame(function () {
-        var shot = c.querySelector('.shot');
-        if (shot && shot.clientWidth) f.style.transform = 'scale(' + (shot.clientWidth / 560) + ')';
-      });
+      requestAnimationFrame(function () { fitFrame(c, f); });
     }
 
     function unmount(c, f) {
@@ -581,6 +593,63 @@
   }
 
   /* ============================================================
+     1.6 时间轴模块：节点日期标注 + 最近 7 张折叠 / 展开
+     ============================================================ */
+  function bootTimelineModules() {
+    var tl = document.getElementById('timeline');
+    if (!tl) return;
+
+    var cards = [].slice.call(tl.children).filter(function (el) {
+      return el.nodeType === 1 && el.classList.contains('card') && el.hasAttribute('data-cat');
+    });
+    if (!cards.length) return;
+
+    cards.forEach(function (c, i) {
+      var dateEl = c.querySelector('.cap-date b');
+      if (dateEl && !c.querySelector('.tl-date')) {
+        var mark = document.createElement('span');
+        mark.className = 'tl-date';
+        mark.textContent = (dateEl.textContent || '').trim();
+        c.appendChild(mark);
+      }
+      c.classList.toggle('tl-extra', i >= 7);
+    });
+
+    var btn = document.getElementById('timeline-toggle');
+    var count = document.getElementById('timeline-count');
+    var total = cards.length;
+    var first = Math.min(7, total);
+    var expanded = false;
+
+    function pad(n) { return n < 10 ? '0' + n : String(n); }
+    function syncCount() {
+      if (count) count.textContent = pad(expanded ? total : first) + ' / ' + pad(total);
+    }
+    function refit() {
+      window.dispatchEvent(new Event('resize'));
+      setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 80);
+    }
+
+    if (btn) {
+      if (total <= first) {
+        btn.hidden = true;
+      } else {
+        btn.addEventListener('click', function () {
+          expanded = !expanded;
+          tl.classList.toggle('is-expanded', expanded);
+          btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          btn.textContent = expanded
+            ? '[ 收起历史记录 / COLLAPSE ]'
+            : '[ 展开历史记录 / EXPAND ]';
+          syncCount();
+          refit();
+        });
+      }
+    }
+    syncCount();
+  }
+
+  /* ============================================================
      1.7 最新优先：每个画廊（含进化档案）按海报日期倒序排列，
          保证首页最新的一张永远排在最前，不依赖生成时的写入顺序。
      ============================================================ */
@@ -615,6 +684,7 @@
     });
     bootPosterNav();
     bootNewestFirst();
+    bootTimelineModules();
     bootScrollFx();
     bootQuietFrames();
     bootCardVirtualize();
