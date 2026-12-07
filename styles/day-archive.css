@@ -332,10 +332,11 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
 .day-panel{
   max-height:0;
   overflow:hidden;
-  opacity:0;
-  transition:max-height .55s cubic-bezier(.22,.85,.2,1),opacity .38s ease;
+  /* 不再做 opacity 淡入：展开过程中透明面板会先露出一块空黑区，
+     移动端看起来就是一次黑闪。内容由 max-height 裁切，关闭时本就不可见。 */
+  opacity:1;
+  transition:max-height .55s cubic-bezier(.22,.85,.2,1);
 }
-.day-box.is-open .day-panel{opacity:1}
 .day-inner{
   padding:18px 20px 20px;
   border-top:1px solid rgba(var(--accent-rgb),.16);
@@ -590,9 +591,11 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
 }
 .day-shot iframe{
   opacity:0;
+  visibility:hidden;
+  background:#141110;
   transition:opacity .26s ease;
 }
-.day-thumb.is-ready .day-shot iframe{opacity:1}
+.day-thumb.is-ready .day-shot iframe{opacity:1;visibility:visible}
 
 @media(max-width:768px){
   .day-expand{font-size:8px;letter-spacing:.12em;margin-top:12px}

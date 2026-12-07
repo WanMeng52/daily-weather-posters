@@ -2222,8 +2222,15 @@
     var shot = thumb.querySelector('.day-shot');
     var f = thumb.querySelector('iframe');
     if (!shot || !f) return;
-    thumb.classList.add('is-ready');
-    if (f.getAttribute('src')) fitShot(shot, f);
+    /* load 只代表文档加载完，移动端合成器往往还没画出第一帧。
+       连等两帧再显示，避免 iframe 图层以黑色底先闪一下。 */
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (!f.getAttribute('src')) return;
+        thumb.classList.add('is-ready');
+        fitShot(shot, f);
+      });
+    });
   }
 
   function mountThumb(thumb) {
