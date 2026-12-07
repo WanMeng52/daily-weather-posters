@@ -10,10 +10,12 @@
 
   /* ---------------- 主题表：六套预设配色（严格可控） ---------------- */
   var THEMES = [
-    { id: 'default', label: 'MECHA',  cn: '黑绿'   },
-    { id: 'mono',    label: 'MONO',   cn: '黑白'   },
-    { id: 'ocean',   label: 'OCEAN',  cn: '深海蓝' },
-    { id: 'cyber',   label: 'CYBER',  cn: '赛博紫' }
+    { id: 'default',   label: 'MECHA',     cn: '默认机能' },
+    { id: 'light',     label: 'DAYLIGHT',  cn: '极简日光' },
+    { id: 'cyber',     label: 'CYBER',     cn: '赛博紫'  },
+    { id: 'wasteland', label: 'WASTELAND', cn: '废土黄'  },
+    { id: 'ocean',     label: 'OCEAN',     cn: '深海蓝'  },
+    { id: 'crimson',   label: 'CRIMSON',   cn: '赛博红'  }
   ];
   var body = document.body;
   if (!body) return;

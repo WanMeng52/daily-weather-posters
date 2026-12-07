@@ -46,20 +46,6 @@
   front.className = 'gacha-face gacha-front';
   while (pick.firstChild) front.appendChild(pick.firstChild);
 
-  /* 盲盒正面必须是完整海报：缩略图只作底衬，这里补回真实 iframe */
-  (function () {
-    var shot = front.querySelector('.shot');
-    if (!shot || shot.querySelector('iframe')) return;
-    var m = /[?&]p=([^&]+)/.exec(pick.getAttribute('href') || '');
-    if (!m) return;
-    var ifr = document.createElement('iframe');
-    try { ifr.src = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { ifr.src = m[1]; }
-    ifr.loading = 'eager';
-    ifr.tabIndex = -1;
-    ifr.setAttribute('scrolling', 'no');
-    shot.appendChild(ifr);
-  })();
-
   var back = document.createElement('div');
   back.className = 'gacha-face gacha-back';
   back.innerHTML = '<span class="gacha-back-k">[ OBSERVATION_DATA ]</span>'
