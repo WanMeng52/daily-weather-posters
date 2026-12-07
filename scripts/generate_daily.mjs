@@ -30,6 +30,18 @@ const DRY = process.argv.includes('--dry');
 const MAP = JSON.parse(readFileSync(join(ROOT, 'styles.json'), 'utf8'));
 const SELF_CONSTRAINT = MAP.selfConstraint;
 
+/* 固定公历节日白名单：只按 MM-DD 匹配，不做任何农历推算 */
+const festivals = {
+  "01-01": { name: "元旦", class: "festival-newyear" },
+  "05-01": { name: "劳动节", class: "festival-labor" },
+  "10-01": { name: "国庆节", class: "festival-national" },
+  "12-24": { name: "平安夜", class: "festival-eve" },
+  "12-25": { name: "圣诞节", class: "festival-christmas" },
+  "12-07": { name: "大雪", class: "festival-snow" }
+};
+// 如需添加农历节日，请在此处手动修改 festivals 字典
+const festivalFor = dateStr => festivals[dateStr.slice(5)] || null;
+
 /* ------------------------------------------------------------------
  * 设计知识库（工作区根目录）
  *  - design_rules.md   强制排版法则 + 机器可读参数块
@@ -537,6 +549,14 @@ function seoMeta(title, relPath) {
 <meta name="twitter:card" content="summary_large_image">`;
 }
 
+function festivalBodyClass(f) {
+  return f ? ` class="${f.class}"` : '';
+}
+
+function festivalHud(f) {
+  return f ? `<div class="festival-hud" role="status">FESTIVAL: ${esc(f.name)}</div>` : '';
+}
+
 function renderPoster(c) {
   const st = c.style, p = st.palette, t = st.type;
   /* 双轨制：仅当 evolution_rules.md 要求时才锁字号；默认释放给流派与微排版 */
@@ -583,9 +603,10 @@ ${seoMeta(`${c.date} · ${st.name} — HJ-POSTER`, `archive/${c.file}`)}
 <link rel="stylesheet" href="../styles/style.css">
 <link rel="stylesheet" href="../styles/hud.css">
 <link rel="stylesheet" href="../styles/photo.css">
+<link rel="stylesheet" href="../festival.css">
 <style>${css}</style>
 </head>
-<body>
+<body${festivalBodyClass(c.festival)}>
 <!-- SELF-CONSTRAINT: ${PROMPT} -->
 <!-- PIONEER-PROMPT: ${PIONEER_PROMPT} -->
 <!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace/type-scale=free -->
@@ -596,6 +617,7 @@ ${photoLayer(c.photo || '')}
 ${LAYOUTS[c.layout].html(c)}
 </div>
 <!-- HJ-POSTER / NO.${c.idx} · ${st.id} · layout=${c.layout} · motif=${c.motif} -->
+${festivalHud(c.festival)}
 <script src="../scripts/main.js" defer></script>
 </body>
 </html>
@@ -786,6 +808,7 @@ async function main() {
     idx,
     foot: `NO.${idx} · ${WEEK_EN[dom].slice(0, 3)} · ${MONTH_EN[m - 1]}`,
     sponsor,
+    festival: festivalFor(dateStr),
     y, m, d, dom,
   };
 
@@ -875,6 +898,7 @@ ${seoMeta(`HJ-POSTER · ${o.module} · ${o.date}`, `archive/${o.file}`)}
 <link rel="stylesheet" href="../styles/style.css">
 <link rel="stylesheet" href="../styles/hud.css">
 <link rel="stylesheet" href="../styles/photo.css">
+<link rel="stylesheet" href="../festival.css">
 <style>
 html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
@@ -898,7 +922,7 @@ ${o.extraCss || ''}
 @media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
 </style>
 </head>
-<body>
+<body${festivalBodyClass(o.festival)}>
 <!-- SELF-CONSTRAINT: ${PROMPT} -->
 <!-- PIONEER-PROMPT: ${PIONEER_PROMPT} -->
 <!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace/type-scale=free -->
@@ -908,6 +932,7 @@ ${photoLayer(o.photo || '')}
 <div class="grid-bg" aria-hidden="true"></div>
 ${o.body}
 </div>
+${festivalHud(o.festival)}
 <script src="../scripts/main.js" defer></script>
 </body>
 </html>`;
@@ -979,6 +1004,7 @@ ${footerHTML(c, `${c.node} · DRAWN BY HJ / STRUCTURE · ${c.weather}`)}
 .spec td{padding:7px 0;border-top:1px solid rgba(237,237,232,.16);vertical-align:top}
 .spec td:first-child{color:var(--mute);width:92px;letter-spacing:.16em}`,
     body,
+    festival: c.festival,
   });
 }
 
@@ -1025,6 +1051,7 @@ ${footerHTML(c, `CLEARANCE · LEVEL 3 · ${c.node}`)}
 .dossier td:first-child{color:var(--mute);width:96px;letter-spacing:.14em}
 .dossier td:last-child{text-align:right;color:var(--mute);width:44px}`,
     body,
+    festival: c.festival,
   });
 }
 
@@ -1078,6 +1105,7 @@ font-family:"Courier New",monospace;font-size:11px;letter-spacing:.1em;padding:6
 .btn{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;padding:6px 12px;border:1px solid rgba(221,231,234,.3);color:var(--mute)}
 .btn.on{color:var(--bg);background:var(--acc);border-color:var(--acc)}`,
     body,
+    festival: c.festival,
   });
 }
 

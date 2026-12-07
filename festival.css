@@ -1,0 +1,98 @@
+/* ==========================================================================
+   HJ-POSTER · FESTIVAL THEMES
+   仅由 generate_daily.mjs 在公历节日命中时给 <body> 加对应 class 后生效。
+   不修改全站 UI，不参与农历计算。
+   ========================================================================== */
+
+/* 节日 HUD 角标（只有命中节日当天才会输出该节点） */
+body[class*="festival-"] .festival-hud {
+  position: fixed;
+  left: 18px;
+  bottom: 16px;
+  z-index: 9999;
+  padding: 5px 9px;
+  border-left: 2px solid var(--fest);
+  background: rgba(8, 9, 10, .58);
+  color: var(--fest);
+  font: 9px/1.4 "Courier New", Courier, monospace;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}
+
+body[class*="festival-"] .festival-hud::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 7px;
+  background: var(--fest);
+  vertical-align: 1px;
+}
+
+/* 圣诞节：亮红点缀 + 主标题微光 */
+body.festival-christmas { --fest: #FF3B4E; }
+body.festival-christmas .p {
+  --accent: #FF3B4E;
+  --accent2: #FFD5DA;
+  --acc: #FF3B4E;
+}
+body.festival-christmas .p .title {
+  text-shadow: 0 0 18px rgba(255, 59, 78, .42), 0 0 2px rgba(255, 255, 255, .2);
+}
+
+/* 元旦 / 国庆：金色点缀 + 发光 */
+body.festival-newyear,
+body.festival-national { --fest: #FFD166; }
+body.festival-newyear .p,
+body.festival-national .p {
+  --accent: #FFD166;
+  --accent2: #FFF0B8;
+  --acc: #FFD166;
+}
+body.festival-newyear .p .title,
+body.festival-national .p .title {
+  text-shadow: 0 0 22px rgba(255, 209, 102, .42), 0 0 2px rgba(255, 255, 255, .22);
+}
+
+/* 大雪：冰蓝点缀 + 冷灰质感背景 */
+body.festival-snow { --fest: #8FDFFF; }
+body.festival-snow .p {
+  --accent: #8FDFFF;
+  --accent2: #D8F6FF;
+  --acc: #8FDFFF;
+  background:
+    linear-gradient(155deg, rgba(190, 215, 228, .14), rgba(8, 10, 12, 0) 46%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 4px),
+    #0E151A;
+}
+body.festival-snow .p .title {
+  text-shadow: 0 0 20px rgba(143, 223, 255, .34);
+}
+
+/* 劳动节 / 平安夜：保持同一套节日机制，给出低风险的点缀色 */
+body.festival-labor { --fest: #FF8A3D; }
+body.festival-labor .p {
+  --accent: #FF8A3D;
+  --accent2: #FFD8BC;
+  --acc: #FF8A3D;
+}
+
+body.festival-eve { --fest: #C9B6FF; }
+body.festival-eve .p {
+  --accent: #C9B6FF;
+  --accent2: #EEE7FF;
+  --acc: #C9B6FF;
+}
+body.festival-eve .p .title {
+  text-shadow: 0 0 20px rgba(201, 182, 255, .34);
+}
+
+@media (max-width: 520px) {
+  body[class*="festival-"] .festival-hud {
+    left: 12px;
+    bottom: 12px;
+    font-size: 8px;
+  }
+}
