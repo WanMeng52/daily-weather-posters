@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="zh-CN" data-module="IP" data-style="ip" data-layout="module" data-motif="module">
+<html lang="zh-CN" data-module="IP" data-style="isometric" data-layout="tiles" data-motif="blobs">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HJ-POSTER · IP · 2026.12.01</title>
+<title>2026.12.01 · Isometric — HJ-POSTER / EVOLUTION</title>
 <meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块）· 鹰角风机能排版 · 免费下载源文件。">
 <meta name="keywords" content="每日海报,气象海报,视觉排版,鹰角风,机能风,长沙天气,设计实验,瑞士风格,数据可视化,免费海报,Hypergryph">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="HJ-POSTER · DAILY WEATHER POSTERS">
-<meta property="og:title" content="HJ-POSTER · IP · 2026.12.01">
+<meta property="og:title" content="2026.12.01 · Isometric — HJ-POSTER">
 <meta property="og:description" content="每日自动生成的气象数据视觉海报 · 鹰角风机能排版 · 免费下载源文件">
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
 <meta property="og:url" content="https://wanmeng52.github.io/daily-weather-posters/archive/poster_20261201-4.html">
@@ -719,75 +719,64 @@ body.festival-eve .p .title {
 <style>
 html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
-.p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;
-padding:32px;background:#0C0C0E;color:#F2F0EB;
---bg:#0C0C0E;--ink:#F2F0EB;--mute:#7E7A72;--acc:#FF3B30;
-font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif}
-.p>*{position:relative;z-index:2}
-.grid-bg{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.07;
-background-image:linear-gradient(to right,var(--ink) 1px,transparent 1px),linear-gradient(to bottom,var(--ink) 1px,transparent 1px);
+.p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;container-type:inline-size;
+padding:var(--pad);background:var(--bg);color:var(--ink);font-family:var(--body);
+--pad:32px;--bg:#071018;--ink:#DCEEFF;--mute:#6C869C;--accent:#4EA8FF;--accent2:#FF7A00;
+--display:"Bahnschrift", "Arial Narrow", Arial, sans-serif;--body:"Helvetica Neue", Arial, sans-serif;--mono:ui-monospace, Menlo, monospace;--fw:600;--tr:0.08em;--tt:uppercase;
+--ts:42px;--bw:1px;--r:0px}
+.p > *{position:relative;z-index:2}
+.motif{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.kicker,.tag,.foot,.meta,.k{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;line-height:1.5}
+.kicker{color:var(--mute)}
+.tag{border:1px solid var(--mute);padding:3px 7px;color:var(--ink)}
+.title{font-family:var(--display);font-weight:var(--fw);letter-spacing:var(--tr);text-transform:var(--tt);word-break:break-word}
+.sub{font-family:var(--body);font-size:12.5px;line-height:1.6;color:var(--mute)}
+.note{font-size:11.5px;line-height:1.75;color:var(--ink);opacity:.82}
+.sp{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--accent);text-decoration:none;white-space:nowrap}
+a{color:inherit}
+
+.p.l-tiles{display:flex;flex-direction:column;gap:11px}
+.l-tiles .cells{display:grid;grid-template-columns:1fr 1fr;border:var(--bw) solid var(--ink);flex:1;min-height:0}
+.l-tiles .cell{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:10px 11px;display:flex;flex-direction:column;gap:6px;min-height:0;justify-content:flex-start}
+.l-tiles .cell:nth-child(2n){border-right:none}
+.l-tiles .cell.wide{grid-column:1 / -1}
+.l-tiles .cell.hero{padding:14px 13px;justify-content:center}
+.l-tiles .k{font-family:var(--mono);font-size:8px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase}
+.l-tiles .v{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;line-height:1.35}
+.l-tiles .title{font-size:min(calc(var(--ts)*.8),7.6cqw);line-height:.92;margin:6px 0 0}
+.l-tiles .foot{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--mute)}
+
+.m-blobs::before{content:"";position:absolute;inset:-10%;background:radial-gradient(closest-side at 22% 18%,var(--accent),transparent 72%),radial-gradient(closest-side at 82% 74%,var(--accent2),transparent 66%),radial-gradient(closest-side at 62% 34%,rgba(255,255,255,.22),transparent 60%);filter:blur(26px);opacity:.55}
+.title{letter-spacing:.06em} .cell{border-color:rgba(78,168,255,.4)}
+/* ===== 底线轨（evolution_rules.md）：只保底，不锁留白 / 字号 ===== */
+.rules-grid{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0.07;
+background-image:linear-gradient(to right,var(--ink) 1px,transparent 1px),
+linear-gradient(to bottom,var(--ink) 1px,transparent 1px);
 background-size:calc(100% / 12) 100%,100% 48px}
-.k{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);line-height:1.55}
-.title{font-size:80px;line-height:.82;letter-spacing:-.045em;font-weight:800;text-transform:uppercase;margin:14px 0 0}
-.zh{font-size:11px;letter-spacing:.22em;color:var(--acc);text-transform:uppercase;margin-top:10px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.rule{height:1px;background:currentColor;opacity:.22;margin:18px 0}
-.foot{position:absolute;left:32px;right:32px;bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
-.bar{display:flex;gap:2px;height:10px;align-items:flex-end}
-.bar i{display:block;width:2px;background:var(--ink);opacity:.55}
-.fig{margin:14px -6px 0} .dossier{width:100%;border-collapse:collapse;font-family:"Courier New",monospace;font-size:11px;letter-spacing:.05em}
-.dossier td{padding:7px 0;border-top:1px solid rgba(242,240,235,.16);vertical-align:top}
-.dossier td:first-child{color:var(--mute);width:96px;letter-spacing:.14em}
-.dossier td:last-child{text-align:right;color:var(--mute);width:44px}
-@media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
+.p .title{line-height:.82!important;letter-spacing:-.035em!important;white-space:normal!important;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.motif::before,.motif::after,.p *{animation:none!important}}
 </style>
 </head>
 <body>
 <!-- SELF-CONSTRAINT: 今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效｜请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- PIONEER-PROMPT: 请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- BOTTOMLINE: overlap/overflow=forbid · saturated-colors<=3 · whitespace/type-scale=free -->
-<!-- MODULE: IP -->
-<div class="p">
-<div class="photo photo-css" aria-hidden="true"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
-<div class="grid-bg" aria-hidden="true"></div>
-
-<div class="top"><span class="k">MODULE / IP · OPERATOR FILE</span><span class="k">2026.12.01 · NO.047</span></div>
-<h1 class="title">OPERATOR</h1>
-<div class="zh">干员档案 / CLASSIFIED DOSSIER</div>
-<div class="fig">
-  <svg viewBox="0 0 380 300" width="100%" role="img" aria-label="geometric operator silhouette">
-    <circle cx="190" cy="66" r="30" fill="none" stroke="#F2F0EB" stroke-width="1.4"/>
-    <line x1="190" y1="14" x2="190" y2="36" stroke="#FF3B30" stroke-width="1.6"/>
-    <line x1="190" y1="96" x2="190" y2="118" stroke="#FF3B30" stroke-width="1.6"/>
-    <line x1="138" y1="66" x2="160" y2="66" stroke="#FF3B30" stroke-width="1.6"/>
-    <line x1="220" y1="66" x2="242" y2="66" stroke="#FF3B30" stroke-width="1.6"/>
-    <circle cx="190" cy="66" r="4" fill="#FF3B30"/>
-    <path d="M158 108 L222 108 L236 196 L204 210 L176 210 L144 196 Z" fill="none" stroke="#F2F0EB" stroke-width="1.4"/>
-    <path d="M158 112 L120 178 L132 186" fill="none" stroke="#F2F0EB" stroke-width="1.4"/>
-    <path d="M222 112 L260 178 L248 186" fill="none" stroke="#F2F0EB" stroke-width="1.4"/>
-    <path d="M176 210 L166 268 L184 272" fill="none" stroke="#F2F0EB" stroke-width="1.4"/>
-    <path d="M204 210 L214 268 L196 272" fill="none" stroke="#F2F0EB" stroke-width="1.4"/>
-    <line x1="144" y1="150" x2="236" y2="150" stroke="#FF3B30" stroke-width="1.2" stroke-dasharray="5 5"/>
-    <line x1="20" y1="66" x2="360" y2="66" stroke="#7E7A72" stroke-opacity=".35" stroke-dasharray="2 6"/>
-    <line x1="20" y1="268" x2="360" y2="268" stroke="#7E7A72" stroke-opacity=".35" stroke-dasharray="2 6"/>
-    <text x="24" y="60" fill="#7E7A72" font-family="Courier New" font-size="10">EYE-LEVEL</text>
-    <text x="24" y="286" fill="#7E7A72" font-family="Courier New" font-size="10">GROUND</text>
-  </svg>
+<div class="p l-tiles">
+<div class="photo" aria-hidden="true"><img src="../assets/photo-1451187580459-43490279c0fa.jpg" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
+<div class="motif m-blobs" aria-hidden="true"></div>
+<div class="rules-grid" aria-hidden="true"></div>
+<div class="top" style="display:flex;justify-content:space-between"><span class="kicker">HJ-POSTER / IP</span><span class="tag">2026.12.01</span></div>
+<div class="cells">
+  <div class="cell wide hero"><span class="k">STYLE / 轴测技术</span><h1 class="title">ISOMETRIC</h1></div>
+  <div class="cell"><span class="k">DATE</span><span class="v">2026.12.01</span></div>
+  <div class="cell"><span class="k">NO.</span><span class="v">047</span></div>
+  <div class="cell"><span class="k">NODE</span><span class="v">NO NODE</span></div>
+  <div class="cell"><span class="k">LOCALE</span><span class="v">长沙 CHANGSHA</span></div>
+  <div class="cell wide"><span class="k">WEATHER</span><span class="v">17°C · 晴 · HUM 57% · WIND 12 KM/H</span></div>
 </div>
-<div class="rule"></div>
-<table class="dossier">
-  <tr><td>CODENAME</td><td>ECHO-07</td><td>代号</td></tr>
-  <tr><td>FACTION</td><td>海岸线联合体</td><td>阵营</td></tr>
-  <tr><td>CLASS</td><td>侦察 / 狙击</td><td>职业</td></tr>
-  <tr><td>RATIO</td><td>7.5 头身 · 172 cm</td><td>体态</td></tr>
-  <tr><td>STATUS</td><td style="color:#FF3B30">ACTIVE</td><td>状态</td></tr>
-</table>
-<div class="foot">
-    <div class="k">CLEARANCE · LEVEL 3 · NO NODE</div>
-    <div class="bar" aria-hidden="true"><i style="height:3px"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:10px"></i></div>
-  </div>
-
+<div class="foot"><span>NO.047 · TUE · DEC</span><span>TILES / BLOBS</span></div>
 </div>
+<!-- HJ-POSTER / NO.047 · isometric · layout=tiles · motif=blobs -->
 
 <script src="../scripts/main.js" defer></script>
 </body>

@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="zh-CN" data-style="wabi-sabi" data-layout="baseline" data-motif="grain">
+<html lang="zh-CN" data-module="WEATHER" data-style="brutalism" data-layout="frame" data-motif="stars">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2026.12.04 · Wabi-Sabi — HJ-POSTER / EVOLUTION</title>
+<title>2026.12.04 · Brutalism — HJ-POSTER / EVOLUTION</title>
 <meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块）· 鹰角风机能排版 · 免费下载源文件。">
 <meta name="keywords" content="每日海报,气象海报,视觉排版,鹰角风,机能风,长沙天气,设计实验,瑞士风格,数据可视化,免费海报,Hypergryph">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="HJ-POSTER · DAILY WEATHER POSTERS">
-<meta property="og:title" content="2026.12.04 · Wabi-Sabi — HJ-POSTER">
+<meta property="og:title" content="2026.12.04 · Brutalism — HJ-POSTER">
 <meta property="og:description" content="每日自动生成的气象数据视觉海报 · 鹰角风机能排版 · 免费下载源文件">
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
 <meta property="og:url" content="https://wanmeng52.github.io/daily-weather-posters/archive/poster_20261204-2.html">
@@ -721,9 +721,9 @@ html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
 .p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;container-type:inline-size;
 padding:var(--pad);background:var(--bg);color:var(--ink);font-family:var(--body);
---pad:32px;--bg:#E7E2D6;--ink:#38342B;--mute:#7C7566;--accent:#8C7F68;--accent2:#B9AE97;
---display:Georgia, "Songti SC", "Times New Roman", serif;--body:Georgia, "Songti SC", serif;--mono:ui-monospace, Menlo, monospace;--fw:400;--tr:0.2em;--tt:none;
---ts:38px;--bw:0px;--r:0px}
+--pad:32px;--bg:#E9E6DC;--ink:#0E0E0E;--mute:#5A574E;--accent:#FF3B00;--accent2:#1414FF;
+--display:"Arial Black", Impact, Helvetica, sans-serif;--body:"Helvetica Neue", Arial, sans-serif;--mono:ui-monospace, Menlo, Consolas, monospace;--fw:900;--tr:-0.035em;--tt:uppercase;
+--ts:62px;--bw:6px;--r:0px}
 .p > *{position:relative;z-index:2}
 .motif{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .kicker,.tag,.foot,.meta,.k{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;line-height:1.5}
@@ -735,15 +735,15 @@ padding:var(--pad);background:var(--bg);color:var(--ink);font-family:var(--body)
 .sp{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--accent);text-decoration:none;white-space:nowrap}
 a{color:inherit}
 
-.p.l-base{display:flex;flex-direction:column;justify-content:space-between}
-.l-base .void{flex:1;display:flex;align-items:flex-start}
-.l-base .title{font-size:min(calc(var(--ts)*.96),9cqw);line-height:.9}
-.l-base .rule{display:block;height:var(--bw);background:var(--accent);width:72px;margin:14px 0}
-.l-base .row{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
-.l-base .foot{display:flex;justify-content:space-between;border-top:var(--bw) solid var(--ink);padding-top:8px;margin-top:14px}
+.p.l-frame{padding:0}
+.l-frame .frame{position:absolute;inset:15px;border:var(--bw) solid var(--ink);z-index:2}
+.l-frame .inner{position:absolute;inset:9px;border:1px solid var(--ink);padding:20px;display:flex;flex-direction:column;gap:12px}
+.l-frame .spacer{flex:1}
+.l-frame .title{font-size:min(calc(var(--ts)*.9),8.4cqw);line-height:.9}
+.l-frame .foot{display:flex;justify-content:space-between;border-top:1px solid var(--ink);padding-top:8px}
 
-.m-grain::before{content:"";position:absolute;inset:-30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");opacity:.18;mix-blend-mode:multiply;animation:evo-grain 1.2s steps(2) infinite}@keyframes evo-grain{0%{transform:translate(0,0)}50%{transform:translate(-3px,2px)}100%{transform:translate(2px,-2px)}}
-.title{font-weight:400;letter-spacing:.18em;line-height:1.25} .rule{background:var(--accent);height:1px;opacity:.5}
+.m-stars::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.4px 1.4px at 18% 14%,#fff,transparent),radial-gradient(1.1px 1.1px at 62% 26%,#fff,transparent),radial-gradient(1.6px 1.6px at 82% 8%,#fff,transparent),radial-gradient(1px 1px at 34% 48%,#fff,transparent),radial-gradient(1.3px 1.3px at 74% 62%,#fff,transparent),radial-gradient(1px 1px at 12% 72%,#fff,transparent);opacity:.5;animation:evo-tw 5.5s ease-in-out infinite}@keyframes evo-tw{50%{opacity:.24}}
+.title{background:var(--ink);color:var(--bg);padding:4px 10px;display:inline-block;line-height:.92} .tag{border-width:3px}
 /* ===== 底线轨（evolution_rules.md）：只保底，不锁留白 / 字号 ===== */
 .rules-grid{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0.07;
 background-image:linear-gradient(to right,var(--ink) 1px,transparent 1px),
@@ -757,20 +757,21 @@ background-size:calc(100% / 12) 100%,100% 48px}
 <!-- SELF-CONSTRAINT: 今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效｜请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- PIONEER-PROMPT: 请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- BOTTOMLINE: overlap/overflow=forbid · saturated-colors<=3 · whitespace/type-scale=free -->
-<div class="p l-base">
-<div class="photo" aria-hidden="true"><img src="../assets/photo-1550745165-9bc0b252726f.jpg" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
-<div class="motif m-grain" aria-hidden="true"></div>
+<div class="p l-frame">
+<div class="photo" aria-hidden="true"><img src="../assets/photo-1518770660439-4636190af475.jpg" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
+<div class="motif m-stars" aria-hidden="true"></div>
 <div class="rules-grid" aria-hidden="true"></div>
-<div class="top"><span class="kicker">HJ-POSTER / WEATHER</span></div>
-<div class="void"><span class="kicker" style="color:var(--mute)">侘寂 · 日本 · 传统</span></div>
-<div>
-  <h1 class="title">WABI-SABI</h1>
-  <span class="rule"></span>
-  <div class="row"><p class="sub" style="max-width:26ch">不完美的材质：粗糙、褪色、留白，信息像被时间磨过。</p><p class="sub" style="text-align:right">2026.12.04<br>大雪 T−3<br>长沙 13.7°C · 多云 · HUM 71% · WIND 11 KM/H</p></div>
-  <div class="foot"><span>NO.060 · FRI · DECEMBER</span><a class="sp" href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">❤ 赞助</a></div>
+<div class="frame"><div class="inner">
+  <div class="top" style="display:flex;justify-content:space-between"><span class="kicker">HJ-POSTER / WEATHER</span><span class="tag">2026.12.04</span></div>
+  <h1 class="title">BRUTALISM</h1>
+  <p class="sub">粗野主义 · 1950s— · 周五</p>
+  <div class="spacer"></div>
+  <p class="note">结构即装饰：边框、色块、字号三级对比，不加任何阴影。</p>
+  <p class="sub">14°C · 多云 · HUM 71% · WIND 11 KM/H</p>
+  <div class="foot"><span>NO.060 · FRI · DEC</span><a class="sp" href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">❤ 赞助</a></div>
+</div></div>
 </div>
-</div>
-<!-- HJ-POSTER / NO.060 · wabi-sabi · layout=baseline · motif=grain -->
+<!-- HJ-POSTER / NO.060 · brutalism · layout=frame · motif=stars -->
 
 <script src="../scripts/main.js" defer></script>
 </body>

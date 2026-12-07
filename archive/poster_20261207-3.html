@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="zh-CN" data-module="SPATIAL" data-style="spatial" data-layout="module" data-motif="module">
+<html lang="zh-CN" data-module="SPATIAL" data-style="art-deco" data-layout="frame" data-motif="scan">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HJ-POSTER · SPATIAL · 2026.12.07</title>
+<title>2026.12.07 · Art Deco — HJ-POSTER / EVOLUTION</title>
 <meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块）· 鹰角风机能排版 · 免费下载源文件。">
 <meta name="keywords" content="每日海报,气象海报,视觉排版,鹰角风,机能风,长沙天气,设计实验,瑞士风格,数据可视化,免费海报,Hypergryph">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="HJ-POSTER · DAILY WEATHER POSTERS">
-<meta property="og:title" content="HJ-POSTER · SPATIAL · 2026.12.07">
+<meta property="og:title" content="2026.12.07 · Art Deco — HJ-POSTER">
 <meta property="og:description" content="每日自动生成的气象数据视觉海报 · 鹰角风机能排版 · 免费下载源文件">
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
 <meta property="og:url" content="https://wanmeng52.github.io/daily-weather-posters/archive/poster_20261207-3.html">
@@ -719,74 +719,60 @@ body.festival-eve .p .title {
 <style>
 html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
-.p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;
-padding:32px;background:#0B0B0C;color:#EDEDE8;
---bg:#0B0B0C;--ink:#EDEDE8;--mute:#7A817B;--acc:#FFD60A;
-font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif}
-.p>*{position:relative;z-index:2}
-.grid-bg{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.07;
-background-image:linear-gradient(to right,var(--ink) 1px,transparent 1px),linear-gradient(to bottom,var(--ink) 1px,transparent 1px);
+.p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;container-type:inline-size;
+padding:var(--pad);background:var(--bg);color:var(--ink);font-family:var(--body);
+--pad:32px;--bg:#0B0B0B;--ink:#EBD9A8;--mute:#8A7A52;--accent:#C9A227;--accent2:#8C6B14;
+--display:Didot, "Bodoni MT", Georgia, serif;--body:Georgia, serif;--mono:ui-monospace, Menlo, monospace;--fw:400;--tr:0.22em;--tt:uppercase;
+--ts:44px;--bw:2px;--r:0px}
+.p > *{position:relative;z-index:2}
+.motif{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.kicker,.tag,.foot,.meta,.k{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;line-height:1.5}
+.kicker{color:var(--mute)}
+.tag{border:1px solid var(--mute);padding:3px 7px;color:var(--ink)}
+.title{font-family:var(--display);font-weight:var(--fw);letter-spacing:var(--tr);text-transform:var(--tt);word-break:break-word}
+.sub{font-family:var(--body);font-size:12.5px;line-height:1.6;color:var(--mute)}
+.note{font-size:11.5px;line-height:1.75;color:var(--ink);opacity:.82}
+.sp{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--accent);text-decoration:none;white-space:nowrap}
+a{color:inherit}
+
+.p.l-frame{padding:0}
+.l-frame .frame{position:absolute;inset:15px;border:var(--bw) solid var(--ink);z-index:2}
+.l-frame .inner{position:absolute;inset:9px;border:1px solid var(--ink);padding:20px;display:flex;flex-direction:column;gap:12px}
+.l-frame .spacer{flex:1}
+.l-frame .title{font-size:min(calc(var(--ts)*.9),8.4cqw);line-height:.9}
+.l-frame .foot{display:flex;justify-content:space-between;border-top:1px solid var(--ink);padding-top:8px}
+
+.m-scan::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.34) 0 1px,transparent 1px 3px);animation:evo-scan 7s linear infinite}@keyframes evo-scan{to{background-position:0 3px}}
+.title{letter-spacing:.2em;line-height:1.1;font-weight:400} .frame{border:2px solid var(--accent)}
+/* ===== 底线轨（evolution_rules.md）：只保底，不锁留白 / 字号 ===== */
+.rules-grid{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0.07;
+background-image:linear-gradient(to right,var(--ink) 1px,transparent 1px),
+linear-gradient(to bottom,var(--ink) 1px,transparent 1px);
 background-size:calc(100% / 12) 100%,100% 48px}
-.k{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);line-height:1.55}
-.title{font-size:80px;line-height:.82;letter-spacing:-.045em;font-weight:800;text-transform:uppercase;margin:14px 0 0}
-.zh{font-size:11px;letter-spacing:.22em;color:var(--acc);text-transform:uppercase;margin-top:10px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.rule{height:1px;background:currentColor;opacity:.22;margin:18px 0}
-.foot{position:absolute;left:32px;right:32px;bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
-.bar{display:flex;gap:2px;height:10px;align-items:flex-end}
-.bar i{display:block;width:2px;background:var(--ink);opacity:.55}
-.plate{margin:8px -8px 0} .spec{width:100%;border-collapse:collapse;font-family:"Courier New",monospace;font-size:11px;letter-spacing:.06em}
-.spec td{padding:7px 0;border-top:1px solid rgba(237,237,232,.16);vertical-align:top}
-.spec td:first-child{color:var(--mute);width:92px;letter-spacing:.16em}
-@media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
+.p .title{line-height:.82!important;letter-spacing:-.035em!important;white-space:normal!important;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.motif::before,.motif::after,.p *{animation:none!important}}
 </style>
 </head>
-<body class="festival-snow">
+<body>
 <!-- SELF-CONSTRAINT: 今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效｜请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- PIONEER-PROMPT: 请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- BOTTOMLINE: overlap/overflow=forbid · saturated-colors<=3 · whitespace/type-scale=free -->
-<!-- MODULE: SPATIAL -->
-<div class="p">
-<div class="photo photo-css" aria-hidden="true"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
-<div class="grid-bg" aria-hidden="true"></div>
-
-<div class="top"><span class="k">MODULE / SPATIAL</span><span class="k">2026.12.07 · NO.071</span></div>
-<h1 class="title">SPATIAL</h1>
-<div class="zh">空间展板 / ARCHITECTURAL BOARD · SCALE 1:200</div>
-<div class="plate" style="margin-top:6px"><svg viewBox="0 0 520 470" width="100%" role="img" aria-label="isometric spatial study">
-    <line x1="252" y1="250" x2="78.6" y2="345.2" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="252" y1="250" x2="425.4" y2="345.2" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="286.68" y1="269.04" x2="113.28" y2="364.24" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="217.32" y1="269.04" x2="390.72" y2="364.24" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="321.36" y1="288.08" x2="147.95999999999998" y2="383.28" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="182.64" y1="288.08" x2="356.04" y2="383.28" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="356.04" y1="307.12" x2="182.64" y2="402.32000000000005" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="147.95999999999998" y1="307.12" x2="321.36" y2="402.32000000000005" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="390.72" y1="326.16" x2="217.32" y2="421.36" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="113.28" y1="326.16" x2="286.68" y2="421.36" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="425.4" y1="345.2" x2="252" y2="440.4" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="78.6" y1="345.2" x2="252" y2="440.4" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/>
-    <polygon points="252.0,250.0 425.4,345.2 252.0,440.4 78.6,345.2" fill="rgba(255,214,10,.06)" stroke="#EDEDE8" stroke-opacity=".5" stroke-width="1"/>
-    <polygon points="252.0,187.3 425.4,282.5 252.0,377.7 78.6,282.5" fill="rgba(255,214,10,.10)" stroke="#EDEDE8" stroke-opacity=".5" stroke-width="1"/>
-    <polygon points="252.0,124.6 425.4,219.8 252.0,315.0 78.6,219.8" fill="rgba(237,237,232,.05)" stroke="#EDEDE8" stroke-opacity=".5" stroke-width="1"/>
-    <line x1="252" y1="250" x2="252" y2="124.55999999999999" stroke="#EDEDE8" stroke-opacity=".35"/>
-    <line x1="425.4" y1="345.2" x2="425.4" y2="219.76" stroke="#EDEDE8" stroke-opacity=".35"/>
-    <line x1="252" y1="440.4" x2="252" y2="314.96" stroke="#EDEDE8" stroke-opacity=".35"/>
-    <line x1="252" y1="250" x2="466.20000000000005" y2="367.6" stroke="#FFD60A" stroke-width="1.6"/>
-    <line x1="252" y1="250" x2="37.79999999999998" y2="367.6" stroke="#FFD60A" stroke-width="1.6"/>
-    <line x1="252" y1="250" x2="252" y2="115.6" stroke="#FFD60A" stroke-width="1.6"/>
-    <text x="472.20000000000005" y="371.6" fill="#FFD60A" font-family="Courier New" font-size="11">X</text>
-    <text x="23.799999999999983" y="371.6" fill="#FFD60A" font-family="Courier New" font-size="11">Y</text>
-    <text x="258" y="111.6" fill="#FFD60A" font-family="Courier New" font-size="11">Z</text>
-    <line x1="62.28" y1="354.16" x2="235.68" y2="449.36" stroke="#EDEDE8" stroke-opacity=".55" stroke-dasharray="4 4"/>
-    <line x1="62.28" y1="347.16" x2="62.28" y2="361.16" stroke="#EDEDE8" stroke-opacity=".55"/>
-    <line x1="235.68" y1="442.36" x2="235.68" y2="456.36" stroke="#EDEDE8" stroke-opacity=".55"/>
-    <text x="130.98000000000002" y="419.76" fill="#EDEDE8" font-family="Courier New" font-size="11">8 400</text>
-    <text x="470" y="250" fill="#EDEDE8" fill-opacity=".5" font-family="Courier New" font-size="11" transform="rotate(90 470 250)">12 600</text>
-  </svg></div>
-<div class="rule"></div>
-<table class="spec">
-  <tr><td>PROJECT</td><td>滨海观测站 · 一期</td></tr>
-  <tr><td>MATERIAL</td><td>清水混凝土 C40 / 阳极氧化铝 / 磨砂亚克力</td></tr>
-  <tr><td>AREA</td><td>1 240 m² · 三层 · 层高 4 200</td></tr>
-  <tr><td>SITE</td><td>28.1941°N 112.9823°E · 长沙</td></tr>
-</table>
-<div class="foot">
-    <div class="k">大雪 T±0 · DRAWN BY HJ / STRUCTURE · 长沙 11.6°C · 小毛毛雨 · HUM 84% · WIND 17 KM/H</div>
-    <div class="bar" aria-hidden="true"><i style="height:3px"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:10px"></i></div>
-  </div>
-
+<div class="p l-frame">
+<div class="photo" aria-hidden="true"><img src="../assets/photo-1470071459604-3b5ec3a7fe05.jpg" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
+<div class="motif m-scan" aria-hidden="true"></div>
+<div class="rules-grid" aria-hidden="true"></div>
+<div class="frame"><div class="inner">
+  <div class="top" style="display:flex;justify-content:space-between"><span class="kicker">HJ-POSTER / SPATIAL</span><span class="tag">2026.12.07</span></div>
+  <h1 class="title">ART DECO</h1>
+  <p class="sub">装饰艺术 · 1925— · 周一</p>
+  <div class="spacer"></div>
+  <p class="note">对称、金线、放射扇：1920 年代摩天楼的秩序感。</p>
+  <p class="sub">12°C · 小毛毛雨 · HUM 84% · WIND 17 KM/H</p>
+  <div class="foot"><span>NO.071 · MON · DEC</span><a class="sp" href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">❤ 赞助</a></div>
+</div></div>
 </div>
-<div class="festival-hud" role="status">FESTIVAL: 大雪</div>
+<!-- HJ-POSTER / NO.071 · art-deco · layout=frame · motif=scan -->
+
 <script src="../scripts/main.js" defer></script>
 </body>
 </html>

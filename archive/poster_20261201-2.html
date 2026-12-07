@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="zh-CN" data-style="glassmorphism" data-layout="split" data-motif="blobs">
+<html lang="zh-CN" data-module="WEATHER" data-style="memphis-max" data-layout="collage" data-motif="grain">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2026.12.01 · Glassmorphism — HJ-POSTER / EVOLUTION</title>
+<title>2026.12.01 · Memphis Max — HJ-POSTER / EVOLUTION</title>
 <meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块）· 鹰角风机能排版 · 免费下载源文件。">
 <meta name="keywords" content="每日海报,气象海报,视觉排版,鹰角风,机能风,长沙天气,设计实验,瑞士风格,数据可视化,免费海报,Hypergryph">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="HJ-POSTER · DAILY WEATHER POSTERS">
-<meta property="og:title" content="2026.12.01 · Glassmorphism — HJ-POSTER">
+<meta property="og:title" content="2026.12.01 · Memphis Max — HJ-POSTER">
 <meta property="og:description" content="每日自动生成的气象数据视觉海报 · 鹰角风机能排版 · 免费下载源文件">
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
 <meta property="og:url" content="https://wanmeng52.github.io/daily-weather-posters/archive/poster_20261201-2.html">
@@ -721,9 +721,9 @@ html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
 .p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;container-type:inline-size;
 padding:var(--pad);background:var(--bg);color:var(--ink);font-family:var(--body);
---pad:32px;--bg:#101A2E;--ink:#F2F7FF;--mute:#8CA0BE;--accent:#7CE7FF;--accent2:#C08BFF;
---display:Inter, "Segoe UI", Arial, sans-serif;--body:Inter, "Segoe UI", Arial, sans-serif;--mono:ui-monospace, Menlo, monospace;--fw:600;--tr:0.04em;--tt:uppercase;
---ts:50px;--bw:1px;--r:18px}
+--pad:32px;--bg:#EFEDE7;--ink:#141414;--mute:#7C7970;--accent:#E23A2E;--accent2:#2440C9;
+--display:Georgia, "Times New Roman", serif;--body:Arial, sans-serif;--mono:"Courier New", monospace;--fw:900;--tr:-.03em;--tt:uppercase;
+--ts:46px;--bw:3px;--r:0px}
 .p > *{position:relative;z-index:2}
 .motif{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .kicker,.tag,.foot,.meta,.k{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;line-height:1.5}
@@ -735,18 +735,17 @@ padding:var(--pad);background:var(--bg);color:var(--ink);font-family:var(--body)
 .sp{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--accent);text-decoration:none;white-space:nowrap}
 a{color:inherit}
 
-.p.l-split{display:flex;flex-direction:column;gap:14px}
-.l-split .cols{display:grid;grid-template-columns:1.34fr .66fr;gap:13px;flex:1;min-height:0;align-items:start;border-top:var(--bw) solid var(--ink);padding-top:13px}
-.l-split .a{display:flex;flex-direction:column;min-height:0}
-.l-split .a .title{font-size:min(calc(var(--ts)*.88),8.2cqw);line-height:.9;margin-bottom:10px}
-.l-split .b{border-left:1px solid var(--mute);padding-left:12px;display:flex;flex-direction:column;gap:10px}
-.l-split dl{display:flex;flex-direction:column;gap:9px}
-.l-split dt{font-family:var(--mono);font-size:8px;letter-spacing:.18em;color:var(--mute);text-transform:uppercase}
-.l-split dd{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;line-height:1.35}
-.l-split .foot{display:flex;justify-content:space-between;border-top:1px solid var(--ink);padding-top:8px}
+.p.l-collage{display:block}
+.l-collage .slab{position:absolute;padding:12px 14px;border:1px solid var(--ink);display:flex;flex-direction:column;gap:6px;z-index:2;border-radius:var(--r)}
+.l-collage .s1{left:18px;top:20px;width:57%;transform:rotate(-4deg)}
+.l-collage .s2{right:14px;top:30%;width:45%;transform:rotate(5deg)}
+.l-collage .s3{left:24px;top:42%;width:84%;transform:rotate(-2.2deg);padding:16px}
+.l-collage .s3 .title{font-size:min(calc(var(--ts)*.86),7.8cqw);line-height:.9}
+.l-collage .s4{right:26px;bottom:24%;width:38%;transform:rotate(3.4deg);padding:9px 11px}
+.l-collage .foot{position:absolute;left:24px;right:24px;bottom:18px;display:flex;justify-content:space-between;border-top:1px solid var(--ink);padding-top:8px;z-index:3}
 
-.m-blobs::before{content:"";position:absolute;inset:-10%;background:radial-gradient(closest-side at 22% 18%,var(--accent),transparent 72%),radial-gradient(closest-side at 82% 74%,var(--accent2),transparent 66%),radial-gradient(closest-side at 62% 34%,rgba(255,255,255,.22),transparent 60%);filter:blur(26px);opacity:.55}
-.panel{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(14px);border-radius:18px} .title{color:#FFFFFF}
+.m-grain::before{content:"";position:absolute;inset:-30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");opacity:.18;mix-blend-mode:multiply;animation:evo-grain 1.2s steps(2) infinite}@keyframes evo-grain{0%{transform:translate(0,0)}50%{transform:translate(-3px,2px)}100%{transform:translate(2px,-2px)}}
+.p{--pad:34px} .title{text-shadow:7px 7px 0 var(--accent)}
 /* ===== 底线轨（evolution_rules.md）：只保底，不锁留白 / 字号 ===== */
 .rules-grid{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0.07;
 background-image:linear-gradient(to right,var(--ink) 1px,transparent 1px),
@@ -760,28 +759,17 @@ background-size:calc(100% / 12) 100%,100% 48px}
 <!-- SELF-CONSTRAINT: 今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效｜请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- PIONEER-PROMPT: 请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- BOTTOMLINE: overlap/overflow=forbid · saturated-colors<=3 · whitespace/type-scale=free -->
-<div class="p l-split">
-<div class="photo" aria-hidden="true"><img src="../assets/photo-1497366216548-37526070297c.jpg" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
-<div class="motif m-blobs" aria-hidden="true"></div>
+<div class="p l-collage">
+<div class="photo" aria-hidden="true"><img src="../assets/photo-1441974231531-c6227db76b6e.jpg" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
+<div class="motif m-grain" aria-hidden="true"></div>
 <div class="rules-grid" aria-hidden="true"></div>
-<div class="top"><span class="kicker">HJ-POSTER / WEATHER</span><span class="tag">BLOBS</span></div>
-<div class="cols">
-  <div class="a"><h1 class="title">GLASSMORPHISM</h1><p class="sub">玻璃拟态 · 2020— · 星期二</p><p class="note" style="margin-top:12px">层与层之间只有玻璃：模糊、反光、透出的色。</p></div>
-  <div class="b">
-    <dl>
-      <div><dt>DATE</dt><dd>2026.12.01</dd></div>
-      <div><dt>NODE</dt><dd>NO NODE</dd></div>
-      <div><dt>LOCALE</dt><dd>长沙 / CHANGSHA</dd></div>
-      <div><dt>STRUCTURE</dt><dd>SPLIT</dd></div>
-      <div><dt>NO.</dt><dd>045</dd></div>
-    </dl>
-    <span class="rule" style="height:1px;background:var(--mute);display:block"></span>
-    <p class="sub">长沙 17.4°C · 晴 · HUM 57% · WIND 12 KM/H</p>
-  </div>
+<div class="slab s1"><span class="kicker">HJ-POSTER / WEATHER</span><b style="font-family:var(--display);font-weight:var(--fw);letter-spacing:var(--tr);font-size:18px;text-transform:var(--tt)">2026.12.01</b><span class="sub" style="font-size:11px">孟菲斯 · 1981</span></div>
+<div class="slab s2" style="background:var(--accent);color:var(--bg);border-color:var(--accent)"><span class="kicker" style="color:inherit">NODE</span><b style="font-family:var(--mono);font-size:12px;letter-spacing:.06em">NO NODE</b><span style="font-family:var(--mono);font-size:10px">17°C · 晴 · HUM 57% · WIND 12 KM/H</span></div>
+<div class="slab s3"><h1 class="title">MEMPHIS MAX</h1><p class="sub" style="font-size:11px">反严肃的意大利后现代：混乱必须有节拍。</p></div>
+<div class="slab s4"><span class="kicker">STRUCT / MOTIF</span><b style="font-family:var(--mono);font-size:10px">COLLAGE / GRAIN</b></div>
+<div class="foot"><span>NO.045 · TUE · DEC</span><a class="sp" href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">❤ 赞助</a></div>
 </div>
-<div class="foot"><span>NO.045 · TUE · DECEMBER</span><a class="sp" href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">❤ 赞助</a></div>
-</div>
-<!-- HJ-POSTER / NO.045 · glassmorphism · layout=split · motif=blobs -->
+<!-- HJ-POSTER / NO.045 · memphis-max · layout=collage · motif=grain -->
 
 <script src="../scripts/main.js" defer></script>
 </body>

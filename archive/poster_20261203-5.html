@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="zh-CN" data-module="UI" data-style="ui" data-layout="module" data-motif="module">
+<html lang="zh-CN" data-module="UI" data-style="ru-construct" data-layout="diagonal" data-motif="grain">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HJ-POSTER · UI · 2026.12.03</title>
+<title>2026.12.03 · Constructivism — HJ-POSTER / EVOLUTION</title>
 <meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块）· 鹰角风机能排版 · 免费下载源文件。">
 <meta name="keywords" content="每日海报,气象海报,视觉排版,鹰角风,机能风,长沙天气,设计实验,瑞士风格,数据可视化,免费海报,Hypergryph">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="HJ-POSTER · DAILY WEATHER POSTERS">
-<meta property="og:title" content="HJ-POSTER · UI · 2026.12.03">
+<meta property="og:title" content="2026.12.03 · Constructivism — HJ-POSTER">
 <meta property="og:description" content="每日自动生成的气象数据视觉海报 · 鹰角风机能排版 · 免费下载源文件">
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
 <meta property="og:url" content="https://wanmeng52.github.io/daily-weather-posters/archive/poster_20261203-5.html">
@@ -719,74 +719,52 @@ body.festival-eve .p .title {
 <style>
 html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
-.p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;
-padding:32px;background:#06080A;color:#DDE7EA;
---bg:#06080A;--ink:#DDE7EA;--mute:#6C7A80;--acc:#00E5FF;
-font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif}
-.p>*{position:relative;z-index:2}
-.grid-bg{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.07;
-background-image:linear-gradient(to right,var(--ink) 1px,transparent 1px),linear-gradient(to bottom,var(--ink) 1px,transparent 1px);
+.p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;container-type:inline-size;
+padding:var(--pad);background:var(--bg);color:var(--ink);font-family:var(--body);
+--pad:32px;--bg:#E8E1D1;--ink:#141311;--mute:#7A7466;--accent:#C8102E;--accent2:#141311;
+--display:"Arial Black", Impact, sans-serif;--body:Arial, sans-serif;--mono:"Courier New", monospace;--fw:900;--tr:-.03em;--tt:uppercase;
+--ts:56px;--bw:0px;--r:0px}
+.p > *{position:relative;z-index:2}
+.motif{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.kicker,.tag,.foot,.meta,.k{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;line-height:1.5}
+.kicker{color:var(--mute)}
+.tag{border:1px solid var(--mute);padding:3px 7px;color:var(--ink)}
+.title{font-family:var(--display);font-weight:var(--fw);letter-spacing:var(--tr);text-transform:var(--tt);word-break:break-word}
+.sub{font-family:var(--body);font-size:12.5px;line-height:1.6;color:var(--mute)}
+.note{font-size:11.5px;line-height:1.75;color:var(--ink);opacity:.82}
+.sp{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--accent);text-decoration:none;white-space:nowrap}
+a{color:inherit}
+
+.p.l-diag{display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.l-diag .title{position:relative;font-size:min(calc(var(--ts)*1.16),10.4cqw);line-height:.78;transform:rotate(-14deg);white-space:nowrap;margin:0 0 0 -14%;z-index:3}
+.l-diag .bottom{display:flex;flex-direction:column;gap:10px}
+.l-diag .foot{display:flex;justify-content:space-between;border-top:var(--bw) solid var(--ink);padding-top:8px}
+
+.m-grain::before{content:"";position:absolute;inset:-30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");opacity:.18;mix-blend-mode:multiply;animation:evo-grain 1.2s steps(2) infinite}@keyframes evo-grain{0%{transform:translate(0,0)}50%{transform:translate(-3px,2px)}100%{transform:translate(2px,-2px)}}
+.p{--pad:30px} .title{transform:rotate(-12deg)}
+/* ===== 底线轨（evolution_rules.md）：只保底，不锁留白 / 字号 ===== */
+.rules-grid{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0.07;
+background-image:linear-gradient(to right,var(--ink) 1px,transparent 1px),
+linear-gradient(to bottom,var(--ink) 1px,transparent 1px);
 background-size:calc(100% / 12) 100%,100% 48px}
-.k{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);line-height:1.55}
-.title{font-size:80px;line-height:.82;letter-spacing:-.045em;font-weight:800;text-transform:uppercase;margin:14px 0 0}
-.zh{font-size:11px;letter-spacing:.22em;color:var(--acc);text-transform:uppercase;margin-top:10px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.rule{height:1px;background:currentColor;opacity:.22;margin:18px 0}
-.foot{position:absolute;left:32px;right:32px;bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
-.bar{display:flex;gap:2px;height:10px;align-items:flex-end}
-.bar i{display:block;width:2px;background:var(--ink);opacity:.55}
-.win{display:flex;align-items:center;gap:4px;padding:7px 9px;border:1px solid rgba(221,231,234,.18);margin:-8px 0 0}
-.dot{width:5px;height:5px;border-radius:50%;background:var(--mute);display:block}
-.kpi{margin-top:6px} .row{display:grid;grid-template-columns:74px 34px 1fr;align-items:center;gap:8px;
-font-family:"Courier New",monospace;font-size:11px;letter-spacing:.1em;padding:6px 0;border-bottom:1px solid rgba(221,231,234,.1)}
-.row b{color:var(--acc);font-weight:400}
-.track{display:block;height:3px;background:rgba(221,231,234,.14)} .track u{display:block;height:3px;background:var(--acc)}
-.charts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.box{border:1px solid rgba(221,231,234,.16);padding:8px}
-.bars{display:flex;align-items:flex-end;gap:5px;height:104px;margin-top:8px}
-.bars i{flex:1;background:var(--acc);opacity:.75;display:block}
-.btns{display:flex;gap:8px;margin-top:14px}
-.btn{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;padding:6px 12px;border:1px solid rgba(221,231,234,.3);color:var(--mute)}
-.btn.on{color:var(--bg);background:var(--acc);border-color:var(--acc)}
-@media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
+.p .title{line-height:.82!important;letter-spacing:-.035em!important;white-space:normal!important;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.motif::before,.motif::after,.p *{animation:none!important}}
 </style>
 </head>
 <body>
 <!-- SELF-CONSTRAINT: 今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效｜请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- PIONEER-PROMPT: 请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- BOTTOMLINE: overlap/overflow=forbid · saturated-colors<=3 · whitespace/type-scale=free -->
-<!-- MODULE: UI -->
-<div class="p">
-<div class="photo photo-css" aria-hidden="true"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
-<div class="grid-bg" aria-hidden="true"></div>
-
-<div class="win">
-  <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-  <span class="k" style="margin-left:8px">HJ_OS · DASHBOARD v4.2</span>
+<div class="p l-diag">
+<div class="photo" aria-hidden="true"><img src="../assets/photo-1513694203232-719a280e022f.jpg" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
+<div class="motif m-grain" aria-hidden="true"></div>
+<div class="rules-grid" aria-hidden="true"></div>
+<div class="top"><span class="kicker">HJ-POSTER / UI</span><span class="tag">2026.12.03</span></div>
+<h1 class="title">CONSTRUCTIVISM</h1>
+<div class="bottom"><p class="sub">俄式构成主义 · 1920 · 周四</p><p class="note">El Lissitzky 式对角线：文字就是建筑。</p>
+<div class="foot"><span>NO.058 · THU · DEC</span><a class="sp" href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">❤ 赞助</a></div></div>
 </div>
-<div class="top" style="margin-top:14px"><span class="k">MODULE / UI</span><span class="k">2026.12.03 · NO.058</span></div>
-<h1 class="title">INTERFACE</h1>
-<div class="zh">界面概念 / DARK SYSTEM CONSOLE</div>
-<div class="rule"></div>
-<div class="kpi">
-  <div class="row"><span>CPU LOAD</span><b>79%</b><i class="track"><u style="width:79%"></u></i></div><div class="row"><span>MEMORY</span><b>68%</b><i class="track"><u style="width:68%"></u></i></div><div class="row"><span>SIGNAL</span><b>84%</b><i class="track"><u style="width:84%"></u></i></div>
-</div>
-<div class="charts">
-  <div class="chart box"><span class="k">THROUGHPUT / 7D</span><div class="bars"><i style="height:39px"></i><i style="height:68px"></i><i style="height:55px"></i><i style="height:90px"></i><i style="height:60px"></i><i style="height:76px"></i><i style="height:40px"></i></div></div>
-  <div class="chart box"><span class="k">LATENCY</span>
-    <svg viewBox="0 0 360 100" width="100%" height="100" preserveAspectRatio="none">
-      <polyline points="20,34 60,58 100,82 140,45 180,69 220,32 260,56 300,80 340,43" fill="none" stroke="#00E5FF" stroke-width="1.6"/>
-      <line x1="0" y1="96" x2="360" y2="96" stroke="#DDE7EA" stroke-opacity=".2"/>
-    </svg>
-  </div>
-</div>
-<div class="btns"><span class="btn on">ACCEPT</span><span class="btn">ABORT</span><span class="btn">LOG</span></div>
-<div class="foot">
-    <div class="k">SYS_STATUS: ONLINE · 长沙 12°C · 晴 · HUM 66% · WIND 12 KM/H</div>
-    <div class="bar" aria-hidden="true"><i style="height:3px"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:10px"></i></div>
-  </div>
-
-</div>
+<!-- HJ-POSTER / NO.058 · ru-construct · layout=diagonal · motif=grain -->
 
 <script src="../scripts/main.js" defer></script>
 </body>

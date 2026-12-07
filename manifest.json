@@ -25,11 +25,11 @@
       "date": "2026-12-07",
       "file": "poster_20261207-2.html",
       "module": "WEATHER",
-      "style": "glassmorphism",
-      "styleName": "Glassmorphism",
-      "styleZh": "玻璃拟态",
-      "layout": "wall",
-      "motif": "blobs",
+      "style": "cyberpunk",
+      "styleName": "Cyberpunk",
+      "styleZh": "赛博朋克",
+      "layout": "split",
+      "motif": "hairlines",
       "idx": "070",
       "season": "WINTER",
       "weather": {
@@ -42,17 +42,17 @@
       "cond": "小毛毛雨",
       "term": "大雪",
       "festival": "",
-      "photo": "assets/photo-1451187580459-43490279c0fa.jpg"
+      "photo": "assets/photo-1462331940025-496dfbfc7564.jpg"
     },
     {
       "date": "2026-12-07",
       "file": "poster_20261207-6.html",
       "module": "WEATHER",
-      "style": "terminal",
-      "styleName": "Terminal",
-      "styleZh": "终端",
-      "layout": "center",
-      "motif": "matrix",
+      "style": "memphis",
+      "styleName": "Memphis",
+      "styleZh": "孟菲斯",
+      "layout": "collage",
+      "motif": "opart",
       "idx": "074",
       "season": "WINTER",
       "weather": {
@@ -65,17 +65,17 @@
       "cond": "小毛毛雨",
       "term": "大雪",
       "festival": "",
-      "photo": "assets/photo-1526374965328-7f61d4dc18c5.jpg"
+      "photo": "assets/photo-1486406146926-c627a92ad1ab.jpg"
     },
     {
       "date": "2026-12-07",
       "file": "poster_20261207-3.html",
       "module": "SPATIAL",
-      "style": "spatial",
-      "styleName": "SPATIAL",
-      "styleZh": "空间展板",
-      "layout": "module",
-      "motif": "module",
+      "style": "art-deco",
+      "styleName": "Art Deco",
+      "styleZh": "装饰艺术",
+      "layout": "frame",
+      "motif": "scan",
       "idx": "071",
       "season": "WINTER",
       "weather": {
@@ -88,17 +88,17 @@
       "cond": "小毛毛雨",
       "term": "大雪",
       "festival": "",
-      "photo": "assets/photo-1618005182384-a83a8bd57fbe.jpg"
+      "photo": "assets/photo-1470071459604-3b5ec3a7fe05.jpg"
     },
     {
       "date": "2026-12-07",
       "file": "poster_20261207-4.html",
       "module": "IP",
-      "style": "ip",
-      "styleName": "IP",
-      "styleZh": "角色概念",
-      "layout": "module",
-      "motif": "module",
+      "style": "minimalism",
+      "styleName": "Minimalism",
+      "styleZh": "极简主义",
+      "layout": "wall",
+      "motif": "perspective",
       "idx": "072",
       "season": "WINTER",
       "weather": {
@@ -111,17 +111,17 @@
       "cond": "小毛毛雨",
       "term": "大雪",
       "festival": "",
-      "photo": "assets/photo-1501785888041-af3ef285b470.jpg"
+      "photo": "assets/photo-1477959858617-67f85cf4f1df.jpg"
     },
     {
       "date": "2026-12-07",
       "file": "poster_20261207-5.html",
       "module": "UI",
-      "style": "ui",
-      "styleName": "UI",
-      "styleZh": "界面概念",
-      "layout": "module",
-      "motif": "module",
+      "style": "bauhaus-min",
+      "styleName": "Bauhaus Minimal",
+      "styleZh": "极简包豪斯",
+      "layout": "tiles",
+      "motif": "stars",
       "idx": "073",
       "season": "WINTER",
       "weather": {
@@ -134,7 +134,7 @@
       "cond": "小毛毛雨",
       "term": "大雪",
       "festival": "",
-      "photo": "assets/photo-1518770660439-4636190af475.jpg"
+      "photo": "assets/photo-1483728642387-6c3bdd6c93e5.jpg"
     },
     {
       "date": "2026-12-06",
@@ -346,12 +346,35 @@
       "date": "2026-12-05",
       "file": "poster_20261205-2.html",
       "module": "WEATHER",
+      "style": "vaporwave-vhs",
+      "styleName": "Vaporwave",
+      "styleZh": "蒸汽波",
+      "layout": "center",
+      "motif": "halftone",
+      "idx": "065",
+      "season": "WINTER",
+      "weather": {
+        "temp": 8.1,
+        "cond": "晴",
+        "hum": 77,
+        "wind": 6
+      },
+      "temp": 8,
+      "cond": "晴",
+      "term": "大雪",
+      "festival": "",
+      "photo": "assets/photo-1600585154340-be6161a56a0c.jpg"
+    },
+    {
+      "date": "2026-12-05",
+      "file": "poster_20261205-6.html",
+      "module": "WEATHER",
       "style": "glitch-art",
       "styleName": "Glitch Art",
       "styleZh": "故障艺术",
       "layout": "split",
-      "motif": "scan",
-      "idx": "065",
+      "motif": "ticker",
+      "idx": "069",
       "season": "WINTER",
       "weather": {
         "temp": 8.1,
@@ -367,36 +390,13 @@
     },
     {
       "date": "2026-12-05",
-      "file": "poster_20261205-6.html",
-      "module": "WEATHER",
-      "style": "vaporwave-vhs",
-      "styleName": "Vaporwave",
-      "styleZh": "蒸汽波",
-      "layout": "center",
-      "motif": "perspective",
-      "idx": "069",
-      "season": "WINTER",
-      "weather": {
-        "temp": 8.1,
-        "cond": "晴",
-        "hum": 77,
-        "wind": 6
-      },
-      "temp": 8,
-      "cond": "晴",
-      "term": "大雪",
-      "festival": "",
-      "photo": "assets/photo-1518005020951-eccb494ad742.jpg"
-    },
-    {
-      "date": "2026-12-05",
       "file": "poster_20261205-3.html",
       "module": "SPATIAL",
-      "style": "spatial",
-      "styleName": "SPATIAL",
-      "styleZh": "空间展板",
-      "layout": "module",
-      "motif": "module",
+      "style": "neumorphism",
+      "styleName": "Neumorphism",
+      "styleZh": "新拟态",
+      "layout": "center",
+      "motif": "blobs",
       "idx": "066",
       "season": "WINTER",
       "weather": {
@@ -409,17 +409,17 @@
       "cond": "晴",
       "term": "大雪",
       "festival": "",
-      "photo": "assets/photo-1526374965328-7f61d4dc18c5.jpg"
+      "photo": "assets/photo-1618005182384-a83a8bd57fbe.jpg"
     },
     {
       "date": "2026-12-05",
       "file": "poster_20261205-4.html",
       "module": "IP",
-      "style": "ip",
-      "styleName": "IP",
-      "styleZh": "角色概念",
-      "layout": "module",
-      "motif": "module",
+      "style": "maximalism",
+      "styleName": "Maximalism",
+      "styleZh": "极繁主义",
+      "layout": "tiles",
+      "motif": "iso",
       "idx": "067",
       "season": "WINTER",
       "weather": {
@@ -432,17 +432,17 @@
       "cond": "晴",
       "term": "大雪",
       "festival": "",
-      "photo": "assets/photo-1477959858617-67f85cf4f1df.jpg"
+      "photo": "assets/photo-1441974231531-c6227db76b6e.jpg"
     },
     {
       "date": "2026-12-05",
       "file": "poster_20261205-5.html",
       "module": "UI",
-      "style": "ui",
-      "styleName": "UI",
-      "styleZh": "界面概念",
-      "layout": "module",
-      "motif": "module",
+      "style": "deconstructivism",
+      "styleName": "Deconstructivism",
+      "styleZh": "解构主义",
+      "layout": "collage",
+      "motif": "riso",
       "idx": "068",
       "season": "WINTER",
       "weather": {
@@ -455,7 +455,7 @@
       "cond": "晴",
       "term": "大雪",
       "festival": "",
-      "photo": "assets/photo-1501785888041-af3ef285b470.jpg"
+      "photo": "assets/photo-1444080748397-f442aa95c3e5.jpg"
     },
     {
       "date": "2026-12-04",
@@ -488,12 +488,35 @@
       "date": "2026-12-04",
       "file": "poster_20261204-2.html",
       "module": "WEATHER",
-      "style": "wabi-sabi",
-      "styleName": "Wabi-Sabi",
-      "styleZh": "侘寂",
-      "layout": "baseline",
-      "motif": "grain",
+      "style": "brutalism",
+      "styleName": "Brutalism",
+      "styleZh": "粗野主义",
+      "layout": "frame",
+      "motif": "stars",
       "idx": "060",
+      "season": "WINTER",
+      "weather": {
+        "temp": 13.7,
+        "cond": "多云",
+        "hum": 71,
+        "wind": 11
+      },
+      "temp": 14,
+      "cond": "多云",
+      "term": "大雪",
+      "festival": "",
+      "photo": "assets/photo-1518770660439-4636190af475.jpg"
+    },
+    {
+      "date": "2026-12-04",
+      "file": "poster_20261204-6.html",
+      "module": "WEATHER",
+      "style": "constructivism",
+      "styleName": "Constructivism",
+      "styleZh": "构成主义",
+      "layout": "diagonal",
+      "motif": "grain",
+      "idx": "064",
       "season": "WINTER",
       "weather": {
         "temp": 13.7,
@@ -509,36 +532,13 @@
     },
     {
       "date": "2026-12-04",
-      "file": "poster_20261204-6.html",
-      "module": "WEATHER",
-      "style": "cyberpunk",
-      "styleName": "Cyberpunk",
-      "styleZh": "赛博朋克",
-      "layout": "split",
-      "motif": "scan",
-      "idx": "064",
-      "season": "WINTER",
-      "weather": {
-        "temp": 13.7,
-        "cond": "多云",
-        "hum": 71,
-        "wind": 11
-      },
-      "temp": 14,
-      "cond": "多云",
-      "term": "大雪",
-      "festival": "",
-      "photo": "assets/photo-1477959858617-67f85cf4f1df.jpg"
-    },
-    {
-      "date": "2026-12-04",
       "file": "poster_20261204-3.html",
       "module": "SPATIAL",
-      "style": "spatial",
-      "styleName": "SPATIAL",
-      "styleZh": "空间展板",
-      "layout": "module",
-      "motif": "module",
+      "style": "bauhaus",
+      "styleName": "Bauhaus",
+      "styleZh": "包豪斯",
+      "layout": "tiles",
+      "motif": "iso",
       "idx": "061",
       "season": "WINTER",
       "weather": {
@@ -551,17 +551,17 @@
       "cond": "多云",
       "term": "大雪",
       "festival": "",
-      "photo": "assets/photo-1451187580459-43490279c0fa.jpg"
+      "photo": "assets/photo-1519501025264-65ba15a82390.jpg"
     },
     {
       "date": "2026-12-04",
       "file": "poster_20261204-4.html",
       "module": "IP",
-      "style": "ip",
-      "styleName": "IP",
-      "styleZh": "角色概念",
-      "layout": "module",
-      "motif": "module",
+      "style": "acid-pop",
+      "styleName": "Acid Pop",
+      "styleZh": "酸性波普",
+      "layout": "diagonal",
+      "motif": "caret",
       "idx": "062",
       "season": "WINTER",
       "weather": {
@@ -574,17 +574,17 @@
       "cond": "多云",
       "term": "大雪",
       "festival": "",
-      "photo": "assets/photo-1497366216548-37526070297c.jpg"
+      "photo": "assets/photo-1526374965328-7f61d4dc18c5.jpg"
     },
     {
       "date": "2026-12-04",
       "file": "poster_20261204-5.html",
       "module": "UI",
-      "style": "ui",
-      "styleName": "UI",
-      "styleZh": "界面概念",
-      "layout": "module",
-      "motif": "module",
+      "style": "risograph",
+      "styleName": "Risograph",
+      "styleZh": "孔版印刷",
+      "layout": "center",
+      "motif": "blueprint",
       "idx": "063",
       "season": "WINTER",
       "weather": {
@@ -597,7 +597,7 @@
       "cond": "多云",
       "term": "大雪",
       "festival": "",
-      "photo": "assets/photo-1497366216548-37526070297c.jpg"
+      "photo": "assets/photo-1541701494587-cb58502866ab.jpg"
     },
     {
       "date": "2026-12-03",
@@ -630,11 +630,11 @@
       "date": "2026-12-03",
       "file": "poster_20261203-2.html",
       "module": "WEATHER",
-      "style": "brutalism",
-      "styleName": "Brutalism",
-      "styleZh": "粗野主义",
+      "style": "y2k-chrome",
+      "styleName": "Y2K Chrome",
+      "styleZh": "Y2K千禧",
       "layout": "frame",
-      "motif": "halftone",
+      "motif": "deco",
       "idx": "055",
       "season": "WINTER",
       "weather": {
@@ -647,17 +647,17 @@
       "cond": "晴",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1451187580459-43490279c0fa.jpg"
+      "photo": "assets/photo-1497366216548-37526070297c.jpg"
     },
     {
       "date": "2026-12-03",
       "file": "poster_20261203-6.html",
       "module": "WEATHER",
-      "style": "y2k",
-      "styleName": "Y2K",
-      "styleZh": "千禧风",
-      "layout": "collage",
-      "motif": "chrome",
+      "style": "wabi-sabi",
+      "styleName": "Wabi-Sabi",
+      "styleZh": "侘寂",
+      "layout": "baseline",
+      "motif": "perspective",
       "idx": "059",
       "season": "WINTER",
       "weather": {
@@ -670,17 +670,17 @@
       "cond": "晴",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1462331940025-496dfbfc7564.jpg"
+      "photo": "assets/photo-1518005020951-eccb494ad742.jpg"
     },
     {
       "date": "2026-12-03",
       "file": "poster_20261203-3.html",
       "module": "SPATIAL",
-      "style": "spatial",
-      "styleName": "SPATIAL",
-      "styleZh": "空间展板",
-      "layout": "module",
-      "motif": "module",
+      "style": "vaporwave",
+      "styleName": "Vaporwave",
+      "styleZh": "蒸汽波",
+      "layout": "center",
+      "motif": "rings",
       "idx": "056",
       "season": "WINTER",
       "weather": {
@@ -693,17 +693,17 @@
       "cond": "晴",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1462331940025-496dfbfc7564.jpg"
+      "photo": "assets/photo-1501785888041-af3ef285b470.jpg"
     },
     {
       "date": "2026-12-03",
       "file": "poster_20261203-4.html",
       "module": "IP",
-      "style": "ip",
-      "styleName": "IP",
-      "styleZh": "角色概念",
-      "layout": "module",
-      "motif": "module",
+      "style": "editorial",
+      "styleName": "Editorial",
+      "styleZh": "杂志编辑",
+      "layout": "split",
+      "motif": "blueprint",
       "idx": "057",
       "season": "WINTER",
       "weather": {
@@ -716,17 +716,17 @@
       "cond": "晴",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1513694203232-719a280e022f.jpg"
+      "photo": "assets/photo-1511818966892-d7d671e672a2.jpg"
     },
     {
       "date": "2026-12-03",
       "file": "poster_20261203-5.html",
       "module": "UI",
-      "style": "ui",
-      "styleName": "UI",
-      "styleZh": "界面概念",
-      "layout": "module",
-      "motif": "module",
+      "style": "ru-construct",
+      "styleName": "Constructivism",
+      "styleZh": "俄式构成主义",
+      "layout": "diagonal",
+      "motif": "grain",
       "idx": "058",
       "season": "WINTER",
       "weather": {
@@ -739,7 +739,7 @@
       "cond": "晴",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1518770660439-4636190af475.jpg"
+      "photo": "assets/photo-1513694203232-719a280e022f.jpg"
     },
     {
       "date": "2026-12-02",
@@ -776,8 +776,31 @@
       "styleName": "Glassmorphism",
       "styleZh": "玻璃拟态",
       "layout": "split",
-      "motif": "blobs",
+      "motif": "ticker",
       "idx": "050",
+      "season": "WINTER",
+      "weather": {
+        "temp": 8.6,
+        "cond": "多云",
+        "hum": 65,
+        "wind": 13
+      },
+      "temp": 9,
+      "cond": "多云",
+      "term": "",
+      "festival": "",
+      "photo": "assets/photo-1477959858617-67f85cf4f1df.jpg"
+    },
+    {
+      "date": "2026-12-02",
+      "file": "poster_20261202-6.html",
+      "module": "WEATHER",
+      "style": "neo-chinese",
+      "styleName": "Neo Chinese",
+      "styleZh": "新中式留白",
+      "layout": "wall",
+      "motif": "stars",
+      "idx": "054",
       "season": "WINTER",
       "weather": {
         "temp": 8.6,
@@ -793,36 +816,13 @@
     },
     {
       "date": "2026-12-02",
-      "file": "poster_20261202-6.html",
-      "module": "WEATHER",
-      "style": "terminal",
-      "styleName": "Terminal",
-      "styleZh": "终端",
-      "layout": "wall",
-      "motif": "matrix",
-      "idx": "054",
-      "season": "WINTER",
-      "weather": {
-        "temp": 8.6,
-        "cond": "多云",
-        "hum": 65,
-        "wind": 13
-      },
-      "temp": 9,
-      "cond": "多云",
-      "term": "",
-      "festival": "",
-      "photo": "assets/photo-1487958449943-2429e8be8625.jpg"
-    },
-    {
-      "date": "2026-12-02",
       "file": "poster_20261202-3.html",
       "module": "SPATIAL",
-      "style": "spatial",
-      "styleName": "SPATIAL",
-      "styleZh": "空间展板",
-      "layout": "module",
-      "motif": "module",
+      "style": "op-art",
+      "styleName": "Op Art",
+      "styleZh": "欧普艺术",
+      "layout": "diagonal",
+      "motif": "hairlines",
       "idx": "051",
       "season": "WINTER",
       "weather": {
@@ -835,17 +835,17 @@
       "cond": "多云",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1519501025264-65ba15a82390.jpg"
+      "photo": "assets/photo-1483728642387-6c3bdd6c93e5.jpg"
     },
     {
       "date": "2026-12-02",
       "file": "poster_20261202-4.html",
       "module": "IP",
-      "style": "ip",
-      "styleName": "IP",
-      "styleZh": "角色概念",
-      "layout": "module",
-      "motif": "module",
+      "style": "terminal",
+      "styleName": "Terminal",
+      "styleZh": "终端",
+      "layout": "wall",
+      "motif": "scan",
       "idx": "052",
       "season": "WINTER",
       "weather": {
@@ -858,17 +858,17 @@
       "cond": "多云",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1470071459604-3b5ec3a7fe05.jpg"
+      "photo": "assets/photo-1486406146926-c627a92ad1ab.jpg"
     },
     {
       "date": "2026-12-02",
       "file": "poster_20261202-5.html",
       "module": "UI",
-      "style": "ui",
-      "styleName": "UI",
-      "styleZh": "界面概念",
-      "layout": "module",
-      "motif": "module",
+      "style": "y2k",
+      "styleName": "Y2K",
+      "styleZh": "千禧风",
+      "layout": "collage",
+      "motif": "perspective",
       "idx": "053",
       "season": "WINTER",
       "weather": {
@@ -881,7 +881,7 @@
       "cond": "多云",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1483728642387-6c3bdd6c93e5.jpg"
+      "photo": "assets/photo-1487958449943-2429e8be8625.jpg"
     },
     {
       "date": "2026-12-01",
@@ -914,11 +914,11 @@
       "date": "2026-12-01",
       "file": "poster_20261201-2.html",
       "module": "WEATHER",
-      "style": "glassmorphism",
-      "styleName": "Glassmorphism",
-      "styleZh": "玻璃拟态",
-      "layout": "split",
-      "motif": "blobs",
+      "style": "memphis-max",
+      "styleName": "Memphis Max",
+      "styleZh": "孟菲斯",
+      "layout": "collage",
+      "motif": "grain",
       "idx": "045",
       "season": "WINTER",
       "weather": {
@@ -931,17 +931,17 @@
       "cond": "晴",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1497366216548-37526070297c.jpg"
+      "photo": "assets/photo-1441974231531-c6227db76b6e.jpg"
     },
     {
       "date": "2026-12-01",
       "file": "poster_20261201-6.html",
       "module": "WEATHER",
-      "style": "terminal",
-      "styleName": "Terminal",
-      "styleZh": "终端",
-      "layout": "wall",
-      "motif": "matrix",
+      "style": "glassmorphism",
+      "styleName": "Glassmorphism",
+      "styleZh": "玻璃拟态",
+      "layout": "split",
+      "motif": "riso",
       "idx": "049",
       "season": "WINTER",
       "weather": {
@@ -954,17 +954,17 @@
       "cond": "晴",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1501785888041-af3ef285b470.jpg"
+      "photo": "assets/photo-1470071459604-3b5ec3a7fe05.jpg"
     },
     {
       "date": "2026-12-01",
       "file": "poster_20261201-3.html",
       "module": "SPATIAL",
-      "style": "spatial",
-      "styleName": "SPATIAL",
-      "styleZh": "空间展板",
-      "layout": "module",
-      "motif": "module",
+      "style": "wasteland",
+      "styleName": "Wasteland Tech",
+      "styleZh": "废土机能",
+      "layout": "frame",
+      "motif": "matrix",
       "idx": "046",
       "season": "WINTER",
       "weather": {
@@ -977,17 +977,17 @@
       "cond": "晴",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1618005182384-a83a8bd57fbe.jpg"
+      "photo": "assets/photo-1444080748397-f442aa95c3e5.jpg"
     },
     {
       "date": "2026-12-01",
       "file": "poster_20261201-4.html",
       "module": "IP",
-      "style": "ip",
-      "styleName": "IP",
-      "styleZh": "角色概念",
-      "layout": "module",
-      "motif": "module",
+      "style": "isometric",
+      "styleName": "Isometric",
+      "styleZh": "轴测技术",
+      "layout": "tiles",
+      "motif": "blobs",
       "idx": "047",
       "season": "WINTER",
       "weather": {
@@ -1000,17 +1000,17 @@
       "cond": "晴",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1492684223066-81342ee5ff30.jpg"
+      "photo": "assets/photo-1451187580459-43490279c0fa.jpg"
     },
     {
       "date": "2026-12-01",
       "file": "poster_20261201-5.html",
       "module": "UI",
-      "style": "ui",
-      "styleName": "UI",
-      "styleZh": "界面概念",
-      "layout": "module",
-      "motif": "module",
+      "style": "swiss",
+      "styleName": "Swiss Style",
+      "styleZh": "瑞士国际",
+      "layout": "baseline",
+      "motif": "ascii",
       "idx": "048",
       "season": "WINTER",
       "weather": {
@@ -1023,7 +1023,7 @@
       "cond": "晴",
       "term": "",
       "festival": "",
-      "photo": "assets/photo-1444080748397-f442aa95c3e5.jpg"
+      "photo": "assets/photo-1462331940025-496dfbfc7564.jpg"
     },
     {
       "date": "2026-11-30",
