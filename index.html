@@ -443,6 +443,45 @@
     right:calc(100% + 70px);transform:translateX(50%);
   }
 
+  /* —— 时间轴视觉修复：去掉包裹海报的白底方框，恢复暗黑通透感 —— */
+  .grid.timeline > .card,
+  .grid.timeline > .card:hover{
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+  }
+  .grid.timeline > .card::after{
+    border-color:transparent!important;
+    box-shadow:none!important;
+  }
+  .grid.timeline > .card .shot,
+  .grid.timeline > .card.shot-idle .shot{
+    background:transparent!important;
+    box-shadow:none!important;
+  }
+  .grid.timeline > .card:hover .cap{
+    background:transparent!important;
+  }
+  /* 中轴：极细半透明白，不再随主题变蓝 */
+  .grid.timeline::before{
+    width:1px!important;
+    background:rgba(255,255,255,.2)!important;
+    box-shadow:none!important;
+  }
+  /* 日期标签：透明底 + 1px 细边框 + 主字色，去掉主题色实心块 */
+  .grid.timeline .tl-date,
+  .grid.timeline .cap-date{
+    background:transparent!important;
+    border:1px solid var(--text-color)!important;
+    color:var(--text-color)!important;
+    box-shadow:none!important;
+  }
+  .grid.timeline .cap-date{
+    display:inline-block;
+    padding:0 6px;
+    line-height:1.5;
+  }
+
   /* 时间轴展开 / 收起 */
   .timeline-foot{
     display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;
