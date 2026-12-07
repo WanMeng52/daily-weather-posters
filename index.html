@@ -556,6 +556,55 @@
     .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}
     .filter-grid > .card{width:100%;height:auto;aspect-ratio:2/3}
   }
+
+  /* ===== 时间轴卡片终极修复：海报撑满容器、消除右侧留白（纯样式） ===== */
+  /* 卡片不再限制高度，避免内部海报被压扁后两侧留黑 */
+  .grid.timeline > .card{
+    max-height:none!important;
+    padding:0!important;
+  }
+  /* 容器宽度 100%，按海报原始 9:16 撑开，去掉内边距/边框造成的空隙 */
+  .grid.timeline > .card .shot{
+    width:100%!important;
+    height:auto!important;
+    max-height:none!important;
+    aspect-ratio:9 / 16!important;
+    margin:0!important;
+    padding:0!important;
+    border:0!important;
+    overflow:hidden!important;
+    background:#0B0B0C!important;
+  }
+  /* iframe 直接铺满：覆盖 JS 的内联缩放，修正 transform-origin 导致的整体右移留白 */
+  .grid.timeline > .card .shot iframe{
+    position:absolute!important;
+    inset:0!important;
+    top:0!important;
+    left:0!important;
+    width:100%!important;
+    height:100%!important;
+    max-width:none!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:0!important;
+    border:0!important;
+    display:block!important;
+    transform:none!important;
+    transform-origin:50% 50%!important;
+    background:#0B0B0C!important;
+  }
+  /* 图片兜底：撑满并居中裁切，不拉伸变形 */
+  .grid.timeline > .card .shot img,
+  .grid.timeline > .card .shot video,
+  .grid.timeline > .card .shot canvas{
+    width:100%!important;
+    height:100%!important;
+    display:block!important;
+    margin:0!important;
+    padding:0!important;
+    object-fit:cover!important;
+    object-position:center center!important;
+  }
 </style>
 <link rel="stylesheet" href="styles/effects.css">
 <link rel="stylesheet" href="styles/hud.css">
