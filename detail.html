@@ -68,6 +68,29 @@
 
     <h2 class="doc-title" id="doc-title">—</h2>
 
+    <!-- 设计系统解析：从海报 DOM / CSS 变量抽取色板、网格、字体 -->
+    <section class="design-system" id="design-system" aria-label="设计系统解析 / Design system analysis">
+      <div class="ds-head">
+        <span class="ds-title" data-i18n="sys_title">[ 设计解析 / DESIGN SYSTEM ]</span>
+        <span class="ds-no" id="sys-no">—</span>
+      </div>
+      <div class="ds-block">
+        <div class="ds-k" data-i18n="sys_palette">[ COLOR PALETTE ]</div>
+        <div class="swatches" id="sys-swatches"></div>
+      </div>
+      <div class="ds-row">
+        <div class="ds-k" data-i18n="sys_grid">[ GRID SYSTEM ]</div>
+        <div class="ds-v" id="sys-grid">—</div>
+        <div class="ds-sub" id="sys-grid-sub"></div>
+      </div>
+      <div class="ds-row">
+        <div class="ds-k" data-i18n="sys_type">[ TYPOGRAPHY ]</div>
+        <div class="ds-v" id="sys-type">—</div>
+        <div class="ds-sub" id="sys-type-sub"></div>
+      </div>
+      <p class="ds-foot" id="sys-foot">STATIC FALLBACK PALETTE</p>
+    </section>
+
     <!-- 今日运势：1px 荧光绿虚线框，按日期取模从 10 条极客 / 设计格言中取一条 -->
     <section class="luck" id="luck" data-i18n-aria="luck_aria" aria-label="今日运势">
       <div class="luck-head">
@@ -109,29 +132,6 @@
         <div class="dn-row"><dt>CONTRAST</dt><dd id="dn-contrast">—</dd></div>
         <div class="dn-row"><dt>NEGATIVE SPACE</dt><dd id="dn-space">—</dd></div>
       </div>
-    </section>
-
-    <!-- 设计系统解析：从海报 DOM / CSS 变量抽取色板、网格、字体 -->
-    <section class="design-system" id="design-system" aria-label="设计系统解析 / Design system analysis">
-      <div class="ds-head">
-        <span class="ds-title" data-i18n="sys_title">[ 设计解析 / DESIGN SYSTEM ]</span>
-        <span class="ds-no" id="sys-no">—</span>
-      </div>
-      <div class="ds-block">
-        <div class="ds-k" data-i18n="sys_palette">[ COLOR PALETTE ]</div>
-        <div class="swatches" id="sys-swatches"></div>
-      </div>
-      <div class="ds-row">
-        <div class="ds-k" data-i18n="sys_grid">[ GRID SYSTEM ]</div>
-        <div class="ds-v" id="sys-grid">—</div>
-        <div class="ds-sub" id="sys-grid-sub"></div>
-      </div>
-      <div class="ds-row">
-        <div class="ds-k" data-i18n="sys_type">[ TYPOGRAPHY ]</div>
-        <div class="ds-v" id="sys-type">—</div>
-        <div class="ds-sub" id="sys-type-sub"></div>
-      </div>
-      <p class="ds-foot" id="sys-foot">STATIC FALLBACK PALETTE</p>
     </section>
 
     <!-- 延伸阅读：按海报分类静态匹配 3 本经典书目 -->
