@@ -64,15 +64,21 @@
 <link rel="stylesheet" href="styles/ambience.css">
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/ux.css">
+<link rel="stylesheet" href="styles/ui-kit.css">
 <script>window.__hjTheme=(function(){var t=['default','light','cyber','wasteland','ocean','crimson'];return t[Math.floor(Math.random()*t.length)];})();document.documentElement.setAttribute('data-theme',window.__hjTheme);</script>
 </head>
-<body>
+<body class="archive-page">
 <div class="wrap">
   <div class="top">
     <span>HJ-POSTER · ARCHIVE MODE</span>
     <span>
       <button class="skin-toggle" id="skin-toggle" type="button" aria-label="切换皮肤 / Switch skin" title="SKIN">
-        <span class="skin-b" aria-hidden="true">[</span><span class="skin-icon" aria-hidden="true">🎨</span><span class="skin-word">SKIN</span><span class="skin-sep" aria-hidden="true">/</span><span class="skin-name">MECHA</span><span class="skin-b" aria-hidden="true">]</span>
+        <svg class="ico ico-gear" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="3.4"/>
+          <circle cx="12" cy="12" r="8.2"/>
+          <path d="M12 1.8v2.2M12 20v2.2M1.8 12h2.2M20 12h2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M19.2 4.8l-1.6 1.6M6.4 17.6l-1.6 1.6"/>
+        </svg>
+        <span class="skin-name sr-only">MECHA</span>
       </button>
       <a href="index.html">← BACK TO GALLERY / 返回画廊</a>
     </span>
@@ -150,8 +156,11 @@
 
 <!-- AMBIENCE · 环境音：原生 HTML5 Audio（隐藏 audio + 可点击状态条） -->
 <div id="ambience" aria-label="AMBIENCE / 环境音播放器">
-  <div class="amb-status" id="amb-toggle" role="button" tabindex="0" aria-pressed="false" title="点击播放 / 暂停环境音">
-    <span class="amb-tag">[🎵 AMBIENCE]</span>
+  <div class="amb-status" id="amb-toggle" role="button" tabindex="0" aria-pressed="false" aria-label="播放环境音 / Play ambience" title="播放环境音 / Play ambience">
+    <span class="amb-icon" aria-hidden="true">
+      <svg class="ico ico-play" viewBox="0 0 24 24" focusable="false"><path d="M9 6.5v11l9-5.5-9-5.5Z"/></svg>
+      <svg class="ico ico-pause" viewBox="0 0 24 24" focusable="false"><path d="M9 6v12M15 6v12"/></svg>
+    </span>
     <span class="amb-eq" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="amb-state" id="amb-state" aria-live="polite">STANDBY</span>
   </div>

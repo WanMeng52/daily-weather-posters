@@ -332,7 +332,10 @@
       var p = Math.min(1, Math.max(0, y / max));
       if (!reduced) {
         // 标题反向视差；背景墙的位移只由鼠标视差驱动
-        if (title) title.style.transform = 'translateY(' + (y * -0.2).toFixed(1) + 'px)';
+        if (title) {
+          var h1Skew = title.tagName === 'H1' ? ' skewX(-6deg)' : '';
+          title.style.transform = 'translateY(' + (y * -0.2).toFixed(1) + 'px)' + h1Skew;
+        }
       }
       fill.style.height = (p * 100).toFixed(2) + '%';
       if (pctNum) pctNum.textContent = Math.round(p * 100) + '%';

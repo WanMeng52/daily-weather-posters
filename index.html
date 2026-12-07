@@ -89,7 +89,7 @@
     font-family:var(--black);font-weight:900;text-transform:uppercase;
     /* 视觉层级：主标题 = 原字号 ×1.8 */
     font-size:clamp(76px,14.8vw,187px);line-height:.82;letter-spacing:-.05em;
-    transform:skewX(-7deg);transform-origin:left center;
+    transform:skewX(-6deg);transform-origin:left center;
   }
   h1 em{font-style:normal;color:var(--accent)}
   .sub{
@@ -333,40 +333,8 @@
     /* 滚动指示条为装饰，移动端退场 */
     #scroll-pct,#scroll-hud{display:none}
   }
-  /* 开场：全屏遮罩 + SVG Logo 光束扫描（1.2s 后向上收起） */
-  .boot{
-    position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
-    background:#000;overflow:hidden;pointer-events:none;
-    animation:boot-out .5s cubic-bezier(.76,0,.24,1) 1.2s forwards;
-  }
-  .boot-logo{
-    position:relative;width:min(34vw,190px);aspect-ratio:1;display:block;
-    transform:scale(.92);transform-origin:center;
-    animation:boot-zoom .7s cubic-bezier(.2,.9,.2,1) .5s forwards;
-  }
-  .boot-logo svg{display:block;width:100%;height:100%}
-  /* 荧光绿光束：linear-gradient 生成光带，clip-path 切成斜向扫掠面 */
-  .boot-beam{
-    position:absolute;left:-18%;right:-18%;top:-12%;height:24%;
-    background:linear-gradient(180deg,
-      transparent 0%,var(--panel) 28%,rgba(204,255,0,.9) 52%,
-      var(--panel) 74%,transparent 100%);
-    clip-path:polygon(0 46%,100% 0,100% 54%,0 100%);
-    filter:drop-shadow(0 0 16px rgba(204,255,0,.85));
-    opacity:0;pointer-events:none;
-    animation:boot-beam .95s cubic-bezier(.4,0,.2,1) .5s forwards;
-  }
-  @keyframes boot-beam{
-    0%{opacity:0;transform:translateY(0)}
-    14%{opacity:1}
-    100%{opacity:0;transform:translateY(560%)}
-  }
-  @keyframes boot-zoom{to{transform:scale(1.2)}}
-  @keyframes boot-out{to{transform:translateY(-100%);visibility:hidden}}
-
   @media (prefers-reduced-motion:reduce){
     .scanline,.chip::before{animation:none}
-    .boot{display:none!important}
   }
 </style>
 <link rel="stylesheet" href="styles/effects.css">
@@ -377,27 +345,89 @@
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/ux.css">
 <script>window.__hjTheme=(function(){var t=['default','light','cyber','wasteland','ocean','crimson'];return t[Math.floor(Math.random()*t.length)];})();document.documentElement.setAttribute('data-theme',window.__hjTheme);</script>
+<script>
+/* 启动台防闪烁：首帧前决定是否显示，避免先闪一下画廊 */
+(function(){var seen=false;try{seen=sessionStorage.getItem('hj-boot-seen')==='1';}catch(e){}document.documentElement.classList.add(seen?'boot-seen':'boot-pending');})();
+</script>
   <link rel="preload" as="image" href="assets/photo-1451187580459-43490279c0fa.jpg" fetchpriority="high">
 <script src="scripts/i18n.js" defer></script>
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
 <link rel="stylesheet" href="styles/ambience.css">
+<!-- UI KIT · 启动台 / 故障标题 / 全站图标按钮（最后加载以覆盖旧按钮语言） -->
+<link rel="stylesheet" href="styles/ui-kit.css">
 </head>
 <body data-scroll="1">
-<div class="boot" id="boot" aria-hidden="true">
-  <div class="boot-logo">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="HJ-POSTER">
-      <rect width="100" height="100" fill="#0A0A0A" rx="8"/>
-      <g fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="square">
-        <polygon points="50,15 85,50 50,85 15,50"/>
-        <polyline points="30,35 50,55 70,35" stroke-width="7"/>
-        <line x1="50" y1="15" x2="50" y2="30"/>
-        <line x1="50" y1="70" x2="50" y2="85"/>
-      </g>
-      <polygon points="50,40 60,50 50,60 40,50" fill="#CCFF00"/>
-    </svg>
-    <span class="boot-beam"></span>
+<div id="boot-screen" role="dialog" aria-modal="true" aria-labelledby="boot-title">
+  <div class="boot-bg" aria-hidden="true"></div>
+  <div class="boot-grid" aria-hidden="true"></div>
+  <div class="boot-vignette" aria-hidden="true"></div>
+  <div class="boot-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="boot-panel">
+    <p class="boot-kicker">
+      <span class="boot-dot" aria-hidden="true"></span>
+      HJ-POSTER / VISUAL LAB
+      <span class="boot-code">BOOT.01</span>
+    </p>
+    <div class="boot-terminal">
+      <p class="boot-line"><span class="boot-prompt">&gt;</span> SYSTEM INITIALIZING... <i class="boot-caret" aria-hidden="true"></i></p>
+      <p class="boot-ready" id="boot-title">DESIGN LAB READY</p>
+      <p class="boot-sub">WEATHER × TYPOGRAPHY × RANDOMIZED SYSTEM</p>
+    </div>
+    <button class="boot-enter" id="boot-enter" type="button">
+      <span class="boot-bracket" aria-hidden="true">[</span> ENTER LAB <span class="boot-bracket" aria-hidden="true">]</span>
+    </button>
+    <div class="boot-meta">
+      <span><b>06</b> THEMES</span>
+      <span><b>30</b> GENRES</span>
+      <span><b>1080</b> × 1920</span>
+    </div>
   </div>
+  <div class="boot-side" aria-hidden="true">BOOT SEQUENCE <b>01</b></div>
+  <div class="boot-scan" aria-hidden="true"></div>
 </div>
+<script>
+(function () {
+  var screen = document.getElementById('boot-screen');
+  if (!screen) return;
+  var root = document.documentElement;
+
+  if (root.classList.contains('boot-seen')) {
+    screen.remove();
+    return;
+  }
+
+  var btn = document.getElementById('boot-enter');
+  var leaving = false;
+
+  function closeBoot() {
+    if (leaving) return;
+    leaving = true;
+
+    try { sessionStorage.setItem('hj-boot-seen', '1'); } catch (e) { /* 隐私模式静默 */ }
+
+    root.classList.remove('boot-pending');
+    root.classList.add('boot-leaving');
+    screen.classList.add('is-leaving');
+
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.setTimeout(function () {
+      if (document.activeElement === btn) btn.blur();
+      screen.classList.add('is-gone');
+      screen.setAttribute('aria-hidden', 'true');
+      root.classList.remove('boot-leaving');
+    }, reduce ? 220 : 820);
+  }
+
+  if (btn) btn.addEventListener('click', closeBoot);
+
+  /* 入场结束后把焦点交给启动按钮，键盘用户可直接回车进入 */
+  window.setTimeout(function () {
+    if (btn && !leaving && document.activeElement === document.body) {
+      try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
+    }
+  }, 760);
+})();
+</script>
 <div class="scanline"></div>
 
 <div class="wrap">
@@ -407,11 +437,23 @@
       <span class="chip">SYNC ACTIVE</span>
       <a class="about" href="#" id="about-open">ABOUT</a>
       <div class="top-actions">
-      <button class="lang-toggle" id="lang-toggle" type="button" aria-label="切换语言 / Switch language">
-        <span class="lt-b">[</span><span class="lt-opt" data-lang-opt="zh">ZH</span><span class="lt-sep">/</span><span class="lt-opt" data-lang-opt="en">EN</span><span class="lt-b">]</span>
+      <button class="lang-toggle" id="lang-toggle" type="button" aria-label="切换语言 / Switch language" data-active-lang="zh">
+        <svg class="ico ico-globe" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="8.5"/>
+          <path d="M3.5 12h17"/>
+          <path d="M12 3.5c2.9 2.4 2.9 14.6 0 17"/>
+          <path d="M12 3.5c-2.9 2.4-2.9 14.6 0 17"/>
+        </svg>
+        <span class="lt-opt" data-lang-opt="zh" hidden>ZH</span>
+        <span class="lt-opt" data-lang-opt="en" hidden>EN</span>
       </button>
       <button class="skin-toggle" id="skin-toggle" type="button" aria-label="切换皮肤 / Switch skin" title="SKIN">
-        <span class="skin-b" aria-hidden="true">[</span><span class="skin-icon" aria-hidden="true">🎨</span><span class="skin-word">SKIN</span><span class="skin-sep" aria-hidden="true">/</span><span class="skin-name">MECHA</span><span class="skin-b" aria-hidden="true">]</span>
+        <svg class="ico ico-gear" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="3.4"/>
+          <circle cx="12" cy="12" r="8.2"/>
+          <path d="M12 1.8v2.2M12 20v2.2M1.8 12h2.2M20 12h2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M19.2 4.8l-1.6 1.6M6.4 17.6l-1.6 1.6"/>
+        </svg>
+        <span class="skin-name sr-only">MECHA</span>
       </button>
       </div>
     </div>
@@ -979,7 +1021,9 @@
 <!-- ABOUT 弹窗 -->
 <div class="modal" id="about-modal" hidden>
   <div class="modal-box" role="dialog" aria-modal="true" aria-label="关于">
-    <button class="modal-x" id="about-close" aria-label="关闭">×</button>
+    <button class="modal-x" id="about-close" aria-label="关闭">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
     <div class="modal-title" data-i18n="about_title" data-i18n-html>ABOUT / <b>关于主理人</b></div>
     <div class="modal-body">
       <div class="row" data-i18n="about_name" data-i18n-html>主理人：<b>挽梦</b></div>
@@ -1022,8 +1066,11 @@
 
 <!-- AMBIENCE · 环境音：原生 HTML5 Audio（隐藏 audio + 可点击状态条） -->
 <div id="ambience" aria-label="AMBIENCE / 环境音播放器">
-  <div class="amb-status" id="amb-toggle" role="button" tabindex="0" aria-pressed="false" title="点击播放 / 暂停环境音">
-    <span class="amb-tag">[🎵 AMBIENCE]</span>
+  <div class="amb-status" id="amb-toggle" role="button" tabindex="0" aria-pressed="false" aria-label="播放环境音 / Play ambience" title="播放环境音 / Play ambience">
+    <span class="amb-icon" aria-hidden="true">
+      <svg class="ico ico-play" viewBox="0 0 24 24" focusable="false"><path d="M9 6.5v11l9-5.5-9-5.5Z"/></svg>
+      <svg class="ico ico-pause" viewBox="0 0 24 24" focusable="false"><path d="M9 6v12M15 6v12"/></svg>
+    </span>
     <span class="amb-eq" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="amb-state" id="amb-state" aria-live="polite">STANDBY</span>
   </div>
@@ -1032,6 +1079,32 @@
 <script src="scripts/ambience.js"></script>
 <script src="scripts/skin.js"></script>
 <script src="scripts/transition.js"></script>
+<script>
+/* GLITCH TITLE · 把主标题的纯文本同步给 data-text，伪元素才能精确叠字 */
+(function () {
+  var title = document.querySelector('.hero-title');
+  if (!title) return;
+
+  function sync() {
+    var text = (title.innerText || title.textContent || '')
+      .replace(/\u00a0/g, ' ')
+      .replace(/\s+$/g, '');
+    title.setAttribute('data-text', text);
+  }
+
+  sync();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sync);
+  }
+  window.addEventListener('hj:langchange', function () {
+    sync();
+    window.setTimeout(sync, 90);
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(sync);
+  }
+})();
+</script>
 
 <!-- SKIN · 动态准星鼠标（移动端自动禁用） -->
 <div id="cursor" aria-hidden="true">

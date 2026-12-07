@@ -127,7 +127,7 @@
     profile_label: { zh: '风格档案 / STYLE PROFILE', en: 'STYLE PROFILE' },
     reading_title: { zh: '延伸阅读', en: '' },
     reading_aria: { zh: '延伸阅读', en: 'FURTHER READING' },
-    btn_download: { zh: '📥 免费下载图片', en: '📥 FREE DOWNLOAD' },
+    btn_download: { zh: '免费下载图片', en: 'FREE DOWNLOAD' },
     btn_download_em: { zh: 'FREE PNG · 一键下载 · 不可编辑', en: 'FREE PNG · ONE-CLICK · NOT EDITABLE' },
     btn_download_note: { zh: '(仅供学习)', en: '(FOR STUDY ONLY)' },
     btn_source: { zh: '获取源文件 (PSD/Figma)', en: 'GET SOURCE FILE (PSD/FIGMA)' },
@@ -169,6 +169,7 @@
       var en = btn.querySelector('[data-lang-opt="en"]');
       if (zh) zh.classList.toggle('on', lang === 'zh');
       if (en) en.classList.toggle('on', lang === 'en');
+      btn.setAttribute('data-active-lang', lang);
       btn.setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
       var label = lang === 'zh' ? '切换语言 / Switch language' : 'Switch language / 切换语言';
       btn.setAttribute('aria-label', label);

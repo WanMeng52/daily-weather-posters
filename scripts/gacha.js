@@ -50,7 +50,9 @@
   back.className = 'gacha-face gacha-back';
   back.innerHTML = '<span class="gacha-back-k">[ OBSERVATION_DATA ]</span>'
     + '<span class="gacha-back-t" data-i18n="gacha_back">点击查看今日观测数据</span>'
-    + '<span class="gacha-back-arrow">→</span>';
+    + '<span class="gacha-back-arrow" aria-hidden="true">'
+    + '<svg viewBox="0 0 24 24" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg>'
+    + '</span>';
 
   var flip = document.createElement('div');
   flip.className = 'gacha-flip';

@@ -28,6 +28,9 @@
     root.classList.toggle('is-playing', !!playing);
     root.setAttribute('data-state', label.toLowerCase());
     toggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    var action = playing ? '暂停环境音 / Pause ambience' : '播放环境音 / Play ambience';
+    toggle.setAttribute('aria-label', action);
+    toggle.setAttribute('title', action);
   }
 
   function pickTrack() {

@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="styles/i18n.css">
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/ux.css">
+<link rel="stylesheet" href="styles/ui-kit.css">
 <script>window.__hjTheme=(function(){var t=['default','light','cyber','wasteland','ocean','crimson'];return t[Math.floor(Math.random()*t.length)];})();document.documentElement.setAttribute('data-theme',window.__hjTheme);</script>
 </head>
 <body class="detail-page">
@@ -32,11 +33,23 @@
     <path d="M14.5 7.5 10 12l4.5 4.5"/>
   </svg>
 </a>
-<button class="lang-toggle" id="lang-toggle" type="button" aria-label="切换语言 / Switch language">
-  <span class="lt-b">[</span><span class="lt-opt" data-lang-opt="zh">ZH</span><span class="lt-sep">/</span><span class="lt-opt" data-lang-opt="en">EN</span><span class="lt-b">]</span>
+<button class="lang-toggle" id="lang-toggle" type="button" aria-label="切换语言 / Switch language" data-active-lang="zh">
+  <svg class="ico ico-globe" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <circle cx="12" cy="12" r="8.5"/>
+    <path d="M3.5 12h17"/>
+    <path d="M12 3.5c2.9 2.4 2.9 14.6 0 17"/>
+    <path d="M12 3.5c-2.9 2.4-2.9 14.6 0 17"/>
+  </svg>
+  <span class="lt-opt" data-lang-opt="zh" hidden>ZH</span>
+  <span class="lt-opt" data-lang-opt="en" hidden>EN</span>
 </button>
 <button class="skin-toggle" id="skin-toggle" type="button" aria-label="切换皮肤 / Switch skin" title="SKIN">
-  <span class="skin-b" aria-hidden="true">[</span><span class="skin-icon" aria-hidden="true">🎨</span><span class="skin-word">SKIN</span><span class="skin-sep" aria-hidden="true">/</span><span class="skin-name">MECHA</span><span class="skin-b" aria-hidden="true">]</span>
+  <svg class="ico ico-gear" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <circle cx="12" cy="12" r="3.4"/>
+    <circle cx="12" cy="12" r="8.2"/>
+    <path d="M12 1.8v2.2M12 20v2.2M1.8 12h2.2M20 12h2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M19.2 4.8l-1.6 1.6M6.4 17.6l-1.6 1.6"/>
+  </svg>
+  <span class="skin-name sr-only">MECHA</span>
 </button>
 
 <div class="viewer">
@@ -122,18 +135,43 @@
     <!-- 商业 / 教学闭环：一键下载图片（不可编辑 PNG） + 源文件 -->
     <div class="cta">
       <button class="cta-btn cta-free" id="btn-png" type="button" aria-live="polite">
-        <b data-i18n="btn_download">📥 免费下载图片</b><em data-i18n="btn_download_em">FREE PNG · 一键下载 · 不可编辑</em>
+        <span class="cta-line">
+          <span class="cta-ico" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" focusable="false"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>
+          </span>
+          <b data-i18n="btn_download">免费下载图片</b>
+        </span>
+        <em data-i18n="btn_download_em">FREE PNG · 一键下载 · 不可编辑</em>
         <i class="cta-note" data-i18n="btn_download_note">(仅供学习)</i>
       </button>
       <a class="cta-btn cta-pro" id="btn-src"
          href="https://ifdian.net/a/weatherposter" target="_blank" rel="noopener">
-        <b data-i18n="btn_source">获取源文件 (PSD/Figma)</b><em data-i18n="btn_source_em">SOURCE FILE · 爱发电</em>
+        <span class="cta-line">
+          <span class="cta-ico" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" focusable="false"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>
+          </span>
+          <b data-i18n="btn_source">获取源文件 (PSD/Figma)</b>
+        </span>
+        <em data-i18n="btn_source_em">SOURCE FILE · 爱发电</em>
         <i class="cta-note cta-note-hot" data-i18n="btn_source_note">(可商用授权)</i>
       </a>
     </div>
 
     <div class="note-actions">
-      <button class="act" id="share-btn">SHARE LINK <em data-i18n="share_zh">分享</em></button>
+      <button class="act" id="share-btn" type="button">
+        <span class="act-label">
+          <span class="act-ico" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" focusable="false">
+              <circle cx="6" cy="12" r="2.2"/>
+              <circle cx="17" cy="6" r="2.2"/>
+              <circle cx="17" cy="18" r="2.2"/>
+              <path d="M8 11l7-4M8 13l7 4"/>
+            </svg>
+          </span>
+          SHARE LINK
+        </span>
+        <em data-i18n="share_zh">分享</em>
+      </button>
       <div class="kbd-hint" data-i18n="kbd_hint">← / → 切换上一张 / 下一张</div>
     </div>
 
@@ -156,8 +194,11 @@
 
 <!-- AMBIENCE · 环境音：原生 HTML5 Audio（隐藏 audio + 可点击状态条） -->
 <div id="ambience" aria-label="AMBIENCE / 环境音播放器">
-  <div class="amb-status" id="amb-toggle" role="button" tabindex="0" aria-pressed="false" title="点击播放 / 暂停环境音">
-    <span class="amb-tag">[🎵 AMBIENCE]</span>
+  <div class="amb-status" id="amb-toggle" role="button" tabindex="0" aria-pressed="false" aria-label="播放环境音 / Play ambience" title="播放环境音 / Play ambience">
+    <span class="amb-icon" aria-hidden="true">
+      <svg class="ico ico-play" viewBox="0 0 24 24" focusable="false"><path d="M9 6.5v11l9-5.5-9-5.5Z"/></svg>
+      <svg class="ico ico-pause" viewBox="0 0 24 24" focusable="false"><path d="M9 6v12M15 6v12"/></svg>
+    </span>
     <span class="amb-eq" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="amb-state" id="amb-state" aria-live="polite">STANDBY</span>
   </div>
