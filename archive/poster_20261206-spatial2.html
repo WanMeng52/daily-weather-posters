@@ -1,94 +1,227 @@
 <!doctype html>
-<html lang="zh-CN" data-module="SPATIAL" data-style="spatial" data-layout="module" data-motif="module">
+<html lang="zh-CN" data-module="SPATIAL" data-style="isometric" data-layout="tiles" data-motif="iso">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块），1080×1920 竖版机能风排版，免费下载源文件。">
-<meta name="keywords" content="每日海报,气象海报,视觉排版,鹰角风,机能风,长沙天气,设计实验,瑞士风格,数据可视化,免费海报,Hypergryph">
+<meta name="description" content="HJ-POSTER · SPATIAL · 轴测测绘：长沙天气 × 空间体量分解，1080×1920 竖版展板。">
+<meta name="keywords" content="每日海报,气象海报,空间展板,轴测图,长沙天气,设计实验">
 <meta name="author" content="HJ-POSTER">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Daily Weather Posters">
-<meta property="og:title" content="HJ-POSTER · SPATIAL · 2026.12.06">
-<meta property="og:description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块），1080×1920 竖版机能风排版，免费下载源文件。">
+<meta property="og:title" content="HJ-POSTER · SPATIAL · ISOMETRIC · 2026.12.06">
+<meta property="og:description" content="轴测测绘 · 空间体量分解 · 长沙天气数据展板">
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
 <meta property="og:url" content="https://wanmeng52.github.io/daily-weather-posters/archive/poster_20261206-spatial2.html">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="HJ-POSTER · SPATIAL · 2026.12.06">
+<meta name="twitter:title" content="HJ-POSTER · SPATIAL · ISOMETRIC · 2026.12.06">
 <meta name="twitter:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
-<title>HJ-POSTER · SPATIAL · 2026.12.06</title>
-<link rel="stylesheet" href="../styles/style.css">
-<link rel="stylesheet" href="../styles/hud.css">
+<title>HJ-POSTER · SPATIAL · ISOMETRIC · 2026.12.06</title>
 <style>
-
-html,body{height:100%}
-body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
-.p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;
-padding:32px;background:#0B0B0C;color:#EDEDE8;
---bg:#0B0B0C;--ink:#EDEDE8;--mute:#7A817B;--acc:#FFD60A;
-font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif}
-.p>*{position:relative;z-index:2}
-.grid-bg{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.07;
-background-image:linear-gradient(to right,var(--ink) 1px,transparent 1px),linear-gradient(to bottom,var(--ink) 1px,transparent 1px);
-background-size:calc(100% / 12) 100%,100% 48px}
-.k{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);line-height:1.55}
-.title{font-size:80px;line-height:.82;letter-spacing:-.045em;font-weight:800;text-transform:uppercase;margin:14px 0 0}
-.zh{font-size:11px;letter-spacing:.22em;color:var(--acc);text-transform:uppercase;margin-top:10px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.rule{height:1px;background:currentColor;opacity:.22;margin:18px 0}
-.foot{position:absolute;left:32px;right:32px;bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
-.bar{display:flex;gap:2px;height:10px;align-items:flex-end}
-.bar i{display:block;width:2px;background:var(--ink);opacity:.55}
-.plate{margin:8px -8px 0} .spec{width:100%;border-collapse:collapse;font-family:"Courier New",monospace;font-size:11px;letter-spacing:.06em}
-.spec td{padding:7px 0;border-top:1px solid rgba(237,237,232,.16);vertical-align:top}
-.spec td:first-child{color:var(--mute);width:92px;letter-spacing:.16em}
-@media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:#D9D4C7;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+  .p{
+    --paper:#F1EEE4;--ink:#1D1B17;--mute:#6E695D;--acc:#D9552B;--line:rgba(29,27,23,.14);
+    position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;
+    background:var(--paper);color:var(--ink);
+    font-family:"Inter","Helvetica Neue",Arial,"PingFang SC","Noto Sans SC",sans-serif;
+  }
+  /* 轴测网格：30° 双向细线，作为整张图的测绘底 */
+  .iso-grid{
+    position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.62;
+    background-image:
+      repeating-linear-gradient(30deg,var(--line) 0 1px,transparent 1px 36px),
+      repeating-linear-gradient(-30deg,var(--line) 0 1px,transparent 1px 36px);
+    -webkit-mask-image:linear-gradient(to bottom,#000 0 62%,transparent 82%);
+            mask-image:linear-gradient(to bottom,#000 0 62%,transparent 82%);
+  }
+  .p::after{
+    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:
+      radial-gradient(120% 70% at 78% 0%,rgba(217,85,43,.10),transparent 58%),
+      linear-gradient(to bottom,rgba(241,238,228,0) 58%,rgba(241,238,228,.55) 70%,rgba(241,238,228,.94) 80%);
+  }
+  .frame{position:absolute;inset:14px;z-index:3;pointer-events:none;border:1px solid rgba(29,27,23,.38)}
+  .frame i{position:absolute;width:9px;height:9px;border:1px solid var(--ink)}
+  .frame i:nth-child(1){left:-1px;top:-1px;border-right:0;border-bottom:0}
+  .frame i:nth-child(2){right:-1px;top:-1px;border-left:0;border-bottom:0}
+  .frame i:nth-child(3){left:-1px;bottom:-1px;border-right:0;border-top:0}
+  .frame i:nth-child(4){right:-1px;bottom:-1px;border-left:0;border-top:0}
+  .top{
+    position:absolute;left:32px;right:32px;top:28px;z-index:6;
+    display:flex;justify-content:space-between;align-items:center;
+    font:400 9px/1.5 "JetBrains Mono","SF Mono",Consolas,monospace;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--mute);
+  }
+  .top b{color:var(--ink);font-weight:400;font-variant-numeric:tabular-nums}
+  .kicker{
+    position:absolute;left:32px;top:62px;z-index:6;
+    font:400 9px/1.6 "JetBrains Mono","SF Mono",Consolas,monospace;
+    letter-spacing:.26em;text-transform:uppercase;color:var(--acc);
+  }
+  .title{
+    position:absolute;left:28px;top:80px;z-index:6;margin:0;
+    font:800 126px/.78 "Helvetica Neue","Inter",Arial,sans-serif;
+    letter-spacing:-.065em;text-transform:uppercase;
+  }
+  .title span{
+    display:block;margin-top:8px;margin-left:6px;
+    font:400 31px/1 "JetBrains Mono","SF Mono",Consolas,monospace;
+    letter-spacing:.34em;color:transparent;
+    -webkit-text-stroke:1px var(--ink);
+  }
+  .coord{
+    position:absolute;right:32px;top:128px;z-index:6;text-align:right;
+    font:400 9px/1.8 "JetBrains Mono","SF Mono",Consolas,monospace;
+    letter-spacing:.16em;color:var(--mute);text-transform:uppercase;
+  }
+  .coord b{display:block;color:var(--ink);font-weight:400;font-size:10px;letter-spacing:.1em}
+  .side{
+    position:absolute;left:32px;top:300px;z-index:6;width:26px;
+    writing-mode:vertical-rl;transform:rotate(180deg);
+    font:400 9px/1 "JetBrains Mono","SF Mono",Consolas,monospace;
+    letter-spacing:.32em;color:var(--mute);text-transform:uppercase;
+  }
+  .drawing{position:absolute;left:0;top:250px;z-index:4;width:100%;height:auto}
+  .drawing text{font-family:"JetBrains Mono","SF Mono",Consolas,monospace}
+  .legend{
+    position:absolute;right:32px;top:470px;z-index:6;width:150px;
+    font:400 9px/1.7 "JetBrains Mono","SF Mono",Consolas,monospace;
+    letter-spacing:.08em;color:var(--mute);text-transform:uppercase;
+    border-top:1px solid rgba(29,27,23,.35);padding-top:8px;
+  }
+  .legend b{display:block;color:var(--ink);font-weight:400;margin-bottom:2px}
+  .legend em{font-style:normal;color:var(--acc)}
+  .meter{position:absolute;left:32px;bottom:286px;z-index:6;display:flex;align-items:flex-end;gap:16px}
+  .temp{
+    font:200 74px/.82 "Helvetica Neue","Inter",Arial,sans-serif;
+    letter-spacing:-.05em;font-variant-numeric:tabular-nums;
+  }
+  .temp sup{font:400 18px/1 "JetBrains Mono",Consolas,monospace;vertical-align:top;margin-left:2px;letter-spacing:0}
+  .cond{
+    font:400 10px/1.7 "JetBrains Mono","SF Mono",Consolas,monospace;
+    letter-spacing:.14em;color:var(--mute);text-transform:uppercase;
+    border-left:1px solid rgba(29,27,23,.35);padding-left:14px;margin-bottom:5px;
+  }
+  .cond b{display:block;color:var(--ink);font-weight:400;font-size:13px;letter-spacing:.08em}
+  .cond em{font-style:normal;color:var(--acc)}
+  .photo{
+    position:absolute;left:0;right:0;bottom:0;z-index:5;height:252px;margin:0;overflow:hidden;
+  }
+  .photo img{
+    width:100%;height:100%;object-fit:cover;display:block;
+    filter:grayscale(100%) contrast(112%) sepia(8%);
+    transform:scale(1.02);
+  }
+  .photo::before{
+    content:"";position:absolute;inset:0;z-index:1;
+    background:linear-gradient(to bottom,rgba(241,238,228,.92),rgba(241,238,228,.10) 38%,rgba(24,22,19,.55) 100%);
+  }
+  .photo::after{
+    content:"";position:absolute;inset:0;z-index:2;
+    background:rgba(217,85,43,.13);mix-blend-mode:multiply;
+  }
+  .photo figcaption{
+    position:absolute;left:32px;right:32px;bottom:20px;z-index:3;
+    display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
+    font:400 9px/1.6 "JetBrains Mono","SF Mono",Consolas,monospace;
+    letter-spacing:.18em;color:#F6F2E8;text-transform:uppercase;
+  }
+  .photo figcaption b{font-weight:400;color:#fff;letter-spacing:.1em}
+  .photo .stamp{
+    align-self:flex-start;border:1px solid rgba(246,242,232,.75);
+    padding:5px 8px;font-size:8px;letter-spacing:.24em;
+  }
+  @media (prefers-reduced-motion:reduce){.p *{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="../styles/photo.css">
 </head>
 <body>
-<!-- SELF-CONSTRAINT: 今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效 -->
-<!-- DESIGN-RULES: title>=80px · note=11px · whitespace>=30% · accent<=1 · grid=12col/48px -->
-<!-- MODULE: SPATIAL -->
+<!-- SELF-CONSTRAINT: 同日的第二张 SPATIAL 不再复用模板块，改为轴测测绘构图 -->
+<!-- DESIGN-RULES: title>=80px · note=9/11px · whitespace>=30% · accent<=1 · iso 30° grid -->
+<!-- MODULE: SPATIAL / STYLE: ISOMETRIC / IMAGE: local study 02 -->
 <div class="p">
-<div class="photo" aria-hidden="true"><img src="../assets/photo-1518770660439-4636190af475.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none'"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
-<div class="grid-bg" aria-hidden="true"></div>
+  <div class="iso-grid" aria-hidden="true"></div>
+  <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
-<div class="top"><span class="k">MODULE / SPATIAL</span><span class="k">2026.12.06 · NO.003</span></div>
-<h1 class="title">SPATIAL</h1>
-<div class="zh">空间展板 / ARCHITECTURAL BOARD · SCALE 1:200</div>
-<div class="plate" style="margin-top:6px"><svg viewBox="0 0 520 470" width="100%" role="img" aria-label="isometric spatial study">
-    <line x1="252" y1="250" x2="78.6" y2="345.2" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="252" y1="250" x2="425.4" y2="345.2" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="286.68" y1="269.04" x2="113.28" y2="364.24" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="217.32" y1="269.04" x2="390.72" y2="364.24" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="321.36" y1="288.08" x2="147.95999999999998" y2="383.28" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="182.64" y1="288.08" x2="356.04" y2="383.28" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="356.04" y1="307.12" x2="182.64" y2="402.32000000000005" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="147.95999999999998" y1="307.12" x2="321.36" y2="402.32000000000005" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="390.72" y1="326.16" x2="217.32" y2="421.36" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="113.28" y1="326.16" x2="286.68" y2="421.36" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="425.4" y1="345.2" x2="252" y2="440.4" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/><line x1="78.6" y1="345.2" x2="252" y2="440.4" stroke="#EDEDE8" stroke-opacity=".16" stroke-width="1"/>
-    <polygon points="252.0,250.0 425.4,345.2 252.0,440.4 78.6,345.2" fill="rgba(255,214,10,.06)" stroke="#EDEDE8" stroke-opacity=".5" stroke-width="1"/>
-    <polygon points="252.0,187.3 425.4,282.5 252.0,377.7 78.6,282.5" fill="rgba(255,214,10,.10)" stroke="#EDEDE8" stroke-opacity=".5" stroke-width="1"/>
-    <polygon points="252.0,124.6 425.4,219.8 252.0,315.0 78.6,219.8" fill="rgba(237,237,232,.05)" stroke="#EDEDE8" stroke-opacity=".5" stroke-width="1"/>
-    <line x1="252" y1="250" x2="252" y2="124.55999999999999" stroke="#EDEDE8" stroke-opacity=".35"/>
-    <line x1="425.4" y1="345.2" x2="425.4" y2="219.76" stroke="#EDEDE8" stroke-opacity=".35"/>
-    <line x1="252" y1="440.4" x2="252" y2="314.96" stroke="#EDEDE8" stroke-opacity=".35"/>
-    <line x1="252" y1="250" x2="466.20000000000005" y2="367.6" stroke="#FFD60A" stroke-width="1.6"/>
-    <line x1="252" y1="250" x2="37.79999999999998" y2="367.6" stroke="#FFD60A" stroke-width="1.6"/>
-    <line x1="252" y1="250" x2="252" y2="115.6" stroke="#FFD60A" stroke-width="1.6"/>
-    <text x="472.20000000000005" y="371.6" fill="#FFD60A" font-family="Courier New" font-size="11">X</text>
-    <text x="23.799999999999983" y="371.6" fill="#FFD60A" font-family="Courier New" font-size="11">Y</text>
-    <text x="258" y="111.6" fill="#FFD60A" font-family="Courier New" font-size="11">Z</text>
-    <line x1="62.28" y1="354.16" x2="235.68" y2="449.36" stroke="#EDEDE8" stroke-opacity=".55" stroke-dasharray="4 4"/>
-    <line x1="62.28" y1="347.16" x2="62.28" y2="361.16" stroke="#EDEDE8" stroke-opacity=".55"/>
-    <line x1="235.68" y1="442.36" x2="235.68" y2="456.36" stroke="#EDEDE8" stroke-opacity=".55"/>
-    <text x="130.98000000000002" y="419.76" fill="#EDEDE8" font-family="Courier New" font-size="11">8 400</text>
-    <text x="470" y="250" fill="#EDEDE8" fill-opacity=".5" font-family="Courier New" font-size="11" transform="rotate(90 470 250)">12 600</text>
-  </svg></div>
-<div class="rule"></div>
-<table class="spec">
-  <tr><td>PROJECT</td><td>滨海观测站 · 一期</td></tr>
-  <tr><td>MATERIAL</td><td>清水混凝土 C40 / 阳极氧化铝 / 磨砂亚克力</td></tr>
-  <tr><td>AREA</td><td>1 240 m² · 三层 · 层高 4 200</td></tr>
-  <tr><td>SITE</td><td>28.1941°N 112.9823°E · 长沙</td></tr>
-</table>
-<div class="foot">
-    <div class="k">大雪 T−1 · DRAWN BY HJ / STRUCTURE · 长沙 28.1°C 晴 · HUM 60% · WIND 9 KM/H</div>
-    <div class="bar" aria-hidden="true"><i style="height:3px"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:10px"></i></div>
+  <div class="top"><span>HJ-POSTER · SPATIAL</span><span><b>2026.12.06</b> · NO.002</span></div>
+  <div class="kicker">AXONOMETRIC SURVEY / 轴测测绘 · 1:200</div>
+  <h1 class="title">ISO<span>METRIC</span></h1>
+  <div class="coord">
+    <b>28.1941°N 112.9823°E</b>
+    CHANGSHA / HUNAN<br>
+    ELEV 84.00 M<br>
+    SHEET 02 / 03
+  </div>
+  <div class="side">SPATIAL BOARD · 空间展板 · VOLUME STUDY</div>
+
+  <svg class="drawing" viewBox="0 0 560 340" role="img" aria-label="isometric volume stack study">
+    <!-- 地面轴测基准 -->
+    <g stroke="#1D1B17" stroke-opacity=".20" fill="none">
+      <path d="M280 300 L60 173 L280 46 L500 173 Z"/>
+      <path d="M280 300 L60 173 M280 300 L500 173"/>
+    </g>
+    <!-- 三层体量：由上至下 -->
+    <g stroke="#1D1B17" stroke-width="1.1" stroke-linejoin="round">
+      <polygon points="280,66 392,130 280,194 168,130" fill="#F7F4EA"/>
+      <polygon points="168,130 280,194 280,220 168,156" fill="#E4DFD1"/>
+      <polygon points="280,194 392,130 392,156 280,220" fill="#D7D1C1"/>
+      <polygon points="280,126 392,190 280,254 168,190" fill="#F3EFE4"/>
+      <polygon points="168,190 280,254 280,276 168,212" fill="#DED8C8"/>
+      <polygon points="280,254 392,190 392,212 280,276" fill="#CFC8B6"/>
+      <polygon points="280,186 392,250 280,314 168,250" fill="#D9552B" fill-opacity=".12"/>
+      <polygon points="168,250 280,314 280,334 168,270" fill="#C9C2AF"/>
+      <polygon points="280,314 392,250 392,270 280,334" fill="#BDB5A1"/>
+    </g>
+    <!-- 轴测轴 -->
+    <g stroke="#D9552B" stroke-width="1.4" fill="none">
+      <path d="M280 300 L280 40"/>
+      <path d="M280 300 L512 166"/>
+      <path d="M280 300 L48 166"/>
+    </g>
+    <g fill="#D9552B" font-size="10" letter-spacing="1">
+      <text x="286" y="36">Z</text>
+      <text x="518" y="164">X</text>
+      <text x="26" y="164">Y</text>
+    </g>
+    <!-- 尺寸标注 -->
+    <g stroke="#1D1B17" stroke-opacity=".55" fill="none">
+      <path d="M414 123 L414 256" stroke-dasharray="3 3"/>
+      <path d="M407 123 L421 123 M407 256 L421 256"/>
+      <path d="M168 216 L280 280" stroke-dasharray="3 3"/>
+    </g>
+    <g fill="#1D1B17" fill-opacity=".62" font-size="9" letter-spacing=".5">
+      <text x="428" y="194">12 600</text>
+      <text x="183" y="244">8 400</text>
+      <text x="184" y="300">±0.00</text>
+    </g>
+    <!-- 分层索引 -->
+    <g fill="#1D1B17" fill-opacity=".45" font-size="8" letter-spacing=".5">
+      <text x="452" y="96">L3 / OBS.</text>
+      <text x="452" y="170">L2 / LAB</text>
+      <text x="452" y="244">L1 / HALL</text>
+    </g>
+  </svg>
+
+  <div class="legend">
+    <b>VOLUME / 体量</b>
+    三层观测站 · 清水混凝土<br>
+    阳极氧化铝 · 磨砂亚克力<br>
+    <em>AREA 1 240 M²</em><br>
+    GRID 12 COL / 48 PX
   </div>
 
+  <div class="meter">
+    <div class="temp">28.1<sup>°C</sup></div>
+    <div class="cond"><b>晴 / CLEAR</b>HUM 60% · WIND 9 KM/H<br><em>大雪 T−1</em> · 长沙</div>
+  </div>
+
+  <figure class="photo">
+    <img src="../assets/photo-1511818966892-d7d671e672a2.jpg" alt="滨海观测站轴测参考：混凝土与玻璃立面" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none'">
+    <figcaption>
+      <span><b>LOCAL STUDY 02</b><br>滨海观测站 · 一期 / 2026</span>
+      <span class="stamp">DRAWN BY HJ / ISO</span>
+    </figcaption>
+  </figure>
 </div>
-<script src="../scripts/main.js" defer></script>
 </body>
 </html>

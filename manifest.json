@@ -295,13 +295,13 @@
       "date": "2026-12-06",
       "file": "poster_20261206-spatial2.html",
       "module": "SPATIAL",
-      "style": "spatial",
-      "styleName": "SPATIAL",
-      "styleZh": "空间展板",
-      "layout": "module",
-      "motif": "module",
+      "style": "isometric",
+      "styleName": "Isometric",
+      "styleZh": "轴测技术",
+      "layout": "tiles",
+      "motif": "iso",
       "idx": "002",
-      "photo": "assets/photo-1518770660439-4636190af475.jpg"
+      "photo": "assets/photo-1511818966892-d7d671e672a2.jpg"
     },
     {
       "date": "2026-12-06",
