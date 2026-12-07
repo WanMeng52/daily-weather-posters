@@ -406,33 +406,47 @@ const MOTIFS = {
 const hashSeed = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 /* ==================================================================
-   摄影底图：所有展板强制带一张 Unsplash 直链照片作为最底层
-   —— 纯白 / 纯黑的“无图展板”从此不再生成；日期 + 流派决定选图
+   摄影底图（全本地化）：每天从 Picsum 免费随机图库取一张，
+   自动下载到本地 assets/，海报只引用本地路径 —— 零外部图片请求。
+   下载失败时回落到纯 CSS 几何背景（.photo.photo-css），同样不联网。
    ================================================================== */
-const PHOTO_POOL = [
-  '1519681393784-d120267933ba', // 星空雪山
-  '1470252649378-9c29740c9fa8', // 落日山脉
-  '1470071459604-3b5ec3a7fe05', // 雾林
-  '1441974231531-c6227db76b6e', // 林间光
-  '1500534314209-a25ddb2bd429', // 高山湖
-  '1451187580459-43490279c0fa', // 全球网络
-  '1462331940025-496dfbfc7564', // 星云
-  '1518770660439-4636190af475', // 电路板微距
-  '1526374965328-7f61d4dc18c5', // 代码矩阵
-  '1493246507139-91e8fad9978e', // 湖面山影
-  '1483728642387-6c3bdd6c93e5', // 远山
-  '1444080748397-f442aa95c3e5'  // 雾中林道
-];
+const PHOTO_DIR = join(ROOT, 'assets');
 
-/* 同一日期 / 流派永远取到同一张图：可复现，且每天换一张 */
-function unsplashFor(seed) {
-  const id = PHOTO_POOL[hashSeed(String(seed)) % PHOTO_POOL.length];
-  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&h=1600&q=70`;
+function photoSeedKey(seed) {
+  return String(seed).replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
 }
 
-/* 底图图层：照片 + 底色纱 + 点缀色染色 + 细噪点（样式见 styles/photo.css） */
-function photoLayer(seed) {
-  return `<div class="photo" aria-hidden="true"><img src="${unsplashFor(seed)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none'"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
+/* 返回相对站点根的路径（如 assets/poster-xxx.jpg），失败返回 '' */
+async function fetchPhoto(seed) {
+  mkdirSync(PHOTO_DIR, { recursive: true });
+  const key = photoSeedKey(seed);
+  const name = `poster-${key}.jpg`;
+  const abs = join(PHOTO_DIR, name);
+  if (existsSync(abs)) {
+    try { if (statSync(abs).size > 5000) return `assets/${name}`; } catch (e) {}
+  }
+  const url = `https://picsum.photos/seed/${encodeURIComponent(key)}/800/1200`;
+  try {
+    const res = await fetch(url, { redirect: 'follow' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 5000) throw new Error(`文件过小 ${buf.length}B`);
+    writeFileSync(abs, buf);
+    console.log(`[PHOTO] 已保存本地底图 assets/${name} (${Math.round(buf.length / 1024)}KB)`);
+    return `assets/${name}`;
+  } catch (e) {
+    console.error(`[warn] 随机图下载失败（${key}）：${e.message} — 回落纯 CSS 几何背景`);
+    return '';
+  }
+}
+
+/* 底图图层：本地照片 + 底色纱 + 点缀色染色 + 细噪点（样式见 styles/photo.css）
+   photo 为空时输出纯 CSS 几何底纹，绝不发起网络请求 */
+function photoLayer(photo) {
+  if (photo) {
+    return `<div class="photo" aria-hidden="true"><img src="../${photo}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
+  }
+  return `<div class="photo photo-css" aria-hidden="true"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
 }
 function mulberry32(a) {
   return function () {
@@ -576,7 +590,7 @@ ${seoMeta(`${c.date} · ${st.name} — HJ-POSTER`, `archive/${c.file}`)}
 <!-- PIONEER-PROMPT: ${PIONEER_PROMPT} -->
 <!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace/type-scale=free -->
 <div class="p l-${LAYOUTS[c.layout].cls || c.layout}">
-${photoLayer(`${c.date}|${st.id}`)}
+${photoLayer(c.photo || '')}
 <div class="motif m-${c.motif}" aria-hidden="true"></div>
 <div class="rules-grid" aria-hidden="true"></div>
 ${LAYOUTS[c.layout].html(c)}
@@ -781,6 +795,9 @@ async function main() {
     return dryRes;
   }
 
+  /* 本地化随机底图：下载到 assets/，海报只引用本地文件 */
+  ctx.photo = await fetchPhoto(`${dateStr}|${module}|${chosen ? chosen.style.id : module.toLowerCase()}`);
+
   // 预览模式（仅供版式校验，不写档案、不改首页）
   const previewPath = arg('preview');
   if (previewPath) {
@@ -887,7 +904,7 @@ ${o.extraCss || ''}
 <!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace/type-scale=free -->
 <!-- MODULE: ${o.module} -->
 <div class="p">
-${photoLayer(`${o.module}|${o.date}`)}
+${photoLayer(o.photo || '')}
 <div class="grid-bg" aria-hidden="true"></div>
 ${o.body}
 </div>

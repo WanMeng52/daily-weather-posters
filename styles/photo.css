@@ -44,6 +44,19 @@
   mix-blend-mode: overlay;
 }
 
+/* 无图兜底：纯 CSS 几何底纹（下载失败时使用，零网络请求） */
+.p .photo.photo-css{
+  background:
+    radial-gradient(120% 80% at 18% 0%, var(--accent, #CCFF00) 0%, transparent 55%),
+    radial-gradient(90% 60% at 92% 100%, var(--accent2, var(--accent, #CCFF00)) 0%, transparent 60%),
+    repeating-linear-gradient(135deg, transparent 0 34px, var(--line, rgba(255,255,255,.18)) 34px 35px),
+    linear-gradient(160deg, var(--bg, #0B0B0C) 0%, var(--panel, #111214) 100%);
+  opacity:.9;
+}
+.p .photo.photo-css img{display:none}
+.p .photo.photo-css .tint{opacity:.2}
+.p .photo.photo-css .veil{opacity:.25}
+
 /* 细噪点：让照片与纸面 / 涂层质地更接近 */
 .p .photo .grain {
   position: absolute;

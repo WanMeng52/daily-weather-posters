@@ -708,7 +708,12 @@
     document.addEventListener('keydown', function (e) {
       var el = e.target;
       if (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
-      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+      if (e.key === 'Escape') {           // ESC = 左上角返回
+        if (document.body.classList.contains('page-leaving')) return;
+        if (history.length > 1) { history.back(); }
+        else { location.href = 'index.html'; }
+      }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
     });
   }

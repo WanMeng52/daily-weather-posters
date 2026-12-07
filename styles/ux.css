@@ -1,0 +1,25 @@
+/* ==================================================================
+   ux.css —— 极简页面转场：载入淡入 + 离场淡出（纯 CSS，零外部库）
+   ================================================================== */
+
+@keyframes uxFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* 首帧淡入：消除浏览器“白屏→黑底”的硬切 */
+body {
+  animation: uxFadeIn .4s ease-in-out both;
+}
+
+/* 跳转前由 scripts/transition.js 挂类：先淡出再真正导航 */
+body.page-leaving {
+  opacity: 0 !important;
+  transition: opacity .3s ease !important;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body { animation: none; }
+  body.page-leaving { opacity: 1 !important; transition: none !important; }
+}
