@@ -669,7 +669,15 @@
         if (a.d !== b.d) return a.d < b.d ? 1 : -1;
         return a.i - b.i;
       });
-      keyed.forEach(function (k) { g.appendChild(k.el); });
+      /* 核心防线：时间轴画廊硬上限 15 张，只渲染最新海报，避免历史累积拖垮首页 */
+      var GALLERY_MAX = 15;
+      var capped = g.id === 'timeline' ? keyed.slice(0, GALLERY_MAX) : keyed;
+      if (capped.length < keyed.length) {
+        keyed.slice(GALLERY_MAX).forEach(function (k) {
+          if (k.el.parentNode) k.el.parentNode.removeChild(k.el);
+        });
+      }
+      capped.forEach(function (k) { g.appendChild(k.el); });
     });
   }
 

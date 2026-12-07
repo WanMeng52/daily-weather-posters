@@ -965,8 +965,11 @@
   </section>
 
   <script>
-  /* 性能急救：每个画廊按海报路径去重并只保留最近 15 张，iframe 由 main.js 视口虚拟化按需挂载 */
+  /* 性能急救（核心防线）：每个画廊按海报路径去重，并强制只保留最近 15 张；
+     无论 manifest 累积多少历史海报，时间轴画廊最多渲染 15 张。
+     iframe 由 main.js 视口虚拟化按需挂载 */
   (function pruneGallery() {
+    var GALLERY_MAX = 15;
     Array.prototype.forEach.call(document.querySelectorAll('.grid'), function (grid) {
       var cards = Array.prototype.slice.call(grid.querySelectorAll(':scope > .card[data-cat]'));
       var seen = Object.create(null);
@@ -990,7 +993,7 @@
         return da === db ? 0 : (da < db ? 1 : -1);
       });
 
-      picked.slice(15).forEach(function (c) { c.remove(); });
+      picked.slice(GALLERY_MAX).forEach(function (c) { c.remove(); });
     });
   })();
   </script>

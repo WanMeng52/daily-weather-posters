@@ -162,6 +162,606 @@
       "layout": "module",
       "motif": "module",
       "idx": "001"
+    },
+    {
+      "date": "2026-12-06",
+      "file": "poster_history_20261206.html",
+      "module": "WEATHER",
+      "style": "glitch-art",
+      "styleName": "Glitch Art",
+      "styleZh": "故障艺术",
+      "layout": "split",
+      "motif": "scan",
+      "idx": "044",
+      "season": "WINTER",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 7.1,
+        "cond": "多云",
+        "hum": 75,
+        "wind": 13
+      }
+    },
+    {
+      "date": "2026-12-05",
+      "file": "poster_history_20261205.html",
+      "module": "WEATHER",
+      "style": "wabi-sabi",
+      "styleName": "Wabi-Sabi",
+      "styleZh": "侘寂",
+      "layout": "baseline",
+      "motif": "grain",
+      "idx": "043",
+      "season": "WINTER",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 8.1,
+        "cond": "晴",
+        "hum": 77,
+        "wind": 6
+      }
+    },
+    {
+      "date": "2026-12-04",
+      "file": "poster_history_20261204.html",
+      "module": "WEATHER",
+      "style": "y2k",
+      "styleName": "Y2K",
+      "styleZh": "千禧风",
+      "layout": "collage",
+      "motif": "chrome",
+      "idx": "042",
+      "season": "WINTER",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 13.7,
+        "cond": "多云",
+        "hum": 71,
+        "wind": 11
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "file": "poster_history_20261203.html",
+      "module": "WEATHER",
+      "style": "bauhaus-min",
+      "styleName": "Bauhaus Minimal",
+      "styleZh": "极简包豪斯",
+      "layout": "tiles",
+      "motif": "dots",
+      "idx": "041",
+      "season": "WINTER",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 12,
+        "cond": "晴",
+        "hum": 66,
+        "wind": 12
+      }
+    },
+    {
+      "date": "2026-12-02",
+      "file": "poster_history_20261202.html",
+      "module": "WEATHER",
+      "style": "memphis-max",
+      "styleName": "Memphis Max",
+      "styleZh": "孟菲斯",
+      "layout": "collage",
+      "motif": "dots",
+      "idx": "040",
+      "season": "WINTER",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 8.6,
+        "cond": "多云",
+        "hum": 65,
+        "wind": 13
+      }
+    },
+    {
+      "date": "2026-12-01",
+      "file": "poster_history_20261201.html",
+      "module": "WEATHER",
+      "style": "swiss-intl",
+      "styleName": "Swiss Intl",
+      "styleZh": "瑞士国际主义",
+      "layout": "baseline",
+      "motif": "hairlines",
+      "idx": "039",
+      "season": "WINTER",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 17.4,
+        "cond": "晴",
+        "hum": 57,
+        "wind": 12
+      }
+    },
+    {
+      "date": "2026-11-30",
+      "file": "poster_history_20261130.html",
+      "module": "WEATHER",
+      "style": "isometric",
+      "styleName": "Isometric",
+      "styleZh": "轴测技术",
+      "layout": "tiles",
+      "motif": "iso",
+      "idx": "038",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 17.8,
+        "cond": "晴",
+        "hum": 94,
+        "wind": 10
+      }
+    },
+    {
+      "date": "2026-11-29",
+      "file": "poster_history_20261129.html",
+      "module": "WEATHER",
+      "style": "memphis",
+      "styleName": "Memphis",
+      "styleZh": "孟菲斯",
+      "layout": "collage",
+      "motif": "dots",
+      "idx": "037",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 10.2,
+        "cond": "多云",
+        "hum": 90,
+        "wind": 7
+      }
+    },
+    {
+      "date": "2026-11-28",
+      "file": "poster_history_20261128.html",
+      "module": "WEATHER",
+      "style": "acid-pop",
+      "styleName": "Acid Pop",
+      "styleZh": "酸性波普",
+      "layout": "diagonal",
+      "motif": "opart",
+      "idx": "036",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 13.6,
+        "cond": "小雨",
+        "hum": 68,
+        "wind": 16
+      }
+    },
+    {
+      "date": "2026-11-27",
+      "file": "poster_history_20261127.html",
+      "module": "WEATHER",
+      "style": "minimalism",
+      "styleName": "Minimalism",
+      "styleZh": "极简主义",
+      "layout": "wall",
+      "motif": "hairlines",
+      "idx": "035",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 15.9,
+        "cond": "晴",
+        "hum": 76,
+        "wind": 7
+      }
+    },
+    {
+      "date": "2026-11-26",
+      "file": "poster_history_20261126.html",
+      "module": "WEATHER",
+      "style": "vaporwave",
+      "styleName": "Vaporwave",
+      "styleZh": "蒸汽波",
+      "layout": "center",
+      "motif": "perspective",
+      "idx": "034",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 12.1,
+        "cond": "晴",
+        "hum": 77,
+        "wind": 7
+      }
+    },
+    {
+      "date": "2026-11-25",
+      "file": "poster_history_20261125.html",
+      "module": "WEATHER",
+      "style": "glassmorphism",
+      "styleName": "Glassmorphism",
+      "styleZh": "玻璃拟态",
+      "layout": "split",
+      "motif": "blobs",
+      "idx": "033",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 7.7,
+        "cond": "晴",
+        "hum": 87,
+        "wind": 5
+      }
+    },
+    {
+      "date": "2026-11-24",
+      "file": "poster_history_20261124.html",
+      "module": "WEATHER",
+      "style": "deconstructivism",
+      "styleName": "Deconstructivism",
+      "styleZh": "解构主义",
+      "layout": "collage",
+      "motif": "iso",
+      "idx": "032",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 6.1,
+        "cond": "多云",
+        "hum": 72,
+        "wind": 5
+      }
+    },
+    {
+      "date": "2026-11-23",
+      "file": "poster_history_20261123.html",
+      "module": "WEATHER",
+      "style": "risograph",
+      "styleName": "Risograph",
+      "styleZh": "孔版印刷",
+      "layout": "center",
+      "motif": "riso",
+      "idx": "031",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 10.2,
+        "cond": "多云",
+        "hum": 57,
+        "wind": 10
+      }
+    },
+    {
+      "date": "2026-11-22",
+      "file": "poster_history_20261122.html",
+      "module": "WEATHER",
+      "style": "wasteland",
+      "styleName": "Wasteland Tech",
+      "styleZh": "废土机能",
+      "layout": "frame",
+      "motif": "scan",
+      "idx": "030",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 16.1,
+        "cond": "多云",
+        "hum": 68,
+        "wind": 14
+      }
+    },
+    {
+      "date": "2026-11-21",
+      "file": "poster_history_20261121.html",
+      "module": "WEATHER",
+      "style": "swiss",
+      "styleName": "Swiss Style",
+      "styleZh": "瑞士国际",
+      "layout": "baseline",
+      "motif": "ticker",
+      "idx": "029",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 14.7,
+        "cond": "多云",
+        "hum": 67,
+        "wind": 3
+      }
+    },
+    {
+      "date": "2026-11-20",
+      "file": "poster_history_20261120.html",
+      "module": "WEATHER",
+      "style": "bauhaus",
+      "styleName": "Bauhaus",
+      "styleZh": "包豪斯",
+      "layout": "tiles",
+      "motif": "dots",
+      "idx": "028",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 11.3,
+        "cond": "晴",
+        "hum": 67,
+        "wind": 5
+      }
+    },
+    {
+      "date": "2026-11-19",
+      "file": "poster_history_20261119.html",
+      "module": "WEATHER",
+      "style": "y2k-chrome",
+      "styleName": "Y2K Chrome",
+      "styleZh": "Y2K千禧",
+      "layout": "frame",
+      "motif": "chrome",
+      "idx": "027",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 8.5,
+        "cond": "小雨",
+        "hum": 65,
+        "wind": 5
+      }
+    },
+    {
+      "date": "2026-11-18",
+      "file": "poster_history_20261118.html",
+      "module": "WEATHER",
+      "style": "neumorphism",
+      "styleName": "Neumorphism",
+      "styleZh": "新拟态",
+      "layout": "center",
+      "motif": "rings",
+      "idx": "026",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 6.3,
+        "cond": "多云",
+        "hum": 91,
+        "wind": 4
+      }
+    },
+    {
+      "date": "2026-11-17",
+      "file": "poster_history_20261117.html",
+      "module": "WEATHER",
+      "style": "cyberpunk",
+      "styleName": "Cyberpunk",
+      "styleZh": "赛博朋克",
+      "layout": "split",
+      "motif": "scan",
+      "idx": "025",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 6.8,
+        "cond": "小雨",
+        "hum": 71,
+        "wind": 7
+      }
+    },
+    {
+      "date": "2026-11-16",
+      "file": "poster_history_20261116.html",
+      "module": "WEATHER",
+      "style": "brutalism",
+      "styleName": "Brutalism",
+      "styleZh": "粗野主义",
+      "layout": "frame",
+      "motif": "halftone",
+      "idx": "024",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 9.1,
+        "cond": "多云",
+        "hum": 94,
+        "wind": 15
+      }
+    },
+    {
+      "date": "2026-11-15",
+      "file": "poster_history_20261115.html",
+      "module": "WEATHER",
+      "style": "neo-chinese",
+      "styleName": "Neo Chinese",
+      "styleZh": "新中式留白",
+      "layout": "wall",
+      "motif": "hairlines",
+      "idx": "023",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 9.1,
+        "cond": "多云",
+        "hum": 61,
+        "wind": 7
+      }
+    },
+    {
+      "date": "2026-11-14",
+      "file": "poster_history_20261114.html",
+      "module": "WEATHER",
+      "style": "terminal",
+      "styleName": "Terminal",
+      "styleZh": "终端",
+      "layout": "wall",
+      "motif": "matrix",
+      "idx": "022",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 15.6,
+        "cond": "晴",
+        "hum": 79,
+        "wind": 4
+      }
+    },
+    {
+      "date": "2026-11-13",
+      "file": "poster_history_20261113.html",
+      "module": "WEATHER",
+      "style": "constructivism",
+      "styleName": "Constructivism",
+      "styleZh": "构成主义",
+      "layout": "diagonal",
+      "motif": "opart",
+      "idx": "021",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 10.7,
+        "cond": "多云",
+        "hum": 71,
+        "wind": 5
+      }
+    },
+    {
+      "date": "2026-11-12",
+      "file": "poster_history_20261112.html",
+      "module": "WEATHER",
+      "style": "art-deco",
+      "styleName": "Art Deco",
+      "styleZh": "装饰艺术",
+      "layout": "frame",
+      "motif": "deco",
+      "idx": "020",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 17.4,
+        "cond": "多云",
+        "hum": 79,
+        "wind": 9
+      }
+    },
+    {
+      "date": "2026-11-11",
+      "file": "poster_history_20261111.html",
+      "module": "WEATHER",
+      "style": "ru-construct",
+      "styleName": "Constructivism",
+      "styleZh": "俄式构成主义",
+      "layout": "diagonal",
+      "motif": "opart",
+      "idx": "019",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 8,
+        "cond": "晴",
+        "hum": 88,
+        "wind": 16
+      }
+    },
+    {
+      "date": "2026-11-10",
+      "file": "poster_history_20261110.html",
+      "module": "WEATHER",
+      "style": "editorial",
+      "styleName": "Editorial",
+      "styleZh": "杂志编辑",
+      "layout": "split",
+      "motif": "hairlines",
+      "idx": "018",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 10.1,
+        "cond": "小雨",
+        "hum": 58,
+        "wind": 16
+      }
+    },
+    {
+      "date": "2026-11-09",
+      "file": "poster_history_20261109.html",
+      "module": "WEATHER",
+      "style": "vaporwave-vhs",
+      "styleName": "Vaporwave",
+      "styleZh": "蒸汽波",
+      "layout": "center",
+      "motif": "perspective",
+      "idx": "017",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 13.6,
+        "cond": "小雨",
+        "hum": 83,
+        "wind": 3
+      }
+    },
+    {
+      "date": "2026-11-08",
+      "file": "poster_history_20261108.html",
+      "module": "WEATHER",
+      "style": "op-art",
+      "styleName": "Op Art",
+      "styleZh": "欧普艺术",
+      "layout": "diagonal",
+      "motif": "opart",
+      "idx": "016",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 6.9,
+        "cond": "多云",
+        "hum": 82,
+        "wind": 15
+      }
+    },
+    {
+      "date": "2026-11-07",
+      "file": "poster_history_20261107.html",
+      "module": "WEATHER",
+      "style": "maximalism",
+      "styleName": "Maximalism",
+      "styleZh": "极繁主义",
+      "layout": "tiles",
+      "motif": "blobs",
+      "idx": "015",
+      "season": "AUTUMN",
+      "history": true,
+      "simulated": true,
+      "weather": {
+        "temp": 12.6,
+        "cond": "小雨",
+        "hum": 82,
+        "wind": 15
+      }
     }
   ]
 }

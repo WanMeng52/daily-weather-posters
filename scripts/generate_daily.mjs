@@ -1165,7 +1165,7 @@ function seasonOfMonth(m) {
   return 'autumn';
 }
 
-export { main };
+export { main, renderPoster, STYLES };
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch(e => { console.error(e); process.exit(1); });
 }
