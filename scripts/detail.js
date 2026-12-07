@@ -203,6 +203,242 @@
   var iframe = $id('poster');
   if (iframe && p) iframe.src = p;
 
+  /* ---------- 设计系统解析：色板 / 网格 / 字体 ----------
+     数据来源分三层，优先级从低到高：
+     0) 静态回退（分类点缀色 + 站点暗色底）
+     1) 海报 HTML 中的 CSS 变量（--bg / --ink / --accent / --acc / --mute）
+     2) iframe 内海报 DOM 的 computedStyle（含解析后的 rgb 与真实网格尺寸） */
+  var SYS_FALLBACK = {
+    bg: '#0B0B0C',
+    ink: '#F5F6F4',
+    accent: (CATS[catKey] && CATS[catKey].color) || '#CCFF00',
+    mute: '#7E8489'
+  };
+  var sys = {
+    bg: '', ink: '', accent: '', mute: '',
+    cols: 12, baseline: 48, layout: '',
+    display: '', body: '', mono: '',
+    priority: 0
+  };
+
+  function hex2(v) {
+    v = String(v || '').trim();
+    if (!v) return '';
+    if (v.charAt(0) === '#') {
+      var h = v.slice(1);
+      if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join('');
+      if (h.length === 8) h = h.slice(0, 6);
+      return /^[0-9a-f]{6}$/i.test(h) ? '#' + h.toUpperCase() : '';
+    }
+    var m = /^rgba?\(([^)]+)\)$/i.exec(v);
+    if (m) {
+      var parts = m[1].split(',').map(function (x) { return parseFloat(x); });
+      if (parts.length >= 3 && !(parts.length > 3 && parts[3] === 0)) {
+        return '#' + parts.slice(0, 3).map(function (n) {
+          var s = Math.max(0, Math.min(255, Math.round(n))).toString(16);
+          return s.length < 2 ? '0' + s : s;
+        }).join('').toUpperCase();
+      }
+    }
+    return '';
+  }
+
+  /* 在真实文档里给自定义属性做一次 probe，把 var() / 颜色关键字解析成 rgb */
+  function cssVarColor(doc, root, name) {
+    var win = doc.defaultView;
+    var raw = '';
+    try { raw = win.getComputedStyle(root).getPropertyValue(name).trim(); } catch (e) { return ''; }
+    if (!raw) return '';
+    var probe = doc.createElement('span');
+    probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:1px;' +
+      'opacity:0;pointer-events:none;background-color:' + raw;
+    root.appendChild(probe);
+    var out = '';
+    try { out = hex2(win.getComputedStyle(probe).backgroundColor); } catch (e) { out = ''; }
+    if (probe.parentNode) probe.parentNode.removeChild(probe);
+    return out;
+  }
+
+  function computedColor(doc, selector) {
+    var el = doc.querySelector(selector);
+    if (!el) return '';
+    try { return hex2(doc.defaultView.getComputedStyle(el).color); } catch (e) { return ''; }
+  }
+
+  function firstFamily(stack) {
+    var s = String(stack || '').split(',')[0] || '';
+    return s.replace(/["']/g, '').trim();
+  }
+
+  function fontKind(stack) {
+    var s = String(stack || '').toLowerCase();
+    if (!s) return 'SYSTEM';
+    if (/mono|menlo|consolas|courier|code/.test(s)) return 'MONOSPACE';
+    if (/sans|helvetica|arial|inter|pingfang|futura|gothic|grotesk/.test(s)) return 'SANS-SERIF';
+    if (/serif|georgia|times|songti|宋|ming|mincho/.test(s)) return 'SERIF';
+    return 'DISPLAY';
+  }
+
+  /* 从海报 HTML 文本里抽 CSS 变量（兜底，不依赖 iframe 加载成功） */
+  function grabVar(txt, names) {
+    for (var i = 0; i < names.length; i++) {
+      var re = new RegExp('--' + names[i] + '\\s*:\\s*([^;{}]+)', 'i');
+      var m = re.exec(txt);
+      if (!m) continue;
+      var v = m[1].trim().replace(/^["']|["']$/g, '');
+      if (/^#[0-9a-f]{3,8}$/i.test(v) || /^rgba?\(/i.test(v)) return v;
+    }
+    return '';
+  }
+  function grabFont(txt, name) {
+    var m = new RegExp('--' + name + '\\s*:\\s*([^;{}]+)', 'i').exec(txt);
+    return m ? m[1].trim().replace(/^["']|["']$/g, '') : '';
+  }
+  function systemFromText(txt) {
+    if (!txt) return null;
+    var d = {
+      bg: grabVar(txt, ['bg']),
+      ink: grabVar(txt, ['ink']),
+      accent: grabVar(txt, ['accent', 'acc']),
+      mute: grabVar(txt, ['mute']),
+      display: grabFont(txt, 'display'),
+      body: grabFont(txt, 'body'),
+      mono: grabFont(txt, 'mono')
+    };
+    var ml = /data-layout="([\w-]+)"/i.exec(txt);
+    if (ml) d.layout = ml[1];
+    var gm = /calc\(\s*100%\s*\/\s*(\d+)\s*\)/i.exec(txt);
+    if (gm) d.cols = parseInt(gm[1], 10);
+    var bm = /100%\s+(\d+)px\s*\}/i.exec(txt);
+    if (bm) d.baseline = parseInt(bm[1], 10);
+    return d;
+  }
+
+  /* 从 iframe 内海报 DOM 的 computedStyle 抽取（最准确） */
+  function systemFromDoc(doc) {
+    var root = doc.querySelector('.p') || doc.querySelector('.frame') ||
+      doc.querySelector('article.frame') || doc.querySelector('body > .frame');
+    if (!root) return null;
+    var win = doc.defaultView;
+    var cs = win.getComputedStyle(root);
+    var d = {
+      bg: hex2(cs.backgroundColor),
+      ink: hex2(cs.color),
+      accent: cssVarColor(doc, root, '--accent') || cssVarColor(doc, root, '--acc') ||
+        computedColor(doc, '.sp, .zh, .tag, .accent'),
+      mute: cssVarColor(doc, root, '--mute') ||
+        computedColor(doc, '.kicker, .k, .sub, .foot'),
+      body: cs.fontFamily || '',
+      layout: doc.documentElement.getAttribute('data-layout') || ''
+    };
+    var title = doc.querySelector('.title') || doc.querySelector('h1');
+    if (title) d.display = win.getComputedStyle(title).fontFamily || '';
+    var monoEl = doc.querySelector('.kicker, .k, .foot, .sp, dt');
+    if (monoEl) d.mono = win.getComputedStyle(monoEl).fontFamily || '';
+
+    var grid = doc.querySelector('.rules-grid') || doc.querySelector('.grid-bg');
+    if (grid) {
+      var bs = win.getComputedStyle(grid).backgroundSize;
+      var m = /([\d.]+)px\s+100%\s*,\s*100%\s+([\d.]+)px/i.exec(bs);
+      var w = root.getBoundingClientRect().width;
+      if (m && w > 0) {
+        var cols = Math.round(w / parseFloat(m[1]));
+        if (cols >= 2 && cols <= 24) d.cols = cols;
+        d.baseline = Math.round(parseFloat(m[2])) || d.baseline;
+      }
+    }
+    return d;
+  }
+
+  function mergeSystem(data, priority) {
+    if (!data || priority < sys.priority) return;
+    ['bg', 'ink', 'accent', 'mute', 'display', 'body', 'mono', 'layout'].forEach(function (k) {
+      if (data[k]) sys[k] = data[k];
+    });
+    if (data.cols) sys.cols = data.cols;
+    if (data.baseline) sys.baseline = data.baseline;
+    sys.priority = priority;
+    renderSystem();
+  }
+
+  function renderSystem() {
+    var box = $id('design-system');
+    if (!box) return;
+
+    var palette = [
+      { k: 'BG', v: sys.bg || SYS_FALLBACK.bg },
+      { k: 'INK', v: sys.ink || SYS_FALLBACK.ink },
+      { k: 'ACCENT', v: sys.accent || SYS_FALLBACK.accent },
+      { k: 'MUTE', v: sys.mute || SYS_FALLBACK.mute }
+    ];
+    var wrap = $id('sys-swatches');
+    if (wrap) {
+      wrap.innerHTML = '';
+      palette.forEach(function (item) {
+        var row = document.createElement('div');
+        row.className = 'sw';
+        var chip = document.createElement('i');
+        chip.style.backgroundColor = item.v;
+        chip.setAttribute('aria-hidden', 'true');
+        var txt = document.createElement('span');
+        txt.className = 'sw-txt';
+        var b = document.createElement('b');
+        b.textContent = item.k;
+        var em = document.createElement('em');
+        em.textContent = item.v;
+        txt.appendChild(b);
+        txt.appendChild(em);
+        row.appendChild(chip);
+        row.appendChild(txt);
+        wrap.appendChild(row);
+      });
+    }
+
+    if ($id('sys-grid')) {
+      $id('sys-grid').textContent = (sys.cols || 12) + '-COLUMN GRID / 8PT BASE';
+    }
+    if ($id('sys-grid-sub')) {
+      $id('sys-grid-sub').textContent = 'BASELINE ' + (sys.baseline || 48) + 'PX · RULE 1PX' +
+        (sys.layout ? ' · LAYOUT ' + String(sys.layout).toUpperCase() : '');
+    }
+    if ($id('sys-type')) {
+      var dk = fontKind(sys.display || sys.body);
+      var bk = fontKind(sys.body || sys.display);
+      $id('sys-type').textContent = dk + ' / ' + bk;
+    }
+    if ($id('sys-type-sub')) {
+      var fams = [];
+      if (firstFamily(sys.display)) fams.push(firstFamily(sys.display));
+      if (firstFamily(sys.body) && firstFamily(sys.body) !== fams[0]) fams.push(firstFamily(sys.body));
+      $id('sys-type-sub').textContent = fams.length ? fams.join(' / ').toUpperCase() : 'SYSTEM FONT STACK';
+    }
+    if ($id('sys-no')) {
+      $id('sys-no').textContent = (date ? date.replace(/-/g, '.') : '—') + ' · ' +
+        String(module || cat.en).toUpperCase();
+    }
+    if ($id('sys-foot')) {
+      $id('sys-foot').textContent = sys.priority >= 2
+        ? T('源自海报 DOM 实时计算', 'EXTRACTED FROM POSTER CSSOM')
+        : sys.priority === 1
+          ? T('源自海报 CSS 变量', 'PARSED FROM POSTER CSS VARS')
+          : T('静态回退色板', 'STATIC FALLBACK PALETTE');
+    }
+  }
+
+  function bootSystemPanel() {
+    renderSystem();
+    if (!iframe) return;
+    function fromDoc() {
+      var doc;
+      try { doc = iframe.contentDocument; } catch (e) { doc = null; }
+      if (!doc || doc.readyState !== 'complete') return;
+      mergeSystem(systemFromDoc(doc), 2);
+    }
+    iframe.addEventListener('load', fromDoc, { once: false });
+    fromDoc();
+  }
+  bootSystemPanel();
+
   /* ---------- 一键下载：把人眼看到的海报截成不可编辑的 PNG ----------
      海报本身在 iframe 里（同源），所以把 html2canvas 注入 iframe 文档，
      直接截取 iframe 内的根容器；Unsplash 外链底图走 useCORS 避免白屏。 */
@@ -528,6 +764,7 @@
           .then(function (t) {
             var ms = /data-style="([\w-]+)"/i.exec(t || '');
             var ml = /data-layout="([\w-]+)"/i.exec(t || '');
+            mergeSystem(systemFromText(t), 1);
             return {
               style: ms ? ms[1].toLowerCase() : '',
               layout: ml ? ml[1].toLowerCase() : ''
@@ -738,5 +975,6 @@
     renderLuck();
     renderData();
     renderProfile();
+    renderSystem();
   });
 })();

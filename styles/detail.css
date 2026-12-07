@@ -203,6 +203,37 @@ a.back:hover {
 .dn-row dt{font-family:var(--mono);font-size:8px;letter-spacing:.16em;color:var(--mute);opacity:.6}
 .dn-row dd{margin:0;font-family:var(--mono);font-size:8px;line-height:1.7;color:#C9CDCB;word-break:break-word}
 
+/* ---------- 设计系统解析：1px 线框 + 真实色块 + 极小等宽字 ---------- */
+.design-system{display:flex;flex-direction:column;margin:0;border:1px solid var(--line);
+               background:rgba(245,246,244,.012)}
+.ds-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+         padding:8px 9px;border-bottom:1px solid var(--line)}
+.ds-title{font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.2em;
+          text-transform:uppercase;color:var(--accent)}
+.ds-no{font-family:var(--mono);font-size:7px;letter-spacing:.16em;color:var(--mute);
+       opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-block{padding:9px;border-bottom:1px solid var(--line)}
+.ds-k{font-family:var(--mono);font-size:8px;letter-spacing:.16em;color:var(--mute);
+      opacity:.62;text-transform:uppercase}
+.swatches{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}
+.sw{display:flex;align-items:center;gap:6px;min-width:0}
+.sw i{display:block;flex:0 0 24px;width:24px;height:24px;
+      border:1px solid rgba(245,246,244,.28);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.sw-txt{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1}
+.sw b{font-family:var(--mono);font-size:7px;font-weight:400;letter-spacing:.14em;
+      color:var(--mute);opacity:.7}
+.sw em{font-family:var(--mono);font-size:8px;font-style:normal;letter-spacing:.03em;
+       color:#C9CDCB;white-space:nowrap}
+.ds-row{display:flex;flex-direction:column;gap:4px;padding:8px 9px;border-bottom:1px solid var(--line)}
+.ds-row:last-of-type{border-bottom:0}
+.ds-v{font-family:var(--mono);font-size:8px;line-height:1.5;letter-spacing:.09em;
+      color:#C9CDCB;word-break:break-word}
+.ds-sub{font-family:var(--mono);font-size:7px;line-height:1.6;letter-spacing:.08em;
+        color:var(--mute);opacity:.62;word-break:break-word}
+.ds-foot{margin:0;padding:7px 9px;border-top:1px solid var(--line);
+         font-family:var(--mono);font-size:6.5px;letter-spacing:.16em;line-height:1.5;
+         color:var(--mute);opacity:.5;text-transform:uppercase}
+
 /* ---------- 延伸阅读：1px 细线 + 极小等宽字 ---------- */
 .ext-read{margin:0;display:flex;flex-direction:column}
 .er-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
