@@ -15,7 +15,16 @@
                rulesEn: ['Axonometric perspective grid', 'Engineering dimension callouts', '1px hairline outlines'] },
     ipui:    { en: 'IP & UI',    zh: '角色与界面', color: '#779E00',
                rules: ['几何人形 / 界面构件', '进度与数据可视化', '暗黑科技风'],
-               rulesEn: ['Geometric figures / UI parts', 'Progress and data visualization', 'Dark tech aesthetic'] }
+               rulesEn: ['Geometric figures / UI parts', 'Progress and data visualization', 'Dark tech aesthetic'] },
+    arch:    { en: 'ARCHITECTURE', zh: '建筑空间', color: '#ACE600',
+               rules: ['轴测 / 等距空间构成', '结构层级与光影', '工程制图式标注'],
+               rulesEn: ['Axonometric / isometric volumes', 'Structural hierarchy and light', 'Engineering-drawing annotations'] },
+    color:   { en: 'COLOR_EXPERIMENT', zh: '色彩实验', color: '#DDFF75',
+               rules: ['高饱和对比色组', '渐变 / 霓虹光晕', '色彩面积 7:2:1'],
+               rulesEn: ['High-saturation color pairs', 'Gradient / neon glow', 'Color area ratio 7:2:1'] },
+    texture: { en: 'TEXTURE', zh: '材质肌理', color: '#91C200',
+               rules: ['纸张 / 颗粒 / 噪点', '叠印与错版质感', '低饱和大地色'],
+               rulesEn: ['Paper / grain / noise', 'Overprint and misregistration', 'Low-saturation earth tones'] }
   };
 
   /* ---------- 延伸阅读：按分类静态匹配的经典书目 ---------- */
@@ -108,12 +117,18 @@
   var CONTRAST = {
     typo: ['高对比 · 巨字 / 注记 ≈ 8:1', 'HIGH CONTRAST · DISPLAY / CAPTION ≈ 8:1'],
     spatial: ['中高对比 · 细线 / 注记 ≈ 6:1', 'MID-HIGH CONTRAST · HAIRLINE / CAPTION ≈ 6:1'],
-    ipui: ['暗底荧光 / 注记 ≈ 7:1', 'DARK LIME · CAPTION ≈ 7:1']
+    ipui: ['暗底荧光 / 注记 ≈ 7:1', 'DARK LIME · CAPTION ≈ 7:1'],
+    arch: ['中对比 · 结构灰阶 / 标注 ≈ 6:1', 'MID CONTRAST · STRUCTURAL GRAY / CAPTION ≈ 6:1'],
+    color: ['极高对比 · 撞色 / 荧光 ≈ 9:1', 'EXTREME CONTRAST · CLASH / NEON ≈ 9:1'],
+    texture: ['低对比 · 纸感 / 颗粒 ≈ 4.5:1', 'LOW CONTRAST · PAPER / GRAIN ≈ 4.5:1']
   };
   var SPACE = {
     typo: ['≈ 35% · 连片留白', '≈ 35% · CONTIGUOUS NEGATIVE SPACE'],
     spatial: ['≈ 30% · 边缘留白', '≈ 30% · EDGE NEGATIVE SPACE'],
-    ipui: ['≈ 28% · 模块留白', '≈ 28% · MODULE NEGATIVE SPACE']
+    ipui: ['≈ 28% · 模块留白', '≈ 28% · MODULE NEGATIVE SPACE'],
+    arch: ['≈ 32% · 轴测纵深留白', '≈ 32% · AXONOMETRIC DEPTH SPACE'],
+    color: ['≈ 22% · 高密色块', '≈ 22% · DENSE COLOR FIELDS'],
+    texture: ['≈ 26% · 肌理满版', '≈ 26% · FULL-BLEED TEXTURE']
   };
   function renderNotes(meta) {
     meta = meta || {};

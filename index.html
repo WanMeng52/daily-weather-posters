@@ -198,6 +198,10 @@
   .card[data-cat="spatial"]{--cat:#ACE600}
   .card[data-cat="ipui"]{--cat:#779E00}
   .card[data-cat="typo"]{--cat:#CCFF00}
+  /* 新增三大类：仍沿用同一荧光绿的明度阶，不引入新色相 */
+  .card[data-cat="arch"]{--cat:#ACE600}
+  .card[data-cat="texture"]{--cat:#91C200}
+  .card[data-cat="color"]{--cat:#DDFF75}
   /* 卡片占位：iframe 未挂载时只显示纯色底，不画任何装饰线 */
   .card.shot-idle .shot{background:var(--panel)}
   .grid .shot::before,
@@ -258,6 +262,11 @@
   /* 选中项：不换色，只用同一荧光绿的不透明度与字重区分 */
   .fbtn.on{opacity:1;border-bottom-color:currentColor;font-weight:900}
   .fbtn b{font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.06em;opacity:.55;margin-left:7px}
+  /* 分类网格：默认只展示 2 排（约 8–10 张），VIEW ALL 展开全部 */
+  .filter-grid:not(.is-expanded) > .card.view-clip{display:none!important}
+  .grid-foot{text-align:center;margin:26px 0 0}
+  .grid-foot[hidden]{display:none}
+  .grid-foot .day-more{margin:0 auto;justify-content:center}
   .card[hidden]{display:none}
   .cap .mch{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--accent);
             border:1px solid currentColor;padding:1px 5px;white-space:nowrap}
@@ -740,6 +749,9 @@
           <option value="typo">Typography</option>
           <option value="spatial">Spatial</option>
           <option value="ipui">IP / UI</option>
+          <option value="color">Color Experiment</option>
+          <option value="arch">Architecture</option>
+          <option value="texture">Texture</option>
         </select>
       </label>
       <label class="navsel"><span data-i18n="nav_year">YEAR</span>
@@ -794,13 +806,16 @@
   <section class="wheel-sec filter-sec" id="filter-sec">
     <div class="wheel-head">
       <span>CATEGORY FILTER / <b>QUICK PREVIEW</b></span>
-      <span>200 × 300 · 4 MODULES</span>
+      <span>200 × 300 · 7 MODULES</span>
     </div>
     <div class="filters" id="filters">
       <button type="button" class="fbtn on" data-f="ALL">ALL <b>—</b></button>
       <button type="button" class="fbtn" data-f="typo">TYPOGRAPHY <b>—</b></button>
       <button type="button" class="fbtn" data-f="spatial">SPATIAL <b>—</b></button>
       <button type="button" class="fbtn" data-f="ipui">IP &amp; UI <b>—</b></button>
+      <button type="button" class="fbtn" data-f="color">COLOR_EXPERIMENT <b>—</b></button>
+      <button type="button" class="fbtn" data-f="arch">ARCHITECTURE <b>—</b></button>
+      <button type="button" class="fbtn" data-f="texture">TEXTURE <b>—</b></button>
     </div>
     <div class="grid filter-grid" id="archive-grid">
 <!-- ARCHIVE_CARDS -->
@@ -875,6 +890,9 @@
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">UI</span><span class="cap-title">UI · 界面概念</span></div>
     </a>
     <!-- /ARCHIVE_CARDS -->
+    </div>
+    <div class="grid-foot" id="archive-grid-foot" hidden>
+      <button type="button" class="day-more" id="archive-view-all" aria-expanded="false">[ 查看全部作品 / VIEW ALL ]</button>
     </div>
     <div class="nomatch" id="no-match" hidden><b>ERR:</b> NO_MATCHING_LOGS_FOUND</div>
   </section>
@@ -1091,7 +1109,7 @@
 </script>
 <script src="scripts/main.js" defer></script>
 <script>
-/* 画廊筛选：分类 + 年份/月份 + 搜索，全站联动并同步 URL */
+/* 画廊筛选：分类 + 年份/月份 + 搜索 + 2 排限量 + 历史海报动态并入 */
 (function () {
   var grid = document.getElementById('archive-grid');
   if (!grid) return;
@@ -1102,26 +1120,82 @@
   var monthSel = document.getElementById('nav-month');
   var qInput = document.getElementById('q');
   var noMatch = document.getElementById('no-match');
-  var allCards = Array.prototype.slice.call(grid.querySelectorAll(':scope > .card[data-cat]'));
+  var foot = document.getElementById('archive-grid-foot');
+  var viewBtn = document.getElementById('archive-view-all');
 
-  /* 性能：仅保留裁剪后的卡片；iframe 由 main.js 的视口虚拟化按需挂载 */
-  allCards.forEach(function (c) {
-    var f = c.querySelector('iframe');
-    if (f && !f.hasAttribute('data-src')) f.setAttribute('data-src', f.getAttribute('src') || '');
-  });
+  var allCards = [];
+  var dynCards = [];
+  var expanded = false;
+  var visibleNow = [];
+
+  var CAT_LABEL = {
+    typo: 'TYPOGRAPHY', spatial: 'SPATIAL', ipui: 'IP & UI',
+    arch: 'ARCHITECTURE', texture: 'TEXTURE', color: 'COLOR EXP.'
+  };
+
+  /* 旧 manifest 没有新分类：按 style / name / motif 关键词做前端映射 */
+  var CAT_RULES = [
+    { cat: 'arch', re: /spatial|isometric|deconstruct|glassmorphism|brutalism|bauhaus|architect|建筑|空间|展板|构造/ },
+    { cat: 'texture', re: /risograph|wabi|op-art|op art|texture|grain|wasteland|material|neumorphism|肌理|材质|纹理|纸/ },
+    { cat: 'color', re: /vaporwave|acid|memphis|y2k|popdot|pop|neon|chrome|glitch|color|maximal|彩色|色彩/ },
+    { cat: 'typo', re: /typography|typo|editorial|swiss|constructivism|minimal|terminal|art-deco|neo-chinese|cyberpunk|排版|字体/ }
+  ];
+
+  var CAT_WORDS = {
+    typo: 'typography typo 排版 字体 印刷',
+    spatial: 'spatial 空间 建筑 展板 城市',
+    ipui: 'ip ui ipui 界面 交互 组件 产品',
+    arch: 'architecture arch spatial 建筑 空间 展板 构造',
+    texture: 'texture 材质 肌理 纹理 纸张 颗粒',
+    color: 'color experiment 色彩 实验 高饱和 霓虹'
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
   function dateOf(c) {
     var m = /[?&]date=([\d-]+)/.exec(c.getAttribute('href') || '');
     return m ? m[1] : '';
   }
 
+  function pathOf(c) {
+    var href = (c.getAttribute('href') || '').replace(/&amp;/g, '&');
+    var m = /[?&]p=([^&]+)/.exec(href);
+    if (!m) return href;
+    try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+  }
+
   function normalizeCat(v) {
-    var s = String(v || '').trim().toUpperCase();
+    var s = String(v || '').trim().toUpperCase().replace(/[\s_-]+/g, ' ');
     if (!s || s === 'ALL') return 'ALL';
     if (s === 'TYPOGRAPHY' || s === 'TYPO') return 'typo';
     if (s === 'SPATIAL') return 'spatial';
     if (s === 'IP & UI' || s === 'IP&UI' || s === 'IP/UI' || s === 'IPUI' || s === 'IP' || s === 'UI') return 'ipui';
+    if (s === 'COLOR EXPERIMENT' || s === 'COLOR' || s === 'COLOREXPERIMENT' || s === 'COLOUR') return 'color';
+    if (s === 'ARCHITECTURE' || s === 'ARCH' || s === 'ARCHITECTURAL') return 'arch';
+    if (s === 'TEXTURE' || s === 'TEXTURES' || s === 'MATERIAL') return 'texture';
     return 'ALL';
+  }
+
+  function catMatch(c, f) {
+    if (f === 'ALL') return true;
+    if (c.dataset.cat === f) return true;
+    if (c.dataset.catAlt && (' ' + c.dataset.catAlt + ' ').indexOf(' ' + f + ' ') !== -1) return true;
+    return false;
+  }
+
+  function mapEntry(e) {
+    var mod = String(e.module || '').toUpperCase();
+    if (mod === 'SPATIAL') return 'arch';
+    if (mod === 'UI' || mod === 'IP' || mod === 'IPUI' || mod === 'IP & UI') return 'ipui';
+    var s = [e.style, e.styleName, e.styleZh, e.module, e.motif, e.layout].join(' ').toLowerCase();
+    for (var i = 0; i < CAT_RULES.length; i++) {
+      if (CAT_RULES[i].re.test(s)) return CAT_RULES[i].cat;
+    }
+    return 'typo';
   }
 
   function setSelect(sel, val) {
@@ -1131,24 +1205,47 @@
     }
   }
 
-  /* 由实际卡片日期生成年份 / 月份选项 */
-  var years = {}, months = {};
-  allCards.forEach(function (c) {
-    var d = dateOf(c);
-    if (!d) return;
-    years[d.slice(0, 4)] = 1;
-    months[d.slice(5, 7)] = 1;
-  });
-  if (yearSel) Object.keys(years).sort().reverse().forEach(function (y) {
-    var o = document.createElement('option'); o.value = y; o.textContent = y; yearSel.appendChild(o);
-  });
-  if (monthSel) Object.keys(months).sort().forEach(function (mm) {
-    var o = document.createElement('option'); o.value = mm; o.textContent = mm; monthSel.appendChild(o);
-  });
+  function collectCards() {
+    allCards = Array.prototype.slice.call(grid.querySelectorAll(':scope > .card[data-cat]'));
+    allCards.forEach(function (c) {
+      var f = c.querySelector('iframe');
+      if (f && !f.hasAttribute('data-src')) f.setAttribute('data-src', f.getAttribute('src') || '');
+      if (c.dataset.cat === 'spatial') c.dataset.catAlt = 'arch';
+    });
+  }
+
+  /* 年份 / 月份选项由实际卡片日期生成，动态并入历史海报后可重建 */
+  function buildDateSelects() {
+    var yv = yearSel ? yearSel.value : 'ALL';
+    var mv = monthSel ? monthSel.value : 'ALL';
+    var years = {}, months = {};
+    allCards.forEach(function (c) {
+      var d = dateOf(c);
+      if (!d) return;
+      years[d.slice(0, 4)] = 1;
+      months[d.slice(5, 7)] = 1;
+    });
+    if (yearSel) {
+      while (yearSel.options.length > 1) yearSel.remove(1);
+      Object.keys(years).sort().reverse().forEach(function (y) {
+        var o = document.createElement('option'); o.value = y; o.textContent = y; yearSel.appendChild(o);
+      });
+      yearSel.value = years[yv] ? yv : 'ALL';
+    }
+    if (monthSel) {
+      while (monthSel.options.length > 1) monthSel.remove(1);
+      Object.keys(months).sort().forEach(function (mm) {
+        var o = document.createElement('option'); o.value = mm; o.textContent = mm; monthSel.appendChild(o);
+      });
+      monthSel.value = months[mv] ? mv : 'ALL';
+    }
+  }
 
   function count(f) {
-    return f === 'ALL' ? allCards.length : allCards.filter(function (c) { return c.dataset.cat === f; }).length;
+    if (f === 'ALL') return allCards.length;
+    return allCards.filter(function (c) { return catMatch(c, f); }).length;
   }
+
   function syncCounts() {
     if (!wrap) return;
     wrap.querySelectorAll('.fbtn').forEach(function (btn) {
@@ -1156,12 +1253,6 @@
       if (b) b.textContent = String(count(btn.dataset.f)).padStart(2, '0');
     });
   }
-
-  var CAT_WORDS = {
-    typo: 'typography typo 排版 字体 印刷',
-    spatial: 'spatial 空间 建筑 展板 城市',
-    ipui: 'ip ui ipui 界面 交互 组件 产品'
-  };
 
   /* 可搜索文本：标题 / 分类 / 日期 / 模块（严格按需求，不塞入无关天气词） */
   function searchText(c) {
@@ -1196,34 +1287,218 @@
     } catch (e) {}
   }
 
+  /* 两排上限：优先读网格实际列数（auto-fill 后是像素轨道），×2 即两排 */
+  function viewLimit() {
+    var cols = 0;
+    try {
+      var tracks = window.getComputedStyle(grid).gridTemplateColumns || '';
+      if (tracks && !/subgrid|masonry/.test(tracks)) {
+        cols = tracks.trim().split(/\s+/).filter(function (t) { return parseFloat(t) > 0; }).length;
+      }
+    } catch (e) {}
+    if (!cols) {
+      var w = grid.clientWidth || window.innerWidth || 1200;
+      var minW = w <= 520 ? 140 : 200;
+      var gap = w <= 520 ? 14 : 22;
+      cols = Math.max(1, Math.floor((Math.min(w, 1120) + gap) / (minW + gap)));
+    }
+    return Math.max(2, Math.min(12, cols * 2));
+  }
+
+  function syncViewAll() {
+    var over = visibleNow.length > viewLimit();
+    if (expanded && !over) {
+      expanded = false;
+      grid.classList.remove('is-expanded');
+    }
+    grid.classList.toggle('is-expanded', expanded);
+    if (foot) foot.hidden = !(expanded || over);
+    if (viewBtn) {
+      viewBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      viewBtn.textContent = expanded
+        ? '[ 收起作品 / COLLAPSE ]'
+        : '[ 查看全部作品 / VIEW ALL ]' + (over ? ' · ' + visibleNow.length : '');
+    }
+  }
+
   function apply() {
     var cat = catSel ? catSel.value : 'ALL';
     var y = yearSel ? yearSel.value : 'ALL';
     var mm = monthSel ? monthSel.value : 'ALL';
     var q = qInput ? qInput.value.trim().toLowerCase() : '';
-    var visible = 0;
+    var visible = [];
 
     allCards.forEach(function (c) {
       var d = dateOf(c);
-      var baseOk = (cat === 'ALL' || c.dataset.cat === cat)
+      var baseOk = catMatch(c, cat)
         && (y === 'ALL' || d.slice(0, 4) === y)
         && (mm === 'ALL' || d.slice(5, 7) === mm);
       var hit = !q || searchText(c).indexOf(q) !== -1;
       var show = baseOk && hit;
       c.hidden = !show;
       c.classList.toggle('hit', !!q && show);
-      if (show) visible++;
+      if (show) visible.push(c);
     });
 
-    if (noMatch) noMatch.hidden = visible !== 0;
+    visibleNow = visible;
+    var limit = viewLimit();
+    visible.forEach(function (c, i) {
+      c.classList.toggle('view-clip', !expanded && i >= limit);
+    });
+
+    if (noMatch) noMatch.hidden = visible.length !== 0;
 
     if (wrap) wrap.querySelectorAll('.fbtn').forEach(function (btn) {
       btn.classList.toggle('on', btn.dataset.f === cat);
     });
 
+    syncViewAll();
     syncURL(cat, y, mm, q);
   }
 
+  /* ---------- 历史海报并入：读取 manifest，把 30 张历史作品按标签映射分类 ---------- */
+  function buildHistoryCard(e) {
+    var file = e.file || '';
+    if (!file) return null;
+    var p = e.path || ('archive/' + file);
+    var date = e.date || '';
+    var cat = mapEntry(e);
+    var title = e.styleName || e.style || 'POSTER';
+    var zh = e.styleZh || '';
+    var full = title + (zh && String(zh).toUpperCase() !== String(title).toUpperCase() ? ' · ' + zh : '');
+    var module = e.module || 'WEATHER';
+    var href = 'detail.html?p=' + encodeURIComponent(p) +
+      '&cat=' + cat +
+      '&style=' + encodeURIComponent(full) +
+      '&date=' + encodeURIComponent(date) +
+      '&module=' + encodeURIComponent(module);
+
+    var a = document.createElement('a');
+    a.className = 'card shot-idle';
+    a.href = href;
+    a.dataset.cat = cat;
+    a.dataset.title = title;
+    a.dataset.module = module;
+    a.setAttribute('data-src-path', p);
+    a.setAttribute('style', '--cat:' + (cat === 'arch' ? '#ACE600' : cat === 'texture' ? '#91C200' : cat === 'color' ? '#DDFF75' : '#CCFF00'));
+    a.innerHTML =
+      '<span class="tag">' + esc(CAT_LABEL[cat] || 'WEATHER') + '</span>' +
+      '<div class="shot"><iframe loading="lazy" tabindex="-1" scrolling="no" data-src="' + esc(p) + '" title="' + esc(full) + '"></iframe></div>' +
+      '<div class="cap"><span class="cap-date"><b>' + esc(date.replace(/-/g, '.')) + '</b></span>' +
+      '<span class="mch">' + esc(module) + '</span>' +
+      '<span class="cap-title">' + esc(full) + '</span></div>';
+    a.__dyn = true;
+    return a;
+  }
+
+  function loadHistory() {
+    function getJSON(url) {
+      return fetch(url, { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      });
+    }
+    return getJSON('manifest.json').catch(function () {
+      return getJSON('archive/manifest.json');
+    }).then(function (doc) {
+      var entries = (doc && doc.entries) || [];
+      if (!entries.length) return;
+      var seen = Object.create(null);
+      allCards.forEach(function (c) { seen[pathOf(c)] = 1; });
+      var frag = document.createDocumentFragment();
+      var added = 0;
+      entries.forEach(function (e) {
+        if (!e || !e.file) return;
+        var p = e.path || ('archive/' + e.file);
+        var key = p;
+        if (seen[key]) return;
+        seen[key] = 1;
+        var card = buildHistoryCard(e);
+        if (card) { frag.appendChild(card); dynCards.push(card); added++; }
+      });
+      if (added) grid.appendChild(frag);
+    }).catch(function () { /* 历史海报加载失败时保留静态网格 */ });
+  }
+
+  function sortCards() {
+    allCards.forEach(function (c, i) { c.__ord = i; });
+    var sorted = allCards.slice().sort(function (a, b) {
+      var da = dateOf(a), db = dateOf(b);
+      if (da !== db) return da < db ? 1 : -1;
+      return a.__ord - b.__ord;
+    });
+    sorted.forEach(function (c) { grid.appendChild(c); });
+    allCards = sorted;
+  }
+
+  /* ---------- 动态卡片 iframe 视口虚拟化（最多 6 个活动 iframe） ---------- */
+  var dynIO = null;
+  var DYN_MAX = 6;
+
+  function dynMount(card) {
+    var f = card.querySelector('iframe');
+    if (!f) return;
+    var src = f.getAttribute('data-src');
+    if (!src || f.getAttribute('src')) return;
+    f.setAttribute('src', src);
+    card.classList.remove('shot-idle');
+    requestAnimationFrame(function () { if (typeof window.fit === 'function') window.fit(); });
+  }
+
+  function dynUnmount(card) {
+    var f = card.querySelector('iframe');
+    if (!f || !f.getAttribute('src')) return;
+    f.setAttribute('data-src', f.getAttribute('src'));
+    f.removeAttribute('src');
+    card.classList.add('shot-idle');
+  }
+
+  function dynLiveCount() {
+    var n = 0;
+    dynCards.forEach(function (c) {
+      var f = c.querySelector('iframe');
+      if (f && f.getAttribute('src')) n++;
+    });
+    return n;
+  }
+
+  function dynEvict() {
+    var mid = window.innerHeight / 2;
+    var worst = null, worstD = -1;
+    dynCards.forEach(function (c) {
+      var f = c.querySelector('iframe');
+      if (!f || !f.getAttribute('src') || c.__near) return;
+      var r = c.getBoundingClientRect();
+      var d = Math.abs((r.top + r.height / 2) - mid);
+      if (d > worstD) { worstD = d; worst = c; }
+    });
+    if (worst) dynUnmount(worst);
+  }
+
+  function setupDynVirtualize() {
+    if (!dynCards.length) return;
+    if (!('IntersectionObserver' in window)) {
+      dynCards.forEach(dynMount);
+      return;
+    }
+    if (dynIO) return;
+    dynIO = new IntersectionObserver(function (list) {
+      list.forEach(function (en) {
+        var c = en.target;
+        c.__near = en.isIntersecting;
+        if (en.isIntersecting) {
+          if (dynLiveCount() >= DYN_MAX) dynEvict();
+          dynMount(c);
+        } else {
+          dynUnmount(c);
+        }
+      });
+    }, { rootMargin: '260px 0px' });
+    dynCards.forEach(function (c) { dynIO.observe(c); });
+  }
+
+  collectCards();
+  buildDateSelects();
   syncCounts();
 
   if (wrap) wrap.querySelectorAll('.fbtn').forEach(function (btn) {
@@ -1241,6 +1516,21 @@
       if (e.key === 'Escape') { qInput.value = ''; apply(); }
     });
   }
+  if (viewBtn) {
+    viewBtn.addEventListener('click', function () {
+      expanded = !expanded;
+      apply();
+      requestAnimationFrame(function () {
+        if (typeof window.fit === 'function') window.fit();
+        if (typeof window.queueFit === 'function') window.queueFit();
+      });
+    });
+  }
+  var resizeT = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(function () { apply(); }, 180);
+  }, { passive: true });
 
   /* URL 记忆：?category=SPATIAL&search=雨&year=2026&month=12 */
   var params = new URLSearchParams(location.search);
@@ -1251,6 +1541,16 @@
   setSelect(yearSel, params.get('year'));
   setSelect(monthSel, params.get('month'));
   apply();
+
+  /* 并入 30 张历史海报：追加 → 排序 → 重建筛选选项 → 重新应用 */
+  loadHistory().then(function () {
+    collectCards();
+    sortCards();
+    buildDateSelects();
+    syncCounts();
+    apply();
+    setupDynVirtualize();
+  });
 })();
 </script>
 
@@ -1830,6 +2130,13 @@
     head.addEventListener('click', function () {
       setOpen(box, !box.classList.contains('is-open'));
     });
+
+    /* 鼠标移出已展开的档案盒 → 自动收起（仅悬停设备，触屏不触发） */
+    if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+      box.addEventListener('mouseleave', function () {
+        if (box.classList.contains('is-open')) setOpen(box, false);
+      });
+    }
     return box;
   }
 
@@ -1971,8 +2278,9 @@
   }
   window.addEventListener('resize', onResize, { passive: true });
 
-  /* ---------- 渲染：首批只出最新 10 天，之后按批追加 ---------- */
-  var BATCH = 15; /* 首屏只渲染最新 15 个档案盒，其余按按钮追加 */
+  /* ---------- 渲染：首屏只出最近 7 天，之后按批追加 ---------- */
+  var FIRST_BATCH = 7;  /* 强制默认只渲染最近 7 天父级档案盒 */
+  var BATCH = 15;       /* 点“展开更多”后每次追加 15 天 */
   var days = [];
   var rendered = 0;
   var moreBtn = null;
@@ -1995,7 +2303,7 @@
     if (!moreBtn) return;
     var left = days.length - rendered;
     moreBtn.hidden = left <= 0;
-    moreBtn.innerHTML = '[ LOAD MORE / 展开更早记录 ]' +
+    moreBtn.innerHTML = '[ 展开更多 / LOAD MORE ]' +
       (left > 0 ? '<em>' + pad2(left) + ' DAYS LEFT</em>' : '');
   }
 
@@ -2010,7 +2318,8 @@
   }
 
   function paintBatch() {
-    var end = Math.min(rendered + BATCH, days.length);
+    var step = rendered === 0 ? FIRST_BATCH : BATCH;
+    var end = Math.min(rendered + step, days.length);
     var frag = document.createDocumentFragment();
     var fresh = [];
     for (; rendered < end; rendered++) {
