@@ -1,51 +1,88 @@
 /* ==========================================================================
-   HJ-POSTER · i18n.css —— [ZH / EN] 极简语言切换按钮
-   与现有终端风一致：1px 细线 + 等宽字 + 荧光绿激活态
+   HJ-POSTER · i18n.css —— [ZH / EN] 语言切换按钮
+   终端 HUD 风：1px 荧光绿描边 + 半透明黑底 + 悬停整块反色
    ========================================================================== */
+
+/* 顶部状态行整体被压暗到 .2，按钮必须脱离该透明度才能成为真实控件 */
+.top { opacity: 1; }
+.top > .chip,
+.top > .about { opacity: .2; }
 
 .lang-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
   margin: 0;
-  padding: 4px 9px;
-  background: transparent;
-  border: 1px solid var(--line, rgba(245, 246, 244, .18));
+  padding: 8px 14px;
+  background: rgba(10, 11, 12, .72);
+  border: 1px solid #CCFF00;
   border-radius: 0;
   color: var(--ink, #F5F6F4);
   font-family: var(--mono, "JetBrains Mono", "SF Mono", Consolas, monospace);
-  font-size: 9px;
-  font-weight: 400;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: .16em;
+  letter-spacing: .14em;
   text-transform: uppercase;
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
-  transition: border-color .2s ease, color .2s ease, box-shadow .2s ease;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 16px -8px rgba(204, 255, 0, .65);
+  transition: background-color .18s ease, color .18s ease,
+              border-color .18s ease, box-shadow .18s ease;
 }
 
 .lang-toggle:hover,
 .lang-toggle:focus-visible {
-  border-color: var(--accent, #CCFF00);
-  color: var(--accent, #CCFF00);
+  background: #CCFF00;
+  border-color: #CCFF00;
+  color: #0B0B0C;
   outline: none;
-  box-shadow: 0 0 14px -7px var(--accent, #CCFF00);
+  box-shadow: 0 0 22px -4px rgba(204, 255, 0, .85);
 }
 
 .lang-toggle .lt-b,
 .lang-toggle .lt-sep {
-  opacity: .42;
+  opacity: .55;
 }
 
 .lang-toggle .lt-opt {
-  opacity: .32;
-  transition: opacity .2s ease, color .2s ease;
+  opacity: .35;
+  transition: opacity .18s ease, color .18s ease;
 }
 
 .lang-toggle .lt-opt.on {
   opacity: 1;
   color: var(--accent, #CCFF00);
+}
+
+.lang-toggle:hover .lt-b,
+.lang-toggle:hover .lt-sep {
+  opacity: .6;
+  color: #0B0B0C;
+}
+
+.lang-toggle:hover .lt-opt {
+  opacity: .55;
+  color: #0B0B0C;
+}
+
+.lang-toggle:hover .lt-opt.on {
+  opacity: 1;
+  color: #0B0B0C;
+}
+
+/* 巨型主标题：中文压到 0.88em 并保持两行，标题块高度与英文版接近，避免版面跳动 */
+h1 .hero-title { display: inline; }
+
+html[data-lang="zh"] h1 .hero-title {
+  display: inline-block;
+  font-size: .88em;
+  line-height: .9;
+  letter-spacing: -.03em;
+  white-space: nowrap;
 }
 
 /* 详情页：HUD 在该页隐藏，切换按钮固定在右上角 */
@@ -54,24 +91,20 @@ body.detail-page .lang-toggle {
   top: 16px;
   right: 16px;
   z-index: 70;
-  padding: 7px 11px;
-  background: rgba(10, 11, 12, .72);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  padding: 8px 14px;
 }
 
 @media (max-width: 768px) {
   body.detail-page .lang-toggle {
     top: 10px;
     right: 10px;
-    padding: 6px 9px;
-    font-size: 8px;
+    padding: 7px 11px;
+    font-size: 13px;
   }
 }
 
 /* 英文模式下，纯中文补充标签（如「/ 进入归档」「延伸阅读」）置空后自动收起 */
 .enter-archive span:empty,
-.er-title span:empty,
-.loc .en:empty {
+.er-title span:empty {
   display: none;
 }

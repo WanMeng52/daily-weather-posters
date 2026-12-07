@@ -23,9 +23,18 @@
       zh: '每日视觉实验 · 30 种流派随机演化 · <b>结构强制不重复</b>',
       en: 'DAILY VISUAL EXPERIMENTS · 30 GENRES, RANDOMIZED · <b>STRUCTURE NEVER REPEATS</b>'
     },
+    /* 巨型主标题：中文两行排版，保持与英文版相近的标题块高度 */
+    hero_title: {
+      zh: '每日气象<br>与排版实验',
+      en: 'DAILY WEATHER<br><em>POSTERS</em>'
+    },
     loc_label: {
-      zh: '地点 / 长沙',
-      en: 'LOCATION / CHANGSHA'
+      zh: '地点 /',
+      en: 'LOCATION /'
+    },
+    loc_city: {
+      zh: '长沙',
+      en: 'CHANGSHA'
     },
     search_ph: {
       zh: '搜索标题 / 分类 / 日期...',
@@ -35,9 +44,12 @@
       zh: '搜索标题、分类或日期',
       en: 'Search title, category or date'
     },
-    nav_type: { zh: 'TYPE', en: 'TYPE' },
-    nav_year: { zh: 'YEAR', en: 'YEAR' },
-    nav_month: { zh: 'MONTH', en: 'MONTH' },
+    nav_type: { zh: '类型', en: 'TYPE' },
+    nav_year: { zh: '年份', en: 'YEAR' },
+    nav_month: { zh: '月份', en: 'MONTH' },
+    opt_all_types: { zh: '全部类型', en: 'ALL TYPES' },
+    opt_all_years: { zh: '全部年份', en: 'ALL YEARS' },
+    opt_all_months: { zh: '全部月份', en: 'ALL MONTHS' },
     enter_archive: { zh: '/ 进入归档', en: '' },
     wheel_sub: {
       zh: '12 MONTHS · 4 SEASONS · SINGLE ACCENT · 单一荧光绿明度阶',

@@ -128,8 +128,10 @@
     if (env.city) {
       var cn = document.querySelector('.loc .cn');
       var en = document.querySelector('.loc .en');
-      if (cn) cn.textContent = (isEn() ? 'LOCATION / ' : '地点 / ') + (env.cityRaw || env.city);
-      if (en) en.textContent = env.city;
+      var cityZh = env.cityRaw || env.city;
+      var cityEn = env.city || env.cityRaw;
+      if (cn) cn.textContent = isEn() ? 'LOCATION /' : '地点 /';
+      if (en) en.textContent = isEn() ? cityEn : cityZh;
     }
     renderTrend(env);
     tick();
