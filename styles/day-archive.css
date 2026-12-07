@@ -319,7 +319,48 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   opacity:.55;
 }
 
-/* ---------- 6. 入场：整盒浮现（尊重 reduced-motion） ---------- */
+/* ---------- 6. 渲染跳过 + 分批加载按钮 ---------- */
+/* 屏外缩略图不参与绘制；离屏即由 JS 卸载 iframe，双重省内存。
+   作用在 .day-shot（有 aspect-ratio，尺寸可预期）而非 .day-thumb，避免估高差导致滚动跳动 */
+.day-shot{
+  content-visibility:auto;
+  contain-intrinsic-size:auto 320px;
+}
+
+.day-more{
+  align-self:center;
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+  margin:2px auto 6px;
+  padding:12px 24px;
+  background:transparent;
+  border:1px solid rgba(var(--accent-rgb),.42);
+  color:var(--accent);
+  font-family:var(--mono);
+  font-size:9px;
+  font-weight:500;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:border-color .2s ease,background .2s ease,color .2s ease;
+}
+.day-more:hover,
+.day-more:focus-visible{
+  border-color:var(--accent);
+  background:rgba(var(--accent-rgb),.08);
+  outline:none;
+}
+.day-more em{
+  font-style:normal;
+  font-size:8px;
+  letter-spacing:.14em;
+  color:var(--mute);
+  opacity:.8;
+}
+.day-more[hidden]{display:none}
+
+/* ---------- 7. 入场：整盒浮现（尊重 reduced-motion） ---------- */
 .day-archive.day-anim .day-box{
   opacity:0;
   transform:translateY(14px);
@@ -330,7 +371,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   transition:opacity .5s ease,transform .55s cubic-bezier(.22,.85,.2,1);
 }
 
-/* ---------- 7. 响应式 ---------- */
+/* ---------- 8. 响应式 ---------- */
 @media(max-width:900px){
   .day-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }

@@ -530,15 +530,43 @@
       return;
     }
 
+    var MAX_LIVE = 6;
+
+    function evictOne() {
+      var mounted = document.querySelectorAll('.card iframe[src]');
+      if (!mounted.length) return;
+      var mid = window.innerHeight / 2;
+      var worst = null, worstD = -1;
+      for (var i = 0; i < mounted.length; i++) {
+        var c = mounted[i].closest('.card');
+        if (!c || c.__near) continue;
+        var r = c.getBoundingClientRect();
+        var d = Math.abs((r.top + r.height / 2) - mid);
+        if (d > worstD) { worstD = d; worst = c; }
+      }
+      if (worst) {
+        var f = worst.querySelector('iframe');
+        if (f) unmount(worst, f);
+      }
+    }
+
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         var c = en.target;
         var f = c.querySelector('iframe');
         if (!f) return;
-        if (en.isIntersecting) mount(c, f);
-        else unmount(c, f);
+        c.__near = en.isIntersecting;
+        if (en.isIntersecting) {
+          if (!f.getAttribute('src') &&
+              document.querySelectorAll('.card iframe[src]').length >= MAX_LIVE) {
+            evictOne();
+          }
+          mount(c, f);
+        } else {
+          unmount(c, f);
+        }
       });
-    }, { rootMargin: '600px 0px' });
+    }, { rootMargin: '260px 0px' });
 
     cards.forEach(function (c) {
       var f = c.querySelector('iframe');
