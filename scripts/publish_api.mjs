@@ -11,10 +11,13 @@ import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const TOKEN_FILE = 'E:/Deepseek_wrok/.keys/gh_token';
-const REPO = 'WanMeng52/daily-weather-posters';
+/* Token 优先读环境变量（CI / 本地 shell 均适用），其次读仓库外的工作区 .keys；
+   不再硬编码任何绝对盘符路径。 */
+const TOKEN_FILE = process.env.GH_TOKEN_FILE
+  || join(ROOT, '..', '.keys', 'gh_token');
+const REPO = process.env.GH_REPO || 'WanMeng52/daily-weather-posters';
 const BRANCH = 'main';
-const SKIP_DIRS = new Set(['.git', '.github', '_pv', 'node_modules', '.c-qa', '.c-pv']);
+const SKIP_DIRS = new Set(['.git', '_pv', 'node_modules', '.c-qa', '.c-pv']);
 const SKIP_FILE = /^(measure_.*\.html|dom_.*\.txt|.*\.log|.*\.bat)$|^\.c-/;
 
 const api = async (token, method, path, body) => {
@@ -42,7 +45,7 @@ function walk(dir, out = []) {
     const rel = relative(ROOT, full).split(sep).join('/');
     const st = statSync(full);
     if (st.isDirectory()) walk(full, out);
-    else if (/\.(html|css|js|mjs|json|md|svg|txt|zip|ico|png|jpg|jpeg|webp)$/i.test(name) && st.size < 8 * 1024 * 1024) {
+    else if (/\.(html|css|js|mjs|json|md|svg|txt|zip|ico|png|jpg|jpeg|webp|yml|yaml)$/i.test(name) && st.size < 8 * 1024 * 1024) {
       out.push({ full, rel });
     }
   }
@@ -81,8 +84,11 @@ async function publishOnce(msg, token) {
 }
 
 export async function publish(msg) {
-  const token = readFileSync(TOKEN_FILE, 'utf8').trim();
-  if (!/^gh[pousr]_[A-Za-z0-9_]{20,}$/.test(token)) throw new Error('bad token file');
+  const token = (process.env.GH_TOKEN || '').trim()
+    || readFileSync(TOKEN_FILE, 'utf8').trim();
+  if (!/^gh[pousr]_[A-Za-z0-9_]{20,}$/.test(token)) {
+    throw new Error('未找到有效 token：请设置 GH_TOKEN 环境变量，或在工作区 .keys/gh_token 写入 PAT');
+  }
 
   let lastErr = null;
   for (let attempt = 1; attempt <= PUSH_RETRY; attempt++) {

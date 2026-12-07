@@ -1,0 +1,42 @@
+name: daily-poster
+
+# 每天 00:00 UTC（北京时间 08:00）自动生成当天海报并提交。
+# 需要的仓库 Secret：无（生成器不联网、不读密钥）。
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-poster
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Generate today's poster
+        run: node scripts/generate_daily.mjs
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "poster: $(date -u +%F) daily update"
+            git push
+          fi

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-history="1" data-photo="unsplash" data-style="cyberpunk" data-layout="split" data-motif="scan">
+<html lang="zh-CN" data-history="1" data-photo="local" data-style="cyberpunk" data-layout="split" data-motif="scan">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,10 +13,709 @@
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
 <meta property="og:url" content="https://wanmeng52.github.io/daily-weather-posters/archive/poster_history_20261117.html">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="../styles/style.css">
-<link rel="stylesheet" href="../styles/hud.css">
-<link rel="stylesheet" href="../styles/photo.css">
-<link rel="stylesheet" href="../festival.css">
+<style data-inlined="styles/style.css">
+/* ==========================================================================
+   HJ-POSTER · style.css —— 全站公共基础层
+   1) 设计令牌（字体 / 颜色 / 间距）
+   2) 全局 reset 与 html/body 基础
+   3) 海报画布壳（body.poster 居中 + .p 容器）
+   由所有 HTML 页面通过 <link> 引入，避免逐页重复定义。
+   ========================================================================== */
+
+:root {
+  /* 字体令牌 */
+  --sans: "Inter", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Noto Sans SC", sans-serif;
+  --black: "Arial Black", "Inter", "Helvetica Neue", Arial, "PingFang SC", sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+
+  /* 颜色令牌（默认暗色机能风；各页面可用内联 :root 覆盖） */
+  --bg: #0B0B0C;
+  --ink: #F5F6F4;
+  --mute: #7E8489;
+  --accent: #CCFF00;
+  --line: rgba(245, 246, 244, .18);
+  --panel: #111214;
+
+  /* 间距 */
+  --pad: 34px;
+}
+
+/* 全局 reset */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 海报画布壳：body 居中 + 固定 9:16 竖版容器 */
+body.poster {
+  display: flex;
+  justify-content: center;
+  padding: 0;
+  overflow: hidden;
+}
+
+.p {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 9 / 16;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  padding: var(--pad);
+}
+
+/* 通用 UI 元素（全站一致的机能风组件） */
+.barcode {
+  display: inline-block;
+  height: 1.2em;
+  width: 3.4em;
+  background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 3px);
+  opacity: .7;
+}
+
+.chip {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.chip.live {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.mch {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--cat, var(--accent));
+  padding: 2px 7px;
+  border: 1px solid var(--cat, var(--accent));
+}
+
+/* ==========================================================================
+   全局滚动条隐藏：index / detail / 所有 iframe 内海报共用
+   只隐藏滚动条，不改变滚动行为
+   ========================================================================== */
+html,
+body,
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-corner {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+</style>
+<style data-inlined="styles/hud.css">
+/* ==========================================================================
+   HJ-POSTER · ENVIRONMENT + HUD
+   纯 CSS 天气隐喻层 + 系统 HUD + 数据看板
+   所有效果只用渐变 / 伪元素 / keyframes，无外部图片。
+   ========================================================================== */
+
+:root {
+  --hud-fg: #C9CDD2;
+  --hud-dim: #6B7176;
+  --hud-ok: #CCFF00;
+  --hud-alert: #FF4D17;
+  --hud-line: rgba(255, 255, 255, .12);
+  --hud-panel: rgba(8, 9, 10, .58);
+}
+
+/* ── 底层环境容器 ───────────────────────────────────────────── */
+#bg-environment {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0B0B0C;
+  contain: strict;
+}
+
+#bg-environment i {
+  position: absolute;
+  inset: -20%;
+  display: block;
+  opacity: 0;
+  transition: opacity .8s ease;
+}
+
+/* 晴天：极弱暖白渐变 + 巨大雷达同心圆缓慢漂移 */
+html[data-wx="clear"] #bg-environment .l1 {
+  opacity: 1;
+  inset: 0;
+  background:
+    radial-gradient(120% 90% at 74% 14%, rgba(255, 238, 190, .10), rgba(255, 238, 190, 0) 58%),
+    radial-gradient(90% 70% at 12% 88%, rgba(255, 214, 140, .05), transparent 60%);
+}
+html[data-wx="clear"] #bg-environment .l2 {
+  opacity: .5;
+  background: repeating-radial-gradient(circle at 50% 42%, rgba(255, 255, 255, .055) 0 1px, transparent 1px 92px);
+  animation: env-drift 96s linear infinite;
+}
+
+/* 雨天：数据雨细线，向下流动 */
+html[data-wx="rain"] #bg-environment .l1,
+html[data-wx="storm"] #bg-environment .l1 {
+  opacity: 1;
+  background: repeating-linear-gradient(90deg, rgba(198, 226, 255, .085) 0 1px, transparent 1px 9px);
+  animation: env-rain 1.1s linear infinite;
+}
+html[data-wx="rain"] #bg-environment .l2,
+html[data-wx="storm"] #bg-environment .l2 {
+  opacity: .55;
+  background: repeating-linear-gradient(90deg, rgba(198, 226, 255, .06) 0 1px, transparent 1px 23px);
+  animation: env-rain 1.9s linear infinite reverse;
+}
+
+/* 阴天：噪点深灰 + 暗角 */
+html[data-wx="cloudy"] #bg-environment .l1 {
+  opacity: 1;
+  inset: 0;
+  background:
+    radial-gradient(150% 120% at 50% 40%, transparent 34%, rgba(0, 0, 0, .72) 100%),
+    linear-gradient(180deg, #14161a, #0a0b0d 70%);
+}
+html[data-wx="cloudy"] #bg-environment .l2 {
+  opacity: .07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+}
+
+/* 雷暴：在雨天基础上，每 10 秒极短荧光闪烁 */
+html[data-wx="storm"] #bg-environment .l3 {
+  opacity: 0;
+  inset: 0;
+  background: radial-gradient(120% 100% at 50% 0%, rgba(210, 255, 230, .35), transparent 62%);
+  animation: env-flash 10s steps(1) infinite;
+}
+
+/* 夜晚：深蓝 / 紫暗色遮罩（18:00–06:00） */
+#bg-environment .l4 {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  background:
+    linear-gradient(180deg, rgba(16, 22, 74, .46), rgba(52, 20, 86, .30) 58%, rgba(6, 8, 22, .52)),
+    radial-gradient(80% 60% at 20% 100%, rgba(70, 40, 140, .18), transparent 70%);
+}
+html[data-night="1"] #bg-environment .l4 { opacity: 1; }
+
+@keyframes env-drift {
+  from { transform: rotate(0deg) scale(1); }
+  to   { transform: rotate(360deg) scale(1.06); }
+}
+@keyframes env-rain {
+  from { background-position: 0 0; }
+  to   { background-position: 0 240px; }
+}
+@keyframes env-flash {
+  0%, 92%, 96%, 100% { opacity: 0; }
+  93% { opacity: .9; }
+  94% { opacity: .12; }
+  95% { opacity: .55; }
+}
+
+/* ── HUD 仪表盘 ─────────────────────────────────────────────── */
+#hud {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 60;
+  min-width: 196px;
+  padding: 11px 13px 12px;
+  font: 400 9px/1.62 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--hud-fg);
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-line);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  pointer-events: none;
+}
+#hud::before,
+#hud::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, var(--hud-dim) 0 1px, transparent 1px 7px);
+  opacity: .55;
+}
+#hud::before { top: -1px; }
+#hud::after { bottom: -1px; }
+
+#hud .hud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--hud-line);
+  color: var(--hud-dim);
+}
+#hud .hud-id { color: var(--hud-fg); }
+#hud .hud-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 5px;
+  background: var(--hud-ok);
+  box-shadow: 0 0 6px var(--hud-ok);
+  animation: hud-blink 1.6s steps(1) infinite;
+}
+#hud .hud-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  white-space: nowrap;
+}
+#hud .hud-k { color: var(--hud-dim); }
+#hud .hud-v { color: var(--hud-fg); }
+#hud .hud-ok { color: var(--hud-ok); }
+#hud .hud-alert { color: var(--hud-alert); }
+#hud .hud-time {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .1em;
+}
+#hud .hud-cursor::after {
+  content: "▌";
+  margin-left: 3px;
+  color: var(--hud-ok);
+  animation: hud-caret 1.05s steps(1) infinite;
+}
+@keyframes hud-blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: .15; } }
+@keyframes hud-caret { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+
+@media (max-width: 768px) {
+  /* 移动端 HUD 收敛为纯状态条：隐藏时钟与 24h 折线，只留天气本身 */
+  #hud { transform: scale(.9); transform-origin: top right; top: 10px; right: 10px; }
+  #hud .hud-head, #hud .hud-chart { display: none !important; }
+  #hud .hud-row { padding: 3px 0; }
+}
+
+/* ── 系统日志 HUD（首页右下角 · 极简终端框） ───────────────── */
+#syslog {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  width: 300px;
+  padding: 12px 14px 11px;
+  font: 400 9px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--hud-fg);
+  background: rgba(7, 8, 9, .74);
+  border: 1px solid rgba(204, 255, 0, .30);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  pointer-events: none;
+  overflow: hidden;
+}
+#syslog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(204, 255, 0, .045) 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, rgba(204, 255, 0, .16), transparent 26%);
+  opacity: .55;
+}
+#syslog .sys-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 7px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(204, 255, 0, .22);
+  color: var(--hud-ok);
+  letter-spacing: .2em;
+}
+#syslog .sys-head .sys-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  background: var(--hud-ok);
+  box-shadow: 0 0 6px var(--hud-ok);
+  animation: hud-blink 1.6s steps(1) infinite;
+}
+#syslog .sys-head .win {
+  color: var(--hud-dim);
+  letter-spacing: .16em;
+}
+#syslog ol {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#syslog li {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .055);
+  white-space: nowrap;
+}
+#syslog li:last-child { border-bottom: 0; }
+#syslog li .ts { color: var(--hud-dim); font-variant-numeric: tabular-nums; }
+#syslog li .msg { color: var(--hud-fg); overflow: hidden; text-overflow: ellipsis; }
+#syslog li .msg b { color: var(--hud-ok); font-weight: 400; margin-right: 3px; }
+#syslog .sys-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  color: var(--hud-dim);
+  letter-spacing: .16em;
+}
+#syslog .sys-foot .caret {
+  color: var(--hud-ok);
+  animation: hud-caret 1.05s steps(1) infinite;
+}
+@media (max-width: 1099px) {
+  #syslog { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #syslog .sys-head .sys-dot,
+  #syslog .sys-foot .caret { animation: none !important; }
+}
+
+@media (max-width: 560px) {
+  #hud { transform: scale(.86); }
+}
+
+/* ── 数据看板（首页画廊顶部） ───────────────────────────────── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin: 0 0 30px;
+  background: var(--hud-line);
+  border: 1px solid var(--hud-line);
+}
+.stats .stat {
+  position: relative;
+  padding: 18px 16px 16px;
+  background: #0B0B0C;
+  overflow: hidden;
+}
+.stats .stat::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  background: linear-gradient(225deg, transparent 50%, var(--hud-line) 50%);
+}
+.stats .k {
+  display: block;
+  font: 400 9px/1 ui-monospace, Menlo, monospace;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--hud-dim);
+}
+.stats .v {
+  margin: 10px 0 6px;
+  font: 700 34px/1 ui-sans-serif, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  color: #F5F6F4;
+}
+.stats .u {
+  font: 400 9px/1.4 ui-monospace, Menlo, monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #5F6469;
+}
+@media (max-width: 720px) {
+  .stats { grid-template-columns: 1fr; }
+  .stats .v { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bg-environment i,
+  #hud .hud-dot,
+  #hud .hud-cursor::after { animation: none !important; }
+  html[data-wx="storm"] #bg-environment .l3 { animation: none !important; opacity: .08; }
+}
+
+/* ---------- 24H 温度趋势（极简折线） ---------- */
+#hud .hud-chart {
+  margin-top: 7px;
+  padding-top: 9px;
+  border-top: 1px solid var(--hud-line);
+}
+#hud .hud-chart[hidden] { display: none; }
+#hud .hud-chart svg {
+  display: block;
+  width: 100%;
+  height: 40px;
+  overflow: visible;
+}
+#hud .hud-chart .spark-grid {
+  fill: none;
+  stroke: var(--hud-line);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  vector-effect: non-scaling-stroke;
+}
+#hud .hud-chart .spark-line {
+  fill: none;
+  stroke: var(--hud-ok);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 4px rgba(204, 255, 0, .45));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px rgba(185, 255, 60, .45));
+}
+#hud .hud-chart .spark-dot {
+  fill: var(--hud-ok);
+  filter: drop-shadow(0 0 6px var(--hud-ok));
+  animation: spark-pulse 2.6s ease-in-out infinite;
+}
+@keyframes spark-pulse {
+  0%, 100% { opacity: .5; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud .hud-chart .spark-dot { animation: none; opacity: 1; }
+}
+
+</style>
+<style data-inlined="styles/photo.css">
+/* ==========================================================================
+   HJ-POSTER · photo.css —— Unsplash 摄影底图（所有展板强制带图）
+   1) .photo 铺满整张海报的最底层，z-index 低于母题、网格与正文
+   2) 图像做灰度 + 混合模式处理，再压一层所属配色的纱，保证文字对比度
+   3) 背景色兜底：--bg 未定义时回落到站点深色，避免出现纯白空板
+   ========================================================================== */
+
+.p .photo {
+  position: absolute !important;
+  inset: 0;
+  z-index: 0 !important;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg, #0B0B0C);
+}
+
+.p .photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  filter: grayscale(0.5) contrast(1.05) brightness(0.95);
+  opacity: 0.82;
+  mix-blend-mode: normal;
+}
+
+/* 底色纱：把照片压回海报自身的配色，正文依旧可读 */
+.p .photo .veil {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--bg, #0B0B0C);
+  opacity: var(--veil-opacity, 0.5);
+}
+
+/* 点缀色染色：与流派配色统一，避免照片“外来感” */
+.p .photo .tint {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--accent, var(--acc, #CCFF00));
+  opacity: 0.14;
+  mix-blend-mode: overlay;
+}
+
+/* 无图兜底：纯 CSS 几何底纹（下载失败时使用，零网络请求） */
+.p .photo.photo-css{
+  background:
+    radial-gradient(120% 80% at 18% 0%, var(--accent, #CCFF00) 0%, transparent 55%),
+    radial-gradient(90% 60% at 92% 100%, var(--accent2, var(--accent, #CCFF00)) 0%, transparent 60%),
+    repeating-linear-gradient(135deg, transparent 0 34px, var(--line, rgba(255,255,255,.18)) 34px 35px),
+    linear-gradient(160deg, var(--bg, #0B0B0C) 0%, var(--panel, #111214) 100%);
+  opacity:.9;
+}
+.p .photo.photo-css img{display:none}
+.p .photo.photo-css .tint{opacity:.2}
+.p .photo.photo-css .veil{opacity:.25}
+
+/* 细噪点：让照片与纸面 / 涂层质地更接近 */
+.p .photo .grain {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.55) 0 0.6px, transparent 0.9px);
+  background-size: 3px 3px;
+  opacity: 0.16;
+  mix-blend-mode: multiply;
+}
+
+</style>
+<style data-inlined="festival.css">
+/* ==========================================================================
+   HJ-POSTER · FESTIVAL THEMES
+   仅由 generate_daily.mjs 在公历节日命中时给 <body> 加对应 class 后生效。
+   不修改全站 UI，不参与农历计算。
+   ========================================================================== */
+
+/* 节日 HUD 角标（只有命中节日当天才会输出该节点） */
+body[class*="festival-"] .festival-hud {
+  position: fixed;
+  left: 18px;
+  bottom: 16px;
+  z-index: 9999;
+  padding: 5px 9px;
+  border-left: 2px solid var(--fest);
+  background: rgba(8, 9, 10, .58);
+  color: var(--fest);
+  font: 9px/1.4 "Courier New", Courier, monospace;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}
+
+body[class*="festival-"] .festival-hud::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 7px;
+  background: var(--fest);
+  vertical-align: 1px;
+}
+
+/* 圣诞节：亮红点缀 + 主标题微光 */
+body.festival-christmas { --fest: #FF3B4E; }
+body.festival-christmas .p {
+  --accent: #FF3B4E;
+  --accent2: #FFD5DA;
+  --acc: #FF3B4E;
+}
+body.festival-christmas .p .title {
+  text-shadow: 0 0 18px rgba(255, 59, 78, .42), 0 0 2px rgba(255, 255, 255, .2);
+}
+
+/* 元旦 / 国庆：金色点缀 + 发光 */
+body.festival-newyear,
+body.festival-national { --fest: #FFD166; }
+body.festival-newyear .p,
+body.festival-national .p {
+  --accent: #FFD166;
+  --accent2: #FFF0B8;
+  --acc: #FFD166;
+}
+body.festival-newyear .p .title,
+body.festival-national .p .title {
+  text-shadow: 0 0 22px rgba(255, 209, 102, .42), 0 0 2px rgba(255, 255, 255, .22);
+}
+
+/* 大雪：冰蓝点缀 + 冷灰质感背景 */
+body.festival-snow { --fest: #8FDFFF; }
+body.festival-snow .p {
+  --accent: #8FDFFF;
+  --accent2: #D8F6FF;
+  --acc: #8FDFFF;
+  background:
+    linear-gradient(155deg, rgba(190, 215, 228, .14), rgba(8, 10, 12, 0) 46%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 4px),
+    #0E151A;
+}
+body.festival-snow .p .title {
+  text-shadow: 0 0 20px rgba(143, 223, 255, .34);
+}
+
+/* 劳动节 / 平安夜：保持同一套节日机制，给出低风险的点缀色 */
+body.festival-labor { --fest: #FF8A3D; }
+body.festival-labor .p {
+  --accent: #FF8A3D;
+  --accent2: #FFD8BC;
+  --acc: #FF8A3D;
+}
+
+body.festival-eve { --fest: #C9B6FF; }
+body.festival-eve .p {
+  --accent: #C9B6FF;
+  --accent2: #EEE7FF;
+  --acc: #C9B6FF;
+}
+body.festival-eve .p .title {
+  text-shadow: 0 0 20px rgba(201, 182, 255, .34);
+}
+
+@media (max-width: 520px) {
+  body[class*="festival-"] .festival-hud {
+    left: 12px;
+    bottom: 12px;
+    font-size: 8px;
+  }
+}
+
+</style>
 <style>
 html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
@@ -72,7 +771,7 @@ background-size:calc(100% / 12) 100%,100% 48px}
 <!-- PIONEER-PROMPT: 请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性 -->
 <!-- BOTTOMLINE: overlap/overflow=forbid · saturated-colors<=3 · whitespace/type-scale=free -->
 <div class="p l-split">
-<div class="photo photo-live" aria-hidden="true"><img src="https://images.unsplash.com/photo-1504198453319-5ce911bafcde?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
+<div class="photo photo-live" aria-hidden="true"><img src="../assets/photo-1550745165-9bc0b252726f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>
 <div class="motif m-scan" aria-hidden="true"></div>
 <div class="rules-grid" aria-hidden="true"></div>
 <div class="top"><span class="kicker">HJ-POSTER / WEATHER · HISTORY</span><span class="tag">SCAN</span></div>

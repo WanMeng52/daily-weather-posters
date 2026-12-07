@@ -6,7 +6,7 @@
  *  1. 纯本地模拟长沙气候数据（温度 5–18℃ / 晴·多云·小雨 / 湿度 / 风速）；
  *  2. 每天从现有风格池随机抽取一种设计流派；
  *  3. 复用 generate_daily.mjs 的既有海报 HTML/CSS 模板渲染；
- *  4. 每天强制注入一张随机 Unsplash 摄影底图（带 &w=600&q=50&fm=webp），
+ *  4. 每天从 assets/ 本地照片池取一张摄影底图，
  *     以 mix-blend-mode 叠加在文字下方，拒绝纯文字白板；
  *  5. 重新生成并覆盖 archive/poster_history_*.html（仅限历史文件）；
  *  6. 将日期、流派、天气、温度、节气显式写入 archive/manifest.json 与根目录 manifest.json。
@@ -14,10 +14,13 @@
  * 不联网、不调用任何外部天气 API。
  * 用法: node scripts/generate_history.mjs [--days=30] [--end=YYYY-MM-DD] [--dry]
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { renderPoster, STYLES } from './generate_daily.mjs';
+import {
+  renderPoster, STYLES,
+  nearestTerm, holidayFor, rebuildIndexFromManifest, inlineSharedCss,
+} from './generate_daily.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ARCDIR = join(ROOT, 'archive');
@@ -53,38 +56,9 @@ const MONTH_EN = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
 const WEEK_EN = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const WEEK_ZH = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 
-const TERMS = [
-  ['小寒', 1, 5], ['大寒', 1, 20], ['立春', 2, 4], ['雨水', 2, 18],
-  ['惊蛰', 3, 5], ['春分', 3, 20], ['清明', 4, 5], ['谷雨', 4, 20],
-  ['立夏', 5, 5], ['小满', 5, 21], ['芒种', 6, 5], ['夏至', 6, 21],
-  ['小暑', 7, 7], ['大暑', 7, 23], ['立秋', 8, 7], ['处暑', 8, 23],
-  ['白露', 9, 7], ['秋分', 9, 23], ['寒露', 10, 8], ['霜降', 10, 23],
-  ['立冬', 11, 7], ['小雪', 11, 22], ['大雪', 12, 7], ['冬至', 12, 21],
-];
-function nearestTerm(y, m, d) {
-  const base = Date.UTC(y, m - 1, d);
-  let best = null;
-  for (const [name, tm, td] of TERMS) {
-    const diff = Math.round((Date.UTC(y, tm - 1, td) - base) / 86400000);
-    if (Math.abs(diff) <= 3 && (!best || Math.abs(diff) < Math.abs(best.diff))) best = { name, diff };
-  }
-  return best;
-}
 function termLabel(t) {
   const n = Math.abs(t.diff);
   return `${t.name} T${t.diff > 0 ? '−' + n : t.diff < 0 ? '+' + n : '±0'}`;
-}
-/* 当天所处的节气（最近一个已交节），保证每一天都能挂上节气名 */
-function currentTerm(y, m, d) {
-  const base = Date.UTC(y, m - 1, d);
-  let best = null;
-  for (const yy of [y - 1, y, y + 1]) {
-    for (const [name, tm, td] of TERMS) {
-      const at = Date.UTC(yy, tm - 1, td);
-      if (at <= base && (!best || at > best.at)) best = { name, at };
-    }
-  }
-  return best ? best.name : '—';
 }
 const FESTIVALS = [
   ['元旦', 1, 1], ['情人节', 2, 14], ['劳动节', 5, 1], ['国庆节', 10, 1],
@@ -107,39 +81,21 @@ function simulateWeather(date) {
   return { temp, cond, hum, wind };
 }
 
-/* ---------------------------- Unsplash 摄影底图 ---------------------------- */
-/* 只写 URL、不下载：每张展板都必须带 &w=600&q=50&fm=webp 的摄影底图。
-   按日期确定性抽图，同一日期每次重跑得到同一张，方便复现。 */
-const UNSPLASH_PHOTOS = [
-  'photo-1506905925346-21bda4d32df4',
-  'photo-1470071459604-3b5ec3a7fe05',
-  'photo-1441974231531-c6227db76b6e',
-  'photo-1501785888041-af3ef285b470',
-  'photo-1519681393784-d120267933ba',
-  'photo-1469474968028-56623f02e42e',
-  'photo-1472214103451-9374bd1c798e',
-  'photo-1447752875215-b2761acb3c5d',
-  'photo-1426604966848-d7adac402bff',
-  'photo-1475924156734-496f6cac6ec1',
-  'photo-1500534314209-a25ddb2bd429',
-  'photo-1518837695005-2083093ee35b',
-  'photo-1454496522488-7a8e488e8606',
-  'photo-1483728642387-6c3bdd6c93e5',
-  'photo-1507525428034-b723cf961d3e',
-  'photo-1502082553048-f009c37129b9',
-  'photo-1504198453319-5ce911bafcde',
-  'photo-1491002052546-bf38f186af56',
-  'photo-1470252649378-9c29740c9fa8',
-  'photo-1444464666168-49d633b86797',
-  'photo-1464822759023-fed622ff2c3b',
-  'photo-1517299321609-52687d1bc55a',
-  'photo-1483664852095-d6cc6870702d',
-  'photo-1505765050516-f72dcac9c60e',
-];
+/* ---------------------------- 本地摄影底图 ---------------------------- */
+/* 不再引用 Unsplash 外链：从 assets/ 现有照片池按日期确定性取图，
+   海报与下载副本都只依赖站内文件，离线可用。 */
+const PHOTO_DIR = join(ROOT, 'assets');
+function localPhotoPool() {
+  try {
+    return readdirSync(PHOTO_DIR).filter(f => /\.(jpe?g|png|webp)$/i.test(f)).sort();
+  } catch (e) { return []; }
+}
+const LOCAL_PHOTOS = localPhotoPool();
 function photoFor(date) {
-  const rng = mulberry32(hashSeed(`${date}|HJ-HISTORY-UNSPLASH-2`));
-  const id = UNSPLASH_PHOTOS[Math.floor(rng() * UNSPLASH_PHOTOS.length)];
-  return `https://images.unsplash.com/${id}?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=50&fm=webp`;
+  if (!LOCAL_PHOTOS.length) return '';
+  const rng = mulberry32(hashSeed(`${date}|HJ-HISTORY-LOCAL-PHOTO`));
+  const name = LOCAL_PHOTOS[Math.floor(rng() * LOCAL_PHOTOS.length)];
+  return `assets/${name}`;
 }
 
 /* ---------------------------- 风格池随机分配 ---------------------------- */
@@ -185,6 +141,7 @@ function sponsorLink() {
 /* 给模板产物打上“历史档案 + 摄影底图”标记。
    把模板的纯 CSS 占位层替换成真实 Unsplash <img>，并在文字下方做混合叠加。 */
 function markHistory(html, photoUrl) {
+  const src = photoUrl ? (/^[a-z]+:/i.test(photoUrl) ? photoUrl : `../${photoUrl}`) : '';
   const photoCss = `<style id="history-photo">
 /* HISTORY · 强制摄影底图：图片在最底层，文字始终位于其上方 */
 .p .photo.photo-live{background:#0B0B0C}
@@ -198,9 +155,9 @@ function markHistory(html, photoUrl) {
   return html
     .replace(
       '<div class="photo photo-css" aria-hidden="true">',
-      `<div class="photo photo-live" aria-hidden="true"><img src="${photoUrl}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('photo-css')">`,
+      `<div class="photo photo-live" aria-hidden="true"><img src="${src}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('photo-css')">`,
     )
-    .replace('<html lang="zh-CN"', '<html lang="zh-CN" data-history="1" data-photo="unsplash"')
+    .replace('<html lang="zh-CN"', '<html lang="zh-CN" data-history="1" data-photo="local"')
     .replace('— HJ-POSTER / EVOLUTION</title>', '— HJ-POSTER / HISTORY</title>')
     .replace('</head>', `${photoCss}\n</head>`);
 }
@@ -220,7 +177,7 @@ function main() {
   let rebuilt = 0;
   let written = 0;
 
-  console.log(`[HISTORY] 区间 ${start} → ${end}（${days} 天）· 风格池 ${STYLES.length} 种 · 强制 Unsplash 底图`);
+  console.log(`[HISTORY] 区间 ${start} → ${end}（${days} 天）· 风格池 ${STYLES.length} 种 · 本地摄影底图`);
 
   for (let i = 0; i < days; i++) {
     const date = shiftDate(start, i);
@@ -239,7 +196,7 @@ function main() {
     const node = isTermDay ? term.name : 'NO NODE';
     const termName = isTermDay ? term.name : '';
     /* 节日同理：只有真实对应的公历节日才写值，其余为空字符串。 */
-    const festival = festivalOf(m, d) || '';
+    const festival = holidayFor(date) || festivalOf(m, d) || '';
     const photoUrl = photoFor(date);
 
     let idx = (prior && prior.idx) || pad3(nextIdx);
@@ -278,7 +235,7 @@ function main() {
       file,
       y, m, d, dom,
     };
-    const html = markHistory(renderPoster(ctx), photoUrl);
+    const html = markHistory(inlineSharedCss(renderPoster(ctx)), photoUrl);
 
     if (!DRY) {
       mkdirSync(ARCDIR, { recursive: true });
@@ -330,6 +287,12 @@ function main() {
     writeFileSync(join(ROOT, 'manifest.json'), JSON.stringify(next, null, 2), 'utf8');
   }
 
+  if (!DRY) {
+    /* 历史回填只写 manifest，首页必须同步重建，否则 STATS / 卡片会停在旧数字 */
+    const total = rebuildIndexFromManifest();
+    console.log(`[INDEX] 首页已同步：${total} 件作品`);
+  }
+
   const result = {
     range: `${start} → ${end}`,
     days,
@@ -342,4 +305,7 @@ function main() {
   return result;
 }
 
-main();
+export { main };
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main();
+}

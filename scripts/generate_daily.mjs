@@ -18,7 +18,7 @@
  * 用法: node scripts/generate_daily.mjs [--date=YYYY-MM-DD] [--dry]
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WHEEL, SEASONS } from './season.mjs';
 
@@ -36,11 +36,16 @@ const festivals = {
   "05-01": { name: "劳动节", class: "festival-labor" },
   "10-01": { name: "国庆节", class: "festival-national" },
   "12-24": { name: "平安夜", class: "festival-eve" },
-  "12-25": { name: "圣诞节", class: "festival-christmas" },
-  "12-07": { name: "大雪", class: "festival-snow" }
+  "12-25": { name: "圣诞节", class: "festival-christmas" }
 };
-// 如需添加农历节日，请在此处手动修改 festivals 字典
-const festivalFor = dateStr => festivals[dateStr.slice(5)] || null;
+/* 「大雪」不再写死 12-07，按当年真实交节日期判定 */
+function festivalFor(dateStr) {
+  const hit = festivals[dateStr.slice(5)];
+  if (hit) return hit;
+  const y = Number(dateStr.slice(0, 4));
+  const t = termsOfYear(y).find(x => x.name === '大雪');
+  return t && t.date === dateStr ? { name: '大雪', class: 'festival-snow' } : null;
+}
 
 /* ------------------------------------------------------------------
  * 设计知识库（工作区根目录）
@@ -58,7 +63,7 @@ const RULES_DEFAULT = {
   whitespaceMin: 0.30, accentMax: 1, gridColumns: 12, gridBaselinePx: 48,
   gridLinePx: 1, gridOpacity: 0.07, edgeClearancePx: 48, accentAreaMax: 0.12,
 };
-const rulesDoc = readFirst([join(WS, 'design_rules.md'), join(ROOT, 'design_rules.md')]);
+const rulesDoc = readFirst([join(ROOT, 'design_rules.md'), join(WS, 'design_rules.md')]);
 let RULES = { ...RULES_DEFAULT };
 if (rulesDoc) {
   const m = rulesDoc.text.match(/```json\s*([\s\S]*?)```/);
@@ -77,7 +82,7 @@ if (rulesDoc) {
  *    并显式声明不限制留白与字号比例（放开给流派与微排版）。
  *  创新轨 PIONEER_PROMPT：每日强制注入先锋微排版提示词。
  * ================================================================== */
-const evoDoc = readFirst([join(WS, 'evolution_rules.md'), join(ROOT, 'evolution_rules.md')]);
+const evoDoc = readFirst([join(ROOT, 'evolution_rules.md'), join(WS, 'evolution_rules.md')]);
 const BOTTOMLINE = {
   forbidOverlapOverflow: true,
   maxSaturatedColors: 3,
@@ -96,7 +101,7 @@ if (evoDoc) {
 const PIONEER_PROMPT = '请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性';
 /* 日更“提示词”：原有自约束 + 先锋微排版强制项（嵌入产物注释与 manifest） */
 const PROMPT = `${SELF_CONSTRAINT}｜${PIONEER_PROMPT}`;
-const masterDoc = readFirst([join(WS, 'master_styles.json'), join(ROOT, 'master_styles.json')]);
+const masterDoc = readFirst([join(ROOT, 'master_styles.json'), join(WS, 'master_styles.json')]);
 let MASTER_STYLES = [];
 if (masterDoc) {
   try {
@@ -155,20 +160,107 @@ const WX_CLASS = code => (
           : 'cloudy'
 );
 
-const TERMS = [
-  ['小寒', 1, 5], ['大寒', 1, 20], ['立春', 2, 4], ['雨水', 2, 18],
-  ['惊蛰', 3, 5], ['春分', 3, 20], ['清明', 4, 5], ['谷雨', 4, 20],
-  ['立夏', 5, 5], ['小满', 5, 21], ['芒种', 6, 5], ['夏至', 6, 21],
-  ['小暑', 7, 7], ['大暑', 7, 23], ['立秋', 8, 7], ['处暑', 8, 23],
-  ['白露', 9, 7], ['秋分', 9, 23], ['寒露', 10, 8], ['霜降', 10, 23],
-  ['立冬', 11, 7], ['小雪', 11, 22], ['大雪', 12, 7], ['冬至', 12, 21],
+/* ---------------------------- 节气 / 农历 ----------------------------
+ * 旧的固定日期表在跨年、闰月和农历节日上必然出错：
+ *  - 节气用太阳视黄经实时求解（精度 ~0.01°，足够定到日）；
+ *  - 农历节日用运行时内置的中国农历（Intl chinese calendar）推算；
+ *  - 除夕按「次日为正月初一」判定，不写死腊月廿九/三十。
+ * ------------------------------------------------------------------ */
+const RAD = Math.PI / 180;
+const TERM_DEGS = [
+  ['小寒', 285], ['大寒', 300], ['立春', 315], ['雨水', 330],
+  ['惊蛰', 345], ['春分', 0], ['清明', 15], ['谷雨', 30],
+  ['立夏', 45], ['小满', 60], ['芒种', 75], ['夏至', 90],
+  ['小暑', 105], ['大暑', 120], ['立秋', 135], ['处暑', 150],
+  ['白露', 165], ['秋分', 180], ['寒露', 195], ['霜降', 210],
+  ['立冬', 225], ['小雪', 240], ['大雪', 255], ['冬至', 270],
 ];
 
-const HOLIDAYS = {
-  '01-01': '元旦', '01-24': '除夕', '01-25': '春节', '04-04': '清明',
-  '05-01': '劳动节', '06-10': '端午', '09-25': '中秋', '10-01': '国庆',
+const termCache = new Map();
+function solarLongitude(jd) {
+  const T = (jd - 2451545) / 36525;
+  const L0 = 280.46646 + T * (36000.76983 + T * 0.0003032);
+  const M = (357.52911 + T * (35999.05029 - 0.0001537 * T)) * RAD;
+  const C = Math.sin(M) * (1.914602 - T * (0.004817 + 0.000014 * T))
+    + Math.sin(2 * M) * (0.019993 - 0.000101 * T)
+    + Math.sin(3 * M) * 0.000289;
+  const omega = (125.04 - 1934.136 * T) * RAD;
+  const lambda = L0 + C - 0.00569 - 0.00478 * Math.sin(omega);
+  return ((lambda % 360) + 360) % 360;
+}
+function termJD(year, targetDeg) {
+  const norm = x => ((x % 360) + 360) % 360;
+  const diffAt = jd => norm(solarLongitude(jd) - targetDeg);
+  const start = Date.UTC(year, 0, 1) / 86400000 + 2440587.5;
+  let prev = diffAt(start), prevJD = start;
+  for (let jd = start + 1; jd <= start + 370; jd += 1) {
+    const cur = diffAt(jd);
+    if (prev > 300 && cur < 60) {
+      let lo = prevJD, hi = jd;
+      for (let i = 0; i < 40; i++) {
+        const mid = (lo + hi) / 2;
+        if (diffAt(mid) > 300) lo = mid; else hi = mid;
+      }
+      return hi;
+    }
+    prev = cur; prevJD = jd;
+  }
+  return null;
+}
+function termsOfYear(year) {
+  if (!termCache.has(year)) {
+    termCache.set(year, TERM_DEGS.map(([name, deg]) => {
+      const jd = termJD(year, deg);
+      if (jd == null) return null;
+      const d = new Date((jd - 2440587.5) * 86400000 + 8 * 3600000);
+      return {
+        name,
+        date: `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`,
+      };
+    }).filter(Boolean));
+  }
+  return termCache.get(year);
+}
+
+const lunarFmt = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
+  timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric',
+});
+function lunarOf(dateStr) {
+  const dt = new Date(`${dateStr}T12:00:00+08:00`);
+  if (Number.isNaN(dt.getTime())) return null;
+  const parts = lunarFmt.formatToParts(dt);
+  const monthRaw = (parts.find(p => p.type === 'month') || {}).value || '';
+  const day = parseInt((parts.find(p => p.type === 'day') || {}).value, 10);
+  if (!monthRaw || !day) return null;
+  return { month: monthRaw.replace(/^闰/, ''), leap: /^闰/.test(monthRaw), day };
+}
+function shiftDate(dateStr, delta) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
+}
+
+const SOLAR_HOLIDAYS = {
+  '01-01': '元旦', '05-01': '劳动节', '10-01': '国庆',
   '12-13': '国家公祭日', '12-25': '圣诞', '12-31': '跨年夜',
 };
+/* 公历 + 农历节日统一入口；返回中文节日名或 null */
+function holidayFor(dateStr) {
+  const md = dateStr.slice(5);
+  if (SOLAR_HOLIDAYS[md]) return SOLAR_HOLIDAYS[md];
+  const y = Number(dateStr.slice(0, 4));
+  const qingming = termsOfYear(y).find(t => t.name === '清明');
+  if (qingming && qingming.date === dateStr) return '清明';
+  const L = lunarOf(dateStr);
+  if (!L || L.leap) return null;
+  const next = lunarOf(shiftDate(dateStr, 1));
+  if (L.month === '腊月' && next && next.month === '正月' && next.day === 1) return '除夕';
+  if (L.month === '正月' && L.day === 1) return '春节';
+  if (L.month === '正月' && L.day === 15) return '元宵';
+  if (L.month === '五月' && L.day === 5) return '端午';
+  if (L.month === '八月' && L.day === 15) return '中秋';
+  if (L.month === '九月' && L.day === 9) return '重阳';
+  return null;
+}
 
 const MONTH_EN = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY',
   'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
@@ -187,11 +279,15 @@ function todayCN() {
 }
 
 function nearestTerm(y, m, d) {
+  const dateStr = `${y}-${pad2(m)}-${pad2(d)}`;
   const base = Date.UTC(y, m - 1, d);
   let best = null;
-  for (const [name, tm, td] of TERMS) {
-    const diff = Math.round((Date.UTC(y, tm - 1, td) - base) / 86400000);
-    if (Math.abs(diff) <= 3 && (!best || Math.abs(diff) < Math.abs(best.diff))) best = { name, diff };
+  /* 跨年边界：12 月下旬会命中次年的「小寒」，1 月初会命中上一年的「冬至」 */
+  for (const yy of [y - 1, y, y + 1]) {
+    for (const t of termsOfYear(yy)) {
+      const diff = Math.round((Date.parse(`${t.date}T00:00:00Z`) - base) / 86400000);
+      if (Math.abs(diff) <= 3 && (!best || Math.abs(diff) < Math.abs(best.diff))) best = { name: t.name, diff };
+    }
   }
   return best;
 }
@@ -530,7 +626,9 @@ function pick(pastEntries, dateStr) {
 
 /* ---------------------------- 渲染 ---------------------------- */
 
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = s => String(s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 /* 站点绝对基址（SEO / Open Graph 用） */
 const SITE_BASE = 'https://wanmeng52.github.io/daily-weather-posters';
@@ -643,11 +741,14 @@ function archiveCards(entries) {
       const mod = e.module || 'WEATHER';
       const meta = MODULES[mod] || MODULES.WEATHER;
       const cat = catOf(mod);
-      const href = `detail.html?p=archive/${e.file}&amp;cat=${cat.id}&amp;style=${encodeURIComponent(e.styleName)}&amp;date=${e.date}&amp;module=${mod}`;
-      return `    <a class="card" data-module="${mod}" data-title="${esc(e.styleName)}" data-cat="${cat.id}" style="--cat:${cat.color}" href="${href}">
+      /* 没有流派名时不再回落到模块名，避免首页出现一堆 WEATHER / SPATIAL 标题 */
+      const title = e.styleName && e.styleName !== mod ? e.styleName : (meta.zh || mod);
+      const titleZh = e.styleZh && e.styleZh !== mod ? e.styleZh : meta.en;
+      const href = `detail.html?p=archive/${e.file}&amp;cat=${cat.id}&amp;style=${encodeURIComponent(title)}&amp;date=${e.date}&amp;module=${mod}`;
+      return `    <a class="card" data-module="${mod}" data-title="${esc(title)}" data-cat="${cat.id}" style="--cat:${cat.color}" href="${href}">
       <span class="tag">${cat.en}</span>
       <div class="shot"><iframe src="archive/${e.file}" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>${e.date.replace(/-/g, '.')}</b></span><span class="mch">${meta.en}</span><span class="cap-title">${esc(e.styleName)} · ${esc(e.styleZh)}</span></div>
+      <div class="cap"><span class="cap-date"><b>${e.date.replace(/-/g, '.')}</b></span><span class="mch">${meta.en}</span><span class="cap-title">${esc(title)} · ${esc(titleZh)}</span></div>
     </a>`;
     })
     .join('\n');
@@ -664,7 +765,10 @@ function crc32(buf) {
 }
 
 function zipStore(entries) {
-  const D = ((2026 - 1980) << 9) | (1 << 5) | 1, T = 0;
+  /* 时间戳跟随实际生成时间，不再写死 2026 年 */
+  const now = new Date(Date.now() + 8 * 3600000);
+  const D = (((now.getUTCFullYear() - 1980) & 0x7f) << 9) | ((now.getUTCMonth() + 1) << 5) | now.getUTCDate();
+  const T = (now.getUTCHours() << 11) | (now.getUTCMinutes() << 5) | (now.getUTCSeconds() >> 1);
   const locals = [], centrals = [];
   let offset = 0;
   for (const e of entries) {
@@ -704,6 +808,57 @@ function collectProducts(dir, base = 'products', acc = []) {
   return acc;
 }
 
+/* 把 ../styles/*.css 与 ../festival.css 内联进 HTML：
+ * 历史海报与下载副本都不再依赖外部共享样式，改版式不会追溯改坏旧作。 */
+function inlineSharedCss(html) {
+  return html.replace(/<link\s+rel="stylesheet"\s+href="\.\.\/([^"]+)"\s*\/?>/g, (m, rel) => {
+    const f = join(ROOT, rel);
+    if (!existsSync(f)) return m;
+    return `<style data-inlined="${rel}">\n${readFileSync(f, 'utf8')}\n</style>`;
+  });
+}
+
+function dataUriFor(rel) {
+  const f = join(ROOT, rel);
+  if (!existsSync(f)) return '';
+  const ext = extname(rel).slice(1).toLowerCase();
+  const mime = ext === 'png' ? 'image/png'
+    : ext === 'svg' ? 'image/svg+xml'
+      : ext === 'webp' ? 'image/webp'
+        : ext === 'gif' ? 'image/gif' : 'image/jpeg';
+  return `data:${mime};base64,${readFileSync(f).toString('base64')}`;
+}
+
+/* 下载副本（products/）完全自包含：内联 CSS、图片转 data URI、去掉站点脚本 */
+function toStandalone(html) {
+  let out = inlineSharedCss(html)
+    .replace(/<script\s+src="\.\.\/scripts\/[^"]+"[^>]*>\s*<\/script>\s*/g, '');
+  out = out.replace(/src="\.\.\/(assets\/[^"]+)"/g, (m, rel) => {
+    const uri = dataUriFor(rel);
+    return uri ? `src="${uri}"` : m;
+  });
+  return out;
+}
+
+/* 把既有 products/*.html 就地升级为自包含副本，并重建 zip */
+function rebuildProducts() {
+  const base = join(ROOT, 'products');
+  let n = 0;
+  if (!existsSync(base)) return n;
+  for (const day of readdirSync(base)) {
+    const d = join(base, day);
+    if (!statSync(d).isDirectory()) continue;
+    for (const f of readdirSync(d)) {
+      if (!/\.html$/i.test(f)) continue;
+      const p = join(d, f);
+      writeFileSync(p, toStandalone(readFileSync(p, 'utf8')), 'utf8');
+      n++;
+    }
+  }
+  writeFileSync(join(base, 'all_posters_bundle.zip'), zipStore(collectProducts(base)));
+  return n;
+}
+
 function wheelHTML() {
   return WHEEL.map(x => {
     const s = SEASONS[x.season];
@@ -727,7 +882,7 @@ async function main() {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dom = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   const term = nearestTerm(y, m, d);
-  const holiday = HOLIDAYS[`${pad2(m)}-${pad2(d)}`];
+  const holiday = holidayFor(dateStr);
 
   let entries = scanArchive();
   const module = moduleFor(entries, dateStr);
@@ -833,7 +988,8 @@ async function main() {
   }
 
   mkdirSync(ARCDIR, { recursive: true });
-  writeFileSync(target, renderModule(ctx), 'utf8');
+  /* 新作把共享样式内联，锁定生成当天的渲染效果（旧作不回写，遵守 RULES.md） */
+  writeFileSync(target, inlineSharedCss(renderModule(ctx)), 'utf8');
 
   const rec = {
     date: dateStr,
@@ -846,6 +1002,13 @@ async function main() {
     motif: ctx.motif,
     idx,
     season: SEASONS[seasonOfMonth(m)].en,
+    /* 存档天气：详情页读取这里的值，不再显示「今天」的实时天气 */
+    weather: w ? { temp: w.temp, cond: WMO[w.code]?.[0] ?? '', hum: w.hum, wind: w.wind } : null,
+    temp: w ? Math.round(w.temp) : null,
+    cond: w ? (WMO[w.code]?.[0] ?? '') : '',
+    term: term ? term.name : '',
+    festival: holiday || '',
+    photo: ctx.photo || '',
   };
   entries = entries.filter(e => e.file !== file);
   entries.push(rec);
@@ -865,7 +1028,7 @@ async function main() {
   const pfile = suffix ? `poster-${module.toLowerCase()}.html` : 'poster.html';
   if (!existsSync(join(pdir, pfile))) {
     mkdirSync(pdir, { recursive: true });
-    writeFileSync(join(pdir, pfile), renderModule(ctx), 'utf8');
+    writeFileSync(join(pdir, pfile), toStandalone(renderModule(ctx)), 'utf8');
   }
   const bundle = collectProducts(join(ROOT, 'products'));
   writeFileSync(join(ROOT, 'products', 'all_posters_bundle.zip'), zipStore(bundle));
@@ -1134,13 +1297,14 @@ function statsHTML(entries) {
   ].join('\n    ');
 }
 
-function rebuildIndex(entries) {
+function rebuildIndex(entries, opts = {}) {
+  const cardLimit = opts.cardLimit == null ? 15 : opts.cardLimit;
   const idxPath = join(ROOT, 'index.html');
   let idxHtml = readFileSync(idxPath, 'utf8');
   if (idxHtml.includes('<!-- ARCHIVE_CARDS -->')) {
     idxHtml = idxHtml.replace(
       /<!-- ARCHIVE_CARDS -->[\s\S]*?<!-- \/ARCHIVE_CARDS -->/,
-      `<!-- ARCHIVE_CARDS -->\n${archiveCards(entries)}\n    <!-- /ARCHIVE_CARDS -->`,
+      `<!-- ARCHIVE_CARDS -->\n${archiveCards(entries.slice(0, cardLimit))}\n    <!-- /ARCHIVE_CARDS -->`,
     );
   }
   if (idxHtml.includes('<!-- COLOR_WHEEL -->')) {
@@ -1165,9 +1329,356 @@ function seasonOfMonth(m) {
   return 'autumn';
 }
 
-export { main, renderPoster, STYLES };
+/* 只按现有 manifest 重算首页（不生成新海报、不联网） */
+function rebuildIndexFromManifest() {
+  const manifest = readManifest();
+  const entries = (Array.isArray(manifest.entries) ? manifest.entries : []).slice()
+    .sort((a, b) => {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return MODULE_ORDER.indexOf(a.module) - MODULE_ORDER.indexOf(b.module);
+    });
+  rebuildIndex(entries);
+  return entries.length;
+}
+
+/* ---------------------- 最近 N 天批量补齐（--fill） ----------------------
+ * 只补不足，绝不覆盖：同日已有文件一律保留，新文件追加 -2、-3 …
+ * 每张优先使用不同的 style / layout / module；天气优先沿用当日已有记录，
+ * 其次 Open-Meteo 历史归档，最后回落当前天气；底图只取本地 assets。
+ * ---------------------------------------------------------------------- */
+const ASSETS = join(ROOT, 'assets');
+
+function localPhotos() {
+  try {
+    return readdirSync(ASSETS)
+      .filter(f => /^photo-.*\.(jpe?g|png|webp)$/i.test(f))
+      .sort();
+  } catch { return []; }
+}
+
+function localPhotoFor(seedStr) {
+  const list = localPhotos();
+  if (!list.length) return '';
+  return `assets/${list[hashSeed(seedStr) % list.length]}`;
+}
+
+function archiveFilesForDate(dateStr) {
+  const ymd = dateStr.replace(/-/g, '');
+  const re = new RegExp(`^poster_(?:history_)?${ymd}(?:-[a-z0-9-]+)?\\.html$`);
+  if (!existsSync(ARCDIR)) return [];
+  return readdirSync(ARCDIR).filter(f => re.test(f)).sort();
+}
+
+function readPosterMeta(file) {
+  try {
+    const html = readFileSync(join(ARCDIR, file), 'utf8');
+    const st = (html.match(/data-style="([\w-]+)"/) || [])[1] || 'unknown';
+    const lay = (html.match(/data-layout="([\w-]+)"/) || [])[1] || 'unknown';
+    const mot = (html.match(/data-motif="([\w-]+)"/) || [])[1] || 'unknown';
+    const mod = (html.match(/data-module="([\w-]+)"/) || [])[1] || 'WEATHER';
+    return { file, style: st, layout: lay, motif: mot, module: mod };
+  } catch {
+    return { file, style: 'unknown', layout: 'unknown', motif: 'unknown', module: 'WEATHER' };
+  }
+}
+
+async function archiveWeather(dateStr) {
+  const url = 'https://archive-api.open-meteo.com/v1/archive'
+    + '?latitude=28.1941&longitude=112.9823'
+    + `&start_date=${dateStr}&end_date=${dateStr}`
+    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,wind_speed_10m_max'
+    + '&timezone=Asia%2FShanghai';
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error(`archive HTTP ${res.status}`);
+  const j = await res.json();
+  const d = j.daily;
+  if (!d || !Array.isArray(d.time) || !d.time.length) return null;
+  const code = d.weather_code ? d.weather_code[0] : null;
+  const tmax = d.temperature_2m_max ? d.temperature_2m_max[0] : null;
+  const tmin = d.temperature_2m_min ? d.temperature_2m_min[0] : null;
+  const temp = (tmax != null && tmin != null)
+    ? Math.round(((tmax + tmin) / 2) * 10) / 10
+    : (tmax != null ? tmax : null);
+  if (temp == null) return null;
+  return {
+    temp,
+    cond: code != null ? (WMO[code] ? WMO[code][0] : '') : '',
+    hum: d.relative_humidity_2m_mean ? d.relative_humidity_2m_mean[0] : null,
+    wind: d.wind_speed_10m_max && d.wind_speed_10m_max[0] != null
+      ? Math.round(d.wind_speed_10m_max[0]) : null,
+    code: code == null ? null : code,
+  };
+}
+
+function weatherLineOf(wx) {
+  if (!wx || wx.temp == null) return '长沙 · 气象数据待同步';
+  const bits = [`长沙 ${wx.temp}°C`];
+  if (wx.cond) bits.push(wx.cond);
+  if (wx.hum != null) bits.push(`HUM ${wx.hum}%`);
+  if (wx.wind != null) bits.push(`WIND ${wx.wind} KM/H`);
+  return bits.join(' · ');
+}
+
+/* 当日天气：已有记录 → 历史归档 → 当前实时（仅今天）→ 更早最近记录 */
+async function weatherForDate(dateStr, entries, todayW, todayStr, cache) {
+  if (cache.has(dateStr)) return cache.get(dateStr);
+
+  let wx = null;
+  for (const e of entries) {
+    if (e.date === dateStr && e.weather && e.weather.temp != null) {
+      wx = {
+        temp: e.weather.temp,
+        cond: e.weather.cond || '',
+        hum: e.weather.hum == null ? null : e.weather.hum,
+        wind: e.weather.wind == null ? null : e.weather.wind,
+        code: null,
+      };
+      break;
+    }
+  }
+
+  if (!wx) {
+    try { wx = await archiveWeather(dateStr); }
+    catch (e) { console.error(`[warn] ${dateStr} 历史天气不可用：${e.message}`); }
+  }
+  if (!wx && todayW && dateStr === todayStr) {
+    wx = {
+      temp: todayW.temp,
+      cond: WMO[todayW.code] ? WMO[todayW.code][0] : '',
+      hum: todayW.hum,
+      wind: todayW.wind,
+      code: todayW.code,
+    };
+  }
+  if (!wx) {
+    const cand = entries
+      .filter(e => e.date <= dateStr && e.weather && e.weather.temp != null)
+      .sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+    if (cand) {
+      wx = {
+        temp: cand.weather.temp,
+        cond: cand.weather.cond || '',
+        hum: cand.weather.hum == null ? null : cand.weather.hum,
+        wind: cand.weather.wind == null ? null : cand.weather.wind,
+        code: null,
+      };
+    }
+  }
+
+  cache.set(dateStr, wx);
+  return wx;
+}
+
+/* 同一天内挑选未用过的 WEATHER 风格、版式与纹样 */
+function pickFillStyle(dateStr, usedStyles, usedLayouts, usedMotifs) {
+  const rng = mulberry32(hashSeed(`fill|${dateStr}`));
+  const pool = STYLES.filter(s => !usedStyles.has(s.id));
+  const styles = pool.length ? pool : STYLES;
+  const st = styles[Math.floor(rng() * styles.length)];
+  usedStyles.add(st.id);
+
+  let layout = st.layout && LAYOUTS[st.layout] ? st.layout : 'wall';
+  if (usedLayouts.has(layout)) {
+    const alt = Object.keys(LAYOUTS).find(l => !usedLayouts.has(l));
+    if (alt) layout = alt;
+  }
+  usedLayouts.add(layout);
+
+  let motif = st.motif && MOTIFS[st.motif] != null ? st.motif : Object.keys(MOTIFS)[0];
+  if (usedMotifs.has(motif)) {
+    const alt = Object.keys(MOTIFS).find(m => !usedMotifs.has(m));
+    if (alt) motif = alt;
+  }
+  usedMotifs.add(motif);
+  return { style: st, layout, motif };
+}
+
+function fillCtx(o) {
+  const mod = MODULES[o.module];
+  const [y, m, d] = o.dateStr.split('-').map(Number);
+  const dom = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const term = nearestTerm(y, m, d);
+  const holiday = holidayFor(o.dateStr);
+  const node = holiday ? `${holiday} · HOLIDAY` : term ? termLabel(term) : 'NO NODE';
+  const st = o.style;
+  return {
+    module: o.module,
+    moduleZh: mod.zh,
+    accent: mod.accent,
+    dateStr: o.dateStr,
+    file: o.file,
+    style: st,
+    layout: o.layout,
+    motif: o.motif,
+    kicker: `HJ-POSTER / ${o.module}`,
+    date: `${y}.${pad2(m)}.${pad2(d)}`,
+    day: pad2(d),
+    title: st.name.toUpperCase(),
+    sub: st.era ? `${st.zh} · ${st.era} · ${WEEK_ZH[dom]}` : `${st.zh} · ${WEEK_ZH[dom]}`,
+    note: st.note || '',
+    node,
+    weather: weatherLineOf(o.wx),
+    idx: o.idx,
+    foot: `NO.${o.idx} · ${WEEK_EN[dom].slice(0, 3)} · ${MONTH_EN[m - 1]}`,
+    sponsor: o.sponsor,
+    festival: festivalFor(o.dateStr),
+    y, m, d, dom,
+    photo: o.photo,
+  };
+}
+
+async function fillRecent() {
+  const days = Math.max(1, parseInt(arg('days', '7'), 10) || 7);
+  const perDay = Math.max(1, parseInt(arg('per-day', '6'), 10) || 6);
+  const end = arg('date') || todayCN();
+
+  const manifest = readManifest();
+  let entries = Array.isArray(manifest.entries) ? manifest.entries.slice() : [];
+  const before = entries.length;
+  let maxIdx = entries.reduce((n, e) => Math.max(n, parseInt(e.idx, 10) || 0), 0);
+
+  let todayW = null;
+  try { todayW = await weather(); }
+  catch (e) { console.error(`[warn] 当前天气不可用：${e.message}`); }
+
+  const sponsor = process.env.SPONSOR_LINK
+    || (JSON.parse(existsSync(join(ROOT, 'scripts', 'slots.json'))
+      ? readFileSync(join(ROOT, 'scripts', 'slots.json'), 'utf8') : '{}').sponsor)
+    || 'https://ifdian.net/a/weatherposter';
+
+  const wxCache = new Map();
+  const dates = [];
+  for (let i = days - 1; i >= 0; i--) dates.push(shiftDate(end, -i));
+
+  const created = [];
+  for (const dateStr of dates) {
+    const files = archiveFilesForDate(dateStr);
+    const have = files.length;
+    if (have >= perDay) {
+      console.log(`[FILL] ${dateStr} 已有 ${have} 张（>= ${perDay}），跳过`);
+      continue;
+    }
+
+    const need = perDay - have;
+    const dayEntries = entries.filter(e => e.date === dateStr);
+    const known = new Set(dayEntries.map(e => e.file));
+    for (const f of files) {
+      if (!known.has(f)) dayEntries.push(readPosterMeta(f));
+    }
+    const usedStyles = new Set(dayEntries.map(e => e.style));
+    const usedLayouts = new Set(dayEntries.map(e => e.layout));
+    const usedMotifs = new Set(dayEntries.map(e => e.motif));
+
+    const wx = await weatherForDate(dateStr, entries, todayW, todayCN(), wxCache);
+
+    /* 5 张时：W / S / I / U / W —— 保证 WEATHER 也能用两套不同风格，
+       其余模块各一次；若需要更多则循环补齐。 */
+    const plan = ['WEATHER', 'SPATIAL', 'IP', 'UI', 'WEATHER', 'SPATIAL', 'IP', 'UI'];
+
+    for (let k = 0; k < need; k++) {
+      const module = plan[k % plan.length];
+      let n = 2;
+      let file = `poster_${dateStr.replace(/-/g, '')}-${n}.html`;
+      while (existsSync(join(ARCDIR, file)) || entries.some(e => e.file === file)) {
+        n++;
+        file = `poster_${dateStr.replace(/-/g, '')}-${n}.html`;
+      }
+      const idx = pad3(++maxIdx);
+
+      let style, layout, motif;
+      if (module === 'WEATHER') {
+        const picked = pickFillStyle(dateStr, usedStyles, usedLayouts, usedMotifs);
+        style = picked.style;
+        layout = picked.layout;
+        motif = picked.motif;
+      } else {
+        const mod = MODULES[module];
+        style = {
+          id: module.toLowerCase(), name: mod.en, zh: mod.zh, era: '', note: '',
+          palette: { bg: '#0B0B0C', ink: '#EDEDE8', mute: '#7A817B', accent: mod.accent, accent2: '#EDEDE8' },
+        };
+        layout = 'module';
+        motif = 'module';
+        usedStyles.add(style.id);
+        usedLayouts.add(layout);
+        usedMotifs.add(motif);
+      }
+
+      const photo = localPhotoFor(`${dateStr}|${module}|${style.id}`);
+      const ctx = fillCtx({ dateStr, file, module, style, layout, motif, idx, wx, photo, sponsor });
+      const fterm = nearestTerm(...dateStr.split('-').map(Number));
+      const fholiday = holidayFor(dateStr);
+
+      if (!DRY) {
+        mkdirSync(ARCDIR, { recursive: true });
+        writeFileSync(join(ARCDIR, file), inlineSharedCss(renderModule(ctx)), 'utf8');
+      }
+
+      const rec = {
+        date: dateStr,
+        file,
+        module,
+        style: style.id,
+        styleName: style.name,
+        styleZh: style.zh,
+        layout,
+        motif,
+        idx,
+        season: SEASONS[seasonOfMonth(parseInt(dateStr.slice(5, 7), 10))].en,
+        weather: wx ? { temp: wx.temp, cond: wx.cond || '', hum: wx.hum, wind: wx.wind } : null,
+        temp: wx && wx.temp != null ? Math.round(wx.temp) : null,
+        cond: wx ? (wx.cond || '') : '',
+        term: fterm ? fterm.name : '',
+        festival: fholiday ? fholiday.name : '',
+        photo: photo || '',
+      };
+      entries.push(rec);
+      created.push({ date: dateStr, file, module, style: style.id, layout, motif });
+      console.log(`[FILL] ${dateStr} + archive/${file} · ${module} · ${style.name} · ${layout}/${motif}`);
+    }
+  }
+
+  entries.sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return MODULE_ORDER.indexOf(a.module) - MODULE_ORDER.indexOf(b.module);
+  });
+
+  if (!DRY) {
+    const next = {
+      version: manifest.version || 1,
+      constraint: manifest.constraint || PROMPT,
+      bottomline: manifest.bottomline || BOTTOMLINE,
+      entries,
+    };
+    writeFileSync(join(ARCDIR, 'manifest.json'), JSON.stringify(next, null, 2), 'utf8');
+    writeFileSync(join(ROOT, 'manifest.json'), JSON.stringify(next, null, 2), 'utf8');
+    const n = rebuildIndexFromManifest();
+    console.log(`[INDEX] 首页已按 manifest 重建：${n} 件作品`);
+  }
+
+  const out = { fill: true, days, perDay, before, created: created.length, after: entries.length, files: created };
+  console.log(JSON.stringify(out, null, 2));
+  return out;
+}
+
+export {
+  main, renderPoster, STYLES,
+  rebuildIndex, rebuildIndexFromManifest, holidayFor, termsOfYear, nearestTerm,
+  inlineSharedCss, toStandalone, fillRecent,
+};
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  main().catch(e => { console.error(e); process.exit(1); });
+  if (process.argv.includes('--rebuild-index')) {
+    const n = rebuildIndexFromManifest();
+    console.log(`[INDEX] 已按 manifest 重建首页：${n} 件作品`);
+  } else if (process.argv.includes('--rebuild-products')) {
+    const n = rebuildProducts();
+    console.log(`[PRODUCTS] 已升级 ${n} 个自包含副本，并重建 all_posters_bundle.zip`);
+  } else if (process.argv.includes('--fill')) {
+    fillRecent().catch(e => { console.error(e); process.exit(1); });
+  } else {
+    main().catch(e => { console.error(e); process.exit(1); });
+  }
 }
 
 

@@ -249,15 +249,7 @@
   function bootScrollFx() {
     if (body.getAttribute('data-scroll') !== '1') return;
 
-    /* 静态暗色工业纹理：6 格各一张，Unsplash 限 600px WebP */
-    var WALL_IMAGES = [
-      'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=60&fm=webp',
-      'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=600&q=60&fm=webp',
-      'https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?auto=format&fit=crop&w=600&q=60&fm=webp',
-      'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=60&fm=webp',
-      'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=60&fm=webp',
-      'https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=600&q=60&fm=webp'
-    ];
+    /* 静态暗色工业纹理：本地 assets 图片，零外链、离线可用 */
     var LOCAL_FALLBACKS = [
       'assets/photo-1600585154340-be6161a56a0c.jpg',
       'assets/photo-1513694203232-719a280e022f.jpg',
@@ -266,6 +258,7 @@
       'assets/photo-1618005182384-a83a8bd57fbe.jpg',
       'assets/photo-1497366216548-37526070297c.jpg'
     ];
+    var WALL_IMAGES = LOCAL_FALLBACKS;
 
     var wall = document.getElementById('bg-wall');
 

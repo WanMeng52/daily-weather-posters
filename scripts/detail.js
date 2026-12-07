@@ -73,7 +73,8 @@
 
   function q(name) {
     var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
-    return m ? decodeURIComponent(m[1]) : '';
+    if (!m) return '';
+    try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
   }
 
   /* ---------- 设计说明 ---------- */
@@ -204,19 +205,43 @@
     dataEl.textContent = parts.join(' · ') || 'N/A';
   }
   if ($id('n-data')) {
-    fetch('environment.json', { cache: 'no-store' })
+    var archivedFile = p ? p.replace(/^archive\//, '') : '';
+    fetch('archive/manifest.json', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (env) {
-        envData = env || null;
-        renderData();
+      .then(function (m) {
+        var hit = null;
+        if (m && Array.isArray(m.entries) && archivedFile) {
+          hit = m.entries.filter(function (e) { return e.file === archivedFile; })[0] || null;
+        }
+        if (hit) {
+          var wx = hit.weather || {};
+          envData = (wx.temp != null || wx.cond)
+            ? { temp: wx.temp, cond: wx.cond, hum: wx.hum, wind: wx.wind }
+            : null;
+          return null;
+        }
+        /* 未登记在清单里（例如旧链接）才退回全站 environment.json */
+        return fetch('environment.json', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (env) { envData = env || null; });
       })
+      .then(renderData)
       .catch(function () { envData = null; renderData(); });
   }
 
   /* ---------- 海报 iframe ---------- */
-  var p = q('p');
+  /* p 来自 URL，必须白名单校验：只允许站内 archive/ 或 products/ 下的 .html，
+     拒绝 javascript:、//evil、../ 穿越等注入/开放重定向用法。 */
+  function safePosterPath(v) {
+    if (!v) return '';
+    var s = String(v).replace(/^\.\//, '');
+    if (!/^(?:archive|products)\/[A-Za-z0-9._\-\/]+\.html$/i.test(s)) return '';
+    if (/(^|\/)\.\.(\/|$)/.test(s)) return '';
+    return s;
+  }
+  var p = safePosterPath(q('p'));
   var iframe = $id('poster');
-  if (iframe && p) iframe.src = p;
+  if (iframe) iframe.src = p || 'about:blank';
 
   /* ---------- 设计系统解析：色板 / 网格 / 字体 ----------
      数据来源分三层，优先级从低到高：

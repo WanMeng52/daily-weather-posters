@@ -537,6 +537,63 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
 @media(prefers-reduced-motion:reduce){
   .day-box::before,.day-box::after,
   .day-panel,.day-plus,.day-shell,
-  .day-archive.day-anim .day-box{transition:none}
+  .day-archive.day-anim .day-box,
+  .day-expand,
+  .day-shot iframe{transition:none}
   .day-archive.day-anim .day-box{opacity:1;transform:none}
+}
+
+/* ---------- 10. 二级折叠：先 6 张，其余“展开全部” ---------- */
+.day-grid-extra{margin-top:14px}
+.day-grid-extra[hidden]{display:none}
+
+.day-expand{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  width:100%;
+  margin-top:14px;
+  padding:10px 12px;
+  background:rgba(var(--accent-rgb),.03);
+  border:1px solid rgba(var(--accent-rgb),.22);
+  color:var(--accent);
+  font-family:var(--mono);
+  font-size:8.5px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  text-align:left;
+  cursor:pointer;
+  transition:border-color .22s ease,background .22s ease;
+}
+.day-expand:hover,
+.day-expand:focus-visible{
+  border-color:rgba(var(--accent-rgb),.65);
+  background:rgba(var(--accent-rgb),.07);
+}
+.day-expand-count{
+  flex:0 0 auto;
+  font-weight:400;
+  letter-spacing:.12em;
+  color:var(--mute);
+}
+.day-expand[aria-expanded="true"] .day-expand-count{color:var(--accent)}
+
+/* 占位底色：iframe 就绪前只显示哑光纸面与极淡网纹，
+   避免展开动画期间露出纯黑或纯白；就绪后再淡入真实海报。 */
+.day-shot{
+  background:#141110;
+  background-image:
+    linear-gradient(115deg,rgba(var(--accent-rgb),.055) 0 1px,transparent 1px 100%),
+    linear-gradient(180deg,#171413,#0e0c0b);
+  background-size:9px 9px,100% 100%;
+}
+.day-shot iframe{
+  opacity:0;
+  transition:opacity .26s ease;
+}
+.day-thumb.is-ready .day-shot iframe{opacity:1}
+
+@media(max-width:768px){
+  .day-expand{font-size:8px;letter-spacing:.12em;margin-top:12px}
 }
