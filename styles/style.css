@@ -101,3 +101,30 @@ body.poster {
   padding: 2px 7px;
   border: 1px solid var(--cat, var(--accent));
 }
+
+/* ==========================================================================
+   全局滚动条隐藏：index / detail / 所有 iframe 内海报共用
+   只隐藏滚动条，不改变滚动行为
+   ========================================================================== */
+html,
+body,
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-corner {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}

@@ -976,30 +976,42 @@ h1 .hero-title em {
         页面中央白色轴线、遗留调试占位文本。
    ========================================================================== */
 
-/* 7.1 浏览器原生滚动条强制暗色：根除右侧整条白色竖轨 */
-html {
-  color-scheme: dark;
-  scrollbar-color: rgba(204, 255, 0, .32) #0A0A0A;
-  scrollbar-width: thin;
+/* 7.1 所有滚动条彻底隐藏：全局 + 内部容器 + iframe */
+html,
+body,
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
 }
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-  background: #0A0A0A;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
 }
-::-webkit-scrollbar-track {
-  background: #0A0A0A;
-}
-::-webkit-scrollbar-thumb {
-  background: #2A2D2A;
-  border: 2px solid #0A0A0A;
-  border-radius: 0;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-color, #CCFF00);
-}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-thumb,
 ::-webkit-scrollbar-corner {
-  background: #0A0A0A;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+.card,
+.card-inner,
+.card-wrap,
+.frame,
+.shot,
+.gacha-card,
+.gacha-front,
+.gacha-flip,
+.month-thumb,
+.month-thumb-shot,
+iframe,
+.scroll-container {
+  overflow: hidden !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
 }
 
 /* 7.2 所有图片 / iframe 包裹容器禁止纯白背景（保留原有背景图） */
@@ -1035,6 +1047,39 @@ div[class*="photo"] {
   background-color: transparent !important;
 }
 
+/* 7.2b 卡片 / iframe / 父容器：白底、彩色边框、描边、阴影全部清零 */
+.card,
+.card-inner,
+.card-wrap,
+.frame,
+.shot,
+.stage,
+.viewer,
+.notes,
+.gacha-card,
+.gacha-front,
+.gacha-flip,
+.month-thumb,
+.month-thumb-shot,
+iframe,
+.scroll-container {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+html,
+body {
+  border: none !important;
+  border-right: 0 !important;
+  border-left: 0 !important;
+  outline: none !important;
+}
+/* 卡片悬停时不再出现浅色底盘 / 标签白块 */
+.card:hover .cap,
+.card .tag {
+  background-color: transparent !important;
+}
+
 /* 7.3 图片加载失败 / 透明图不再露出刺眼白底 */
 img,
 picture,
@@ -1058,16 +1103,35 @@ canvas {
   border-color: transparent !important;
 }
 
-/* 7.6 页面中央的白色时间轴、右侧白色滚动轨道改为极淡荧光绿 */
-.grid.timeline::before {
-  background: rgba(204, 255, 0, .18) !important;
+/* 7.6 右侧绿色滚动 HUD / 进度文字彻底退场，页面右侧不留任何彩色线条 */
+#scroll-hud,
+#scroll-pct,
+.scroll-progress,
+.progress-rail {
+  display: none !important;
+  background: transparent !important;
+  border: 0 !important;
   box-shadow: none !important;
 }
-#scroll-hud .track {
-  background: rgba(204, 255, 0, .08) !important;
+/* 页面中央的时间轴降为极淡的暗线，不再出现刺眼白线 */
+.grid.timeline::before {
+  background: rgba(255, 255, 255, .07) !important;
+  box-shadow: none !important;
 }
 
-/* 7.7 调试占位文本 "LATEST 7 · 500 × 70VH · CONTAIN" 退场 */
+/* 7.7 详情页右侧的荧光绿粗线 / 虚线框：全部压掉 */
+.notes dd.rules span,
+.teach .rules span {
+  border-left: 0 !important;
+  padding-left: 0 !important;
+}
+.luck {
+  border: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 7.8 调试占位文本 "LATEST 7 · 500 × 70VH · CONTAIN" 退场 */
 .module-head > span:nth-child(2) {
   display: none !important;
 }
