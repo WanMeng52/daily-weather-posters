@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="个人作品集 / Selected Works —— 生成式排版、空间图形与机能风界面实验的静态索引页。">
+<meta name="author" content="HJ-POSTER">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Selected Works — HJ-POSTER">
+<meta property="og:description" content="个人作品集：生成式排版、空间图形与机能风界面实验。">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<title>WORKS · 作品集 — HJ-POSTER</title>
+<link rel="stylesheet" href="styles/style.css">
+<link rel="stylesheet" href="styles/skin.css">
+<script>window.__hjTheme=(function(){var t=['default','light','cyber','wasteland','ocean','crimson'];return t[Math.floor(Math.random()*t.length)];})();document.documentElement.setAttribute('data-theme',window.__hjTheme);</script>
+<style>
+  :root{
+    --bg:#0B0B0C; --ink:#F5F6F4; --mute:#7E8489; --accent:#CCFF00;
+    --line:rgba(245,246,244,.18); --panel:#111214;
+  }
+  html{scroll-behavior:smooth;overflow-x:hidden;max-width:100vw}
+  body{
+    background:var(--bg);color:var(--ink);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;padding:0 0 96px;overflow-x:hidden;max-width:100vw;
+  }
+  /* 点阵底噪 + 极细网格（与首页一致的 HUD 皮肤） */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:radial-gradient(currentColor 1px,transparent 1px);
+    background-size:4px 4px;opacity:.06;color:var(--ink);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:
+      repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 80px),
+      repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 80px);
+    opacity:.16;
+  }
+  .wrap{position:relative;z-index:1;width:100%;max-width:min(1280px,100vw);margin:0 auto;padding:0 40px}
+
+  /* ---------------- 顶部 HUD 栏 ---------------- */
+  .top{
+    display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);
+    margin:34px 0 54px;
+  }
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);
+    padding:4px 9px;font-family:var(--mono);font-size:8px;letter-spacing:.24em;
+    text-transform:uppercase;color:var(--ink);
+  }
+  .chip::before{content:"";width:5px;height:5px;background:var(--accent);animation:flicker 3.4s steps(1,end) infinite}
+  @keyframes flicker{0%,84%,100%{opacity:.4}86%{opacity:1}88%{opacity:.12}91%{opacity:.85}}
+  .top-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .hud-btn{
+    font-family:var(--mono);font-size:9px;letter-spacing:.24em;text-transform:uppercase;
+    color:var(--ink);text-decoration:none;border:1px solid var(--line);padding:5px 11px;
+    transition:border-color .25s,color .25s,box-shadow .25s;white-space:nowrap;
+  }
+  .hud-btn:hover,.hud-btn:focus-visible{border-color:var(--accent);color:var(--accent);box-shadow:0 0 14px -6px var(--accent);outline:none}
+
+  /* ---------------- 标题区 ---------------- */
+  .masthead{margin-bottom:46px}
+  .kicker{
+    font-family:var(--mono);font-size:9px;letter-spacing:.3em;text-transform:uppercase;
+    color:var(--accent);display:block;margin-bottom:14px;
+  }
+  h1{
+    font-family:var(--black);font-size:clamp(38px,8.6vw,86px);line-height:.88;
+    letter-spacing:-.045em;text-transform:uppercase;margin:0;
+  }
+  h1 .zh{
+    display:block;font-family:var(--sans);font-size:clamp(12px,2.4vw,18px);font-weight:400;
+    letter-spacing:.42em;color:var(--mute);margin-top:16px;text-transform:none;
+  }
+  .mast-sub{
+    font-family:var(--mono);font-size:10px;line-height:1.9;letter-spacing:.1em;color:var(--mute);
+    max-width:62ch;margin-top:20px;padding-left:14px;border-left:1px solid var(--line);
+  }
+  .state{
+    font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--mute);margin-bottom:22px;display:block;
+  }
+  .state b{color:var(--accent);font-weight:400}
+
+  /* ---------------- 作品网格 ---------------- */
+  .works{
+    display:grid;gap:22px;
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,336px),1fr));
+    align-items:stretch;
+  }
+  .work{
+    position:relative;display:flex;flex-direction:column;text-decoration:none;color:inherit;
+    background:var(--panel);border:1px solid var(--line);
+    /* 切角：右上 / 左下 45° 斜切，机能风 HUD 轮廓 */
+    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));
+    transition:border-color .28s ease,transform .28s ease;
+    will-change:transform;
+  }
+  .work:hover,.work:focus-visible{
+    border-color:var(--accent);transform:translateY(-3px);outline:none;
+  }
+  /* 悬停微光：右下角的低强度辉光扫描 */
+  .work::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+    background:radial-gradient(120% 90% at 82% 108%,var(--accent),transparent 62%);
+    opacity:0;transition:opacity .3s ease;mix-blend-mode:screen;
+  }
+  .work:hover::after,.work:focus-visible::after{opacity:.13}
+
+  /* 图片：object-fit: cover 铺满 4:3 画框 */
+  .work-media{
+    position:relative;display:block;aspect-ratio:4/3;overflow:hidden;background:#07080A;
+    border-bottom:1px solid var(--line);
+  }
+  .work-media img{
+    display:block;width:100%;height:100%;object-fit:cover;object-position:center 45%;
+    filter:grayscale(.45) contrast(1.06) brightness(.92);
+    transition:transform .6s cubic-bezier(.2,.7,.2,1),filter .4s ease,opacity .3s ease;
+    opacity:.9;
+  }
+  .work:hover .work-media img,.work:focus-visible .work-media img{
+    transform:scale(1.055);filter:grayscale(0) contrast(1.02) brightness(1);opacity:1;
+  }
+  /* 图片缺失 / 读取失败时的深色兜底 */
+  .work-media.is-missing::before{
+    content:"[ IMAGE UNAVAILABLE ]";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--mute);
+    background:
+      repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,255,255,.05) 22px 23px),
+      linear-gradient(160deg,#0B0B0C,#131518);
+  }
+  /* 画框四角的 HUD 角标 */
+  .work-frame{position:absolute;inset:0;pointer-events:none;z-index:2}
+  .work-frame i{
+    position:absolute;width:12px;height:12px;border:1px solid var(--line);
+    transition:border-color .28s ease;
+  }
+  .work-frame i:nth-child(1){top:8px;left:8px;border-right:0;border-bottom:0}
+  .work-frame i:nth-child(2){top:8px;right:8px;border-left:0;border-bottom:0}
+  .work-frame i:nth-child(3){bottom:8px;left:8px;border-right:0;border-top:0}
+  .work-frame i:nth-child(4){bottom:8px;right:8px;border-left:0;border-top:0}
+  .work:hover .work-frame i{border-color:var(--accent)}
+
+  .work-body{display:flex;flex-direction:column;gap:10px;padding:18px 18px 20px}
+  .work-cat{
+    font-family:var(--mono);font-size:8px;letter-spacing:.24em;text-transform:uppercase;
+    color:var(--accent);
+  }
+  .work-title{
+    font-family:var(--black);font-size:20px;line-height:1.06;letter-spacing:-.02em;
+    text-transform:uppercase;margin:0;
+  }
+  .work-desc{
+    font-size:12px;line-height:1.72;color:var(--mute);margin:0;
+  }
+  .work-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;
+    padding-top:12px;border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:8px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);
+  }
+  .work-open{color:var(--ink);transition:color .25s ease,transform .25s ease;display:inline-block}
+  .work:hover .work-open,.work:focus-visible .work-open{color:var(--accent);transform:translateX(3px)}
+
+  /* 空状态 / 读取失败 */
+  .empty{
+    grid-column:1/-1;border:1px dashed var(--line);padding:44px 22px;text-align:center;
+    font-family:var(--mono);font-size:10px;line-height:2;letter-spacing:.14em;color:var(--mute);
+  }
+
+  footer{
+    margin-top:64px;padding-top:16px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:8px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);
+  }
+  footer a{color:var(--ink);text-decoration:none}
+  footer a:hover{color:var(--accent)}
+
+  @media(max-width:768px){
+    .wrap{padding:0 20px}
+    .top{margin:22px 0 38px;font-size:8px;letter-spacing:.18em}
+    .work-title{font-size:17px}
+    footer{font-size:7px;letter-spacing:.18em}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    .work:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div class="top">
+      <span class="chip">WORKS INDEX</span>
+      <div class="top-actions">
+        <a class="hud-btn" href="index.html">[ ← GALLERY / 画廊 ]</a>
+      </div>
+    </div>
+
+    <div class="masthead">
+      <span class="kicker">[ SELECTED WORKS / 精选作品 ]</span>
+      <h1>SELECTED&nbsp;WORKS<span class="zh">个人作品集</span></h1>
+      <p class="mast-sub">
+        生成式排版、空间图形与机能风界面的实验索引。数据源为同目录的
+        <code>projects.json</code>，纯静态读取，无任何后端请求。
+      </p>
+    </div>
+
+    <span class="state" id="works-state" role="status" aria-live="polite">[ LOADING projects.json ... ]</span>
+  </header>
+
+  <main class="works" id="works-grid" aria-label="作品列表"></main>
+
+  <footer>
+    <span>HJ-POSTER · WORKS MODULE</span>
+    <span><a href="index.html">GALLERY</a> · <a href="mailto:hello@example.com">CONTACT</a></span>
+  </footer>
+
+</div>
+
+<noscript>
+  <div class="wrap">
+    <div class="empty">[ JS DISABLED ] 作品列表需要启用 JavaScript 才能读取 projects.json。</div>
+  </div>
+</noscript>
+
+<div id="cursor" aria-hidden="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var grid = document.getElementById('works-grid');
+  var state = document.getElementById('works-state');
+  if (!grid) return;
+
+  function setState(text, hit) {
+    if (!state) return;
+    state.textContent = text;
+    if (hit) state.className = 'state is-hit';
+    else state.className = 'state';
+  }
+
+  function emptyBox(text) {
+    var box = document.createElement('div');
+    box.className = 'empty';
+    box.textContent = text;
+    grid.appendChild(box);
+  }
+
+  /* 只做文本节点写入，避免把 JSON 内容当 HTML 解析 */
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function makeCard(item, index) {
+    var href = String(item.link || '#');
+    var external = /^https?:/i.test(href);
+
+    var card = document.createElement('a');
+    card.className = 'work';
+    card.href = href;
+    if (external) { card.target = '_blank'; card.rel = 'noopener noreferrer'; }
+    card.setAttribute('data-id', String(item.id || 'work-' + (index + 1)));
+    card.setAttribute('aria-label', String(item.title || '') + ' · ' +
+      String(item.category || '') + ' — 打开作品');
+
+    var media = el('div', 'work-media');
+    if (item.image) {
+      var img = document.createElement('img');
+      img.src = String(item.image);
+      img.alt = String(item.title || '') + ' 预览图';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.addEventListener('error', function () {
+        media.classList.add('is-missing');
+        if (img.parentNode) img.parentNode.removeChild(img);
+      }, { once: true });
+      media.appendChild(img);
+    } else {
+      media.classList.add('is-missing');
+    }
+
+    var frame = el('div', 'work-frame');
+    frame.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 4; i++) frame.appendChild(document.createElement('i'));
+    media.appendChild(frame);
+
+    var body = el('div', 'work-body');
+    body.appendChild(el('span', 'work-cat', '[ ' + String(item.category || 'WORK') + ' ]'));
+    body.appendChild(el('h2', 'work-title', String(item.title || 'UNTITLED')));
+    if (item.desc) body.appendChild(el('p', 'work-desc', String(item.desc)));
+
+    var foot = el('div', 'work-foot');
+    foot.appendChild(el('span', null, 'NO.' + String(index + 1).padStart(2, '0')));
+    foot.appendChild(el('span', 'work-open', external ? 'OPEN ↗' : 'VIEW →'));
+    body.appendChild(foot);
+
+    card.appendChild(media);
+    card.appendChild(body);
+    return card;
+  }
+
+  function render(list) {
+    grid.innerHTML = '';
+    if (!Array.isArray(list) || !list.length) {
+      emptyBox('[ EMPTY ] projects.json 里还没有作品，按字段 id / title / category / image / link / desc 添加即可。');
+      setState('[ 0 WORKS · 空数组模板 ]');
+      return;
+    }
+    list.forEach(function (item, index) {
+      if (item && typeof item === 'object') grid.appendChild(makeCard(item, index));
+    });
+    setState('[ ' + list.length + ' WORKS LOADED · 读取完成 ]');
+  }
+
+  /* 纯静态数据读取：同目录 projects.json，无后端 */
+  if (!window.fetch) {
+    emptyBox('[ FETCH UNSUPPORTED ] 当前浏览器不支持 fetch，无法读取 projects.json。');
+    setState('[ ERROR ]');
+    return;
+  }
+  fetch('projects.json', { cache: 'no-store' })
+    .then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(render)
+    .catch(function (err) {
+      emptyBox('[ LOAD FAILED ] 无法读取 projects.json（' + (err && err.message ? err.message : 'unknown') +
+        '）。若用 file:// 直接打开，请改用本地静态服务器预览。');
+      setState('[ ERROR · 数据未加载 ]');
+    });
+})();
+</script>
+
+<script src="scripts/skin.js"></script>
+</body>
+</html>

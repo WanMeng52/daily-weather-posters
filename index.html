@@ -310,6 +310,18 @@
   }
   .about:hover{border-color:var(--accent);color:var(--accent);box-shadow:0 0 14px -6px var(--accent)}
 
+  /* 作品集入口（独立模块 projects.html） */
+  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .works-link{
+    font-family:var(--mono);font-size:9px;letter-spacing:.24em;text-transform:uppercase;
+    color:var(--ink);text-decoration:none;border:1px solid var(--line);padding:5px 11px;
+    transition:border-color .25s,color .25s,box-shadow .25s;white-space:nowrap;
+  }
+  .works-link:hover,.works-link:focus-visible{
+    border-color:var(--accent);color:var(--accent);box-shadow:0 0 14px -6px var(--accent);outline:none;
+  }
+  @media(max-width:768px){.works-link{font-size:8px;letter-spacing:.16em;padding:4px 8px}}
+
   /* ABOUT 弹窗 */
   .modal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
          background:rgba(6,7,8,.74);backdrop-filter:blur(6px);padding:20px}
@@ -721,6 +733,7 @@
       <span class="chip">SYNC ACTIVE</span>
       <a class="about" href="#" id="about-open">ABOUT</a>
       <div class="top-actions">
+      <a class="works-link" href="projects.html" aria-label="个人作品集 / Selected works">[ WORKS / 作品 ]</a>
       <button class="lang-toggle" id="lang-toggle" type="button" aria-label="切换语言 / Switch language" data-active-lang="zh">
         <svg class="ico ico-globe" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle cx="12" cy="12" r="8.5"/>

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "daily-weather-posters",
+    "title": "DAILY WEATHER POSTERS",
+    "category": "GENERATIVE / 生成式排版",
+    "image": "assets/photo-1600585154340-be6161a56a0c.jpg",
+    "link": "index.html",
+    "desc": "每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 30 种设计流派，9:16 机能风排版，全站零后端、纯静态构建。"
+  },
+  {
+    "id": "spatial-typography-lab",
+    "title": "SPATIAL TYPOGRAPHY LAB",
+    "category": "SPATIAL / 空间图形",
+    "image": "assets/photo-1486406146926-c627a92ad1ab.jpg",
+    "link": "https://github.com/WanMeng52/daily-weather-posters",
+    "desc": "轴测投影与网格系统的排版实验：把版面当作可测量的空间，用坐标、等高线与刻度取代装饰。"
+  }
+]
