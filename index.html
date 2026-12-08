@@ -3012,7 +3012,7 @@
       '  <p class="sub-title">DESIGN LAB / 2026</p>',
       '</div>',
       '<div class="btn-container">',
-      '  <div class="hud-sprite" id="patrol-sprite" aria-hidden="true"><div class="hud-sprite-inner"></div></div>',
+      '  <div class="hud-sprite" id="patrol-sprite" aria-hidden="true"></div>',
       '  <div class="btn-group">',
       '    <a href="#" class="cover-btn" id="force-enter-btn">',
       '      <span class="icon" aria-hidden="true">→</span> <span data-en="ENTER LAB" data-zh="进入实验室">ENTER LAB</span>',
@@ -3192,8 +3192,8 @@
      封面精灵物理引擎 —— 跳跃 / 翻滚（CSS） × 按钮果冻碰撞（JS）
      · 精灵由封面脚本动态创建；关闭封面会整层销毁，重新打开时重建
      · 因此引擎跟随 #patrol-sprite 的生命周期：出现即接管，移除即停
-     · 判定用精灵外层的 getBoundingClientRect（翻滚/跳跃在内层，
-       外层碰撞盒始终贴近按钮顶部，等价于平台游戏里的「脚下阴影」）
+     · 判定用单精灵自身的 getBoundingClientRect（跳跃时碰撞盒随之上抬，
+       落地时贴近按钮顶部，等价于平台游戏里的「脚下阴影」）
      ================================================================== -->
 <script>
 document.addEventListener("DOMContentLoaded", () => {

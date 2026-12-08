@@ -125,34 +125,13 @@
   text-transform: uppercase;
 }
 
-/* 6) 按钮容器与巡逻精灵 ---------------------------------------------------- */
+/* 6) 按钮容器（巡逻精灵样式见文件末尾 16)） -------------------------------- */
 .btn-container {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   z-index: 10;
-}
-
-/* 巡逻精灵：在按钮组宽度内左右往返；用 left 百分比保证任意屏宽都不越界 */
-.hud-sprite {
-  position: absolute;
-  top: -14px;
-  left: 0;
-  width: 12px;
-  height: 12px;
-  background: var(--accent-color, #CCFF00);
-  border-radius: 4px;
-  box-shadow: 0 0 15px var(--accent-color, #CCFF00);
-  pointer-events: none;
-  z-index: 20;
-  animation: patrol 6s infinite alternate ease-in-out;
-}
-@keyframes patrol {
-  0% { left: 0; opacity: .5; }
-  10% { opacity: 1; }
-  90% { opacity: 1; }
-  100% { left: calc(100% - 12px); opacity: .5; }
 }
 
 /* 7) 按钮：极度规整 -------------------------------------------------------- */
@@ -318,40 +297,12 @@ body.cover-open .cover-return {
 }
 
 /* ==========================================================================
-   13) 物理动作升级：精灵跳跃 / 倾斜 + 按钮果冻反馈
-   本节追加在文件末尾，按 CSS 层叠顺序覆盖上面 6) / 7) 的原始定义：
-   - .hud-sprite        外层只负责左右巡逻（left 动画）
-   - .hud-sprite-inner  内层只负责原地跳跃 + 轻微倾斜（transform 动画）
+   13) 物理动作升级：按钮果冻反馈
+   本节追加在文件末尾，按 CSS 层叠顺序覆盖上面 7) 的原始定义：
    - .cover-btn.squish  被踩瞬间的 X 拉宽 / Y 压扁，移除后弹性回弹
    ========================================================================== */
 
-/* 1. 精灵：外层平移，内层有节奏的跳动与轻微倾斜（不再 360° 翻滚） */
-.hud-sprite {
-    position: absolute; top: -16px; left: 0; width: 12px; height: 12px;
-    background: var(--accent-color); border-radius: 3px;
-    box-shadow: 0 0 15px var(--accent-color);
-    z-index: 20;
-    animation: moveHorizontal 8s infinite alternate cubic-bezier(0.45, 0.05, 0.55, 0.95);
-}
-/* 内部只管有节奏的跳动和倾斜，去掉 360 度翻转 */
-.hud-sprite-inner {
-    width: 100%; height: 100%; background: inherit; border-radius: inherit;
-    animation: naturalJump 1s infinite ease-in-out;
-}
-
-/* 左右平移 */
-@keyframes moveHorizontal {
-    0% { left: 0; }
-    100% { left: calc(100% - 12px); }
-}
-@keyframes naturalJump {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    30% { transform: translateY(-10px) rotate(15deg); }
-    50% { transform: translateY(-12px) rotate(-15deg); }
-    80% { transform: translateY(-5px) rotate(5deg); }
-}
-
-/* 2. 按钮的“果冻”被踩反馈 */
+/* 1. 按钮的“果冻”被踩反馈 */
 .cover-btn {
     transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), border-color 0.3s, background 0.3s;
     will-change: transform;
@@ -419,3 +370,83 @@ body.cover-open .cover-return {
 #force-cover-page[data-scene="dream"] .main-title { color: #ffffff !important; }
 #force-cover-page[data-scene="dream"] .cover-btn,
 #force-cover-page[data-scene="dream"] .tool-btn { color: #ffffff !important; border-color: rgba(255,255,255,0.3) !important; }
+
+/* ==========================================================================
+   16) 渐变配色最终覆盖（追加在末尾，强制生效）
+   ========================================================================== */
+
+/* 恢复日间渐变背景 + 强制深色字 */
+#force-cover-page[data-scene="sunlight"] {
+    background: radial-gradient(circle at 20% 30%, rgba(200, 210, 255, 0.4) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255, 200, 230, 0.4) 0%, transparent 50%),
+                #f5f5f7 !important;
+    color: #1d1d1f !important;
+}
+#force-cover-page[data-scene="sunlight"] .main-title,
+#force-cover-page[data-scene="sunlight"] .cover-btn,
+#force-cover-page[data-scene="sunlight"] .tool-btn {
+    color: #1d1d1f !important;
+    border-color: rgba(0,0,0,0.2) !important;
+}
+
+/* 恢复夜间渐变背景 + 强制白色字 */
+#force-cover-page[data-scene="rain"] {
+    background: radial-gradient(circle at 30% 20%, rgba(30, 80, 60, 0.5) 0%, transparent 50%),
+                radial-gradient(circle at 70% 80%, rgba(20, 40, 80, 0.5) 0%, transparent 50%),
+                #0a0a0f !important;
+    color: #ffffff !important;
+}
+#force-cover-page[data-scene="rain"] .main-title,
+#force-cover-page[data-scene="rain"] .cover-btn,
+#force-cover-page[data-scene="rain"] .tool-btn {
+    color: #ffffff !important;
+    border-color: rgba(255,255,255,0.3) !important;
+}
+
+/* 梦境紫背景 + 白字 */
+#force-cover-page[data-scene="dream"] {
+    background: radial-gradient(circle at 40% 30%, rgba(100, 30, 150, 0.4) 0%, transparent 50%),
+                radial-gradient(circle at 60% 70%, rgba(150, 20, 80, 0.3) 0%, transparent 50%),
+                #1c102b !important;
+    color: #ffffff !important;
+}
+#force-cover-page[data-scene="dream"] .main-title,
+#force-cover-page[data-scene="dream"] .cover-btn,
+#force-cover-page[data-scene="dream"] .tool-btn {
+    color: #ffffff !important;
+    border-color: rgba(255,255,255,0.3) !important;
+}
+
+/* ==========================================================================
+   17) 单精灵多段连贯动作（平移 → 跳跃 → 翻滚 → 再平移 → 小跳）
+   只有一个 .hud-sprite 节点，一条 animation 控制全部位移与姿态。
+   ========================================================================== */
+.hud-sprite {
+    position: absolute; 
+    top: -16px; 
+    width: 12px; height: 12px; 
+    background: var(--accent-color); 
+    border-radius: 3px; 
+    box-shadow: 0 0 15px var(--accent-color);
+    z-index: 20;
+    /* 一个动画控制所有动作：平移、跳跃、翻滚 */
+    animation: multiAction 8s infinite linear;
+}
+
+/* 这个动画让精灵在一趟旅行中经历：平移、跳跃、翻滚、再平移 */
+@keyframes multiAction {
+    /* 平移起步 */
+    0%   { left: 0%; transform: translateY(0) rotate(0deg); }
+    20%  { left: 20%; transform: translateY(0) rotate(0deg); }
+    /* 跳跃 */
+    25%  { left: 25%; transform: translateY(-15px) rotate(0deg); }
+    30%  { left: 30%; transform: translateY(0) rotate(0deg); }
+    /* 翻滚跃起 */
+    45%  { left: 40%; transform: translateY(-25px) rotate(180deg); }
+    60%  { left: 50%; transform: translateY(0) rotate(360deg); }
+    /* 继续平移 */
+    80%  { left: 75%; transform: translateY(0) rotate(360deg); }
+    /* 最后小跳 */
+    90%  { left: 85%; transform: translateY(-10px) rotate(360deg); }
+    100% { left: 100%; transform: translateY(0) rotate(360deg); }
+}
