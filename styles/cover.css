@@ -672,3 +672,52 @@ body.cover-open .cover-return {
 @media (prefers-reduced-motion: reduce) {
     .logo-diamond, .giant-glow { animation: none; }
 }
+
+/* ==========================================================================
+   12) 多场景切换（sunlight / rain / dream）+ 鼠标交互精灵（2026-12）
+   仅作用于封面层，随封面销毁；不改动大厅任何样式。
+   ========================================================================== */
+
+/* 三种场景背景 */
+#force-cover-page[data-scene="sunlight"] { background: #f5f5f7; }
+#force-cover-page[data-scene="sunlight"] .main-title { color: #1d1d1f; text-shadow: none; }
+#force-cover-page[data-scene="rain"] { background: #0a0a0f; }
+#force-cover-page[data-scene="rain"] .main-title { color: #ffffff; text-shadow: 0 0 20px rgba(204, 255, 0, 0.2); }
+#force-cover-page[data-scene="dream"] { background: #1c102b; }
+#force-cover-page[data-scene="dream"] .main-title { color: #f0f0f0; text-shadow: 0 0 30px rgba(138, 43, 226, 0.4); }
+
+/* 场景切换时背景与标题色平滑过渡；保留原有的上滑入场 transform 过渡 */
+#force-cover-page {
+  transition: transform .8s cubic-bezier(.76, 0, .24, 1),
+              background .8s ease,
+              color .8s ease,
+              border-color .6s ease-in-out;
+}
+.main-title { transition: color 0.8s ease, text-shadow 0.8s ease; }
+
+/* 各场景固定封面文字色：即使全站切到浅色皮肤，也不会与深色场景撞色 */
+#force-cover-page[data-scene="sunlight"] { --text-color: #1d1d1f; --bg-color: #f5f5f7; }
+#force-cover-page[data-scene="rain"] { --text-color: #f5f6f4; --bg-color: #0a0a0f; }
+#force-cover-page[data-scene="dream"] { --text-color: #f0f0f0; --bg-color: #1c102b; }
+
+/* 日光场景是浅底：入口按钮与工具按钮改用深色描边，保证可读性 */
+#force-cover-page[data-scene="sunlight"] .cover-btn { border-color: #1d1d1f; color: #1d1d1f; }
+#force-cover-page[data-scene="sunlight"] .cover-btn:hover,
+#force-cover-page[data-scene="sunlight"] .cover-btn:focus-visible { background: #1d1d1f; color: #f5f5f7; }
+#force-cover-page[data-scene="sunlight"] .tool-btn { border-color: rgba(29, 29, 31, .45); }
+#force-cover-page[data-scene="sunlight"] .tool-btn:hover,
+#force-cover-page[data-scene="sunlight"] .tool-btn:focus-visible { border-color: #1d1d1f; color: #1d1d1f; }
+/* 浅底上的暗角减淡，避免四周糊成灰边 */
+#force-cover-page[data-scene="sunlight"]::after {
+  background: radial-gradient(115% 85% at 50% 45%, transparent 45%, rgba(29, 29, 31, .10) 100%);
+}
+
+/* 精灵 */
+.spirit-interactive { position: absolute; bottom: 25%; left: 50%; width: 20px; height: 20px; background: var(--accent-color); border-radius: 6px; z-index: 10; display: flex; justify-content: center; align-items: center; transition: transform 0.1s ease-out; pointer-events: none; }
+.spirit-eyes { width: 10px; height: 4px; background: #fff; border-radius: 2px; display: flex; gap: 4px; padding: 0 2px; }
+.spirit-eyes::before, .spirit-eyes::after { content: ''; width: 2px; height: 2px; background: #000; border-radius: 50%; }
+
+/* 减少动态：场景过渡与精灵位移一并关闭（JS 同时跳过鼠标跟随） */
+@media (prefers-reduced-motion: reduce) {
+  #force-cover-page, .main-title, .spirit-interactive { transition: none; }
+}
