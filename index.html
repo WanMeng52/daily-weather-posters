@@ -3107,11 +3107,13 @@
     var inner = document.createElement('div');
     inner.className = 'cover-content';
     inner.innerHTML = [
-      '<img src="assets/logo.svg" class="cover-logo" alt="Logo" style="width: 80px; height: 80px; margin-bottom: 20px; filter: drop-shadow(0 0 10px var(--accent-color));">',
-      '<h1 class="main-title">',
-      '  <span data-en="DAILY" data-zh="每日">DAILY</span><br>',
-      '  <span data-en="WEATHER" data-zh="气象">WEATHER</span>',
-      '</h1>',
+      '<div class="title-container">',
+      '  <img src="assets/logo.svg" class="floating-logo" alt="Logo">',
+      '  <h1 class="main-title">',
+      '    <span data-en="DAILY" data-zh="每日">DAILY</span><br>',
+      '    <span data-en="WEATHER" data-zh="气象">WEATHER</span>',
+      '  </h1>',
+      '</div>',
       '<p class="sub-title">DESIGN LAB / 2026</p>',
       '<div class="btn-group">',
       '  <button class="cover-btn" id="force-enter-btn" type="button">',
@@ -3167,7 +3169,7 @@
       for (let i = 0; i < bubbleCount; i++) {
         const el = document.createElement('div');
         el.className = 'interactive-bubble';
-        const size = Math.random() * 50 + 30; // 30px - 80px 大小丰富
+        const size = Math.random() * 180 + 20; // 20px - 200px，大小极端悬殊
         el.style.width = size + 'px';
         el.style.height = size + 'px';
 
@@ -3179,8 +3181,8 @@
 
         bubbles.push({
           el: el, x: startX, y: startY, r: size / 2,
-          vx: (Math.random() - 0.5) * 2, // 随机流动速度
-          vy: (Math.random() - 0.5) * 2
+          vx: (Math.random() - 0.5) * 1.5, // 随机流动速度（大尺寸气泡下放缓，减少挤压卡死）
+          vy: (Math.random() - 0.5) * 1.5
         });
 
         // 点击戳破逻辑
