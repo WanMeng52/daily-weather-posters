@@ -533,6 +533,10 @@ async function fetchPhoto(seed) {
   if (existsSync(abs)) {
     try { if (statSync(abs).size > 5000) return `assets/${name}`; } catch (e) {}
   }
+  /* 本地 Unsplash 图库优先（assets/photo-*.jpg）：离线可用，
+     写出时会由 photoLayer 直接转成 Base64 内联，不依赖相对路径与 CORS。 */
+  const local = localPhotoFor(`photo|${key}`);
+  if (local) return local;
   const url = `https://picsum.photos/seed/${encodeURIComponent(key)}/800/1200`;
   try {
     const res = await fetch(url, { redirect: 'follow' });
@@ -548,11 +552,42 @@ async function fetchPhoto(seed) {
   }
 }
 
+/* 本地底图 → Base64 data URI（带缓存）。
+   生成阶段就把照片内联进 HTML：导出 PNG 时不依赖相对路径、网络或 CORS，
+   html2canvas 克隆文档后也是一张同步可用的位图，不会再出现“底图缺失”。 */
+const PHOTO_URI_CACHE = new Map();
+const PHOTO_MIME = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+  webp: 'image/webp', gif: 'image/gif',
+};
+
+function photoDataURI(rel) {
+  if (!rel) return '';
+  const key = String(rel).replace(/\\/g, '/').replace(/^\.\//, '');
+  if (PHOTO_URI_CACHE.has(key)) return PHOTO_URI_CACHE.get(key);
+  let uri = '';
+  try {
+    const buf = readFileSync(join(ROOT, key));
+    if (buf.length > 512) {
+      const ext = (key.match(/\.([a-z0-9]+)$/i) || [])[1] || 'jpg';
+      const mime = PHOTO_MIME[ext.toLowerCase()] || 'image/jpeg';
+      uri = `data:${mime};base64,${buf.toString('base64')}`;
+    }
+  } catch (e) { uri = ''; }
+  PHOTO_URI_CACHE.set(key, uri);
+  return uri;
+}
+
 /* 底图图层：本地照片 + 底色纱 + 点缀色染色 + 细噪点（样式见 styles/photo.css）
-   photo 为空时输出纯 CSS 几何底纹，绝不发起网络请求 */
+   照片一律转 Base64 内联；转换失败才退回相对路径，最终退回纯 CSS 几何底纹。 */
 function photoLayer(photo) {
+  const uri = photoDataURI(photo);
+  if (uri) {
+    return `<div class="photo" aria-hidden="true"><img src="${uri}" alt="" decoding="sync" fetchpriority="high"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
+  }
   if (photo) {
-    return `<div class="photo" aria-hidden="true"><img src="../${photo}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
+    /* Base64 转换失败：保留相对路径 + onload/onerror，导出时仍有 CORS 与深色兜底 */
+    return `<div class="photo" aria-hidden="true"><img src="../${photo}" alt="" decoding="sync" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
   }
   return `<div class="photo photo-css" aria-hidden="true"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
 }
@@ -1165,6 +1200,7 @@ ${footerHTML(c, `${c.node} · DRAWN BY HJ / STRUCTURE · ${c.weather}`)}
 `;
   return shellPage({
     module: 'SPATIAL', bg, ink, mute, accent: acc, date: c.date, file: c.file,
+    photo: c.photo || '',
     extraCss: `.plate{margin:8px -8px 0} .spec{width:100%;border-collapse:collapse;font-family:"Courier New",monospace;font-size:11px;letter-spacing:.06em}
 .spec td{padding:7px 0;border-top:1px solid rgba(237,237,232,.16);vertical-align:top}
 .spec td:first-child{color:var(--mute);width:92px;letter-spacing:.16em}`,
@@ -1211,6 +1247,7 @@ ${footerHTML(c, `CLEARANCE · LEVEL 3 · ${c.node}`)}
 `;
   return shellPage({
     module: 'IP', bg, ink, mute, accent: acc, date: c.date, file: c.file,
+    photo: c.photo || '',
     extraCss: `.fig{margin:14px -6px 0} .dossier{width:100%;border-collapse:collapse;font-family:"Courier New",monospace;font-size:11px;letter-spacing:.05em}
 .dossier td{padding:7px 0;border-top:1px solid rgba(242,240,235,.16);vertical-align:top}
 .dossier td:first-child{color:var(--mute);width:96px;letter-spacing:.14em}
@@ -1256,6 +1293,7 @@ ${footerHTML(c, `SYS_STATUS: ONLINE · ${c.weather}`)}
 `;
   return shellPage({
     module: 'UI', bg, ink, mute, accent: acc, date: c.date, file: c.file,
+    photo: c.photo || '',
     extraCss: `.win{display:flex;align-items:center;gap:4px;padding:7px 9px;border:1px solid rgba(221,231,234,.18);margin:-8px 0 0}
 .dot{width:5px;height:5px;border-radius:50%;background:var(--mute);display:block}
 .kpi{margin-top:6px} .row{display:grid;grid-template-columns:74px 34px 1fr;align-items:center;gap:8px;

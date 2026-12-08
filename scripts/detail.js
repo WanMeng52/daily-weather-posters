@@ -561,7 +561,7 @@
     var restores = [];
     var jobs = [];
     for (var i = 0; i < all.length; i++) {
-      var el = all[i];
+      let el = all[i];
       var cs;
       try { cs = win.getComputedStyle(el); } catch (e) { continue; }
       var filter = cs.filter;
@@ -570,7 +570,7 @@
       if (rect.width < 8 || rect.height < 8) continue;
 
       var url = '';
-      var isImg = el.tagName === 'IMG';
+      let isImg = el.tagName === 'IMG';
       if (isImg) {
         url = el.currentSrc || el.src;
       } else {
@@ -578,7 +578,10 @@
         if (!m) continue;
         url = m[1];
       }
-      if (!url || /^data:/.test(url)) continue;
+      /* Base64 内联底图同样允许预烤滤镜（fetch(data:) 可用）；
+         仅跳过空地址与体积异常的 data URI，避免重复解码超大字符串。 */
+      if (!url) continue;
+      if (/^data:/.test(url) && url.length > 12 * 1024 * 1024) continue;
 
       var entry = { el: el, style: el.getAttribute('style'), src: isImg ? el.getAttribute('src') : null };
       restores.push(entry);
@@ -655,6 +658,35 @@
     return out;
   }
 
+  /* 导出前确保海报内的照片底图（含内联 Base64）全部 onload / 解码完成，
+     否则 html2canvas 克隆文档时拿到的可能还是一张没画出来的空图。
+     同时去掉 loading="lazy"：懒加载在克隆文档里不会触发，是底图缺失的主因。 */
+  function waitForPosterImages(doc) {
+    var imgs = doc.images ? Array.prototype.slice.call(doc.images) : [];
+    var jobs = imgs.map(function (img) {
+      try { img.removeAttribute('loading'); } catch (e) {}
+      function decoded() {
+        return img.decode ? img.decode().catch(function () { }) : Promise.resolve();
+      }
+      if (img.complete && img.naturalWidth) return Promise.resolve(decoded());
+      return new Promise(function (resolve) {
+        var settled = false;
+        function finish() {
+          if (settled) return;
+          settled = true;
+          img.removeEventListener('load', finish);
+          img.removeEventListener('error', finish);
+          resolve(decoded());
+        }
+        img.addEventListener('load', finish);
+        img.addEventListener('error', finish);
+        try { img.loading = 'eager'; } catch (e) {}
+        setTimeout(finish, 8000);   /* 单张超时不再阻塞整张海报 */
+      });
+    });
+    return Promise.all(jobs);
+  }
+
   function capturePoster() {
     return iframeReady().then(function () {
       var doc = iframe.contentDocument;
@@ -671,27 +703,36 @@
         var freeze = doc.createElement('style');
         freeze.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}';
         (doc.head || doc.documentElement).appendChild(freeze);
-        var restoreGradients = simplifyGradientCalcs(doc);
-        var baked = bakeImageFilters(doc);
+        var restoreGradients = null;
+        var baked = null;
 
         function unfreeze() {
           if (freeze.parentNode) freeze.parentNode.removeChild(freeze);
-          restoreGradients();
-          baked.restore();
+          if (restoreGradients) restoreGradients();
+          if (baked) baked.restore();
         }
 
         var fonts = doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve();
-        return fonts.then(function () { return baked.ready; }).then(function () {
-          return win.html2canvas(root, {
-            useCORS: true,        /* Unsplash 外链图跨域也能画进画布 */
-            allowTaint: false,
-            backgroundColor: null,
-            scale: scale,
-            logging: false,
-            imageTimeout: 15000
-          });
-        }).then(function (canvas) { unfreeze(); return normalizeCanvas(canvas); },
-                function (err) { unfreeze(); throw err; });
+        return fonts
+          .then(function () { return waitForPosterImages(doc); })   /* ① 底图全部 onload */
+          .then(function () {
+            restoreGradients = simplifyGradientCalcs(doc);
+            baked = bakeImageFilters(doc);
+            return baked.ready;
+          })
+          .then(function () { return waitForPosterImages(doc); })   /* ② 预烤位图再解码 */
+          .then(function () {
+            return win.html2canvas(root, {
+              useCORS: true,          /* 外链图跨域也能画进画布 */
+              allowTaint: false,
+              backgroundColor: '#0B0B0C',  /* 底图转换失败时的深色纯色兜底 */
+              scale: scale,
+              logging: false,
+              imageTimeout: 20000
+            });
+          })
+          .then(function (canvas) { unfreeze(); return normalizeCanvas(canvas); },
+            function (err) { unfreeze(); throw err; });
       });
     });
   }
