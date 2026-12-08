@@ -534,3 +534,86 @@ body.cover-open .cover-return {
     .cover-btn { width: 100%; padding: 12px 10px; box-sizing: border-box; }
     .bg-blob { opacity: 0.2; filter: blur(50px); }
 }
+
+/* ==========================================================================
+   9) 封面专属交互层：Logo / 磨砂流体背景 / 气泡 / 鼠标拖尾（2026-12）
+   仅由 index.html 的封面脚本创建，随封面层一起销毁，不影响大厅层级。
+   ========================================================================== */
+
+/* 封面专属容器，最高层级隔离 */
+#force-cover-page {
+    position: fixed; inset: 0; z-index: 2147483647; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+}
+
+/* 磨砂流体背景（仅限封面） */
+.bg-blob-container { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.bg-blob {
+    position: absolute; filter: blur(100px); opacity: 0.15;
+    border-radius: 50%; animation: morph 15s infinite alternate ease-in-out;
+}
+.blob-1 { width: 70vw; height: 70vw; background: var(--accent-color); top: -20%; left: -10%; }
+.blob-2 { width: 60vw; height: 60vw; background: #4f46e5; bottom: -20%; right: -10%; animation-delay: -7s; }
+@keyframes morph {
+    0% { transform: translate(0, 0) scale(1); border-radius: 50%; }
+    100% { transform: translate(10vw, 10vh) scale(1.1); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
+}
+
+/* 确保文字和按钮在背景之上 */
+.cover-content { position: relative; z-index: 10; }
+
+/* 可戳破气泡 */
+.interactive-bubble {
+    position: absolute; border-radius: 50%; z-index: 5;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.8), rgba(255,255,255,0.1));
+    border: 1px solid rgba(255,255,255,0.4);
+    box-shadow: inset 0 0 20px rgba(255,255,255,0.5), 0 0 20px rgba(255,255,255,0.2);
+    cursor: pointer; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s;
+    backdrop-filter: blur(4px); pointer-events: auto;
+}
+.interactive-bubble.pop { transform: scale(1.5); opacity: 0; }
+
+/* 鼠标拖尾光点 */
+.trail-dot {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent-color); pointer-events: none; z-index: 99999;
+    box-shadow: 0 0 10px var(--accent-color);
+    animation: fadeOut 0.8s ease-out forwards;
+}
+@keyframes fadeOut {
+    0% { transform: scale(1); opacity: 0.8; }
+    100% { transform: scale(0.1); opacity: 0; }
+}
+
+/* --- 与既有封面结构的衔接（不改变上面的视觉定义） ------------------------ */
+
+/* 旧规则把 .bg-blob 设为 z-index:-1；在独立容器内归零，保证流体可见 */
+.bg-blob-container .bg-blob { z-index: 0; }
+
+/* Logo 单独成行，尺寸由 HTML 内联样式控制，这里只做布局兜底 */
+.cover-logo { display: block; flex: 0 0 auto; object-fit: contain; }
+
+/* 拖尾容器铺满封面并放行鼠标事件；封面自身 z-index 为最大值，
+   所以光点必须挂在封面内部，挂在 body 上会被封面整层遮住 */
+#mouse-trail-container {
+    position: absolute; inset: 0; z-index: 99999;
+    overflow: hidden; pointer-events: none;
+}
+
+/* 气泡位于内容层之下（z-index 5 < 10）：内容层放行指针，仅按钮/链接恢复，
+   避免整块矩形把气泡全部挡住；点到空白处依然能戳破气泡 */
+#force-cover-page .cover-content { pointer-events: none; }
+#force-cover-page .cover-content a,
+#force-cover-page .cover-content button { pointer-events: auto; }
+
+/* 窄屏保留纵向滚动能力（光斑由 .bg-blob-container 自行裁切），并给光斑减负 */
+@media (max-width: 768px) {
+    #force-cover-page { overflow-y: auto; }
+    .bg-blob { opacity: 0.2; filter: blur(60px); }
+}
+
+/* 减少动态：光斑与气泡不再动画，拖尾由 JS 直接跳过 */
+@media (prefers-reduced-motion: reduce) {
+    .bg-blob { animation: none; }
+    .interactive-bubble { transition: none; }
+}
