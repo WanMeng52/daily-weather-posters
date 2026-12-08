@@ -1,7 +1,8 @@
 /* ==========================================================================
    COVER · 封面层（index.html 专用）
-   极简科技风：纯净 Logo / 巨型排印 / 细边按钮 / 巡逻精灵 / 三场景背景
-   DOM 由 index.html 末尾的封面脚本创建，随封面一起销毁。
+   纯明暗双模式：data-mode="light" / data-mode="dark"
+   自动天气粒子由 index.html 内联脚本驱动（rain / snow / clear）
+   质感：40px 工业网格 + SVG 噪点 + 毛玻璃 + 物理按压
    ========================================================================== */
 
 /* 1) 全屏容器与入场 / 退场过渡 ------------------------------------------- */
@@ -16,8 +17,8 @@
   padding: 20px;
   box-sizing: border-box;
   isolation: isolate;
-  background: #f5f5f7;
-  color: var(--text-color, #1d1d1f);
+  background: linear-gradient(135deg, #f0f2f5 0%, #e0e5ec 100%);
+  color: #1a202c;
   user-select: none;
   -webkit-user-select: none;
   transform: translateY(-100%);
@@ -40,17 +41,31 @@
 #force-cover-page button,
 #force-cover-page [role="button"] { cursor: pointer; }
 
-/* 极轻暗角：把视线收拢到中心，不参与任何交互 */
+/* 2) 基础肌理：40px 网格 + 全屏噪点 --------------------------------------- */
+#force-cover-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    linear-gradient(rgba(128, 128, 128, .08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(128, 128, 128, .08) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
 #force-cover-page::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 1;
   pointer-events: none;
-  background: radial-gradient(115% 85% at 50% 45%, transparent 35%, rgba(0, 0, 0, .35) 100%);
+  z-index: 2;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: .06;
+  mix-blend-mode: overlay;
 }
 
-/* 2) 粒子背景 -------------------------------------------------------------- */
+/* 3) 粒子画布 -------------------------------------------------------------- */
 .cover-canvas {
   position: absolute;
   inset: 0;
@@ -61,10 +76,10 @@
   pointer-events: none;
 }
 
-/* 3) 内容层 ---------------------------------------------------------------- */
+/* 4) 内容层：所有文字按钮浮在肌理之上 -------------------------------------- */
 .cover-content {
   position: relative;
-  z-index: 2;
+  z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -74,7 +89,7 @@
   margin: auto;
   text-align: center;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-  color: var(--text-color, #1d1d1f);
+  color: #1a202c;
 }
 
 .cover-hero {
@@ -83,7 +98,7 @@
   align-items: center;
 }
 
-/* 4) Logo：极度纯净，无任何底框 ------------------------------------------- */
+/* 5) Logo：纯净无底框 ------------------------------------------------------ */
 .pure-logo {
   width: 50px;
   height: 50px;
@@ -97,15 +112,17 @@
   100% { transform: translateY(-8px); }
 }
 
-/* 5) 巨型极简文字 ---------------------------------------------------------- */
+/* 6) 巨型极简标题 ---------------------------------------------------------- */
 .main-title {
+  position: relative;
+  z-index: 10;
   font-size: clamp(3rem, 8vw, 7rem);
   font-weight: 900;
   line-height: 1;
   letter-spacing: -.03em;
   text-align: center;
   margin: 0 0 16px;
-  color: var(--text-color, #1d1d1f);
+  color: #1a202c;
   font-family: inherit;
   transition: color .8s ease, text-shadow .8s ease;
 }
@@ -117,24 +134,23 @@
 
 .sub-title {
   margin: 0 0 60px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   letter-spacing: .3em;
   text-indent: .3em;
-  opacity: .5;
+  opacity: .72;
   font-size: .8rem;
   text-transform: uppercase;
 }
 
-/* 6) 按钮容器（巡逻精灵样式见文件末尾 16)） -------------------------------- */
+/* 7) 按钮容器 -------------------------------------------------------------- */
 .btn-container {
   position: relative;
+  z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
-  z-index: 10;
 }
 
-/* 7) 按钮：极度规整 -------------------------------------------------------- */
 .btn-group {
   display: flex;
   flex-wrap: wrap;
@@ -143,74 +159,141 @@
   margin-bottom: 30px;
 }
 
+/* 8) 入口按钮：方括号等宽字体 ---------------------------------------------- */
 .cover-btn {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-width: 120px;
-  padding: 14px 24px;
+  min-width: 132px;
+  padding: 14px 22px;
   border-radius: 8px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-weight: bold;
-  font-size: .9rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-weight: 700;
+  font-size: .88rem;
+  letter-spacing: .06em;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
   text-transform: uppercase;
-  border: 1px solid rgba(128, 128, 128, .3);
-  color: var(--text-color, #1d1d1f);
-  background: transparent;
-  transition: all .3s cubic-bezier(.16, 1, .3, 1);
+  border: 1px solid rgba(26, 32, 44, .2);
+  color: #1a202c;
+  background: rgba(128, 128, 128, .05) !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s !important;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-}
-
-.cover-btn .icon {
-  flex: 0 0 auto;
-  font-size: 1.05em;
-  line-height: 1;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .04);
 }
 
 .cover-btn:hover,
 .cover-btn:focus-visible {
-  border-color: var(--text-color, #1d1d1f);
-  transform: translateY(-3px);
-  background: rgba(128, 128, 128, .05);
+  transform: translateY(-2px);
   outline: none;
 }
-.cover-btn:active { transform: translateY(0); }
+.cover-btn:focus-visible,
+.tool-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
 
-/* 8) 底部工具栏 ------------------------------------------------------------ */
+/* 9) 底部工具栏 ------------------------------------------------------------ */
 .tool-group {
+  position: relative;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 12px;
-  z-index: 10;
 }
 
 .tool-btn {
-  padding: 10px 20px;
+  padding: 10px 18px;
   border-radius: 6px;
-  border: 1px solid rgba(128, 128, 128, .3);
-  background: transparent;
-  color: var(--text-color, #1d1d1f);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: .9rem;
+  border: 1px solid rgba(26, 32, 44, .2);
+  background: rgba(128, 128, 128, .05) !important;
+  color: #1a202c;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: .82rem;
+  letter-spacing: .04em;
   line-height: 1;
   cursor: pointer;
-  transition: .3s;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s !important;
   -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .04);
 }
 
 .tool-btn:hover,
 .tool-btn:focus-visible {
-  border-color: var(--text-color, #1d1d1f);
+  transform: translateY(-2px);
   outline: none;
 }
 
-/* 9) 返回封面圆钮（主站右下角，封面打开时隐藏） ---------------------------- */
+/* 10) 终极物理按压 --------------------------------------------------------- */
+.cover-btn:active,
+.tool-btn:active {
+  transform: scale(.94) translateY(1px) !important;
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, .2) !important;
+  transition: transform .1s !important;
+}
+
+/* 11) 白天模式：高对比工业风 ----------------------------------------------- */
+#force-cover-page[data-mode="light"] {
+  background: linear-gradient(135deg, #f0f2f5 0%, #e0e5ec 100%) !important;
+}
+
+#force-cover-page[data-mode="light"] .main-title,
+#force-cover-page[data-mode="light"] .sub-title,
+#force-cover-page[data-mode="light"] .cover-btn,
+#force-cover-page[data-mode="light"] .tool-btn {
+  color: #1a202c !important; /* 极深灰黑 */
+  border-color: rgba(26, 32, 44, .2) !important;
+  text-shadow: none !important;
+}
+
+#force-cover-page[data-mode="light"] .cover-btn:hover,
+#force-cover-page[data-mode="light"] .cover-btn:focus-visible,
+#force-cover-page[data-mode="light"] .tool-btn:hover,
+#force-cover-page[data-mode="light"] .tool-btn:focus-visible {
+  background: rgba(26, 32, 44, .08) !important;
+  border-color: rgba(26, 32, 44, .55) !important;
+}
+
+#force-cover-page[data-mode="light"] .pure-logo {
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .18));
+}
+
+/* 12) 黑夜模式：深海赛博风 ------------------------------------------------- */
+#force-cover-page[data-mode="dark"] {
+  background: radial-gradient(circle at 50% 0%, #1a2333 0%, #090a0f 70%) !important;
+}
+
+#force-cover-page[data-mode="dark"] .main-title,
+#force-cover-page[data-mode="dark"] .sub-title,
+#force-cover-page[data-mode="dark"] .cover-btn,
+#force-cover-page[data-mode="dark"] .tool-btn {
+  color: #f8fafc !important; /* 纯白 */
+  border-color: rgba(248, 250, 252, .3) !important;
+  text-shadow: 0 0 20px rgba(56, 189, 248, .2) !important; /* 鹰角冰蓝微光 */
+}
+
+#force-cover-page[data-mode="dark"] .cover-btn:hover,
+#force-cover-page[data-mode="dark"] .cover-btn:focus-visible,
+#force-cover-page[data-mode="dark"] .tool-btn:hover,
+#force-cover-page[data-mode="dark"] .tool-btn:focus-visible {
+  background: rgba(248, 250, 252, .1) !important;
+  border-color: rgba(248, 250, 252, .65) !important;
+}
+
+#force-cover-page[data-mode="dark"] .pure-logo {
+  filter: drop-shadow(0 0 18px rgba(56, 189, 248, .28));
+}
+
+/* 13) 返回封面圆钮（主站右下角，封面打开时隐藏） --------------------------- */
 .cover-return {
   position: fixed;
   right: clamp(16px, 3vw, 34px);
@@ -259,32 +342,24 @@ body.cover-open .cover-return {
   transform: translateY(14px);
 }
 
-/* 10) 多场景背景 ----------------------------------------------------------- */
-/* 每个场景自带文字色，浅底场景也不会出现白字压白底 */
-#force-cover-page[data-scene="sunlight"] { background: #f5f5f7; --text-color: #1d1d1f; --bg-color: #f5f5f7; }
-#force-cover-page[data-scene="rain"]     { background: #0a0a0f; --text-color: #f5f6f4; --bg-color: #0a0a0f; }
-#force-cover-page[data-scene="dream"]    { background: #1c102b; --text-color: #f0f0f0; --bg-color: #1c102b; }
-
-#force-cover-page[data-scene="rain"] .main-title { text-shadow: 0 0 20px rgba(204, 255, 0, .2); }
-#force-cover-page[data-scene="dream"] .main-title { text-shadow: 0 0 30px rgba(138, 43, 226, .4); }
-
-/* 浅底上暗角减淡，避免四周糊成灰边 */
-#force-cover-page[data-scene="sunlight"]::after {
-  background: radial-gradient(115% 85% at 50% 45%, transparent 45%, rgba(29, 29, 31, .10) 100%);
-}
-
-/* 11) 手机端适配 ----------------------------------------------------------- */
+/* 14) 手机端适配 ----------------------------------------------------------- */
 @media (max-width: 768px) {
   #force-cover-page { overflow-y: auto; }
   .cover-content { padding: 0 4px; }
   .main-title { font-size: clamp(2.4rem, 12vw, 4rem); }
   .sub-title { margin-bottom: 42px; font-size: .7rem; letter-spacing: .24em; text-indent: .24em; }
-  .btn-group { flex-wrap: wrap; justify-content: center; }
-  .cover-btn { min-width: 0; padding: 12px 18px; font-size: .85rem; }
+  .btn-group { gap: 10px; }
+  .cover-btn { min-width: 0; padding: 12px 18px; font-size: .84rem; }
   .cover-return { width: 56px; height: 56px; }
 }
 
-/* 12) 减少动态 ------------------------------------------------------------- */
+@media (max-width: 480px) {
+  .btn-group { width: 100%; max-width: 320px; flex-direction: column; }
+  .cover-btn { width: 100%; }
+  .tool-group { gap: 8px; }
+}
+
+/* 15) 减少动态 ------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   #force-cover-page { transition: none; }
   .pure-logo { animation: none; }
@@ -293,213 +368,3 @@ body.cover-open .cover-return {
   .tool-btn,
   .cover-return { transition: none; }
 }
-
-/* ==========================================================================
-   14) 高级渐变光影与噪点质感（覆盖上面的纯色背景）
-   ========================================================================== */
-
-/* 1. 白昼：极简白底 + 蓝紫/淡粉柔光渐层 */
-#force-cover-page[data-scene="sunlight"] { 
-    background: radial-gradient(circle at 20% 30%, rgba(200, 210, 255, 0.4) 0%, transparent 50%),
-                radial-gradient(circle at 80% 70%, rgba(255, 200, 230, 0.4) 0%, transparent 50%),
-                #f5f5f7 !important; 
-}
-
-/* 2. 雨夜：深邃夜空 + 极光绿/深海蓝微光 */
-#force-cover-page[data-scene="rain"] { 
-    background: radial-gradient(circle at 30% 20%, rgba(30, 80, 60, 0.5) 0%, transparent 50%),
-                radial-gradient(circle at 70% 80%, rgba(20, 40, 80, 0.5) 0%, transparent 50%),
-                #0a0a0f !important; 
-}
-
-/* 3. 梦境：深邃暗紫 + 霓虹紫红迷雾 */
-#force-cover-page[data-scene="dream"] { 
-    background: radial-gradient(circle at 40% 30%, rgba(100, 30, 150, 0.4) 0%, transparent 50%),
-                radial-gradient(circle at 60% 70%, rgba(150, 20, 80, 0.3) 0%, transparent 50%),
-                #1c102b !important; 
-}
-
-/* 4. 终极质感：全屏微弱噪点（消除塑料感） */
-#force-cover-page::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    opacity: 0.05; 
-}
-
-/* 5. 确保文字和按钮浮在噪点之上 */
-.cover-hero, .btn-container, .tool-group { position: relative; z-index: 10 !important; }
-
-/* ==========================================================================
-   15) 场景文字/按钮配色兜底（强制覆盖，防止浅底白字隐身）
-   ========================================================================== */
-
-/* 白昼模式：文字和按钮必须是深色 */
-#force-cover-page[data-scene="sunlight"] { color: #1d1d1f !important; }
-#force-cover-page[data-scene="sunlight"] .main-title { color: #1d1d1f !important; text-shadow: none; }
-#force-cover-page[data-scene="sunlight"] .cover-btn,
-#force-cover-page[data-scene="sunlight"] .tool-btn { color: #1d1d1f !important; border-color: rgba(0,0,0,0.2) !important; }
-
-/* 雨夜模式：文字和按钮是白色 */
-#force-cover-page[data-scene="rain"] { color: #ffffff !important; }
-#force-cover-page[data-scene="rain"] .main-title { color: #ffffff !important; }
-#force-cover-page[data-scene="rain"] .cover-btn,
-#force-cover-page[data-scene="rain"] .tool-btn { color: #ffffff !important; border-color: rgba(255,255,255,0.3) !important; }
-
-/* 梦境模式：文字和按钮是纯白 */
-#force-cover-page[data-scene="dream"] { color: #ffffff !important; }
-#force-cover-page[data-scene="dream"] .main-title { color: #ffffff !important; }
-#force-cover-page[data-scene="dream"] .cover-btn,
-#force-cover-page[data-scene="dream"] .tool-btn { color: #ffffff !important; border-color: rgba(255,255,255,0.3) !important; }
-
-/* ==========================================================================
-   16) 渐变配色最终覆盖（追加在末尾，强制生效）
-   ========================================================================== */
-
-/* 恢复日间渐变背景 + 强制深色字 */
-#force-cover-page[data-scene="sunlight"] {
-    background: radial-gradient(circle at 20% 30%, rgba(200, 210, 255, 0.4) 0%, transparent 50%),
-                radial-gradient(circle at 80% 70%, rgba(255, 200, 230, 0.4) 0%, transparent 50%),
-                #f5f5f7 !important;
-    color: #1d1d1f !important;
-}
-#force-cover-page[data-scene="sunlight"] .main-title,
-#force-cover-page[data-scene="sunlight"] .cover-btn,
-#force-cover-page[data-scene="sunlight"] .tool-btn {
-    color: #1d1d1f !important;
-    border-color: rgba(0,0,0,0.2) !important;
-}
-
-/* 恢复夜间渐变背景 + 强制白色字 */
-#force-cover-page[data-scene="rain"] {
-    background: radial-gradient(circle at 30% 20%, rgba(30, 80, 60, 0.5) 0%, transparent 50%),
-                radial-gradient(circle at 70% 80%, rgba(20, 40, 80, 0.5) 0%, transparent 50%),
-                #0a0a0f !important;
-    color: #ffffff !important;
-}
-#force-cover-page[data-scene="rain"] .main-title,
-#force-cover-page[data-scene="rain"] .cover-btn,
-#force-cover-page[data-scene="rain"] .tool-btn {
-    color: #ffffff !important;
-    border-color: rgba(255,255,255,0.3) !important;
-}
-
-/* 梦境紫背景 + 白字 */
-#force-cover-page[data-scene="dream"] {
-    background: radial-gradient(circle at 40% 30%, rgba(100, 30, 150, 0.4) 0%, transparent 50%),
-                radial-gradient(circle at 60% 70%, rgba(150, 20, 80, 0.3) 0%, transparent 50%),
-                #1c102b !important;
-    color: #ffffff !important;
-}
-#force-cover-page[data-scene="dream"] .main-title,
-#force-cover-page[data-scene="dream"] .cover-btn,
-#force-cover-page[data-scene="dream"] .tool-btn {
-    color: #ffffff !important;
-    border-color: rgba(255,255,255,0.3) !important;
-}
-
-/* ================= 1. 极致对比度颜色修复 ================= */
-
-/* 白昼模式：强制极深颜色 */
-#force-cover-page[data-scene="sunlight"], 
-#force-cover-page[data-scene="sunlight"] .main-title, 
-#force-cover-page[data-scene="sunlight"] .sub-title,
-#force-cover-page[data-scene="sunlight"] .cover-btn, 
-#force-cover-page[data-scene="sunlight"] .tool-btn {
-    color: #111111 !important;
-    border-color: rgba(0, 0, 0, 0.4) !important;
-    text-shadow: none !important;
-}
-
-/* 雨夜与梦境模式：强制极浅颜色 */
-#force-cover-page[data-scene="rain"], 
-#force-cover-page[data-scene="rain"] .main-title, 
-#force-cover-page[data-scene="rain"] .sub-title,
-#force-cover-page[data-scene="rain"] .cover-btn, 
-#force-cover-page[data-scene="rain"] .tool-btn,
-#force-cover-page[data-scene="dream"], 
-#force-cover-page[data-scene="dream"] .main-title, 
-#force-cover-page[data-scene="dream"] .sub-title,
-#force-cover-page[data-scene="dream"] .cover-btn, 
-#force-cover-page[data-scene="dream"] .tool-btn {
-    color: #ffffff !important;
-    border-color: rgba(255, 255, 255, 0.4) !important;
-    text-shadow: none !important;
-}
-
-/* 1. 全局噪点肌理（模拟高级纸质与胶片质感，消除数字平滑感） */
-#force-cover-page::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    opacity: 0.05; mix-blend-mode: overlay;
-}
-
-/* 2. 白昼模式：极简高对比 + 清晨柔光渐变 */
-#force-cover-page[data-scene="sunlight"] {
-    background: 
-        radial-gradient(circle at 15% 30%, rgba(215, 230, 255, 0.7) 0%, transparent 40%),
-        radial-gradient(circle at 85% 70%, rgba(255, 235, 215, 0.7) 0%, transparent 40%),
-        linear-gradient(135deg, #f8f9fa 0%, #eef1f6 100%) !important;
-}
-#force-cover-page[data-scene="sunlight"] .main-title,
-#force-cover-page[data-scene="sunlight"] .sub-title,
-#force-cover-page[data-scene="sunlight"] .cover-btn,
-#force-cover-page[data-scene="sunlight"] .tool-btn {
-    color: #0f172a !important; /* 极深藏青，极高对比度 */
-    text-shadow: 0 4px 20px rgba(0,0,0,0.08) !important;
-    border-color: rgba(15, 23, 42, 0.15) !important;
-}
-
-/* 3. 黑夜模式：深海曜石 + 霓虹幽光 */
-#force-cover-page[data-scene="rain"] {
-    background: 
-        radial-gradient(circle at 20% 20%, rgba(20, 40, 80, 0.8) 0%, transparent 50%),
-        radial-gradient(circle at 80% 80%, rgba(40, 20, 60, 0.8) 0%, transparent 50%),
-        linear-gradient(135deg, #09090b 0%, #0f172a 100%) !important;
-}
-#force-cover-page[data-scene="rain"] .main-title,
-#force-cover-page[data-scene="rain"] .sub-title,
-#force-cover-page[data-scene="rain"] .cover-btn,
-#force-cover-page[data-scene="rain"] .tool-btn {
-    color: #f8fafc !important; /* 纯净白 */
-    text-shadow: 0 0 30px rgba(255,255,255,0.15) !important;
-    border-color: rgba(248, 250, 252, 0.2) !important;
-}
-
-/* 4. 梦境模式：赛博紫霞 + 极光质感 */
-#force-cover-page[data-scene="dream"] {
-    background: 
-        radial-gradient(circle at 30% 30%, rgba(100, 30, 150, 0.6) 0%, transparent 50%),
-        radial-gradient(circle at 70% 70%, rgba(150, 20, 80, 0.4) 0%, transparent 50%),
-        linear-gradient(135deg, #0f0518 0%, #170f2e 100%) !important;
-}
-#force-cover-page[data-scene="dream"] .main-title,
-#force-cover-page[data-scene="dream"] .sub-title,
-#force-cover-page[data-scene="dream"] .cover-btn,
-#force-cover-page[data-scene="dream"] .tool-btn {
-    color: #ffffff !important;
-    border-color: rgba(255, 255, 255, 0.2) !important;
-}
-
-/* 5. 高级毛玻璃与按钮物理按压 (果冻效果) */
-.cover-btn, .tool-btn {
-    background: rgba(255, 255, 255, 0.03) !important;
-    backdrop-filter: blur(10px); /* 毛玻璃 */
-    -webkit-backdrop-filter: blur(10px);
-    /* 物理回弹曲线，0.4s 缓慢回弹 */
-    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s, border-color 0.3s, background 0.3s !important;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.02);
-}
-/* 悬停：微微浮起 */
-.cover-btn:hover, .tool-btn:hover {
-    background: rgba(255, 255, 255, 0.08) !important;
-    transform: translateY(-2px);
-}
-/* 按下瞬间（按下被压扁） */
-.cover-btn:active, .tool-btn:active {
-    transform: scale(0.94) translateY(2px) !important; /* 缩小并下压 */
-    box-shadow: inset 0 4px 10px rgba(0,0,0,0.15) !important; /* 内阴影，模拟被按压的凹坑 */
-    transition: transform 0.1s ease !important; /* 按下要快 */
-}
-
-/* 确保标题有极强的层级感 */
-.main-title { z-index: 10; position: relative; }

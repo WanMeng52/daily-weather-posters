@@ -2839,11 +2839,11 @@
 <script>
 /* ==========================================================================
    COVER · 封面层（样式见 styles/cover.css）
-   1) 三场景粒子背景（sunlight 阳光 / rain 雨夜 / dream 梦境，可手动切换）
+   1) 自动天气粒子：按月份自动切换 rain / snow / clear，明暗两套配色
    2) 纯净 Logo + 巨型极简标题
-   3) 多入口按钮：ENTER / PROJECTS / ARCHIVE / ABOUT / RESOURCES（共用 .cover-btn 皮肤）
+   3) 入口按钮：[ ENTER LAB ] / [ PROJECTS ] / ... 等宽方括号
    4) 返回封面：右下角圆钮重建封面并自上滑入，同时锁定主站滚动
-   5) 工具区：语言 / 明暗 / 场景切换
+   5) 工具区：语言 / 白天黑夜（data-mode light|dark）
    ========================================================================== */
 (function () {
   'use strict';
@@ -2854,45 +2854,110 @@
   // 与 cover.css 中 #force-cover-page 的 transition 时长保持一致
   var SLIDE_MS = reduced ? 0 : 800;
 
+  /* 自动天气规则：12–2 月落雪 / 6–8 月晴夜 / 其余月份降雨，无任何网络请求 */
+  var MONTH_WEATHER = ['snow', 'snow', 'rain', 'rain', 'rain', 'clear',
+                       'clear', 'clear', 'rain', 'rain', 'rain', 'snow'];
+
   var coverEl = null;       // 当前封面节点
   var field = null;         // 当前粒子场实例
   var savedOverflow = '';   // 打开封面前 body 的 overflow
   var closeTimer = 0;
+  var lastDarkTheme = 'default';   // 从黑夜切到白天时记住上一套暗色主题
 
-  /* ---------- 1. 三场景粒子场（sunlight / rain / dream） -------------------- */
+  function todayWeather() {
+    return MONTH_WEATHER[new Date().getMonth()] || 'clear';
+  }
 
-  /* 点击封面底部「切换场景」按钮，按下面顺序循环；场景同时驱动背景与粒子 */
-  var scenes = ['sunlight', 'rain', 'dream'];
-  var currentSceneIndex = 0;
+  function currentMode() {
+    var docMode = document.documentElement.getAttribute('data-mode');
+    var bodyMode = document.body ? document.body.getAttribute('data-mode') : '';
+    return (bodyMode || docMode) === 'light' ? 'light' : 'dark';
+  }
 
-  function createSceneField(canvas) {
-    var ctx = canvas ? canvas.getContext('2d') : null;
+  /* skin.js 切换主题时同步封面明暗，粒子颜色当帧立即跟随 */
+  function onSkinChange() {
+    if (!coverEl) return;
+    var mode = currentMode();
+    coverEl.setAttribute('data-mode', mode);
+    var btn = coverEl.querySelector('#theme-toggle');
+    if (btn) {
+      var light = mode === 'light';
+      btn.setAttribute('aria-pressed', light ? 'true' : 'false');
+      btn.setAttribute('aria-label', light
+        ? '切换为黑夜 / Switch to dark mode'
+        : '切换为白天 / Switch to light mode');
+    }
+    if (field && typeof field.repaint === 'function') field.repaint();
+  }
+
+  /* ---------- 1. 自动天气粒子场 -------------------------------------------- */
+
+  function createWeatherField(canvas, layer) {
+    var stub = {
+      start: function () {}, stop: function () {},
+      pause: function () {}, resume: function () {}, repaint: function () {}
+    };
+    if (!canvas) return stub;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return stub;
+
     var particles = [];
-    var scene = scenes[currentSceneIndex];
-    var w = 0, h = 0;
+    var weather = todayWeather();
+    var w = 0, h = 0, dpr = 1;
     var raf = 0;
     var running = false;
     var mouseX = null;
     var mouseY = null;
 
-    // 鼠标排斥互动：Canvas 铺满视口，clientX/clientY 即粒子坐标系
-    function onPointerMove(e) {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
+    function isDark() {
+      var host = layer || document.documentElement;
+      return (host.getAttribute('data-mode') ||
+              document.documentElement.getAttribute('data-mode')) === 'dark';
     }
 
-    function onPointerLeave() {
-      mouseX = null;
-      mouseY = null;
+    function rand(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function makeParticle(anywhere) {
+      var p = {
+        x: Math.random() * w,
+        y: anywhere ? Math.random() * h : -rand(0, 60),
+        vx: 0,
+        vy: 0,
+        size: 1,
+        len: 12,
+        alpha: rand(.18, .55),
+        phase: Math.random() * Math.PI * 2
+      };
+      if (weather === 'rain') {
+        p.size = rand(.7, 1.6);
+        p.vx = rand(-1.4, 1.4);
+        p.vy = rand(9, 18);
+        p.len = rand(10, 24);
+        p.alpha = rand(.22, .6);
+      } else if (weather === 'snow') {
+        p.size = rand(1, 3.2);
+        p.vx = rand(-.5, .5);
+        p.vy = rand(.5, 1.7);
+        p.alpha = rand(.25, .65);
+      } else {
+        p.size = rand(.7, 1.9);
+        p.vx = rand(-.25, .25);
+        p.vy = rand(-.4, -.08);
+        p.alpha = rand(.12, .38);
+      }
+      return p;
     }
 
     function measure() {
       var prevW = w, prevH = h;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = Math.max(1, window.innerWidth);
       h = Math.max(1, window.innerHeight);
-      canvas.width = w;
-      canvas.height = h;
-      if (ctx) ctx.setTransform(1, 0, 0, 1, 0, 0);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // 视口变化时按比例搬移粒子，避免全部挤在左上角
       if (prevW && prevH && (prevW !== w || prevH !== h)) {
         var sx = w / prevW, sy = h / prevH;
@@ -2903,71 +2968,85 @@
       }
     }
 
-    // 场景粒子：数量 / 速度 / 透明度按场景重置
-    function initParticles(nextScene) {
-      scene = nextScene || scene;
+    function initParticles() {
+      weather = todayWeather();
       measure();
       particles = [];
-      var count = scene === 'rain' ? 100 : (scene === 'dream' ? 30 : 40);
-      for (var i = 0; i < count; i++) {
-        particles.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          size: Math.random() * 3 + 1,
-          vx: scene === 'rain' ? (Math.random() * 2 - 1) : (Math.random() * 1 - 0.5),
-          vy: scene === 'rain' ? (Math.random() * 10 + 5) : (Math.random() * -1 - 0.5),
-          alpha: Math.random() * 0.5 + 0.2
-        });
-      }
+      var count = weather === 'rain' ? 130 : (weather === 'snow' ? 90 : 28);
+      for (var i = 0; i < count; i++) particles.push(makeParticle(true));
     }
 
     function paint() {
-      if (!ctx) return;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!w || !h) return;
+      ctx.clearRect(0, 0, w, h);
+      var dark = isDark();
+      ctx.lineCap = 'round';
+
       for (var i = 0; i < particles.length; i++) {
         var p = particles[i];
-        ctx.beginPath();
-        if (scene === 'rain') {
-          ctx.strokeStyle = 'rgba(150, 200, 255, ' + p.alpha + ')';
-          ctx.lineWidth = 1;
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x + p.vx, p.y + p.vy);
-          ctx.stroke();
-        } else if (scene === 'dream') {
-          ctx.fillStyle = 'rgba(180, 150, 255, ' + (p.alpha * 0.5) + ')';
-          ctx.arc(p.x, p.y, p.size * 3, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = 'rgba(200, 200, 200, ' + p.alpha + ')';
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        p.x += p.vx;
-        p.y += p.vy;
 
-        /* 鼠标排斥：光标 150px 内的粒子被推开，越近推力越大 */
-        if (mouseX !== null && mouseY !== null) {
+        // 鼠标排斥：光标 110px 内的粒子被推开，越近推力越大
+        if (mouseX !== null) {
           var dx = p.x - mouseX;
           var dy = p.y - mouseY;
           var dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 150 && dist > 0.01) {
-            var force = (150 - dist) / 150;
-            p.x += (dx / dist) * force * 5;
-            p.y += (dy / dist) * force * 5;
+          if (dist < 110 && dist > .01) {
+            var force = (110 - dist) / 110;
+            p.x += (dx / dist) * force * 2.4;
+            p.y += (dy / dist) * force * 2.4;
           }
         }
 
-        // 边界重置：纵向环绕 + 横向环绕，避免粒子被推出视口后不再回来
-        if (p.y > canvas.height) { p.y = 0; p.x = Math.random() * canvas.width; }
-        if (p.y < 0) { p.y = canvas.height; p.x = Math.random() * canvas.width; }
-        if (p.x > canvas.width) { p.x = 0; p.y = Math.random() * canvas.height; }
-        if (p.x < 0) { p.x = canvas.width; p.y = Math.random() * canvas.height; }
+        if (weather === 'rain') {
+          // 雨：白天深灰、黑夜浅灰，高速斜向雨丝
+          ctx.beginPath();
+          ctx.strokeStyle = dark
+            ? 'rgba(148, 163, 184, ' + p.alpha + ')'
+            : 'rgba(71, 85, 105, ' + (p.alpha * .9) + ')';
+          ctx.lineWidth = p.size;
+          var mag = Math.sqrt(p.vx * p.vx + p.vy * p.vy) || 1;
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - (p.vx / mag) * p.len, p.y - (p.vy / mag) * p.len);
+          ctx.stroke();
+          p.x += p.vx;
+          p.y += p.vy;
+        } else if (weather === 'snow') {
+          // 雪：白天冷灰、黑夜纯白，随风轻微横摆
+          ctx.beginPath();
+          ctx.fillStyle = dark
+            ? 'rgba(255, 255, 255, ' + p.alpha + ')'
+            : 'rgba(100, 116, 139, ' + (p.alpha * .85) + ')';
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          p.phase += .012;
+          p.x += p.vx + Math.sin(p.phase) * .55;
+          p.y += p.vy;
+        } else {
+          // 晴：白天深灰微尘、黑夜冰蓝光点，缓缓上浮
+          ctx.beginPath();
+          ctx.fillStyle = dark
+            ? 'rgba(186, 230, 253, ' + (p.alpha * .8) + ')'
+            : 'rgba(51, 65, 85, ' + (p.alpha * .55) + ')';
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          p.x += p.vx;
+          p.y += p.vy;
+        }
+
+        // 边界环绕
+        if (weather === 'clear') {
+          if (p.y < -30) { p.y = h + 30; p.x = Math.random() * w; }
+        } else {
+          if (p.y > h + 30) { p.y = -30; p.x = Math.random() * w; }
+        }
+        if (p.x < -40) p.x = w + 40;
+        if (p.x > w + 40) p.x = -40;
       }
     }
 
     function frame() {
-      raf = requestAnimationFrame(frame);
       paint();
+      raf = requestAnimationFrame(frame);
     }
 
     function pause() {
@@ -2976,17 +3055,17 @@
     }
 
     function resume() {
-      if (raf || reduced) return;
+      if (raf || !running || reduced) return;
       raf = requestAnimationFrame(frame);
     }
 
     function start() {
-      if (!running) {
-        running = true;
-        window.addEventListener('resize', onResize);
-        window.addEventListener('mousemove', onPointerMove);
-        document.addEventListener('mouseleave', onPointerLeave);
-      }
+      if (running) return;
+      running = true;
+      initParticles();
+      window.addEventListener('resize', onResize);
+      window.addEventListener('mousemove', onPointerMove);
+      document.addEventListener('mouseleave', onPointerLeave);
       if (reduced) { paint(); return; }
       resume();
     }
@@ -3006,15 +3085,23 @@
       if (reduced) paint();
     }
 
-    function setScene(next) {
-      if (!next || next === scene) return;
-      scene = next;
-      initParticles(scene);
-      if (reduced) paint();
+    function onPointerMove(e) {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
     }
 
-    initParticles(scene);
-    return { start: start, stop: stop, pause: pause, resume: resume, setScene: setScene };
+    function onPointerLeave() {
+      mouseX = null;
+      mouseY = null;
+    }
+
+    return {
+      start: start,
+      stop: stop,
+      pause: pause,
+      resume: resume,
+      repaint: paint
+    };
   }
 
   /* ---------- 2. 封面 DOM ------------------------------------------------- */
@@ -3026,8 +3113,9 @@
     layer.setAttribute('role', 'dialog');
     layer.setAttribute('aria-modal', 'true');
     layer.setAttribute('aria-label', 'DAILY WEATHER LAB 封面');
-    // 场景先落到容器上，避免首帧闪一下默认配色
-    layer.setAttribute('data-scene', scenes[currentSceneIndex]);
+    // 明暗与天气先落到容器上，避免首帧闪一下默认配色
+    layer.setAttribute('data-mode', currentMode());
+    layer.setAttribute('data-weather', todayWeather());
 
     // 全屏粒子背景
     var canvas = document.createElement('canvas');
@@ -3047,19 +3135,16 @@
       '</div>',
       '<div class="btn-container">',
       '  <div class="btn-group">',
-      '    <a href="#" class="cover-btn" id="force-enter-btn">',
-      '      <span class="icon" aria-hidden="true">→</span> <span data-en="ENTER LAB" data-zh="进入实验室">ENTER LAB</span>',
-      '    </a>',
-      '    <a href="projects.html" class="cover-btn"><span class="icon" aria-hidden="true">▣</span> <span data-en="PROJECTS" data-zh="作品">PROJECTS</span></a>',
-      '    <a href="archive.html" class="cover-btn"><span class="icon" aria-hidden="true">▤</span> <span data-en="ARCHIVE" data-zh="归档">ARCHIVE</span></a>',
-      '    <a href="about.html" class="cover-btn"><span class="icon" aria-hidden="true">ⓘ</span> <span data-en="ABOUT" data-zh="关于">ABOUT</span></a>',
-      '    <a href="resources.html" class="cover-btn"><span class="icon" aria-hidden="true">✦</span> <span data-en="RESOURCES" data-zh="资源">RESOURCES</span></a>',
+      '    <a href="#" class="cover-btn" id="force-enter-btn"><span data-en="[ ENTER LAB ]" data-zh="[ 进入实验室 ]">[ ENTER LAB ]</span></a>',
+      '    <a href="projects.html" class="cover-btn"><span data-en="[ PROJECTS ]" data-zh="[ 作品 ]">[ PROJECTS ]</span></a>',
+      '    <a href="archive.html" class="cover-btn"><span data-en="[ ARCHIVE ]" data-zh="[ 归档 ]">[ ARCHIVE ]</span></a>',
+      '    <a href="about.html" class="cover-btn"><span data-en="[ ABOUT ]" data-zh="[ 关于 ]">[ ABOUT ]</span></a>',
+      '    <a href="resources.html" class="cover-btn"><span data-en="[ RESOURCES ]" data-zh="[ 资源 ]">[ RESOURCES ]</span></a>',
       '  </div>',
       '</div>',
       '<div class="tool-group">',
       '  <button id="lang-toggle" class="tool-btn" type="button">[ EN / 中 ]</button>',
-      '  <button id="theme-toggle" class="tool-btn" type="button">☀/☾</button>',
-      '  <button id="scene-toggle" class="tool-btn" type="button" title="切换场景 / Switch scene" aria-label="切换场景 / Switch scene">切换场景</button>',
+      '  <button id="theme-toggle" class="tool-btn" type="button" aria-label="切换白天黑夜 / Toggle light and dark">[ ☀ / ☾ ]</button>',
       '</div>'
     ].join('');
     layer.appendChild(inner);
@@ -3085,22 +3170,13 @@
     coverEl = layer;
     document.body.appendChild(layer);
 
-    field = createSceneField(layer.querySelector('.cover-canvas'));
+    field = createWeatherField(layer.querySelector('.cover-canvas'), layer);
     field.start();
     /* 暴露给全站 Lightbox：打开预览时暂停粒子，关闭时恢复，避免 Canvas 陪跑空转 */
     window.__hjCoverParticles = field;
 
-    /* 场景切换：sunlight → rain → dream 循环，背景与粒子同步更新 */
-    var sceneBtn = layer.querySelector('#scene-toggle');
-    if (sceneBtn) {
-      sceneBtn.addEventListener('click', function () {
-        currentSceneIndex = (currentSceneIndex + 1) % scenes.length;
-        var nextScene = scenes[currentSceneIndex];
-        layer.setAttribute('data-scene', nextScene);
-        if (field) field.setScene(nextScene);
-        sceneBtn.setAttribute('aria-label', '当前场景 ' + nextScene + ' / 切换场景');
-      });
-    }
+    // 明暗切换：全站 skin.js 是唯一真相源，封面跟随 data-mode
+    document.addEventListener('hj:skinchange', onSkinChange);
 
     // 先以 translateY(-100%) 完成首帧，再切到 0，确保上滑入场过渡生效
     requestAnimationFrame(function () {
@@ -3153,21 +3229,26 @@
       });
     }
 
-    /* 封面明暗切换：复用 skin.js 的换肤入口（light / default 深色） */
+    /* 封面明暗切换：只保留白天 / 黑夜两态，记住上一套暗色主题 */
     var themeBtn = layer.querySelector('#theme-toggle');
     if (themeBtn) {
-      var syncThemeBtn = function () {
-        var light = !!(window.HJ_SKIN && window.HJ_SKIN.mode === 'light');
-        themeBtn.setAttribute('aria-pressed', light ? 'true' : 'false');
-        themeBtn.setAttribute('aria-label', light ? '切换深色 / Dark mode' : '切换浅色 / Light mode');
-      };
       themeBtn.addEventListener('click', function () {
         var SK = window.HJ_SKIN;
-        if (!SK) return;
-        SK.set(SK.mode === 'light' ? 'default' : 'light');
-        syncThemeBtn();
+        if (SK) {
+          if (currentMode() === 'light') {
+            SK.set(lastDarkTheme || 'default');
+          } else {
+            lastDarkTheme = SK.theme || 'default';
+            SK.set('light');
+          }
+        } else {
+          var next = currentMode() === 'light' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-mode', next);
+          if (document.body) document.body.setAttribute('data-mode', next);
+        }
+        onSkinChange();
       });
-      syncThemeBtn();
+      onSkinChange();
     }
 
     document.addEventListener('keydown', onKeydown);
@@ -3179,6 +3260,7 @@
     var layer = coverEl;
     coverEl = null;
     document.removeEventListener('keydown', onKeydown);
+    document.removeEventListener('hj:skinchange', onSkinChange);
 
     // 封面开始隐藏即暂停粒子动画，节省性能
     window.__hjCoverParticles = null;
@@ -3212,13 +3294,14 @@
     openCover();   // 首次进入：封面自上滑入并锁住滚动
   }
 
-  // 放到 DOMContentLoaded 之后执行，确保 skin.js 已应用主题（粒子取到正确的点缀色）
+  // 放到 DOMContentLoaded 之后执行，确保 skin.js 已应用主题
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
   }
 })();
+
 </script>
 
 <!-- ==================================================================
