@@ -1,0 +1,232 @@
+/* ==========================================================================
+   SITE NAV · 全站常驻极简导航
+   半透明黑底 + 毛玻璃 + 荧光绿选中线
+   ========================================================================== */
+
+:root {
+  --site-nav-h: 58px;
+  --site-nav-accent: #CCFF00;
+  --site-nav-ink: #F5F6F4;
+  --site-nav-mute: #7E8489;
+  --site-nav-line: rgba(245, 246, 244, .14);
+  --site-nav-mono: "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+}
+
+/* 固定导航占据顶部空间，避免压住首屏内容 */
+body.has-site-nav {
+  padding-top: var(--site-nav-h) !important;
+}
+
+body.has-site-nav header {
+  padding-top: 0;
+}
+
+body.has-site-nav .top {
+  margin-top: 18px;
+}
+
+html {
+  scroll-padding-top: calc(var(--site-nav-h) + 16px);
+}
+
+.site-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  height: var(--site-nav-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 max(18px, calc((100vw - 1280px) / 2 + 40px));
+  background: rgba(5, 5, 6, .72);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid var(--site-nav-line);
+  color: var(--site-nav-ink);
+  font-family: var(--site-nav-mono);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 顶部一条极细高光，强化机能风边界 */
+.site-nav::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--site-nav-accent), transparent);
+  opacity: .28;
+  pointer-events: none;
+}
+
+.site-nav__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  color: var(--site-nav-ink);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .22em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-nav__brand i {
+  display: inline-block;
+  flex: 0 0 5px;
+  width: 5px;
+  height: 5px;
+  background: var(--site-nav-accent);
+  box-shadow: 0 0 8px rgba(204, 255, 0, .8);
+}
+
+.site-nav__brand em {
+  color: var(--site-nav-mute);
+  font-style: normal;
+  font-weight: 400;
+}
+
+.site-nav__links {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+}
+
+.site-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: var(--site-nav-h);
+  padding: 0 10px;
+  color: var(--site-nav-mute);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: .14em;
+  text-decoration: none;
+  white-space: nowrap;
+  background-image: linear-gradient(var(--site-nav-accent), var(--site-nav-accent));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0 2px;
+  transition: color .22s ease, background-size .28s cubic-bezier(.2, .8, .2, 1), opacity .22s ease;
+}
+
+.site-nav__link:hover,
+.site-nav__link:focus-visible {
+  color: var(--site-nav-ink);
+  background-size: 42% 2px;
+  outline: none;
+}
+
+.site-nav__link.is-active {
+  color: var(--site-nav-ink);
+  background-size: 100% 2px;
+}
+
+.site-nav__link.is-active .site-nav__zh {
+  color: var(--site-nav-accent);
+}
+
+.site-nav__br {
+  color: var(--site-nav-mute);
+  opacity: .55;
+  font-size: 9px;
+}
+
+.site-nav__link.is-active .site-nav__br {
+  color: var(--site-nav-accent);
+  opacity: 1;
+}
+
+.site-nav__en {
+  font-weight: 700;
+}
+
+.site-nav__sep {
+  color: var(--site-nav-mute);
+  opacity: .45;
+}
+
+.site-nav__zh {
+  font-size: 9px;
+  letter-spacing: .1em;
+  color: var(--site-nav-mute);
+}
+
+@media (max-width: 900px) {
+  .site-nav {
+    gap: 12px;
+    padding: 0 14px;
+  }
+
+  .site-nav__brand em {
+    display: none;
+  }
+
+  .site-nav__link {
+    gap: 5px;
+    padding: 0 7px;
+    font-size: 9px;
+    letter-spacing: .1em;
+  }
+
+  .site-nav__zh {
+    font-size: 8px;
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --site-nav-h: 52px;
+  }
+
+  .site-nav__brand {
+    font-size: 9px;
+    letter-spacing: .16em;
+  }
+
+  .site-nav__link {
+    padding: 0 6px;
+    font-size: 9px;
+  }
+
+  /* 窄屏优先保留英文标签，避免四个按钮换行 */
+  .site-nav__zh,
+  .site-nav__sep,
+  .site-nav__br {
+    display: none;
+  }
+}
+
+@media (max-width: 460px) {
+  .site-nav__brand {
+    display: none;
+  }
+
+  .site-nav__links {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .site-nav__link {
+    padding: 0 4px;
+    font-size: 9px;
+    letter-spacing: .06em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-nav__link {
+    transition: none;
+  }
+}

@@ -203,7 +203,7 @@
   .top .chip,.sub,.loc .cn,.rail .k,
   .wheel-head,.legalnote,.wc-hex,
   .stats .k,.stats .u,
-  #hud,#syslog,.boot-kicker,.boot-sub,.boot-meta,.boot-side,
+  #hud,#syslog,
   footer > span:first-child{opacity:.15}
 
   /* ===== 视觉纪律：单一荧光绿点缀；分类仅以明度区分（同一色相） ===== */
@@ -655,102 +655,25 @@
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/day-archive.css">
 <script>window.__hjTheme=(function(){var t=['default','light','cyber','wasteland','ocean','crimson'];return t[Math.floor(Math.random()*t.length)];})();document.documentElement.setAttribute('data-theme',window.__hjTheme);</script>
-<script>
-/* 终末地风格开场导览：每次进入首页都展示，返回首页时同样回到导览屏 */
-document.documentElement.classList.add('boot-pending');
-</script>
   <link rel="preload" as="image" href="assets/photo-1451187580459-43490279c0fa.jpg" fetchpriority="high">
 <script src="scripts/i18n.js" defer></script>
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
 <link rel="stylesheet" href="styles/ambience.css">
 <!-- UI KIT · 启动台 / 故障标题 / 全站图标按钮（最后加载以覆盖旧按钮语言） -->
 <link rel="stylesheet" href="styles/ui-kit.css">
+<link rel="stylesheet" href="styles/site-nav.css">
+<script src="scripts/site-nav.js" defer></script>
 </head>
-<body data-scroll="1">
-<div id="boot-screen" role="dialog" aria-modal="true" aria-labelledby="boot-title">
-  <div class="boot-bg" aria-hidden="true"></div>
-  <div class="boot-grid" aria-hidden="true"></div>
-  <div class="boot-vignette" aria-hidden="true"></div>
-  <div class="boot-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div class="boot-panel">
-    <div class="boot-ident">
-      <img class="boot-logo" src="logo.svg" alt="HJ-POSTER logo" width="56" height="56">
-      <p class="boot-kicker">
-        <span class="boot-dot" aria-hidden="true"></span>
-        HJ-POSTER / VISUAL LAB
-        <span class="boot-code">BOOT.01</span>
-      </p>
-    </div>
-
-    <h1 class="boot-title" id="boot-title">DESIGN<br><em>LAB</em></h1>
-    <p class="boot-sub">WEATHER × TYPOGRAPHY × RANDOMIZED SYSTEM</p>
-
-    <nav class="boot-nav" aria-label="站点导览 / Site navigation">
-      <button class="boot-nav-item" id="boot-enter" type="button">
-        <span class="boot-nav-idx" aria-hidden="true">01</span>
-        <span class="boot-nav-label"><b>ENTER SITE</b><i>进入实验室</i></span>
-        <span class="boot-nav-mark" aria-hidden="true">↗</span>
-      </button>
-      <a class="boot-nav-item" href="projects.html">
-        <span class="boot-nav-idx" aria-hidden="true">02</span>
-        <span class="boot-nav-label"><b>PROJECTS</b><i>个人作品</i></span>
-        <span class="boot-nav-mark" aria-hidden="true">↗</span>
-      </a>
-      <a class="boot-nav-item" href="archive.html">
-        <span class="boot-nav-idx" aria-hidden="true">03</span>
-        <span class="boot-nav-label"><b>ARCHIVE</b><i>历史归档</i></span>
-        <span class="boot-nav-mark" aria-hidden="true">↗</span>
-      </a>
-    </nav>
-
-    <div class="boot-meta">
-      <span><b>06</b> THEMES</span>
-      <span><b>30</b> GENRES</span>
-      <span><b>1080</b> × 1920</span>
-    </div>
+<body data-scroll="1" class="has-site-nav">
+<nav class="site-nav" aria-label="站点导航 / Site navigation">
+  <a class="site-nav__brand" href="index.html" aria-label="HJ-POSTER 首页"><i aria-hidden="true"></i>HJ<em>—</em>POSTER</a>
+  <div class="site-nav__links">
+    <a class="site-nav__link" data-nav="lab" href="index.html"><span class="site-nav__br">[</span><span class="site-nav__en">LAB</span><span class="site-nav__sep">/</span><span class="site-nav__zh">实验室</span><span class="site-nav__br">]</span></a>
+    <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__br">[</span><span class="site-nav__en">PROJECTS</span><span class="site-nav__sep">/</span><span class="site-nav__zh">作品集</span><span class="site-nav__br">]</span></a>
+    <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__br">[</span><span class="site-nav__en">ARCHIVE</span><span class="site-nav__sep">/</span><span class="site-nav__zh">归档</span><span class="site-nav__br">]</span></a>
+    <a class="site-nav__link" data-nav="about" href="index.html#about"><span class="site-nav__br">[</span><span class="site-nav__en">ABOUT</span><span class="site-nav__sep">/</span><span class="site-nav__zh">关于</span><span class="site-nav__br">]</span></a>
   </div>
-  <div class="boot-side" aria-hidden="true">BOOT SEQUENCE <b>01</b></div>
-</div>
-<script>
-(function () {
-  var screen = document.getElementById('boot-screen');
-  if (!screen) return;
-  var root = document.documentElement;
-  var btn = document.getElementById('boot-enter');
-  var leaving = false;
-
-  function closeBoot() {
-    if (leaving) return;
-    leaving = true;
-
-    root.classList.remove('boot-pending');
-    root.classList.add('boot-leaving');
-    screen.classList.add('is-leaving');
-
-    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.setTimeout(function () {
-      if (document.activeElement === btn) btn.blur();
-      screen.classList.add('is-gone');
-      screen.setAttribute('aria-hidden', 'true');
-      root.classList.remove('boot-leaving');
-    }, reduce ? 220 : 820);
-  }
-
-  if (btn) btn.addEventListener('click', closeBoot);
-
-  /* ESC 也可进入站点 */
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !leaving) closeBoot();
-  });
-
-  /* 入场结束后把焦点交给 ENTER SITE，键盘用户可直接回车进入 */
-  window.setTimeout(function () {
-    if (btn && !leaving && document.activeElement === document.body) {
-      try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
-    }
-  }, 760);
-})();
-</script>
+</nav>
 
 <div class="wrap">
 
