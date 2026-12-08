@@ -33,6 +33,15 @@
 #force-cover-page:focus { outline: none; }
 #force-cover-page.is-closing { pointer-events: none; }
 
+/* 指针可见性：封面层不继承 skin.css 的自定义准星（html.has-cursor 下的 cursor:none），
+   保证鼠标永远可见；按钮/链接恢复手型。 */
+#force-cover-page,
+#force-cover-page * { cursor: default; }
+
+#force-cover-page a,
+#force-cover-page button,
+#force-cover-page [role="button"] { cursor: pointer; }
+
 /* 暗角：四周略收，把视线收拢到中心的标题与按钮 */
 #force-cover-page::after {
   content: "";
