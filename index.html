@@ -514,12 +514,13 @@
   /* ================================================================
      画廊沉浸式全屏阅览（Lightbox）—— 原生 CSS，无第三方依赖
      1) 全屏毛玻璃遮罩，z-index 顶格，盖住封面/导航/所有浮层
-     2) .lightbox-content 按 560×995 海报比例自适应塞进 85vw × 85vh
-     3) 点击遮罩 / 关闭按钮 / Esc 退出，由 JS 负责清空 iframe 释放内存
+     2) 左 70% 海报（iframe/img 按 560×995 精确计算，不变形），右 30% 数据面板
+     3) 点击遮罩 / 关闭按钮 / Esc 退出，由 JS 销毁 iframe 并暂停封面 Canvas
      ================================================================ */
   .card,
   .day-thumb,
-  .day-shot{cursor:zoom-in}
+  .day-shot,
+  .month-thumb{cursor:zoom-in}
 
   .custom-lightbox{
     display:none;
@@ -537,46 +538,153 @@
     overscroll-behavior:contain;
   }
   .custom-lightbox.is-open{display:flex}
-  .lightbox-content{
+  /* 左右两栏：左 70% 海报放大图，右 30% 数据面板（标题 / 标签 / 日期 / 详情入口） */
+  .lightbox-shell{
     position:relative;
-    width:min(85vw, calc(85vh * 0.5628));
-    max-width:85vw;
-    max-height:85vh;
-    aspect-ratio:560 / 995;
+    display:flex;
+    align-items:stretch;
+    box-sizing:border-box;
+    width:min(94vw, 1280px);
+    height:min(88vh, 900px);
+    background:#0B0B0C;
+    border:1px solid rgba(204,255,0,.28);
+    box-shadow:0 40px 120px -40px rgba(0,0,0,.92);
+    overflow:hidden;
+    cursor:default;
+  }
+  .custom-lightbox.is-open .lightbox-shell{animation:lightboxIn .2s ease-out both}
+  .lightbox-main{
+    flex:1 1 70%;
+    min-width:0;
     display:flex;
     align-items:center;
     justify-content:center;
-    overflow:hidden;
-    background:#0B0B0C;
-    box-shadow:0 40px 120px -40px rgba(0,0,0,.92), 0 0 0 1px rgba(204,255,0,.3);
+    padding:clamp(8px,2.2vh,26px) clamp(8px,1.6vw,22px);
+    background:
+      radial-gradient(circle at 50% 42%, rgba(204,255,0,.07), transparent 64%),
+      #08080A;
+    cursor:zoom-out;
   }
-  .custom-lightbox.is-open .lightbox-content{animation:lightboxIn .2s ease-out both}
-  .lightbox-content iframe,
-  .lightbox-content img{
+  /* 尺寸由 JS 按 560×995 比例精确计算，保证 iframe 视口不变形 */
+  .lightbox-media{
+    position:relative;
+    flex:0 0 auto;
+    background:#fff;
+    overflow:hidden;
+    box-shadow:0 24px 70px -28px rgba(0,0,0,.9), 0 0 0 1px rgba(204,255,0,.18);
+  }
+  .lightbox-media iframe,
+  .lightbox-media img{
     display:block;
     width:100%;
     height:100%;
     border:0;
     background:#fff;
   }
-  .lightbox-content img{object-fit:contain}
+  .lightbox-media img{object-fit:contain}
   /* 透明点击层：盖住预览内容，让「点哪都能关」且光标始终是 zoom-out
-     （关闭按钮 z-index 更高，仍可正常点击） */
-  .lightbox-content::after{
+     （关闭按钮与右侧面板 z-index 更高，仍可正常点击） */
+  .lightbox-media::after{
     content:"";
     position:absolute;
     inset:0;
     z-index:1;
     cursor:zoom-out;
   }
+  .lightbox-panel{
+    flex:0 0 30%;
+    max-width:30%;
+    min-width:0;
+    box-sizing:border-box;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    padding:62px 22px 20px;
+    border-left:1px solid rgba(204,255,0,.18);
+    background:linear-gradient(180deg,#101012,#0B0B0C 62%);
+    overflow:auto;
+    cursor:default;
+    font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color:#F5F6F4;
+    text-align:left;
+  }
+  .lightbox-kicker{font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:#CCFF00;opacity:.8}
+  .lightbox-title{
+    margin:0;
+    font-family:"Arial Black","Inter",sans-serif;
+    font-weight:900;
+    font-size:clamp(20px,2.3vw,32px);
+    line-height:1.04;
+    letter-spacing:-.02em;
+    text-transform:uppercase;
+    overflow-wrap:anywhere;
+  }
+  .lightbox-tags{display:flex;flex-wrap:wrap;gap:6px}
+  .lightbox-tag{
+    display:inline-block;
+    padding:3px 7px;
+    border:1px solid rgba(204,255,0,.45);
+    color:#CCFF00;
+    font-size:8px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .lightbox-tag.is-muted{border-color:rgba(245,246,244,.22);color:rgba(245,246,244,.68)}
+  .lightbox-meta{
+    display:grid;
+    grid-template-columns:auto 1fr;
+    gap:8px 14px;
+    margin:0;
+    padding:13px 0;
+    border-top:1px solid rgba(245,246,244,.14);
+    border-bottom:1px solid rgba(245,246,244,.14);
+    font-size:9px;
+    letter-spacing:.15em;
+    text-transform:uppercase;
+  }
+  .lightbox-meta dt{margin:0;color:rgba(245,246,244,.42);white-space:nowrap}
+  .lightbox-meta dd{margin:0;color:rgba(245,246,244,.9);overflow-wrap:anywhere}
+  .lightbox-cta{
+    margin-top:auto;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    padding:14px 16px;
+    border:1px solid #CCFF00;
+    background:#CCFF00;
+    color:#0B0B0C;
+    text-decoration:none;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    transition:background .18s ease,color .18s ease,transform .18s ease;
+  }
+  .lightbox-cta b{font-size:13px;letter-spacing:.14em}
+  .lightbox-cta em{font-style:normal;font-size:8px;letter-spacing:.2em;opacity:.72}
+  .lightbox-cta:hover,
+  .lightbox-cta:focus-visible{background:#F5F6F4;border-color:#F5F6F4;color:#0B0B0C;outline:none;transform:translateY(-1px)}
+  /* 兜底：数据不全时按钮放大成整块，避免右侧只剩一片空白 */
+  .lightbox-cta.is-fallback{
+    margin-top:auto;
+    margin-bottom:auto;
+    padding:32px 18px;
+    gap:8px;
+    text-align:center;
+    align-items:center;
+    justify-content:center;
+  }
+  .lightbox-cta.is-fallback b{font-size:clamp(17px,1.8vw,24px);letter-spacing:.06em}
+  .lightbox-hint{margin:0;font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:rgba(245,246,244,.42)}
   .lightbox-close{
     position:absolute;
-    top:max(14px,2.4vh);
-    right:max(14px,2.6vw);
-    z-index:2;
+    top:12px;
+    right:12px;
+    z-index:3;
     padding:8px 12px;
     border:1px solid rgba(204,255,0,.55);
-    background:rgba(11,11,12,.72);
+    background:rgba(11,11,12,.85);
     color:#CCFF00;
     font:700 10px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     letter-spacing:.18em;
@@ -588,18 +696,19 @@
   .lightbox-close:hover,
   .lightbox-close:focus-visible{background:#CCFF00;border-color:#CCFF00;color:#0B0B0C;outline:none}
   @keyframes lightboxIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
-  @media(max-width:768px){
-    .custom-lightbox{padding:2vh 2vw}
-    .lightbox-content{
-      width:95vw;
-      max-width:calc(85vh * 0.5628);
-      height:auto;
-      max-height:85vh;
-    }
-    .lightbox-close{top:10px;right:10px;padding:7px 10px}
+  @media(max-width:880px){
+    .custom-lightbox{padding:10px}
+    .lightbox-shell{width:100%;height:min(94vh,100%);flex-direction:column}
+    .lightbox-main{flex:1 1 auto;min-height:0;padding:12px 10px 8px}
+    .lightbox-panel{flex:0 0 auto;max-width:none;width:100%;max-height:42%;padding:14px;border-left:0;border-top:1px solid rgba(204,255,0,.18);gap:10px}
+    .lightbox-title{font-size:18px}
+    .lightbox-meta{padding:10px 0;gap:6px 12px}
+    .lightbox-cta{margin-top:6px;padding:12px 14px}
+    .lightbox-cta.is-fallback{padding:16px 14px}
+    .lightbox-close{top:8px;right:8px;padding:6px 9px}
   }
   @media (prefers-reduced-motion: reduce){
-    .custom-lightbox.is-open .lightbox-content{animation:none}
+    .custom-lightbox.is-open .lightbox-shell{animation:none}
   }
 
 </style>
@@ -1368,9 +1477,12 @@
     allCards = sorted;
   }
 
-  /* ---------- 画廊卡片：取消 IntersectionObserver 懒加载，恢复原生直接渲染 ----------
-     旧逻辑「最多 4 个活动 iframe + 离屏硬销毁」会在滚动时把卡片退回纯色占位，
-     表现为黑块 / 空位；这里彻底停用观察器与卸载，一次性给每张卡挂上真实 src。 */
+  /* ---------- 画廊卡片：只为「当前真正可见」的卡片挂 iframe ----------
+     旧逻辑为了消灭黑块，一次性给全部 45 张卡片挂上完整海报 iframe，
+     单页常驻内存可到 600MB+。这里不做占位、不做渐显，只守住一条规则：
+       · 未被筛选隐藏、且未超出两排折叠范围的卡片 → 挂载 iframe
+       · 其余卡片本就被 display:none / hidden 隐藏 → 立即销毁 iframe
+     所以屏幕上永远不会出现纯色占位或黑块；展开折叠 / 切换分类时重新同步即可。 */
 
   function dynMount(card) {
     var shot = card.querySelector('.shot');
@@ -1394,9 +1506,35 @@
     requestAnimationFrame(function () { if (typeof window.fit === 'function') window.fit(); });
   }
 
-  function setupDynVirtualize() {
-    /* 原生直接渲染：静态首屏卡片与合并进来的历史卡片全部立即挂载，不再做视口裁剪 */
-    (allCards.length ? allCards : dynCards).forEach(dynMount);
+  /* 硬销毁：先取回 src 存到 .shot，再摘掉 src、移除节点，断开文档引用 */
+  function dynUnmount(card) {
+    var shot = card.querySelector('.shot');
+    if (!shot) return;
+    var f = shot.querySelector('iframe');
+    if (!f) { card.__mounted = false; return; }
+    var src = f.getAttribute('src') || f.getAttribute('data-src') || shot.getAttribute('data-src') || '';
+    if (src) shot.setAttribute('data-src', src);
+    try { f.removeAttribute('src'); } catch (e) { /* 忽略 */ }
+    if (f.parentNode) f.parentNode.removeChild(f);
+    card.__mounted = false;
+    card.classList.add('shot-idle');
+  }
+
+  function cardLive(card) {
+    return !card.hidden && !card.classList.contains('view-clip');
+  }
+
+  function syncGridCards() {
+    allCards.forEach(function (card) {
+      if (cardLive(card)) dynMount(card); else dynUnmount(card);
+    });
+  }
+
+  /* 搜索时只补挂新命中的卡片、不卸载旧卡片：避免每敲一个字都重载一批 iframe */
+  function mountVisibleGridCards() {
+    allCards.forEach(function (card) {
+      if (cardLive(card)) dynMount(card);
+    });
   }
 
   collectCards();
@@ -1407,21 +1545,23 @@
     btn.addEventListener('click', function () {
       if (catSel) catSel.value = btn.dataset.f;
       apply();
+      syncGridCards();
     });
   });
   [catSel, yearSel, monthSel].forEach(function (s) {
-    if (s) s.addEventListener('change', apply);
+    if (s) s.addEventListener('change', function () { apply(); syncGridCards(); });
   });
   if (qInput) {
-    qInput.addEventListener('input', apply);
+    qInput.addEventListener('input', function () { apply(); mountVisibleGridCards(); });
     qInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { qInput.value = ''; apply(); }
+      if (e.key === 'Escape') { qInput.value = ''; apply(); mountVisibleGridCards(); }
     });
   }
   if (viewBtn) {
     viewBtn.addEventListener('click', function () {
       expanded = !expanded;
       apply();
+      syncGridCards();
       requestAnimationFrame(function () {
         if (typeof window.fit === 'function') window.fit();
         if (typeof window.queueFit === 'function') window.queueFit();
@@ -1431,7 +1571,7 @@
   var resizeT = 0;
   window.addEventListener('resize', function () {
     clearTimeout(resizeT);
-    resizeT = setTimeout(function () { apply(); }, 180);
+    resizeT = setTimeout(function () { apply(); syncGridCards(); }, 180);
   }, { passive: true });
 
   /* URL 记忆：?category=SPATIAL&search=雨&year=2026&month=12 */
@@ -1443,6 +1583,7 @@
   setSelect(yearSel, params.get('year'));
   setSelect(monthSel, params.get('month'));
   apply();
+  syncGridCards();
 
   /* 并入 30 张历史海报：追加 → 排序 → 重建筛选选项 → 重新应用 */
   loadHistory().then(function () {
@@ -1451,7 +1592,7 @@
     buildDateSelects();
     syncCounts();
     apply();
-    setupDynVirtualize();
+    syncGridCards();
   });
 })();
 </script>
@@ -2932,7 +3073,7 @@
 
     measure();
     seed();
-    return { start: start, stop: stop };
+    return { start: start, stop: stop, pause: pause, resume: resume };
   }
 
   /* ---------- 2. 封面 DOM ------------------------------------------------- */
@@ -2994,6 +3135,8 @@
 
     field = createParticleField(layer.querySelector('.cover-canvas'));
     field.start();
+    /* 暴露给全站 Lightbox：打开预览时暂停粒子，关闭时恢复，避免 Canvas 陪跑空转 */
+    window.__hjCoverParticles = field;
 
     // 先以 translateY(-100%) 完成首帧，再切到 0，确保上滑入场过渡生效
     requestAnimationFrame(function () {
@@ -3019,6 +3162,7 @@
     document.removeEventListener('keydown', onKeydown);
 
     // 封面开始隐藏即暂停粒子动画，节省性能
+    window.__hjCoverParticles = null;
     if (field) {
       field.stop();
       field = null;
@@ -3061,8 +3205,9 @@
 <!-- ==================================================================
      画廊沉浸式全屏阅览（Lightbox）—— 原生 JS，无第三方依赖
      · 事件挂在 window 捕获阶段：先于 transition.js 拦下卡片跳转
-     · 点击卡片 → 取海报地址 → 动态塞入 iframe/img → 显示毛玻璃遮罩
-     · 点击遮罩/关闭按钮/Esc → 清空 .lightbox-content，销毁 iframe 上下文
+     · 点击卡片 → 取海报地址 + 卡片标题/标签/日期 → 左右两栏预览
+     · 关闭：destroyMedia() 摘 src + remove() + innerHTML='' 三重销毁 iframe
+     · 打开/关闭同时暂停/恢复封面 Canvas 粒子，避免动画空转
      ================================================================== -->
 <script>
 (function () {
@@ -3070,19 +3215,27 @@
   if (window.__hjLightbox) return;
   window.__hjLightbox = true;
 
-  var CARD_SEL = '.card, .day-thumb, .day-shot';
+  var CARD_SEL = '.card, .day-thumb, .day-shot, .month-thumb';
   var IMG_RE = /\.(png|jpe?g|webp|gif|avif|svg)(?:[?#]|$)/i;
+  var RATIO = 560 / 995;   /* 海报画布比例，左栏据此精确计算 iframe 视口 */
 
   var box = null;
-  var content = null;
+  var shell = null;
+  var mainEl = null;
+  var mediaHost = null;
+  var panelEl = null;
+  var titleEl = null;
+  var tagsEl = null;
+  var metaEl = null;
+  var ctaEl = null;
   var closeBtn = null;
   var lastFocus = null;
   var prevOverflow = '';
   var openedAt = 0;
 
-  /* 从卡片/缩略图里解析海报地址：data-src 优先（main.js 虚拟化后会移除 iframe） */
+  /* 从卡片/缩略图里解析海报地址：data-src 优先（网格虚拟化后 iframe 会被销毁） */
   function resolvePoster(el) {
-    var shot = el.querySelector('.shot, .day-shot') || el;
+    var shot = el.querySelector('.shot, .day-shot, .month-thumb-shot') || el;
     var src = (shot.getAttribute && shot.getAttribute('data-src')) || '';
 
     if (!src) {
@@ -3104,7 +3257,53 @@
     return src;
   }
 
+  function cssText(root, sel) {
+    var node = root ? root.querySelector(sel) : null;
+    return node ? (node.textContent || '').trim() : '';
+  }
+
+  function hrefParam(href, key) {
+    var m = new RegExp('[?&]' + key + '=([^&#]*)').exec(href || '');
+    if (!m) return '';
+    try { return decodeURIComponent(m[1]); } catch (err) { return m[1]; }
+  }
+
+  /* 点击瞬间从卡片 DOM 提取右侧面板需要的数据，不额外请求任何接口 */
+  function readCardMeta(el) {
+    var host = (el.closest && el.closest('.card, .day-thumb, .month-thumb')) || el;
+    var link = (host.closest && host.closest('a[href]')) || (host.tagName === 'A' ? host : null);
+    var href = link ? (link.getAttribute('href') || '').replace(/&amp;/g, '&') : '';
+    var title = cssText(host, '.cap-title') || cssText(host, '.day-cap b') ||
+      cssText(host, '.month-thumb-cap span') || cssText(host, '[data-title]') ||
+      host.getAttribute('data-title') || '';
+    var module = cssText(host, '.mch') || cssText(host, '.day-cap em') ||
+      host.getAttribute('data-module') || hrefParam(href, 'module') || '';
+    var cat = host.getAttribute('data-cat') || hrefParam(href, 'cat') || '';
+    /* 日缩略图没有日期节点、月弹窗只有 MM.DD，优先用详情链接里的完整 date= */
+    var date = hrefParam(href, 'date') || cssText(host, '.cap-date b') ||
+      cssText(host, '.month-thumb-cap b') || '';
+    var tag = cssText(host, '.tag') || '';
+    return { href: href, title: title, module: module, cat: cat, date: date, tag: tag };
+  }
+
+  function detailLink(meta, src) {
+    if (meta.href) return meta.href;
+    if (!src) return '';
+    var q = ['p=' + encodeURIComponent(src)];
+    if (meta.cat) q.push('cat=' + encodeURIComponent(meta.cat));
+    if (meta.title) q.push('style=' + encodeURIComponent(meta.title));
+    if (meta.date) q.push('date=' + encodeURIComponent(meta.date));
+    if (meta.module) q.push('module=' + encodeURIComponent(meta.module));
+    return 'detail.html?' + q.join('&');
+  }
+
   function build() {
+    /* 全局单一实例：清掉任何历史残留遮罩，确保页面上永远只有一个 Lightbox */
+    var stale = document.querySelectorAll('.custom-lightbox');
+    for (var i = 0; i < stale.length; i++) {
+      if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
+    }
+
     box = document.createElement('div');
     box.className = 'custom-lightbox';
     box.setAttribute('role', 'dialog');
@@ -3112,8 +3311,30 @@
     box.setAttribute('aria-label', '海报预览 / Poster preview');
     box.setAttribute('aria-hidden', 'true');
 
-    content = document.createElement('div');
-    content.className = 'lightbox-content';
+    shell = document.createElement('div');
+    shell.className = 'lightbox-shell';
+
+    mainEl = document.createElement('div');
+    mainEl.className = 'lightbox-main';
+
+    mediaHost = document.createElement('div');
+    mediaHost.className = 'lightbox-media';
+
+    /* 右侧 30% 数据面板：标题 / 标签 / 元信息 / 详情入口（结构固定，内容动态注入） */
+    panelEl = document.createElement('aside');
+    panelEl.className = 'lightbox-panel';
+    panelEl.innerHTML =
+      '<span class="lightbox-kicker">POSTER PREVIEW / 作品预览</span>' +
+      '<h2 class="lightbox-title">—</h2>' +
+      '<div class="lightbox-tags"></div>' +
+      '<dl class="lightbox-meta"></dl>' +
+      '<a class="lightbox-cta" href="detail.html"><b>前往详情页</b><em>OPEN DETAIL · 下载 / 延伸阅读</em></a>' +
+      '<p class="lightbox-hint">ESC / 点击海报关闭预览</p>';
+
+    titleEl = panelEl.querySelector('.lightbox-title');
+    tagsEl = panelEl.querySelector('.lightbox-tags');
+    metaEl = panelEl.querySelector('.lightbox-meta');
+    ctaEl = panelEl.querySelector('.lightbox-cta');
 
     closeBtn = document.createElement('button');
     closeBtn.type = 'button';
@@ -3121,15 +3342,18 @@
     closeBtn.setAttribute('aria-label', '关闭预览 / Close preview');
     closeBtn.innerHTML = 'CLOSE<b>&times;</b>';
 
-    box.appendChild(content);
-    box.appendChild(closeBtn);
+    mainEl.appendChild(mediaHost);
+    shell.appendChild(mainEl);
+    shell.appendChild(panelEl);
+    shell.appendChild(closeBtn);
+    box.appendChild(shell);
     document.body.appendChild(box);
 
-    /* 点击遮罩 / 预览内容 → 关闭；300ms 内忽略，避免双击卡片时开了又关 */
+    /* 点击遮罩 / 左栏空白 / 图片本体 → 关闭；300ms 内忽略，避免双击卡片时开了又关 */
     box.addEventListener('click', function (e) {
       if (Date.now() - openedAt < 300) return;
       var t = e.target;
-      if (t === box || t === content || (t && t.tagName === 'IMG')) close();
+      if (t === box || t === mainEl || t === mediaHost || (t && t.tagName === 'IMG')) close();
     });
 
     closeBtn.addEventListener('click', function (e) {
@@ -3137,48 +3361,144 @@
       e.stopPropagation();
       close();
     });
+
+    /* 跳详情前立即销毁 iframe；Ctrl/Cmd 新标签打开时保留当前预览 */
+    ctaEl.addEventListener('click', function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      destroyMedia();
+    });
   }
 
-  /* 核心内存释放：先摘掉 src 再清空容器，确保 iframe 浏览上下文立刻销毁 */
-  function clearMedia() {
-    if (!content) return;
-    var frame = content.querySelector('iframe');
-    if (frame) {
-      try { frame.removeAttribute('src'); } catch (err) {}
+  /* 左栏按 560×995 精确计算 iframe 视口，避免海报被拉伸/裁切 */
+  function fitMedia() {
+    if (!box || !box.classList.contains('is-open') || !mainEl || !mediaHost) return;
+    var cs = window.getComputedStyle(mainEl);
+    var padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    var padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    var availW = mainEl.clientWidth - padX;
+    var availH = mainEl.clientHeight - padY;
+    if (availW <= 0 || availH <= 0) return;
+    var w = Math.min(availW, availH * RATIO);
+    if (w < 60) w = 60;
+    mediaHost.style.width = Math.floor(w) + 'px';
+    mediaHost.style.height = Math.floor(w / RATIO) + 'px';
+  }
+
+  /* 核心内存释放：摘 src → remove() → innerHTML='' 三重销毁，确保 iframe 浏览上下文立刻回收 */
+  function destroyMedia() {
+    if (!mediaHost) return;
+    var frames = mediaHost.querySelectorAll('iframe');
+    for (var i = 0; i < frames.length; i++) {
+      try { frames[i].removeAttribute('src'); } catch (err) {}
+      if (frames[i].parentNode) frames[i].parentNode.removeChild(frames[i]);
     }
-    content.innerHTML = '';
+    var imgs = mediaHost.querySelectorAll('img');
+    for (var j = 0; j < imgs.length; j++) {
+      try { imgs[j].removeAttribute('src'); } catch (err) {}
+      if (imgs[j].parentNode) imgs[j].parentNode.removeChild(imgs[j]);
+    }
+    mediaHost.innerHTML = '';
   }
 
-  function open(src, title) {
+  function addTag(text, muted) {
+    if (!text) return;
+    var span = document.createElement('span');
+    span.className = 'lightbox-tag' + (muted ? ' is-muted' : '');
+    span.textContent = text;
+    tagsEl.appendChild(span);
+  }
+
+  function addMetaRow(label, value) {
+    var dt = document.createElement('dt');
+    dt.textContent = label;
+    var dd = document.createElement('dd');
+    dd.textContent = value || '—';
+    metaEl.appendChild(dt);
+    metaEl.appendChild(dd);
+  }
+
+  /* 把卡片里提取到的数据注入右侧面板；数据不全时按钮自动进入兜底形态 */
+  function paintPanel(meta, src) {
+    var detail = detailLink(meta, src);
+    var complete = !!(meta.href && meta.title && meta.date && meta.module);
+    var file = (src || '').split('?')[0].split('/').pop();
+
+    titleEl.textContent = meta.title || '未命名作品 / UNTITLED';
+
+    tagsEl.innerHTML = '';
+    addTag(meta.module || meta.tag, false);
+    if (meta.tag && meta.tag.toUpperCase() !== (meta.module || '').toUpperCase()) addTag(meta.tag, false);
+    if (meta.cat && meta.cat.toUpperCase() !== (meta.module || '').toUpperCase()) addTag(meta.cat, true);
+
+    metaEl.innerHTML = '';
+    addMetaRow('DATE', meta.date ? meta.date.replace(/-/g, '.') : '—');
+    addMetaRow('MODULE', meta.module || '—');
+    addMetaRow('CATEGORY', (meta.cat || '—').toUpperCase());
+    addMetaRow('FILE', file || '—');
+
+    var label = ctaEl.querySelector('b');
+    var sub = ctaEl.querySelector('em');
+    ctaEl.href = detail || 'detail.html';
+    ctaEl.classList.toggle('is-fallback', !complete);
+    label.textContent = complete ? '前往详情页' : '[ 查看完整详情 ]';
+    sub.textContent = complete ? 'OPEN DETAIL · 下载 / 延伸阅读' : 'OPEN FULL DETAIL PAGE';
+    ctaEl.setAttribute('aria-label', (complete ? '前往详情页：' : '查看完整详情：') + (meta.title || '作品'));
+  }
+
+  /* 打开预览时暂停封面粒子；关闭时恢复（若封面已进入后台则保持暂停） */
+  function pauseBackdrop() {
+    var field = window.__hjCoverParticles;
+    if (field && typeof field.pause === 'function') {
+      try { field.pause(); } catch (err) {}
+    }
+    try { document.dispatchEvent(new CustomEvent('hj:lightbox:open')); } catch (err) {}
+  }
+
+  function resumeBackdrop() {
+    var field = window.__hjCoverParticles;
+    if (field && !document.hidden && typeof field.resume === 'function') {
+      try { field.resume(); } catch (err) {}
+    }
+    try { document.dispatchEvent(new CustomEvent('hj:lightbox:close')); } catch (err) {}
+  }
+
+  function open(src, meta) {
     if (!src) return;
     if (!box) build();
 
-    /* 打开前先清空，保证同一时刻只运行一个预览 iframe */
-    clearMedia();
+    /* 打开前先销毁上一个媒体节点，保证同一时刻只运行一个预览 iframe */
+    destroyMedia();
+    lastFocus = document.activeElement;
+
+    /* 先让 shell 进入 flex 布局，再挂媒体并同步测量，避免出现一帧未定尺寸的白块 */
+    box.classList.add('is-open');
+    box.setAttribute('aria-hidden', 'false');
+    openedAt = Date.now();
 
     var media;
     if (IMG_RE.test(src)) {
       media = document.createElement('img');
       media.src = src;
-      media.alt = title || '海报预览';
+      media.alt = meta.title || '海报预览';
       media.decoding = 'async';
     } else {
       media = document.createElement('iframe');
       media.setAttribute('src', src);
-      media.setAttribute('title', title || '海报预览');
+      media.setAttribute('title', meta.title || '海报预览');
       media.setAttribute('allowfullscreen', '');
       media.setAttribute('loading', 'eager');
     }
-    content.appendChild(media);
+    mediaHost.appendChild(media);
+    fitMedia();
+    requestAnimationFrame(fitMedia);
 
-    lastFocus = document.activeElement;
-    box.classList.add('is-open');
-    box.setAttribute('aria-hidden', 'false');
-    openedAt = Date.now();
+    paintPanel(meta, src);
 
     prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     document.body.classList.add('lightbox-open');
+
+    pauseBackdrop();
 
     try { closeBtn.focus({ preventScroll: true }); } catch (err) { closeBtn.focus(); }
   }
@@ -3186,12 +3506,14 @@
   function close() {
     if (!box || !box.classList.contains('is-open')) return;
 
-    clearMedia();
+    destroyMedia();
     box.classList.remove('is-open');
     box.setAttribute('aria-hidden', 'true');
 
     document.body.style.overflow = prevOverflow;
     document.body.classList.remove('lightbox-open');
+
+    resumeBackdrop();
 
     if (lastFocus && typeof lastFocus.focus === 'function') {
       try { lastFocus.focus({ preventScroll: true }); } catch (err) {}
@@ -3217,9 +3539,7 @@
 
     e.preventDefault(); /* 阻止进入详情页 */
 
-    var titleEl = el.querySelector('.cap-title') || el.querySelector('.day-cap b');
-    var title = titleEl ? (titleEl.textContent || '').trim() : (el.getAttribute('data-title') || '');
-    open(src, title);
+    open(src, readCardMeta(el));
   }
 
   function onKey(e) {
@@ -3231,10 +3551,19 @@
     }
   }
 
+  function onResize() {
+    if (box && box.classList.contains('is-open')) fitMedia();
+  }
+
+  /* 页面切走/刷新时兜底销毁，避免 bfcache 或后台标签页留住 iframe */
+  function onPageHide() { destroyMedia(); }
+
   function init() {
     if (!box) build();
     window.addEventListener('click', onClick, true);
     window.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('pagehide', onPageHide);
   }
 
   if (document.readyState === 'loading') {
