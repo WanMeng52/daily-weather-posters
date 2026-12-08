@@ -3158,18 +3158,34 @@
     var enter = layer.querySelector('#force-enter-btn');
     if (enter) enter.addEventListener('click', closeCover);
 
-    /* 封面语言切换：DAILY WEATHER ⇄ 每日气象（仅替换标题两行文字，不动结构） */
+    /* 封面语言切换：DAILY WEATHER ⇄ 每日气象
+       先淡出上移，300ms 后替换标题文字，再淡入回落 */
     var langBtn = layer.querySelector('#cover-lang-btn');
     var langZh = false;
+    var langTimer = null;
     if (langBtn) {
       langBtn.addEventListener('click', function () {
-        langZh = !langZh;
-        var wa = layer.querySelector('#cover-word-a');
-        var wb = layer.querySelector('#cover-word-b');
-        if (wa) wa.textContent = langZh ? '每日' : 'DAILY';
-        if (wb) wb.textContent = langZh ? '气象' : 'WEATHER';
-        langBtn.textContent = langZh ? '[ 中 / EN ]' : '[ EN / 中 ]';
-        langBtn.setAttribute('aria-pressed', langZh ? 'true' : 'false');
+        if (langTimer) return;   // 动画期间忽略连点，避免文字错位
+        var title = layer.querySelector('.cover-title');
+        if (title) {
+          title.classList.remove('text-fade-in');
+          title.classList.add('text-fade-out');
+        }
+        langTimer = window.setTimeout(function () {
+          langTimer = null;
+          langZh = !langZh;
+          var wa = layer.querySelector('#cover-word-a');
+          var wb = layer.querySelector('#cover-word-b');
+          if (wa) wa.textContent = langZh ? '每日' : 'DAILY';
+          if (wb) wb.textContent = langZh ? '气象' : 'WEATHER';
+          langBtn.textContent = langZh ? '[ 中 / EN ]' : '[ EN / 中 ]';
+          langBtn.setAttribute('aria-pressed', langZh ? 'true' : 'false');
+          if (title) {
+            title.classList.remove('text-fade-out');
+            void title.offsetWidth;   // 强制回流，确保新文字从透明态开始淡入
+            title.classList.add('text-fade-in');
+          }
+        }, 300);
       });
     }
 

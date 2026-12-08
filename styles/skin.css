@@ -135,7 +135,41 @@ body{
   --panel:var(--panel-color);
   background:var(--bg-color);
   color:var(--text-color);
-  transition:background-color .38s ease,color .38s ease;
+  transition:background-color .6s ease-in-out,color .6s ease-in-out,border-color .6s ease-in-out;
+}
+
+/* ---------- 3a. 明暗切换：主要容器的色彩呼吸过渡 ---------- */
+/* 换肤时背景 / 文字 / 边框一起缓慢渐变，而不是瞬间闪变 */
+#cover-page,
+#bg-environment,
+.top,
+.hud,
+.scan,
+.skin-panel,
+.card,
+.panel,
+.notes,
+.teach,
+.profile,
+.design-notes,
+.ext-read,
+.meta-list,
+.frame,
+.stats .stat,
+.modal-box,
+.gacha-back,
+.work-media,
+.site-nav,
+.site-footer,
+.enter-archive,
+.archive-link{
+  transition:background-color .6s ease-in-out,color .6s ease-in-out,border-color .6s ease-in-out;
+}
+
+/* 画廊卡片保留原有上浮 / 发光过渡，仅并入选色过渡 */
+.grid .card{
+  transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .32s ease,
+             background-color .6s ease-in-out,color .6s ease-in-out,border-color .6s ease-in-out;
 }
 
 
@@ -525,6 +559,29 @@ html.has-cursor label{
 /* 皮肤切换时，卡片取景框与文字不过渡到闪烁 */
 @media (prefers-reduced-motion:reduce){
   body,
+  #cover-page,
+  #bg-environment,
+  .top,
+  .hud,
+  .scan,
+  .skin-panel,
+  .card,
+  .panel,
+  .notes,
+  .teach,
+  .profile,
+  .design-notes,
+  .ext-read,
+  .meta-list,
+  .frame,
+  .stats .stat,
+  .modal-box,
+  .gacha-back,
+  .work-media,
+  .site-nav,
+  .site-footer,
+  .enter-archive,
+  .archive-link,
   #cursor,
   #cursor *{transition:none!important}
 }
