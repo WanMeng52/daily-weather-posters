@@ -318,25 +318,25 @@ body.cover-open .cover-return {
 }
 
 /* ==========================================================================
-   13) 物理动作升级：精灵跳跃 / 翻滚 + 按钮果冻反馈
+   13) 物理动作升级：精灵跳跃 / 倾斜 + 按钮果冻反馈
    本节追加在文件末尾，按 CSS 层叠顺序覆盖上面 6) / 7) 的原始定义：
    - .hud-sprite        外层只负责左右巡逻（left 动画）
-   - .hud-sprite-inner  内层只负责原地跳跃 + 360° 翻滚（transform 动画）
+   - .hud-sprite-inner  内层只负责原地跳跃 + 轻微倾斜（transform 动画）
    - .cover-btn.squish  被踩瞬间的 X 拉宽 / Y 压扁，移除后弹性回弹
    ========================================================================== */
 
-/* 1. 重写精灵：具有跳跃和翻滚的复合动画 */
+/* 1. 精灵：外层平移，内层有节奏的跳动与轻微倾斜（不再 360° 翻滚） */
 .hud-sprite {
     position: absolute; top: -16px; left: 0; width: 12px; height: 12px;
-    background: var(--accent-color); border-radius: 3px; /* 改为小方块，翻滚时更好看 */
+    background: var(--accent-color); border-radius: 3px;
     box-shadow: 0 0 15px var(--accent-color);
     z-index: 20;
-    animation: moveHorizontal 6s infinite alternate cubic-bezier(0.45, 0.05, 0.55, 0.95);
+    animation: moveHorizontal 8s infinite alternate cubic-bezier(0.45, 0.05, 0.55, 0.95);
 }
-/* 内部包裹一层专门做翻滚和跳跃 */
+/* 内部只管有节奏的跳动和倾斜，去掉 360 度翻转 */
 .hud-sprite-inner {
     width: 100%; height: 100%; background: inherit; border-radius: inherit;
-    animation: jumpAndFlip 0.8s infinite cubic-bezier(0.28, 0.84, 0.42, 1);
+    animation: naturalJump 1s infinite ease-in-out;
 }
 
 /* 左右平移 */
@@ -344,11 +344,11 @@ body.cover-open .cover-return {
     0% { left: 0; }
     100% { left: calc(100% - 12px); }
 }
-/* 原地跳跃与旋转 */
-@keyframes jumpAndFlip {
-    0% { transform: translateY(0) rotate(0deg); }
-    50% { transform: translateY(-15px) rotate(180deg); } /* 跳到半空翻转 */
-    100% { transform: translateY(0) rotate(360deg); }
+@keyframes naturalJump {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    30% { transform: translateY(-10px) rotate(15deg); }
+    50% { transform: translateY(-12px) rotate(-15deg); }
+    80% { transform: translateY(-5px) rotate(5deg); }
 }
 
 /* 2. 按钮的“果冻”被踩反馈 */
@@ -397,3 +397,25 @@ body.cover-open .cover-return {
 
 /* 5. 确保文字和按钮浮在噪点之上 */
 .cover-hero, .btn-container, .tool-group { position: relative; z-index: 10 !important; }
+
+/* ==========================================================================
+   15) 场景文字/按钮配色兜底（强制覆盖，防止浅底白字隐身）
+   ========================================================================== */
+
+/* 白昼模式：文字和按钮必须是深色 */
+#force-cover-page[data-scene="sunlight"] { color: #1d1d1f !important; }
+#force-cover-page[data-scene="sunlight"] .main-title { color: #1d1d1f !important; text-shadow: none; }
+#force-cover-page[data-scene="sunlight"] .cover-btn,
+#force-cover-page[data-scene="sunlight"] .tool-btn { color: #1d1d1f !important; border-color: rgba(0,0,0,0.2) !important; }
+
+/* 雨夜模式：文字和按钮是白色 */
+#force-cover-page[data-scene="rain"] { color: #ffffff !important; }
+#force-cover-page[data-scene="rain"] .main-title { color: #ffffff !important; }
+#force-cover-page[data-scene="rain"] .cover-btn,
+#force-cover-page[data-scene="rain"] .tool-btn { color: #ffffff !important; border-color: rgba(255,255,255,0.3) !important; }
+
+/* 梦境模式：文字和按钮是纯白 */
+#force-cover-page[data-scene="dream"] { color: #ffffff !important; }
+#force-cover-page[data-scene="dream"] .main-title { color: #ffffff !important; }
+#force-cover-page[data-scene="dream"] .cover-btn,
+#force-cover-page[data-scene="dream"] .tool-btn { color: #ffffff !important; border-color: rgba(255,255,255,0.3) !important; }
