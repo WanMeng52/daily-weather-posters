@@ -511,6 +511,97 @@
     .filter-grid > .card{width:100%;height:auto;aspect-ratio:2/3}
   }
 
+  /* ================================================================
+     画廊沉浸式全屏阅览（Lightbox）—— 原生 CSS，无第三方依赖
+     1) 全屏毛玻璃遮罩，z-index 顶格，盖住封面/导航/所有浮层
+     2) .lightbox-content 按 560×995 海报比例自适应塞进 85vw × 85vh
+     3) 点击遮罩 / 关闭按钮 / Esc 退出，由 JS 负责清空 iframe 释放内存
+     ================================================================ */
+  .card,
+  .day-thumb,
+  .day-shot{cursor:zoom-in}
+
+  .custom-lightbox{
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:2147483647;
+    background:rgba(0,0,0,.8);
+    -webkit-backdrop-filter:blur(16px);
+    backdrop-filter:blur(16px);
+    cursor:zoom-out;
+    align-items:center;
+    justify-content:center;
+    padding:4vh 4vw;
+    box-sizing:border-box;
+    overscroll-behavior:contain;
+  }
+  .custom-lightbox.is-open{display:flex}
+  .lightbox-content{
+    position:relative;
+    width:min(85vw, calc(85vh * 0.5628));
+    max-width:85vw;
+    max-height:85vh;
+    aspect-ratio:560 / 995;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    background:#0B0B0C;
+    box-shadow:0 40px 120px -40px rgba(0,0,0,.92), 0 0 0 1px rgba(204,255,0,.3);
+  }
+  .custom-lightbox.is-open .lightbox-content{animation:lightboxIn .2s ease-out both}
+  .lightbox-content iframe,
+  .lightbox-content img{
+    display:block;
+    width:100%;
+    height:100%;
+    border:0;
+    background:#fff;
+  }
+  .lightbox-content img{object-fit:contain}
+  /* 透明点击层：盖住预览内容，让「点哪都能关」且光标始终是 zoom-out
+     （关闭按钮 z-index 更高，仍可正常点击） */
+  .lightbox-content::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:1;
+    cursor:zoom-out;
+  }
+  .lightbox-close{
+    position:absolute;
+    top:max(14px,2.4vh);
+    right:max(14px,2.6vw);
+    z-index:2;
+    padding:8px 12px;
+    border:1px solid rgba(204,255,0,.55);
+    background:rgba(11,11,12,.72);
+    color:#CCFF00;
+    font:700 10px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:background .18s ease,color .18s ease,border-color .18s ease;
+  }
+  .lightbox-close b{font-size:15px;vertical-align:-1px;margin-left:6px}
+  .lightbox-close:hover,
+  .lightbox-close:focus-visible{background:#CCFF00;border-color:#CCFF00;color:#0B0B0C;outline:none}
+  @keyframes lightboxIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+  @media(max-width:768px){
+    .custom-lightbox{padding:2vh 2vw}
+    .lightbox-content{
+      width:95vw;
+      max-width:calc(85vh * 0.5628);
+      height:auto;
+      max-height:85vh;
+    }
+    .lightbox-close{top:10px;right:10px;padding:7px 10px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .custom-lightbox.is-open .lightbox-content{animation:none}
+  }
+
 </style>
 <link rel="stylesheet" href="styles/effects.css">
 <link rel="stylesheet" href="styles/hud.css">
@@ -2899,6 +2990,193 @@
   }
 
   // 放到 DOMContentLoaded 之后执行，确保 skin.js 已应用主题（粒子取到正确的点缀色）
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+
+<!-- ==================================================================
+     画廊沉浸式全屏阅览（Lightbox）—— 原生 JS，无第三方依赖
+     · 事件挂在 window 捕获阶段：先于 transition.js 拦下卡片跳转
+     · 点击卡片 → 取海报地址 → 动态塞入 iframe/img → 显示毛玻璃遮罩
+     · 点击遮罩/关闭按钮/Esc → 清空 .lightbox-content，销毁 iframe 上下文
+     ================================================================== -->
+<script>
+(function () {
+  'use strict';
+  if (window.__hjLightbox) return;
+  window.__hjLightbox = true;
+
+  var CARD_SEL = '.card, .day-thumb, .day-shot';
+  var IMG_RE = /\.(png|jpe?g|webp|gif|avif|svg)(?:[?#]|$)/i;
+
+  var box = null;
+  var content = null;
+  var closeBtn = null;
+  var lastFocus = null;
+  var prevOverflow = '';
+  var openedAt = 0;
+
+  /* 从卡片/缩略图里解析海报地址：data-src 优先（main.js 虚拟化后会移除 iframe） */
+  function resolvePoster(el) {
+    var shot = el.querySelector('.shot, .day-shot') || el;
+    var src = (shot.getAttribute && shot.getAttribute('data-src')) || '';
+
+    if (!src) {
+      var frame = el.querySelector('iframe');
+      if (frame) src = frame.getAttribute('src') || frame.getAttribute('data-src') || '';
+    }
+    if (!src) {
+      var img = el.querySelector('img');
+      if (img) src = img.currentSrc || img.getAttribute('src') || '';
+    }
+    if (!src) {
+      var link = el.closest ? el.closest('a[href]') : null;
+      var href = link ? (link.getAttribute('href') || '') : '';
+      var hit = /[?&]p=([^&]+)/.exec(href);
+      if (hit) {
+        try { src = decodeURIComponent(hit[1]); } catch (err) { src = hit[1]; }
+      }
+    }
+    return src;
+  }
+
+  function build() {
+    box = document.createElement('div');
+    box.className = 'custom-lightbox';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', '海报预览 / Poster preview');
+    box.setAttribute('aria-hidden', 'true');
+
+    content = document.createElement('div');
+    content.className = 'lightbox-content';
+
+    closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'lightbox-close';
+    closeBtn.setAttribute('aria-label', '关闭预览 / Close preview');
+    closeBtn.innerHTML = 'CLOSE<b>&times;</b>';
+
+    box.appendChild(content);
+    box.appendChild(closeBtn);
+    document.body.appendChild(box);
+
+    /* 点击遮罩 / 预览内容 → 关闭；300ms 内忽略，避免双击卡片时开了又关 */
+    box.addEventListener('click', function (e) {
+      if (Date.now() - openedAt < 300) return;
+      var t = e.target;
+      if (t === box || t === content || (t && t.tagName === 'IMG')) close();
+    });
+
+    closeBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    });
+  }
+
+  /* 核心内存释放：先摘掉 src 再清空容器，确保 iframe 浏览上下文立刻销毁 */
+  function clearMedia() {
+    if (!content) return;
+    var frame = content.querySelector('iframe');
+    if (frame) {
+      try { frame.removeAttribute('src'); } catch (err) {}
+    }
+    content.innerHTML = '';
+  }
+
+  function open(src, title) {
+    if (!src) return;
+    if (!box) build();
+
+    /* 打开前先清空，保证同一时刻只运行一个预览 iframe */
+    clearMedia();
+
+    var media;
+    if (IMG_RE.test(src)) {
+      media = document.createElement('img');
+      media.src = src;
+      media.alt = title || '海报预览';
+      media.decoding = 'async';
+    } else {
+      media = document.createElement('iframe');
+      media.setAttribute('src', src);
+      media.setAttribute('title', title || '海报预览');
+      media.setAttribute('allowfullscreen', '');
+      media.setAttribute('loading', 'eager');
+    }
+    content.appendChild(media);
+
+    lastFocus = document.activeElement;
+    box.classList.add('is-open');
+    box.setAttribute('aria-hidden', 'false');
+    openedAt = Date.now();
+
+    prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.body.classList.add('lightbox-open');
+
+    try { closeBtn.focus({ preventScroll: true }); } catch (err) { closeBtn.focus(); }
+  }
+
+  function close() {
+    if (!box || !box.classList.contains('is-open')) return;
+
+    clearMedia();
+    box.classList.remove('is-open');
+    box.setAttribute('aria-hidden', 'true');
+
+    document.body.style.overflow = prevOverflow;
+    document.body.classList.remove('lightbox-open');
+
+    if (lastFocus && typeof lastFocus.focus === 'function') {
+      try { lastFocus.focus({ preventScroll: true }); } catch (err) {}
+    }
+    lastFocus = null;
+  }
+
+  /* 捕获阶段：比 transition.js 的 document 监听更早，preventDefault 后它自然放行 */
+  function onClick(e) {
+    if (e.defaultPrevented) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+    var target = e.target;
+    if (!target || !target.closest) return;
+
+    var el = target.closest(CARD_SEL);
+    if (!el) return;
+    if (el.closest('.custom-lightbox')) return;
+
+    var src = resolvePoster(el);
+    if (!src) return; /* 解析不到海报地址 → 放行原生跳转 */
+
+    e.preventDefault(); /* 阻止进入详情页 */
+
+    var titleEl = el.querySelector('.cap-title') || el.querySelector('.day-cap b');
+    var title = titleEl ? (titleEl.textContent || '').trim() : (el.getAttribute('data-title') || '');
+    open(src, title);
+  }
+
+  function onKey(e) {
+    if (!box || !box.classList.contains('is-open')) return;
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    }
+  }
+
+  function init() {
+    if (!box) build();
+    window.addEventListener('click', onClick, true);
+    window.addEventListener('keydown', onKey, true);
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
