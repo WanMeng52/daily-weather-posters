@@ -99,8 +99,19 @@ if (evoDoc) {
   console.error('[warn] evolution_rules.md 未找到 — 使用内置底线规则');
 }
 const PIONEER_PROMPT = '请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性';
-/* 日更“提示词”：原有自约束 + 先锋微排版强制项（嵌入产物注释与 manifest） */
-const PROMPT = `${SELF_CONSTRAINT}｜${PIONEER_PROMPT}`;
+/* 最高禁令（2026-12-08）：任何“纯线条 / 大面积斜纹”构图一律作废。
+   生成器在写入前做二次校验，命中 repeating-linear/radial-gradient 直接抛错，
+   从源头保证新产物只使用点阵、实心块面与 2–3 枚微型组件。 */
+const LINE_BAN = '最高禁令：严禁纯线条图案与大面积斜纹；禁用任何由细线重复构成的底纹，只允许点阵、实心块面、微型 UI 组件（每张随机 2–3 枚）。';
+const FORBIDDEN_PATTERN_RE = /repeating-(?:linear|radial)-gradient/i;
+function assertNoLinePatterns(html, where) {
+  if (FORBIDDEN_PATTERN_RE.test(html)) {
+    throw new Error(`[NO-LINE-RULE] ${where || 'poster'} 命中禁用线条/斜纹底纹，已阻止写入`);
+  }
+  return html;
+}
+/* 日更“提示词”：最高禁令 + 原有自约束 + 先锋微排版强制项（嵌入产物注释与 manifest） */
+const PROMPT = `${LINE_BAN}｜${SELF_CONSTRAINT}｜${PIONEER_PROMPT}`;
 const masterDoc = readFirst([join(ROOT, 'master_styles.json'), join(WS, 'master_styles.json')]);
 let MASTER_STYLES = [];
 if (masterDoc) {
@@ -490,29 +501,33 @@ const DAILY_LAYOUTS = ['center', 'split', 'collage', 'tiles', 'wall', 'frame'];
 /* 每日母题池：只用静态几何纹理，排除旋转类装饰 */
 const DAILY_MOTIFS = ['grain', 'scan', 'halftone', 'iso', 'ascii', 'blueprint', 'rings', 'dots', 'hairlines', 'perspective', 'blobs', 'riso'];
 
-/* ---------------------------- 装饰母题 ---------------------------- */
-/* 纯 CSS / 内联 SVG data-URI，不加载任何外部图片，离线可用。            */
+/* ---------------------------- 装饰母题 ----------------------------
+ * 最高禁令：以下母题一律由“点阵 / 实心块面 / 柔和光斑”构成，
+ * 不再使用 repeating-linear-gradient（旧版斜纹与线框已全部移除）。
+ * 全部为纯 CSS / 内联 data-URI，不加载外部图片，离线可用。
+ * ---------------------------------------------------------------- */
 
 const MOTIFS = {
   grain: `.m-grain::before{content:"";position:absolute;inset:-30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");opacity:.18;mix-blend-mode:multiply}`,
-  scan: `.m-scan::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.34) 0 1px,transparent 1px 3px)}`,
+  scan: `.m-scan::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,var(--ink) 0 .7px,transparent 1px);background-size:6px 4px;opacity:.13}`,
   halftone: `.m-halftone::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle at 50% 50%,var(--ink) 0 26%,transparent 27%);background-size:7px 7px;opacity:.16}`,
-  matrix: `.m-matrix::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,rgba(51,255,102,.16) 8px 9px,transparent 9px 17px),repeating-linear-gradient(0deg,transparent 0 4px,rgba(51,255,102,.10) 4px 5px)}`,
-  perspective: `.m-perspective::before{content:"";position:absolute;left:-40%;right:-40%;bottom:-14%;height:74%;background:repeating-linear-gradient(90deg,rgba(255,113,206,.55) 0 1px,transparent 1px 34px),repeating-linear-gradient(0deg,rgba(1,205,254,.4) 0 1px,transparent 1px 26px);transform:perspective(260px) rotateX(64deg);transform-origin:50% 100%;opacity:.7}`,
+  matrix: `.m-matrix::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,rgba(51,255,102,.55) 0 1.1px,transparent 1.5px),radial-gradient(circle,rgba(51,255,102,.22) 0 .8px,transparent 1.2px);background-size:18px 18px,9px 9px;opacity:.5}`,
+  perspective: `.m-perspective::before{content:"";position:absolute;left:-40%;right:-40%;bottom:-14%;height:74%;background-image:radial-gradient(circle,rgba(255,113,206,.55) 0 1px,transparent 1.4px),radial-gradient(circle,rgba(1,205,254,.4) 0 .9px,transparent 1.3px);background-size:34px 26px,22px 18px;transform:perspective(260px) rotateX(64deg);transform-origin:50% 100%;opacity:.55}`,
   blobs: `.m-blobs::before{content:"";position:absolute;inset:-10%;background:radial-gradient(closest-side at 22% 18%,var(--accent),transparent 72%),radial-gradient(closest-side at 82% 74%,var(--accent2),transparent 66%),radial-gradient(closest-side at 62% 34%,rgba(255,255,255,.22),transparent 60%);filter:blur(26px);opacity:.55}`,
-  chrome: `.m-chrome::before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 0 34%,rgba(255,255,255,.55) 40%,rgba(120,170,255,.35) 46%,transparent 52%),repeating-linear-gradient(112deg,rgba(255,255,255,.10) 0 2px,transparent 2px 9px)}`,
+  chrome: `.m-chrome::before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 0 26%,rgba(255,255,255,.20) 40%,rgba(120,170,255,.16) 52%,transparent 68%),radial-gradient(closest-side at 70% 20%,rgba(255,255,255,.18),transparent 64%);opacity:.9}`,
   stars: `.m-stars::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.4px 1.4px at 18% 14%,#fff,transparent),radial-gradient(1.1px 1.1px at 62% 26%,#fff,transparent),radial-gradient(1.6px 1.6px at 82% 8%,#fff,transparent),radial-gradient(1px 1px at 34% 48%,#fff,transparent),radial-gradient(1.3px 1.3px at 74% 62%,#fff,transparent),radial-gradient(1px 1px at 12% 72%,#fff,transparent);opacity:.5}`,
-  ascii: `.m-ascii::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(51,255,102,.13) 0 1px,transparent 1px 11px),repeating-linear-gradient(90deg,rgba(51,255,102,.08) 0 1px,transparent 1px 13px)}`,
-  iso: `.m-iso::before{content:"";position:absolute;inset:-20%;background:repeating-linear-gradient(60deg,rgba(78,168,255,.16) 0 1px,transparent 1px 26px),repeating-linear-gradient(-60deg,rgba(78,168,255,.12) 0 1px,transparent 1px 26px)}`,
-  opart: `.m-opart::before{content:"";position:absolute;inset:-30%;background:repeating-linear-gradient(48deg,#F5F5F5 0 7px,#0A0A0A 7px 14px);opacity:.9}`,
-  deco: `.m-deco::before{content:"";position:absolute;left:50%;top:12%;width:420px;height:420px;margin-left:-210px;background:conic-gradient(from 0deg,var(--accent) 0 2deg,transparent 2deg 14deg);-webkit-mask-image:radial-gradient(circle,#000 0 42%,transparent 62%);mask-image:radial-gradient(circle,#000 0 42%,transparent 62%);opacity:.42}`,
+  ascii: `.m-ascii::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,rgba(51,255,102,.5) 0 1px,transparent 1.3px);background-size:13px 11px;opacity:.42}`,
+  iso: `.m-iso::before{content:"";position:absolute;inset:-20%;background-image:radial-gradient(circle,rgba(78,168,255,.45) 0 1.2px,transparent 1.6px);background-size:26px 26px;transform:skewY(-12deg);opacity:.55}`,
+  opart: `.m-opart::before{content:"";position:absolute;inset:0;background-image:conic-gradient(var(--ink) 25%,transparent 0 50%,var(--ink) 0 75%,transparent 0);background-size:22px 22px;opacity:.12}`,
+  deco: `.m-deco::before{content:"";position:absolute;left:50%;top:4%;width:420px;height:420px;margin-left:-210px;background:radial-gradient(circle at 50% 40%,var(--accent),transparent 62%);filter:blur(30px);opacity:.34}`,
   riso: `.m-riso::before{content:"";position:absolute;inset:0;background:radial-gradient(closest-side at 34% 30%,rgba(255,78,54,.5),transparent 70%),radial-gradient(closest-side at 66% 68%,rgba(46,107,255,.45),transparent 70%);mix-blend-mode:multiply;opacity:.7}`,
   caret: `.m-caret::after{content:"";position:absolute;right:24px;bottom:22px;width:9px;height:15px;background:var(--accent);opacity:.85}`,
-  rings: `.m-rings::before{content:"";position:absolute;inset:-20%;background:repeating-radial-gradient(circle at 50% 46%,transparent 0 26px,rgba(255,255,255,.16) 26px 27px);opacity:.8}`,
-  ticker: `.m-ticker::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 9px);opacity:.45}`,
-  blueprint: `.m-blueprint::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(120,180,255,.14) 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,rgba(120,180,255,.14) 0 1px,transparent 1px 22px)}.m-blueprint::after{content:"";position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border:1px solid rgba(120,180,255,.35);border-radius:50%}`,
+  rings: `.m-rings::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,var(--accent) 0 1.4px,transparent 1.8px);background-size:22px 22px;opacity:.22}`,
+  ticker: `.m-ticker::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background-image:linear-gradient(90deg,var(--ink) 0 7px,transparent 7px 14px);background-size:14px 8px;opacity:.35}`,
+  blueprint: `.m-blueprint::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,rgba(120,180,255,.4) 0 1px,transparent 1.35px);background-size:22px 22px;opacity:.5}`,
   dots: `.m-dots::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,var(--ink) 0 1.2px,transparent 1.4px);background-size:16px 16px;opacity:.18}`,
-  hairlines: `.m-hairlines::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 74px,rgba(0,0,0,.10) 74px 75px);opacity:.9}`,
+  hairlines: `.m-hairlines::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,rgba(0,0,0,.22) 0 .9px,transparent 1.2px);background-size:5px 9px;opacity:.55}`,
+  checker: `.m-checker::before{content:"";position:absolute;inset:0;background-image:conic-gradient(var(--ink) 25%,transparent 0 50%,var(--ink) 0 75%,transparent 0);background-size:28px 28px;opacity:.08}`,
 };
 
 /* ---------------------------- 选择：随机 + 强制创新 ---------------------------- */
@@ -676,6 +691,74 @@ function mulberry32(a) {
   };
 }
 
+/* ---------------------------- 微型组件库（每张随机 2–3 枚） ----------------------------
+ * 只用点阵 / 实心块面 / 微型 UI 图形，全部内联，无外部资源。
+ * 组件本身是小面积点缀，不构成“纯线条 / 大面积斜纹”底纹。
+ * ---------------------------------------------------------------------------------- */
+const DECOR = {
+  dotgrid: {
+    label: '点阵网格',
+    css: `.dc-dotgrid{width:66px;height:48px;background-image:radial-gradient(circle,currentColor 0 1px,transparent 1.35px);background-size:8px 8px;opacity:.5}`,
+    svg: '',
+  },
+  crosshair: {
+    label: 'UI 十字准星',
+    css: `.dc-crosshair{width:42px;height:42px;opacity:.8}`,
+    svg: `<svg viewBox="0 0 42 42" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1"><circle cx="21" cy="21" r="11" stroke-opacity=".65"/><circle cx="21" cy="21" r="2.2" fill="currentColor" stroke="none"/><path d="M21 1v9M21 32v9M1 21h9M32 21h9" stroke-opacity=".85"/><path d="M6 6l5 5M36 6l-5 5M6 36l5-5M36 36l-5-5" stroke-opacity=".45"/></svg>`,
+  },
+  chart: {
+    label: '微型数据图表',
+    css: `.dc-chart{width:52px;height:34px;opacity:.85}`,
+    svg: `<svg viewBox="0 0 52 34" width="52" height="34"><rect x="0" y="22" width="6" height="12" fill="currentColor" opacity=".55"/><rect x="9" y="12" width="6" height="22" fill="currentColor" opacity=".8"/><rect x="18" y="17" width="6" height="17" fill="currentColor" opacity=".65"/><rect x="27" y="4" width="6" height="30" fill="currentColor"/><rect x="36" y="14" width="6" height="20" fill="currentColor" opacity=".7"/><rect x="45" y="8" width="6" height="26" fill="currentColor" opacity=".9"/></svg>`,
+  },
+  notch: {
+    label: '几何切角方块',
+    css: `.dc-notch{width:38px;height:38px;background:currentColor;clip-path:polygon(0 0,68% 0,100% 32%,100% 100%,32% 100%,0 68%);opacity:.7}`,
+    svg: '',
+  },
+  barcode: {
+    label: '微型条形码',
+    css: `.dc-barcode{width:58px;height:24px;opacity:.8}`,
+    svg: `<svg viewBox="0 0 58 24" width="58" height="24"><rect x="0" y="0" width="3" height="24" fill="currentColor"/><rect x="5" y="0" width="1.5" height="24" fill="currentColor"/><rect x="9" y="0" width="4" height="24" fill="currentColor"/><rect x="15" y="0" width="1.5" height="24" fill="currentColor"/><rect x="19" y="0" width="2.5" height="24" fill="currentColor"/><rect x="24" y="0" width="1.5" height="24" fill="currentColor"/><rect x="28" y="0" width="4" height="24" fill="currentColor"/><rect x="34" y="0" width="1.5" height="24" fill="currentColor"/><rect x="38" y="0" width="2.5" height="24" fill="currentColor"/><rect x="43" y="0" width="1.5" height="24" fill="currentColor"/><rect x="47" y="0" width="4" height="24" fill="currentColor"/><rect x="53" y="0" width="1.5" height="24" fill="currentColor"/><rect x="56" y="0" width="2" height="24" fill="currentColor"/></svg>`,
+  },
+};
+const DECOR_KEYS = Object.keys(DECOR);
+const DECOR_SLOTS = ['dc-tr', 'dc-bl', 'dc-tl', 'dc-br', 'dc-mr'];
+const DECOR_CSS = `
+.deco-layer{position:absolute;inset:0;z-index:1!important;pointer-events:none;overflow:hidden}
+.deco-layer .dc{position:absolute;display:block;color:var(--accent);}
+.deco-layer .dc-tr{right:16px;top:18%}
+.deco-layer .dc-bl{left:16px;bottom:15%}
+.deco-layer .dc-tl{left:16px;top:31%}
+.deco-layer .dc-br{right:18px;bottom:26%}
+.deco-layer .dc-mr{right:7%;top:53%}
+${DECOR_KEYS.map(k => DECOR[k].css).join('\n')}
+@media (prefers-reduced-motion:reduce){.deco-layer .dc{animation:none!important}}
+`;
+/* 确定性随机抽取 2–3 枚组件；同一天/同一风格重跑结果一致，便于复现 */
+function decorFor(seed) {
+  const rng = mulberry32(hashSeed(`${seed}|HJ-DECOR-V2`));
+  const keys = DECOR_KEYS.slice();
+  for (let i = keys.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = keys[i]; keys[i] = keys[j]; keys[j] = tmp;
+  }
+  const slots = DECOR_SLOTS.slice();
+  for (let i = slots.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = slots[i]; slots[i] = slots[j]; slots[j] = tmp;
+  }
+  const count = 2 + (rng() < 0.55 ? 1 : 0);
+  return keys.slice(0, count).map((k, i) => ({ key: k, slot: slots[i] }));
+}
+function decorHTML(seed) {
+  const parts = decorFor(seed).map(({ key, slot }) => {
+    const d = DECOR[key];
+    return `<span class="dc dc-${key} ${slot}" data-decor="${key}" title="${d.label}">${d.svg || ''}</span>`;
+  });
+  return `<div class="deco-layer" aria-hidden="true">${parts.join('')}</div>`;
+}
+
 function readManifest() {
   const f = join(ARCDIR, 'manifest.json');
   if (!existsSync(f)) return { version: 1, entries: [] };
@@ -800,11 +883,11 @@ a{color:inherit}
 ${LAYOUTS[c.layout].css}
 ${MOTIFS[c.motif]}
 ${st.css || ''}
+${DECOR_CSS}
 /* ===== 底线轨（evolution_rules.md）：只保底，不锁留白 / 字号 ===== */
 .rules-grid{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:${RULES.gridOpacity};
-background-image:linear-gradient(to right,var(--ink) ${RULES.gridLinePx}px,transparent ${RULES.gridLinePx}px),
-linear-gradient(to bottom,var(--ink) ${RULES.gridLinePx}px,transparent ${RULES.gridLinePx}px);
-background-size:calc(100% / ${RULES.gridColumns}) 100%,100% ${RULES.gridBaselinePx}px}
+background-image:radial-gradient(circle,var(--ink) 0 .7px,transparent 1.05px);
+background-size:calc(100% / ${RULES.gridColumns}) ${Math.max(8, Math.round(RULES.gridBaselinePx / 2))}px}
 ${typeRules}
 ${PHOTO_LAYER_CSS}
 @media (prefers-reduced-motion:reduce){.motif::before,.motif::after,.p *{animation:none!important}}
@@ -830,6 +913,7 @@ ${seoMeta(`${c.date} · ${st.name} — HJ-POSTER`, `archive/${c.file}`)}
 ${photoLayer(c.photo || '')}
 <div class="motif m-${c.motif}" aria-hidden="true"></div>
 <div class="rules-grid" aria-hidden="true"></div>
+${decorHTML(`${c.date}|${c.layout}|${c.idx}|${c.style.id}`)}
 ${LAYOUTS[c.layout].html(c)}
 </div>
 <!-- HJ-POSTER / NO.${c.idx} · ${st.id} · layout=${c.layout} · motif=${c.motif} -->
@@ -838,6 +922,12 @@ ${festivalHud(c.festival)}
 </body>
 </html>
 `;
+}
+
+/* 所有写盘前统一过“线条禁令”闸门：命中即抛错并拒绝落盘 */
+function checked(html, where) {
+  assertNoLinePatterns(html, where);
+  return html;
 }
 
 /* ---------------------------- 图库与产物 ---------------------------- */
@@ -928,11 +1018,32 @@ function collectProducts(dir, base = 'products', acc = []) {
 
 /* 把 ../styles/*.css 与 ../festival.css 内联进 HTML：
  * 历史海报与下载副本都不再依赖外部共享样式，改版式不会追溯改坏旧作。 */
+/* 将共享样式中残留的“细线重复底纹”整体中和为 none：
+ * 这些是站点级 HUD/扫描线/斜纹背景，不重写全局 css，只在海报内联副本里移除，
+ * 避免旧规则以共享样式的形式漏进每一张海报。 */
+function stripLinePatterns(css) {
+  let out = css;
+  for (;;) {
+    const m = /repeating-(?:linear|radial)-gradient\s*\(/i.exec(out);
+    if (!m) break;
+    let i = m.index + m[0].length;
+    let depth = 1;
+    while (i < out.length && depth > 0) {
+      const ch = out[i];
+      if (ch === '(') depth++;
+      else if (ch === ')') depth--;
+      i++;
+    }
+    out = out.slice(0, m.index) + 'none' + out.slice(i);
+  }
+  return out;
+}
+
 function inlineSharedCss(html) {
   return html.replace(/<link\s+rel="stylesheet"\s+href="\.\.\/([^"]+)"\s*\/?>/g, (m, rel) => {
     const f = join(ROOT, rel);
     if (!existsSync(f)) return m;
-    return `<style data-inlined="${rel}">\n${readFileSync(f, 'utf8')}\n</style>`;
+    return `<style data-inlined="${rel}">\n${stripLinePatterns(readFileSync(f, 'utf8'))}\n</style>`;
   });
 }
 
@@ -992,6 +1103,92 @@ function wheelHTML() {
 }
 
 /* ---------------------------- 主流程 ---------------------------- */
+
+/* 定向重生成：仅用于按新规则替换指定旧作（显式文件清单，绝不批量覆盖） */
+async function regenerate(listArg) {
+  const wanted = [...new Set(String(listArg).split(',')
+    .map(s => s.trim().replace(/^archive\//i, ''))
+    .filter(Boolean))];
+  let entries = scanArchive();
+  /* 扫描只带 HTML 里能读到的字段；用旧 manifest 补齐天气/节气/节日等元数据，避免重生成时丢失历史上下文 */
+  const prev = readManifest();
+  const prevByFile = new Map((prev.entries || []).map(e => [e.file, e]));
+  entries = entries.map(e => prevByFile.get(e.file) || e);
+  const done = [], missing = [];
+  for (const file of wanted) {
+    const entry = entries.find(e => e.file === file);
+    if (!entry) { missing.push(file); continue; }
+    const dateStr = entry.date;
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const module = entry.module || 'WEATHER';
+    const mod = MODULES[module] || MODULES.WEATHER;
+    const isModulePoster = module !== 'WEATHER';
+    /* 模块海报（SPATIAL/IP/UI）不占用流派位，保留其 module 风格标识，避免污染 manifest */
+    const style = isModulePoster
+      ? {
+        id: module.toLowerCase(), name: mod.en, zh: mod.zh, era: '', note: '',
+        palette: { bg: '#0B0B0C', ink: '#EDEDE8', mute: '#7A817B', accent: mod.accent, accent2: '#EDEDE8' },
+      }
+      : (STYLES.find(s => s.id === entry.style) || STYLES[0]);
+    const dom = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    const term = nearestTerm(y, m, d);
+    const holiday = holidayFor(dateStr);
+    const node = holiday ? `${holiday} · HOLIDAY` : term ? termLabel(term) : 'NO NODE';
+    const sponsor = process.env.SPONSOR_LINK
+      || (JSON.parse(existsSync(join(ROOT, 'scripts', 'slots.json'))
+        ? readFileSync(join(ROOT, 'scripts', 'slots.json'), 'utf8') : '{}').sponsor)
+      || 'https://ifdian.net/a/weatherposter';
+    const wx = entry.weather;
+    const weatherLine = wx && wx.temp != null
+      ? `长沙 ${Math.round(wx.temp)}°C ${wx.cond || ''} · HUM ${wx.hum ?? '--'}% · WIND ${wx.wind ?? '--'} KM/H`
+      : '长沙 · 气象数据待同步';
+    const ctx = {
+      module, moduleZh: mod.zh, accent: mod.accent,
+      dateStr, file, style,
+      layout: entry.layout,
+      motif: entry.motif,
+      kicker: `HJ-POSTER / ${module}`,
+      date: `${y}.${pad2(m)}.${pad2(d)}`,
+      day: pad2(d),
+      title: style.name.toUpperCase(),
+      sub: `${style.zh} · ${style.era} · ${WEEK_ZH[dom]}`,
+      note: style.note || '',
+      node, weather: weatherLine,
+      idx: entry.idx,
+      foot: `NO.${entry.idx} · ${WEEK_EN[dom].slice(0, 3)} · ${MONTH_EN[m - 1]}`,
+      sponsor,
+      festival: festivalFor(dateStr),
+      y, m, d, dom,
+    };
+    ctx.photo = (await fetchPhoto(`${dateStr}|${module}|${style.id}|regen|${file}`)) || pickPhoto();
+    const html = renderModule(ctx);
+    const out = inlineSharedCss(html);
+    assertNoLinePatterns(out, file);
+    writeFileSync(join(ARCDIR, file), out, 'utf8');
+    Object.assign(entry, {
+      ...(isModulePoster
+        ? { style: module.toLowerCase(), styleName: mod.en, styleZh: mod.zh }
+        : { style: style.id, styleName: style.name, styleZh: style.zh }),
+      layout: ctx.layout, motif: ctx.motif, photo: ctx.photo,
+    });
+    /* 仅模块海报存在唯一的 products 副本；WEATHER 同日多张共用 poster-weather.html，绝不覆盖 */
+    const pdir = join(ROOT, 'products', dateStr);
+    const pfile = `poster-${module.toLowerCase()}.html`;
+    if (isModulePoster && existsSync(join(pdir, pfile))) writeFileSync(join(pdir, pfile), toStandalone(html), 'utf8');
+    done.push({ file, style: style.id, layout: ctx.layout, motif: ctx.motif });
+  }
+  entries.sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return MODULE_ORDER.indexOf(a.module) - MODULE_ORDER.indexOf(b.module);
+  });
+  const manifest = { version: 1, constraint: PROMPT, bottomline: BOTTOMLINE, entries };
+  writeFileSync(join(ARCDIR, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+  writeFileSync(join(ROOT, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+  rebuildIndex(entries);
+  console.log(JSON.stringify({ regenerated: done, missing }, null, 2));
+  if (missing.length) process.exitCode = 2;
+  return { done, missing };
+}
 
 async function main() {
   const dateStr = todayCN();
@@ -1099,7 +1296,7 @@ async function main() {
   if (previewPath) {
     const full = join(ROOT, previewPath);
     mkdirSync(dirname(full), { recursive: true });
-    writeFileSync(full, renderModule(ctx), 'utf8');
+    writeFileSync(full, checked(renderModule(ctx), previewPath), 'utf8');
     const pv = { preview: previewPath, module, style: ctx.style.id, layout: ctx.layout, motif: ctx.motif };
     console.log(JSON.stringify(pv));
     return pv;
@@ -1107,7 +1304,7 @@ async function main() {
 
   mkdirSync(ARCDIR, { recursive: true });
   /* 新作把共享样式内联，锁定生成当天的渲染效果（旧作不回写，遵守 RULES.md） */
-  writeFileSync(target, inlineSharedCss(renderModule(ctx)), 'utf8');
+  writeFileSync(target, inlineSharedCss(checked(renderModule(ctx), target)), 'utf8');
 
   const rec = {
     date: dateStr,
@@ -1146,7 +1343,7 @@ async function main() {
   const pfile = suffix ? `poster-${module.toLowerCase()}.html` : 'poster.html';
   if (!existsSync(join(pdir, pfile))) {
     mkdirSync(pdir, { recursive: true });
-    writeFileSync(join(pdir, pfile), toStandalone(renderModule(ctx)), 'utf8');
+    writeFileSync(join(pdir, pfile), toStandalone(checked(renderModule(ctx), pfile)), 'utf8');
   }
   const bundle = collectProducts(join(ROOT, 'products'));
   writeFileSync(join(ROOT, 'products', 'all_posters_bundle.zip'), zipStore(bundle));
@@ -1190,9 +1387,9 @@ padding:32px;background:${o.bg};color:${o.ink};
 --bg:${o.bg};--ink:${o.ink};--mute:${o.mute};--acc:${o.accent};
 font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif}
 .p>*{position:relative;z-index:2}
-.grid-bg{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.07;
-background-image:linear-gradient(to right,var(--ink) 1px,transparent 1px),linear-gradient(to bottom,var(--ink) 1px,transparent 1px);
-background-size:calc(100% / 12) 100%,100% 48px}
+.grid-bg{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.16;
+background-image:radial-gradient(circle,var(--ink) 0 .8px,transparent 1.1px);
+background-size:calc(100% / 12) 16px}
 .k{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);line-height:1.55}
 .title{font-size:80px;line-height:.82;letter-spacing:-.045em;font-weight:800;text-transform:uppercase;margin:14px 0 0}
 .zh{font-size:11px;letter-spacing:.22em;color:var(--acc);text-transform:uppercase;margin-top:10px}
@@ -1202,6 +1399,7 @@ background-size:calc(100% / 12) 100%,100% 48px}
 .bar{display:flex;gap:2px;height:10px;align-items:flex-end}
 .bar i{display:block;width:2px;background:var(--ink);opacity:.55}
 ${o.extraCss || ''}
+${DECOR_CSS}
 ${PHOTO_LAYER_CSS}
 @media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
 </style>
@@ -1214,6 +1412,7 @@ ${PHOTO_LAYER_CSS}
 <div class="p">
 ${photoLayer(o.photo || '')}
 <div class="grid-bg" aria-hidden="true"></div>
+${decorHTML(`${o.module}|${o.date}|${o.file}`)}
 ${o.body}
 </div>
 ${festivalHud(o.festival)}
@@ -1232,40 +1431,37 @@ function footerHTML(c, note) {
 
 function renderSpatial(c) {
   const bg = '#0B0B0C', ink = '#EDEDE8', mute = '#7A817B', acc = '#FFD60A';
-  // 2:1 轴测投影
+  // 2:1 轴测投影（体块渲染：实心面 + 点阵场，无任何线框/斜纹）
   const P = (x, y, z) => [252 + (x - y) * 1.02, 250 + (x + y) * 0.56 - z * 1.12];
   const pts = arr => arr.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  const slab = (z, fill) => {
-    const a = P(0, 0, z), b = P(170, 0, z), d = P(170, 170, z), e = P(0, 170, z);
-    return `<polygon points="${pts([a, b, d, e])}" fill="${fill}" stroke="${ink}" stroke-opacity=".5" stroke-width="1"/>`;
+  const face = (arr, fill, opacity = 1) =>
+    `<polygon points="${pts(arr.map(([x, y, z]) => P(x, y, z)))}" fill="${fill}" fill-opacity="${opacity}"/>`;
+  const box = (x0, y0, z0, w, d, h, top, front, side) => {
+    const zt = z0 + h;
+    return [
+      face([[x0, y0 + d, z0], [x0 + w, y0 + d, z0], [x0 + w, y0 + d, zt], [x0, y0 + d, zt]], front, 1),
+      face([[x0 + w, y0, z0], [x0 + w, y0 + d, z0], [x0 + w, y0 + d, zt], [x0 + w, y0, zt]], side, 1),
+      face([[x0, y0, zt], [x0 + w, y0, zt], [x0 + w, y0 + d, zt], [x0, y0 + d, zt]], top, 1),
+    ].join('');
   };
-  let grid = '';
-  for (let i = 0; i <= 170; i += 34) {
-    const a = P(i, 0, 0), b = P(i, 170, 0), e = P(0, i, 0), f = P(170, i, 0);
-    grid += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${ink}" stroke-opacity=".16" stroke-width="1"/>`;
-    grid += `<line x1="${e[0]}" y1="${e[1]}" x2="${f[0]}" y2="${f[1]}" stroke="${ink}" stroke-opacity=".16" stroke-width="1"/>`;
-  }
-  const s0 = P(0, 0, 0), sx = P(210, 0, 0), sy = P(0, 210, 0), sz = P(0, 0, 120);
-  const dimA = P(0, 186, 0), dimB = P(170, 186, 0);
-  const svg = `<svg viewBox="0 0 520 470" width="100%" role="img" aria-label="isometric spatial study">
-    ${grid}
-    ${slab(0, 'rgba(255,214,10,.06)')}
-    ${slab(56, 'rgba(255,214,10,.10)')}
-    ${slab(112, 'rgba(237,237,232,.05)')}
-    <line x1="${P(0,0,0)[0]}" y1="${P(0,0,0)[1]}" x2="${P(0,0,112)[0]}" y2="${P(0,0,112)[1]}" stroke="${ink}" stroke-opacity=".35"/>
-    <line x1="${P(170,0,0)[0]}" y1="${P(170,0,0)[1]}" x2="${P(170,0,112)[0]}" y2="${P(170,0,112)[1]}" stroke="${ink}" stroke-opacity=".35"/>
-    <line x1="${P(170,170,0)[0]}" y1="${P(170,170,0)[1]}" x2="${P(170,170,112)[0]}" y2="${P(170,170,112)[1]}" stroke="${ink}" stroke-opacity=".35"/>
-    <line x1="${s0[0]}" y1="${s0[1]}" x2="${sx[0]}" y2="${sx[1]}" stroke="${acc}" stroke-width="1.6"/>
-    <line x1="${s0[0]}" y1="${s0[1]}" x2="${sy[0]}" y2="${sy[1]}" stroke="${acc}" stroke-width="1.6"/>
-    <line x1="${s0[0]}" y1="${s0[1]}" x2="${sz[0]}" y2="${sz[1]}" stroke="${acc}" stroke-width="1.6"/>
-    <text x="${sx[0] + 6}" y="${sx[1] + 4}" fill="${acc}" font-family="Courier New" font-size="11">X</text>
-    <text x="${sy[0] - 14}" y="${sy[1] + 4}" fill="${acc}" font-family="Courier New" font-size="11">Y</text>
-    <text x="${sz[0] + 6}" y="${sz[1] - 4}" fill="${acc}" font-family="Courier New" font-size="11">Z</text>
-    <line x1="${dimA[0]}" y1="${dimA[1]}" x2="${dimB[0]}" y2="${dimB[1]}" stroke="${ink}" stroke-opacity=".55" stroke-dasharray="4 4"/>
-    <line x1="${dimA[0]}" y1="${dimA[1] - 7}" x2="${dimA[0]}" y2="${dimA[1] + 7}" stroke="${ink}" stroke-opacity=".55"/>
-    <line x1="${dimB[0]}" y1="${dimB[1] - 7}" x2="${dimB[0]}" y2="${dimB[1] + 7}" stroke="${ink}" stroke-opacity=".55"/>
-    <text x="${(dimA[0] + dimB[0]) / 2 - 18}" y="${(dimA[1] + dimB[1]) / 2 + 18}" fill="${ink}" font-family="Courier New" font-size="11">8 400</text>
-    <text x="470" y="250" fill="${ink}" fill-opacity=".5" font-family="Courier New" font-size="11" transform="rotate(90 470 250)">12 600</text>
+  /* 点阵场：用圆点铺底，替代旧版轴线网格 */
+  const svg = `<svg viewBox="0 0 520 470" width="100%" role="img" aria-label="isometric massing study">
+    <defs><pattern id="sp-dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1.4" cy="1.4" r="1.1" fill="${ink}" fill-opacity=".20"/>
+    </pattern></defs>
+    <rect x="0" y="0" width="520" height="470" fill="url(#sp-dots)"/>
+    ${box(10, 10, 0, 150, 150, 16, '#23271F', '#141713', '#0E100D')}
+    ${box(28, 28, 16, 62, 52, 88, '#FFD60A', '#3A3524', '#232016')}
+    ${box(102, 60, 16, 52, 70, 38, '#E9E9E0', '#34372F', '#1E211B')}
+    ${box(124, 40, 54, 26, 26, 52, '#FFD60A', '#4A432A', '#2A271A')}
+    ${box(40, 112, 16, 44, 34, 22, '#8E958C', '#2A2E26', '#181B16')}
+    <rect x="30" y="30" width="10" height="10" fill="${acc}"/>
+    <text x="48" y="40" fill="${acc}" font-family="Courier New" font-size="10" letter-spacing="2">CORE</text>
+    <rect x="106" y="64" width="8" height="8" fill="${ink}" fill-opacity=".75"/>
+    <text x="120" y="72" fill="${ink}" fill-opacity=".72" font-family="Courier New" font-size="10" letter-spacing="2">WING · 1240 m²</text>
+    <text x="28" y="330" fill="${mute}" font-family="Courier New" font-size="10" letter-spacing="2">MASSING / STUDY 01</text>
+    <text x="28" y="350" fill="${ink}" font-family="Courier New" font-size="26" letter-spacing="1">OBSERVATION STATION</text>
+    <text x="28" y="372" fill="${mute}" font-family="Courier New" font-size="10" letter-spacing="2">28.1941°N 112.9823°E · 1:200</text>
   </svg>`;
 
   const body = `
@@ -1300,23 +1496,33 @@ function renderIp(c) {
 <h1 class="title">OPERATOR</h1>
 <div class="zh">干员档案 / CLASSIFIED DOSSIER</div>
 <div class="fig">
-  <svg viewBox="0 0 380 300" width="100%" role="img" aria-label="geometric operator silhouette">
-    <circle cx="190" cy="66" r="30" fill="none" stroke="${ink}" stroke-width="1.4"/>
-    <line x1="190" y1="14" x2="190" y2="36" stroke="${acc}" stroke-width="1.6"/>
-    <line x1="190" y1="96" x2="190" y2="118" stroke="${acc}" stroke-width="1.6"/>
-    <line x1="138" y1="66" x2="160" y2="66" stroke="${acc}" stroke-width="1.6"/>
-    <line x1="220" y1="66" x2="242" y2="66" stroke="${acc}" stroke-width="1.6"/>
-    <circle cx="190" cy="66" r="4" fill="${acc}"/>
-    <path d="M158 108 L222 108 L236 196 L204 210 L176 210 L144 196 Z" fill="none" stroke="${ink}" stroke-width="1.4"/>
-    <path d="M158 112 L120 178 L132 186" fill="none" stroke="${ink}" stroke-width="1.4"/>
-    <path d="M222 112 L260 178 L248 186" fill="none" stroke="${ink}" stroke-width="1.4"/>
-    <path d="M176 210 L166 268 L184 272" fill="none" stroke="${ink}" stroke-width="1.4"/>
-    <path d="M204 210 L214 268 L196 272" fill="none" stroke="${ink}" stroke-width="1.4"/>
-    <line x1="144" y1="150" x2="236" y2="150" stroke="${acc}" stroke-width="1.2" stroke-dasharray="5 5"/>
-    <line x1="20" y1="66" x2="360" y2="66" stroke="${mute}" stroke-opacity=".35" stroke-dasharray="2 6"/>
-    <line x1="20" y1="268" x2="360" y2="268" stroke="${mute}" stroke-opacity=".35" stroke-dasharray="2 6"/>
-    <text x="24" y="60" fill="${mute}" font-family="Courier New" font-size="10">EYE-LEVEL</text>
-    <text x="24" y="286" fill="${mute}" font-family="Courier New" font-size="10">GROUND</text>
+  <svg viewBox="0 0 380 300" width="100%" role="img" aria-label="geometric operator figure">
+    <defs><pattern id="ip-dots" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1" fill="${ink}" fill-opacity=".14"/>
+    </pattern></defs>
+    <rect x="0" y="0" width="380" height="300" fill="url(#ip-dots)"/>
+    <circle cx="190" cy="92" r="96" fill="${acc}" fill-opacity=".08"/>
+    <ellipse cx="190" cy="272" rx="86" ry="10" fill="${acc}" fill-opacity=".18"/>
+    <circle cx="190" cy="66" r="31" fill="${ink}"/>
+    <rect x="167" y="58" width="46" height="12" fill="${acc}"/>
+    <circle cx="190" cy="66" r="4.2" fill="${bg}"/>
+    <polygon points="158,104 222,104 238,196 204,212 176,212 142,196" fill="${ink}"/>
+    <rect x="172" y="122" width="36" height="40" fill="${acc}"/>
+    <rect x="180" y="132" width="20" height="6" fill="${bg}" fill-opacity=".55"/>
+    <polygon points="158,108 128,164 138,174 168,128" fill="${ink}" fill-opacity=".88"/>
+    <polygon points="222,108 252,164 242,174 212,128" fill="${ink}" fill-opacity=".88"/>
+    <rect x="124" y="160" width="18" height="26" rx="3" fill="${acc}"/>
+    <rect x="238" y="160" width="18" height="26" rx="3" fill="${acc}"/>
+    <polygon points="176,212 168,264 186,268 192,214" fill="${ink}" fill-opacity=".92"/>
+    <polygon points="204,212 212,264 194,268 188,214" fill="${ink}" fill-opacity=".92"/>
+    <rect x="164" y="264" width="26" height="8" rx="2" fill="${acc}"/>
+    <rect x="190" y="264" width="26" height="8" rx="2" fill="${acc}"/>
+    <g stroke="${acc}" stroke-width="1.5" fill="none" opacity=".9">
+      <circle cx="302" cy="60" r="12"/><circle cx="302" cy="60" r="2.4" fill="${acc}" stroke="none"/>
+      <path d="M302 42v9M302 69v9M284 60h9M311 60h9"/>
+    </g>
+    <text x="288" y="96" fill="${mute}" font-family="Courier New" font-size="9" letter-spacing="2">TARGET</text>
+    <text x="24" y="286" fill="${mute}" font-family="Courier New" font-size="10" letter-spacing="2">FIG.01 / OPERATOR 07</text>
   </svg>
 </div>
 <div class="rule"></div>
@@ -1731,7 +1937,7 @@ async function fillRecent() {
 
       if (!DRY) {
         mkdirSync(ARCDIR, { recursive: true });
-        writeFileSync(join(ARCDIR, file), inlineSharedCss(renderModule(ctx)), 'utf8');
+        writeFileSync(join(ARCDIR, file), inlineSharedCss(checked(renderModule(ctx), file)), 'utf8');
       }
 
       const rec = {
@@ -1782,9 +1988,9 @@ async function fillRecent() {
 }
 
 export {
-  main, renderPoster, STYLES,
+  main, regenerate, renderPoster, STYLES,
   rebuildIndex, rebuildIndexFromManifest, holidayFor, termsOfYear, nearestTerm,
-  inlineSharedCss, toStandalone, fillRecent,
+  inlineSharedCss, toStandalone, fillRecent, assertNoLinePatterns,
 };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -1794,6 +2000,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   } else if (process.argv.includes('--rebuild-products')) {
     const n = rebuildProducts();
     console.log(`[PRODUCTS] 已升级 ${n} 个自包含副本，并重建 all_posters_bundle.zip`);
+  } else if (arg('regen')) {
+    regenerate(arg('regen')).catch(e => { console.error(e); process.exit(1); });
   } else if (process.argv.includes('--fill')) {
     fillRecent().catch(e => { console.error(e); process.exit(1); });
   } else {

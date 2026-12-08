@@ -1,27 +1,32 @@
 /* ==========================================================================
-   HJ-POSTER · skin.js —— 风格自动换肤 + 手动覆盖 + 动态准星
-   1) 读取“最新海报”的流派名（URL style / 卡片 data-title / href style 参数）
-   2) 极简·编辑·杂志 → light；赛博·极繁·解构 → cyber；其余 → default
-   3) 右上角 [ 🎨 SKIN ]：default → light → cyber → auto 循环，存 localStorage
-   4) div#cursor 用 requestAnimationFrame 平滑跟随，移动端 / 无指针设备自动禁用
+   HJ-POSTER · skin.js —— 明暗双模式换肤系统 + 面板 + 动态准星
+   1) 两套模式：[ LIGHT MODE / 白天 ]（极简白 / 日光灰）
+                 [ DARK MODE / 黑夜 ]（机能绿 / 赛博紫 / 深海蓝 / 废土黄 / 赛博红）
+   2) 右上角 [ 🎨 SKIN ] 打开分组面板，点选任一主题即时切换并持久化
+   3) 背景 / 文字 / 卡片边框 / HUD 全部由 skin.css 变量驱动
+   4) div#cursor 用 requestAnimationFrame 平滑跟随，移动端自动禁用
    ========================================================================== */
 (function () {
   'use strict';
 
-  /* ---------------- 主题表：六套预设配色（严格可控） ---------------- */
+  /* ---------------- 主题表：两套模式，七套预设配色（严格可控） ---------------- */
   var THEMES = [
-    { id: 'default',   label: 'MECHA',     cn: '默认机能' },
-    { id: 'light',     label: 'DAYLIGHT',  cn: '极简日光' },
-    { id: 'cyber',     label: 'CYBER',     cn: '赛博紫'  },
-    { id: 'wasteland', label: 'WASTELAND', cn: '废土黄'  },
-    { id: 'ocean',     label: 'OCEAN',     cn: '深海蓝'  },
-    { id: 'crimson',   label: 'CRIMSON',   cn: '赛博红'  }
+    { id: 'light',     label: 'DAYLIGHT', cn: '极简白', mode: 'light' },
+    { id: 'silver',    label: 'SUNLIGHT', cn: '日光灰', mode: 'light' },
+    { id: 'default',   label: 'MECHA',    cn: '机能绿', mode: 'dark'  },
+    { id: 'cyber',     label: 'CYBER',    cn: '赛博紫', mode: 'dark'  },
+    { id: 'ocean',     label: 'OCEAN',    cn: '深海蓝', mode: 'dark'  },
+    { id: 'wasteland', label: 'WASTELAND', cn: '废土黄', mode: 'dark' },
+    { id: 'crimson',   label: 'CRIMSON',  cn: '赛博红', mode: 'dark'  }
   ];
+  var MODES = {
+    light: { label: 'LIGHT MODE', zh: '白天', hint: '亮色底 · 深色文字 · 深色卡片边框' },
+    dark:  { label: 'DARK MODE',  zh: '黑夜', hint: '深色底 · 亮色文字 · 高对比边框' }
+  };
+  var STORE_KEY = 'hj-theme-v2';
   var body = document.body;
   if (!body) return;
-
-  var LIGHT_RE = /极简|编辑|杂志|minimal|editorial|magazine|nature|swiss|瑞士|留白/i;
-  var CYBER_RE = /赛博|极繁|解构|赛博朋克|cyber|maximal|decon|glitch|故障/i;
+  var root = document.documentElement;
 
   function themeById(id) {
     for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
@@ -31,7 +36,14 @@
     for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return i;
     return 0;
   }
-  /* 随机抽取：刷新页面 / 首次进入时应用 */
+  function storedTheme() {
+    try {
+      var v = window.localStorage && window.localStorage.getItem(STORE_KEY);
+      if (v && THEMES.some(function (t) { return t.id === v; })) return v;
+    } catch (e) { /* 隐私模式忽略 */ }
+    return '';
+  }
+  /* 随机抽取：首次进入 / 未手动选择时应用 */
   function randomTheme() {
     return THEMES[Math.floor(Math.random() * THEMES.length)].id;
   }
@@ -62,43 +74,164 @@
       || '';
   }
 
-  /* 六套之间完全随机：不再按流派锁定，保证每次刷新的高级感 */
   var styleName = '';
   var state = 'default';
+
+  function updateButton(t) {
+    var btn = document.getElementById('skin-toggle');
+    if (!btn) return;
+    btn.setAttribute('data-skin', t.id);
+    btn.setAttribute('data-mode', t.mode);
+    btn.setAttribute('aria-label', '切换皮肤 / Switch skin：' + MODES[t.mode].label + ' · ' + t.cn);
+    btn.setAttribute('title', 'SKIN · ' + MODES[t.mode].label + ' / ' + MODES[t.mode].zh + ' · ' + t.cn + ' / ' + t.label);
+    var nameEl = btn.querySelector('.skin-name');
+    if (nameEl) nameEl.textContent = t.label;
+    var modeEl = btn.querySelector('.skin-mode');
+    if (!modeEl) {
+      modeEl = document.createElement('span');
+      modeEl.className = 'skin-mode';
+      modeEl.setAttribute('aria-hidden', 'true');
+      btn.appendChild(modeEl);
+    }
+    modeEl.textContent = t.mode === 'light' ? '☀ 白天' : '☾ 黑夜';
+  }
 
   function apply(id) {
     var t = themeById(id);
     state = t.id;
-    document.documentElement.setAttribute('data-theme', t.id);
+    root.setAttribute('data-theme', t.id);
+    root.setAttribute('data-mode', t.mode);
     body.setAttribute('data-theme', t.id);
-
-    var btn = document.getElementById('skin-toggle');
-    if (btn) {
-      btn.setAttribute('data-skin', t.id);
-      btn.setAttribute('aria-label', '切换皮肤 / Switch skin：' + t.cn);
-      btn.setAttribute('title', 'SKIN · ' + t.cn + ' / ' + t.label);
-      var nameEl = btn.querySelector('.skin-name');
-      if (nameEl) nameEl.textContent = t.label;
-    }
-    document.dispatchEvent(new CustomEvent('hj:skinchange', { detail: { theme: t.id, label: t.label } }));
+    body.setAttribute('data-mode', t.mode);
+    try {
+      if (window.localStorage) window.localStorage.setItem(STORE_KEY, t.id);
+    } catch (e) { /* 忽略写入失败 */ }
+    updateButton(t);
+    paintPanelState(t.id);
+    document.dispatchEvent(new CustomEvent('hj:skinchange', {
+      detail: { theme: t.id, label: t.label, mode: t.mode, modeLabel: MODES[t.mode].label }
+    }));
   }
 
   function bootTheme() {
     styleName = detectStyle();
     if (styleName) body.setAttribute('data-style', styleName);
-    apply(window.__hjTheme || randomTheme());
+    apply(storedTheme() || window.__hjTheme || randomTheme());
   }
 
-  /* ---------------- 3. 按钮：在六套里循环 ---------------- */
+  /* ---------------- 3. 分组面板 ---------------- */
+  var panel = null;
+  var panelBtn = null;
+
+  function themeChip(t) {
+    var mode = MODES[t.mode];
+    return '<button type="button" class="skin-theme" role="menuitemradio" data-hj-theme="' + t.id + '"' +
+      ' aria-checked="false" title="' + t.cn + ' / ' + t.label + ' · ' + mode.zh + '">' +
+      '<span class="skin-theme-dot" aria-hidden="true"></span>' +
+      '<span class="skin-theme-cn">' + t.cn + '</span>' +
+      '<span class="skin-theme-en">' + t.label + '</span>' +
+      '</button>';
+  }
+
+  function buildPanel() {
+    if (panel) return panel;
+    panel = document.createElement('div');
+    panel.id = 'skin-panel';
+    panel.className = 'skin-panel';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', '皮肤 / Skin');
+    var html = '<div class="skin-panel-head"><b>SKIN / 皮肤</b><span>明暗双模式</span></div>';
+    ['light', 'dark'].forEach(function (modeKey) {
+      var mode = MODES[modeKey];
+      html += '<div class="skin-group" data-mode="' + modeKey + '">' +
+        '<div class="skin-group-head"><span class="skin-group-name">[ ' + mode.label + ' / ' + mode.zh + ' ]</span>' +
+        '<span class="skin-group-hint">' + mode.hint + '</span></div>' +
+        '<div class="skin-group-list" role="group" aria-label="' + mode.label + '">' +
+        THEMES.filter(function (t) { return t.mode === modeKey; }).map(themeChip).join('') +
+        '</div></div>';
+    });
+    panel.innerHTML = html;
+    document.body.appendChild(panel);
+
+    panel.addEventListener('click', function (e) {
+      var chip = e.target.closest ? e.target.closest('[data-hj-theme]') : null;
+      if (!chip) return;
+      apply(chip.getAttribute('data-hj-theme'));
+      closePanel(true);
+    });
+    return panel;
+  }
+
+  function paintPanelState(activeId) {
+    if (!panel) return;
+    var chips = panel.querySelectorAll('[data-hj-theme]');
+    for (var i = 0; i < chips.length; i++) {
+      var on = chips[i].getAttribute('data-hj-theme') === activeId;
+      chips[i].classList.toggle('is-on', on);
+      chips[i].setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+  }
+
+  function placePanel() {
+    if (!panel || !panelBtn) return;
+    var r = panelBtn.getBoundingClientRect();
+    var gap = 8;
+    var width = Math.min(300, window.innerWidth - 24);
+    panel.style.width = width + 'px';
+    panel.style.top = Math.round(Math.min(r.bottom + gap, window.innerHeight - 30)) + 'px';
+    var left = Math.round(Math.min(Math.max(12, r.right - width), window.innerWidth - width - 12));
+    panel.style.left = left + 'px';
+    panel.style.right = 'auto';
+  }
+
+  function openPanel() {
+    buildPanel();
+    panel.hidden = false;
+    paintPanelState(state);
+    placePanel();
+    if (panelBtn) {
+      panelBtn.setAttribute('aria-expanded', 'true');
+      var first = panel.querySelector('.skin-theme');
+      if (first && first.focus) first.focus({ preventScroll: true });
+    }
+    document.addEventListener('click', outsideClick, true);
+    document.addEventListener('keydown', onKeydown, true);
+  }
+
+  function closePanel(focusBack) {
+    if (!panel) return;
+    panel.hidden = true;
+    if (panelBtn) panelBtn.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('click', outsideClick, true);
+    document.removeEventListener('keydown', onKeydown, true);
+    if (focusBack && panelBtn && panelBtn.focus) panelBtn.focus({ preventScroll: true });
+  }
+
+  function outsideClick(e) {
+    if (!panel) return;
+    if (panel.contains(e.target) || (panelBtn && panelBtn.contains(e.target))) return;
+    closePanel(false);
+  }
+
+  function onKeydown(e) {
+    if (e.key === 'Escape') closePanel(true);
+  }
+
   function bindButton() {
     var btn = document.getElementById('skin-toggle');
     if (!btn) return;
+    panelBtn = btn;
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'skin-panel');
     btn.addEventListener('click', function (e) {
       e.preventDefault();
-      var cur = body.getAttribute('data-theme') || 'default';
-      var next = THEMES[(indexOfTheme(cur) + 1) % THEMES.length];
-      apply(next.id);
+      if (panel && !panel.hidden) closePanel(true);
+      else openPanel();
     });
+    window.addEventListener('resize', function () {
+      if (panel && !panel.hidden) placePanel();
+    }, { passive: true });
   }
 
   /* ---------------- 4. 动态准星 ---------------- */
@@ -107,11 +240,7 @@
     if (!el) return;
     var fine = window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
     if (!fine || window.innerWidth < 760 || 'ontouchstart' in window) return;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      /* 减少动效：仍显示准星，但直接跟随 */
-    }
 
-    var root = document.documentElement;
     root.classList.add('has-cursor');
     el.classList.add('on');
 
@@ -147,7 +276,6 @@
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
     }
 
-    /* mousemove 回调内只写变量，实际 DOM 写入全部收敛到 rAF */
     window.addEventListener('mousemove', function (ev) {
       window.mouseX = ev.clientX;
       window.mouseY = ev.clientY;
@@ -161,7 +289,6 @@
       kick();
     }, { passive: true });
 
-    /* 悬停高亮检测：合并到每帧一次，避免每个 mouseover 都做 closest() */
     window.addEventListener('mouseover', function (ev) {
       hotTarget = ev.target;
       if (!hotRaf && !document.hidden) hotRaf = requestAnimationFrame(paintHot);
@@ -195,7 +322,6 @@
     bootTheme();
     bindButton();
     bootCursor();
-    /* 归档列表 / 画廊异步渲染后再应用一次自动映射（不覆盖手动设定） */
     window.addEventListener('load', function () {
       styleName = detectStyle();
       if (styleName) body.setAttribute('data-style', styleName);
@@ -207,13 +333,17 @@
 
   window.HJ_SKIN = {
     get theme() { return body.getAttribute('data-theme') || 'default'; },
+    get mode() { return body.getAttribute('data-mode') || 'dark'; },
     get state() { return state; },
     get style() { return styleName; },
     list: THEMES.map(function (t) { return t.id; }),
+    modes: MODES,
     set: function (v) {
       var ok = THEMES.some(function (t) { return t.id === v; });
       if (!ok) return;
       apply(v);
-    }
+    },
+    open: openPanel,
+    close: function () { closePanel(true); }
   };
 })();

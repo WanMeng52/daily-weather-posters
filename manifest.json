@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "constraint": "今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效｜请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性",
+  "constraint": "最高禁令：严禁纯线条图案与大面积斜纹；禁用任何由细线重复构成的底纹，只允许点阵、实心块面、微型 UI 组件（每张随机 2–3 枚）。｜今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效｜请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性",
   "bottomline": {
     "forbidOverlapOverflow": true,
     "maxSaturatedColors": 3,
@@ -51,7 +51,8 @@
       "styleZh": "孟菲斯",
       "layout": "collage",
       "motif": "opart",
-      "idx": "043"
+      "idx": "043",
+      "photo": "assets/poster-photo-1541701494587-cb58502866ab-2026-12-07-weather-memphis-regen-poster_20261207-6-html.webp"
     },
     {
       "date": "2026-12-07",
@@ -128,7 +129,8 @@
       "styleZh": "构成主义",
       "layout": "diagonal",
       "motif": "opart",
-      "idx": "036"
+      "idx": "036",
+      "photo": "assets/poster-photo-1497366216548-37526070297c-2026-12-06-weather-constructivism-regen-poster_20261206-typo-html.webp"
     },
     {
       "date": "2026-12-06",
@@ -216,7 +218,8 @@
       "styleZh": "空间展板",
       "layout": "module",
       "motif": "module",
-      "idx": "028"
+      "idx": "028",
+      "photo": "assets/poster-photo-1550745165-9bc0b252726f-2026-12-06-spatial-spatial-regen-poster_20261206-spatial-html.webp"
     },
     {
       "date": "2026-12-06",

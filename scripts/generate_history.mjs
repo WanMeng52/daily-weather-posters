@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  renderPoster, STYLES,
+  renderPoster, STYLES, assertNoLinePatterns,
   nearestTerm, holidayFor, rebuildIndexFromManifest, inlineSharedCss,
 } from './generate_daily.mjs';
 
@@ -235,7 +235,9 @@ function main() {
       file,
       y, m, d, dom,
     };
-    const html = markHistory(inlineSharedCss(renderPoster(ctx)), photoUrl);
+    const raw = renderPoster(ctx);
+    assertNoLinePatterns(raw, file);
+    const html = markHistory(inlineSharedCss(raw), photoUrl);
 
     if (!DRY) {
       mkdirSync(ARCDIR, { recursive: true });
