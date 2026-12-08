@@ -100,9 +100,21 @@
   /* ===== 渲染跳过：屏外卡片不参与排版 / 绘制 / 合成，直接省掉大半内存 ===== */
   .card,
   .frame,
-  .timeline-item{
+  .timeline-item,
+  .history-card,
+  .day-stack,
+  .day-box,
+  .day-thumb{
     content-visibility:auto;
     contain-intrinsic-size:300px 400px;
+  }
+  /* 历史展板彻底静态化：卡片容器与卡片内元素不再跑任何 CSS 动画。
+     今日盲盒不在 .history-card 内，悬停仅保留 1px 边框反馈。 */
+  .history-card,
+  .history-card *{
+    animation:none!important;
+    animation-play-state:paused!important;
+    transition:none!important;
   }
   .card::after{
     content:"";position:absolute;inset:-1px;border:1px solid transparent;pointer-events:none;
@@ -455,7 +467,7 @@
   .grid.timeline > .log-sep,
   .grid.timeline > .nomatch{display:none!important}
   .grid.timeline:not(.is-expanded) > .card.tl-extra,
-  .grid.timeline:not(.is-expanded) > .card:nth-of-type(n+8){display:none!important}
+  .grid.timeline:not(.is-expanded) > .card:nth-of-type(n+16){display:none!important}
 
   /* 时间轴节点日期：不是只有点和线，直接标注小号日期 */
   .tl-date{
@@ -2520,8 +2532,8 @@ document.documentElement.classList.add('boot-pending');
     });
   }, { passive: true });
 
-  /* ---------- 渲染：首屏只出最近 7 天，之后按批追加 ---------- */
-  var FIRST_BATCH = 7;  /* 强制默认只渲染最近 7 天父级档案盒 */
+  /* ---------- 渲染：首屏只出最近 15 天，之后按批追加 ---------- */
+  var FIRST_BATCH = 15; /* 硬限制：初始只渲染最新 15 个档案盒，遏制 DOM 与内存飙升 */
   var BATCH = 15;       /* 点“展开更多”后每次追加 15 天 */
   var days = [];
   var rendered = 0;

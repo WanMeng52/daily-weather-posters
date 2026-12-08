@@ -6,11 +6,22 @@
    4) 长列表性能：content-visibility 跳过离屏渲染
    ========================================================================== */
 
-/* ---------- 0. 离屏渲染优化：画廊卡片跳过屏外布局与绘制 ---------- */
+/* ---------- 0. 离屏渲染优化：画廊卡片 / 档案盒跳过屏外布局与绘制 ---------- */
 .card,
-.timeline-item{
+.timeline-item,
+.history-card,
+.day-stack,
+.day-box,
+.day-thumb{
   content-visibility:auto;
   contain-intrinsic-size:300px 400px;
+}
+/* 历史展板彻底静态化：不再运行任何 CSS 动画，只保留悬停 1px 边框反馈 */
+.history-card,
+.history-card *{
+  animation:none!important;
+  animation-play-state:paused!important;
+  transition:none!important;
 }
 
 /* ---------- 1. 主题色 → rgb 分量（供 rgba(var(--accent-rgb), a) 使用） ---------- */

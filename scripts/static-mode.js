@@ -1,25 +1,25 @@
 /* ==========================================================================
-   HJ-POSTER · static-mode.js —— “静态为主，动态为辅” 展板策略
+   HJ-POSTER · static-mode.js —— “历史静态，盲盒动态” 展板策略
    --------------------------------------------------------------------------
-   1) 只有「今日盲盒」与最近 3 天的展板保留动态效果（扫描线 / 光晕 / 悬停等）；
+   1) 只有「今日盲盒」（#gacha-stage）保留展板自身的动态效果；
    2) 其余历史展板一律静态化：向同源 iframe 文档注入一层兜底 CSS，关闭所有
-      CSS 动画与过渡，并用 pointer-events:none + inert 关闭 JS 交互；
-   3) 被静态化的展板容器加上 .hj-static（content-visibility:auto），让浏览器
-      跳过屏外渲染，降低长档案页的内存与合成开销；
-   4) 只改样式与交互，不隐藏、不移除任何图层，PNG 导出（html2canvas 克隆
-      文档 + 读取 computedStyle）因此不受影响。
+      CSS 动画 / 关键帧 / 过渡，并用 pointer-events:none + inert 关闭 JS 交互；
+   3) 被静态化的展板卡片同时加上 .history-card / .hj-static，父级
+      content-visibility:auto 让浏览器跳过屏外渲染；
+   4) 只改样式与交互，不隐藏、不移除任何图层，PNG 导出因此不受影响。
    ========================================================================== */
 (function () {
   'use strict';
 
-  var DYNAMIC_DAYS = 3; /* 最近 3 天 + 今日盲盒保持动态 */
   var STYLE_ID = 'hj-static-mode';
   var HOST_CLASS = 'hj-static';
+  var HISTORY_CLASS = 'history-card';
 
   /* iframe 内部：关动画 / 关过渡 / 关交互，但绝不隐藏元素 */
   var STATIC_CSS = [
     '*,*::before,*::after{',
       'animation:none!important;',
+      'animation-name:none!important;',
       'animation-play-state:paused!important;',
       'transition:none!important;',
       'transition-duration:0s!important;',
@@ -29,9 +29,12 @@
     'html,body{overscroll-behavior:none!important}'
   ].join('');
 
-  /* 父页面：静态展板跳过屏外渲染 */
+  /* 父页面：静态展板跳过屏外渲染，并兜底关掉卡片容器自身的动画 */
   var BASE_CSS = [
-    '.' + HOST_CLASS + '{content-visibility:auto;contain-intrinsic-size:auto 240px auto 430px}',
+    '.' + HISTORY_CLASS + ',' +
+    '.' + HOST_CLASS + '{content-visibility:auto;contain-intrinsic-size:300px 400px}',
+    '.' + HISTORY_CLASS + ',' +
+    '.' + HISTORY_CLASS + ' *{animation:none!important;animation-play-state:paused!important}',
     '.' + HOST_CLASS + ' iframe{will-change:auto!important}'
   ].join('\n');
 
@@ -43,84 +46,18 @@
     (doc.head || doc.documentElement).appendChild(s);
   }
 
-  function pad(n) { return ('0' + n).slice(-2); }
-
-  /* 把 archive/poster_20261208*.html、products/2026-12-08/poster.html 等
-     路径还原成 YYYY-MM-DD；识别失败返回 ''（视为“未知”，保持动态）。 */
-  function dateFromUrl(u) {
-    if (!u) return '';
-    var s = String(u);
-    var m = /(\d{4})-(\d{2})-(\d{2})/.exec(s);
-    if (!m) m = /(?:poster|archive)[^0-9]*(\d{4})(\d{2})(\d{2})/i.exec(s);
-    if (!m) return '';
-    var y = +m[1], mo = +m[2], d = +m[3];
-    if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return '';
-    return y + '-' + pad(mo) + '-' + pad(d);
-  }
-
-  function todayKey() {
-    var d = new Date();
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  }
-
-  /* ---------- 最近 3 天：日历口径 + 归档最新 3 天 ----------
-     只用“页面里出现过的日期”推导会有自指问题（详情页只有一张老海报，
-     它自己就成了“最新”），所以口径取并集：
-       a) 今天往前 3 个自然日（今日盲盒必定动态）；
-       b) archive/manifest.json 里最新的 3 个归档日期（站点停更时兜底）。 */
-  var dynamicDates = Object.create(null);
-  var recentDates = Object.create(null);  /* a) 日历口径 */
-  var archiveDates = Object.create(null); /* b) 归档口径 */
-  var ARCHIVE_DAYS = DYNAMIC_DAYS;
-
-  function dayKey(offset) {
-    var d = new Date();
-    d.setDate(d.getDate() + offset);
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  }
-
-  function buildRecent() {
-    recentDates = Object.create(null);
-    for (var i = 0; i < DYNAMIC_DAYS; i++) recentDates[dayKey(-i)] = 1;
-  }
-
-  function rebuildDynamic() {
-    dynamicDates = Object.create(null);
-    var k;
-    for (k in recentDates) dynamicDates[k] = 1;
-    for (k in archiveDates) dynamicDates[k] = 1;
-  }
-
-  /* 抓一次归档清单：成功后只保留最新 3 个日期 */
-  function loadArchiveDates() {
-    if (typeof fetch !== 'function') return;
-    fetch('archive/manifest.json', { cache: 'force-cache' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (doc) {
-        var entries = (doc && doc.entries) || [];
-        if (!entries.length) return;
-        var set = Object.create(null);
-        entries.forEach(function (e) {
-          var d = String((e && e.date) || '').slice(0, 10) ||
-            dateFromUrl(e && (e.path || e.file));
-          if (d) set[d] = 1;
-        });
-        archiveDates = Object.create(null);
-        Object.keys(set).sort().reverse().slice(0, ARCHIVE_DAYS)
-          .forEach(function (d) { archiveDates[d] = 1; });
-        rebuildDynamic();
-        scan(document);
-      })
-      .catch(function () { /* 离线 / 404：保持日历口径 */ });
-  }
-
-  function isDynamic(date) {
-    if (!date) return true;            /* 日期不明 → 不冒险静态化 */
-    return !!dynamicDates[date];
+  /* 只保留今日盲盒的动态；判断物理位置而不是日期，搬移卡片后依然准确 */
+  function isDynamic(frame) {
+    try {
+      return !!(frame && frame.closest && frame.closest('#gacha-stage'));
+    } catch (e) {
+      return false;
+    }
   }
 
   function hostOf(frame) {
-    return frame.closest('.shot, .day-shot, .month-thumb-shot, .frame') ||
+    return frame.closest('.card, .day-thumb, .day-box, .frame') ||
+      frame.closest('.shot') ||
       frame.parentElement;
   }
 
@@ -146,16 +83,21 @@
     frame.setAttribute('data-hj-static', '1');
     frame.setAttribute('tabindex', '-1');
     var host = hostOf(frame);
-    if (host) host.classList.add(HOST_CLASS);
+    if (host) {
+      host.classList.add(HOST_CLASS, HISTORY_CLASS);
+      host.setAttribute('data-hj-static', '1');
+    }
     return true;
   }
 
   function evaluate(frame) {
-    var date = dateFromUrl(frame.getAttribute('src') || '');
-    if (isDynamic(date)) {
+    if (isDynamic(frame)) {
       frame.removeAttribute('data-hj-static');
       var host = hostOf(frame);
-      if (host) host.classList.remove(HOST_CLASS);
+      if (host) {
+        host.classList.remove(HOST_CLASS, HISTORY_CLASS);
+        host.removeAttribute('data-hj-static');
+      }
       return;
     }
     applyStatic(frame);
@@ -183,8 +125,6 @@
   }
 
   function refresh() {
-    buildRecent();
-    rebuildDynamic();
     scan(document);
   }
 
@@ -194,7 +134,6 @@
     started = true;
     injectBaseCss(document);
     refresh();
-    loadArchiveDates();
 
     /* 画廊的缩略图 iframe 是懒挂载的（data-src → src），
        用属性观察兜住所有挂载路径，避免逐个调用点改写。 */
@@ -221,7 +160,6 @@
       });
     }
 
-    /* 卡片排序 / 盲盒迁移之后，最近 3 天可能变化 */
     window.addEventListener('load', function () { refresh(); });
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) scan(document);
@@ -230,10 +168,9 @@
 
   window.HJStatic = {
     isDynamic: isDynamic,
-    dateFromUrl: dateFromUrl,
     refresh: refresh,
     scan: scan,
-    dynamicDates: function () { return Object.keys(dynamicDates); }
+    dynamicDates: function () { return []; }
   };
 
   if (document.readyState === 'loading') {

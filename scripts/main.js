@@ -669,13 +669,13 @@
         mark.textContent = (dateEl.textContent || '').trim();
         c.appendChild(mark);
       }
-      c.classList.toggle('tl-extra', i >= 7);
+      c.classList.toggle('tl-extra', i >= 15);
     });
 
     var btn = document.getElementById('timeline-toggle');
     var count = document.getElementById('timeline-count');
     var total = cards.length;
-    var first = Math.min(7, total);
+    var first = Math.min(15, total);
     var expanded = false;
 
     function pad(n) { return n < 10 ? '0' + n : String(n); }
