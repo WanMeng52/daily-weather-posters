@@ -526,6 +526,8 @@
 <!-- UI KIT · 启动台 / 故障标题 / 全站图标按钮（最后加载以覆盖旧按钮语言） -->
 <link rel="stylesheet" href="styles/ui-kit.css">
 <link rel="stylesheet" href="styles/site-nav.css">
+<!-- COVER · 封面层：canvas 粒子背景 / 多入口按钮 / 返回封面 -->
+<link rel="stylesheet" href="styles/cover.css">
 <script src="scripts/site-nav.js" defer></script>
 </head>
 <body data-scroll="1" class="has-site-nav">
@@ -2592,84 +2594,317 @@
 
 </script>
 
+<!-- COVER · 返回封面圆钮：固定右下角，点击重建封面并自上滑入 -->
+<button class="cover-return" id="cover-return" type="button" aria-label="返回封面 / Back to cover" title="BACK TO COVER">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" focusable="false">
+    <path d="M12 19V5"/>
+    <path d="M5.5 11.5 12 5l6.5 6.5"/>
+  </svg>
+  <span>COVER</span>
+</button>
+
 <script>
-document.addEventListener("DOMContentLoaded", function() {
-    // 1. 创建封面容器，使用最大 z-index 强制覆盖
-    const cover = document.createElement('div');
-    cover.id = 'force-cover-page';
-    cover.style.cssText = 'position:fixed !important; inset:0 !important; z-index:2147483647 !important; background:#0B0B0C !important; display:flex !important; flex-direction:column; align-items:center; justify-content:center; transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1); overflow:hidden; isolation:isolate;';
+/* ==========================================================================
+   COVER · 封面层（样式见 styles/cover.css）
+   1) 全屏 canvas 粒子背景（80–120 枚，鼠标靠近产生排斥力）
+   2) 品牌标题：Logo 与 “DAILY” 同行垂直居中
+   3) 多入口按钮：ENTER / WORK / GITHUB / ABOUT（共用 .cover-btn 皮肤）
+   4) 返回封面：右下角圆钮重建封面并自上滑入，同时锁定主站滚动
+   ========================================================================== */
+(function () {
+  'use strict';
 
-    // 1.1 封面动态背景样式：三个 Blob 缓慢变形 + 旋转（纯 CSS，不占 JS 主线程）
-    const coverStyle = document.createElement('style');
-    coverStyle.id = 'force-cover-style';
-    coverStyle.textContent = `
-        @keyframes coverMorph {
-            0%   { border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%; transform: rotate(0deg) scale(1); }
-            50%  { border-radius: 62% 38% 34% 66% / 58% 32% 68% 42%; transform: rotate(90deg) scale(1.14); }
-            100% { border-radius: 70% 30% 30% 70% / 70% 70% 30% 30%; transform: rotate(180deg) scale(0.92); }
-        }
-        .cover-blob {
-            position: absolute;
-            width: 400px; height: 400px;
-            background: #CCFF00;
-            opacity: 0.1;
-            border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
-            animation: coverMorph 10s infinite alternate ease-in-out;
-            filter: blur(40px);
-            z-index: -1;
-            pointer-events: none;
-            will-change: transform, border-radius;
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .cover-blob { animation: none; }
-        }
-    `;
-    document.head.appendChild(coverStyle);
+  var COVER_ID = 'force-cover-page';
+  var reduced = false;
+  try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  // 与 cover.css 中 #force-cover-page 的 transition 时长保持一致
+  var SLIDE_MS = reduced ? 0 : 800;
 
-    // 2. 注入高级排版与按钮
-    cover.innerHTML = `
-        <h1 style="font-size:clamp(4rem, 12vw, 10rem); line-height:0.85; letter-spacing:-0.05em; font-weight:900; color:#FFFFFF; text-align:center; margin:0; font-family: monospace, sans-serif;">DAILY<br>WEATHER</h1>
-        <p style="color:#7E8489; margin-top:30px; letter-spacing:0.3em; font-size:0.9rem; font-family: monospace;">DESIGN LAB / 2026</p>
-        <button id="force-enter-btn" style="margin-top:60px; padding:16px 48px; border:1px solid #CCFF00; color:#CCFF00; background:transparent; font-size:1rem; letter-spacing:0.2em; cursor:pointer; transition: all 0.3s; font-family: monospace;">[ ENTER LAB ]</button>
-    `;
+  var coverEl = null;       // 当前封面节点
+  var field = null;         // 当前粒子场实例
+  var savedOverflow = '';   // 打开封面前 body 的 overflow
+  var closeTimer = 0;
 
-    // 3. 在 h1 之后插入 3 个 Blob 动态背景（绝对定位，形状与旋转由 coverMorph 驱动）
-    const coverH1 = cover.querySelector('h1');
-    [
-        { top: '6%',  left: '4%',  delay: '0s'    },
-        { top: '46%', left: '64%', delay: '-3.5s' },
-        { top: '58%', left: '10%', delay: '-7s'   }
-    ].forEach(function (pos) {
-        const blob = document.createElement('div');
-        blob.className = 'cover-blob';
-        blob.style.top = pos.top;
-        blob.style.left = pos.left;
-        blob.style.animationDelay = pos.delay;
-        if (coverH1 && coverH1.parentNode === cover) {
-            coverH1.insertAdjacentElement('afterend', blob);
-        } else {
-            cover.appendChild(blob);
+  /* ---------- 1. 粒子场 -------------------------------------------------- */
+
+  // canvas 不能直接解析 CSS 变量，这里先取 --accent-color 的计算值
+  function resolveAccent() {
+    var cs = getComputedStyle(document.documentElement);
+    var color = (cs.getPropertyValue('--accent-color') || '').trim();
+    if (!color) color = (cs.getPropertyValue('--accent') || '').trim();
+    return color || '#CCFF00';
+  }
+
+  // 80–120 枚：按视口面积估算后夹紧
+  function particleCount(w, h) {
+    return Math.max(80, Math.min(120, Math.round((w * h) / 16000)));
+  }
+
+  function createParticleField(canvas) {
+    var ctx = canvas.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var accent = resolveAccent();
+    var dots = [];
+    var w = 0, h = 0;
+    var raf = 0;
+    var running = false;
+    var lastTime = 0;
+    var mouse = { x: -9999, y: -9999 };
+    var REPEL = 150;   // 鼠标排斥半径（px）
+
+    function measure() {
+      var prevW = w, prevH = h;
+      w = Math.max(1, window.innerWidth);
+      h = Math.max(1, window.innerHeight);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // 视口变化时按比例搬移粒子，避免整片重置
+      if (prevW && prevH) {
+        for (var i = 0; i < dots.length; i++) {
+          dots[i].x *= w / prevW;
+          dots[i].y *= h / prevH;
         }
+      }
+    }
+
+    function seed() {
+      var total = particleCount(w, h);
+      dots.length = 0;
+      for (var i = 0; i < total; i++) {
+        var angle = Math.random() * Math.PI * 2;
+        var speed = 0.08 + Math.random() * 0.34;
+        dots.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: Math.cos(angle) * speed,   // 各自独立的速度与方向
+          vy: Math.sin(angle) * speed,
+          ox: 0,                          // 鼠标排斥产生的临时位移
+          oy: 0,
+          r: 0.7 + Math.random() * 1.5,
+          alpha: 0.2 + Math.random() * 0.3   // 透明度 0.2–0.5
+        });
+      }
+    }
+
+    function step(dt) {
+      for (var i = 0; i < dots.length; i++) {
+        var d = dots[i];
+        var dx = d.x - mouse.x;
+        var dy = d.y - mouse.y;
+        var dist2 = dx * dx + dy * dy;
+        // 鼠标靠近时施加轻微排斥力，越近越强
+        if (dist2 < REPEL * REPEL && dist2 > 0.0001) {
+          var dist = Math.sqrt(dist2);
+          var push = (1 - dist / REPEL) * 0.55;
+          d.ox += (dx / dist) * push;
+          d.oy += (dy / dist) * push;
+        }
+        d.x += (d.vx + d.ox) * dt;
+        d.y += (d.vy + d.oy) * dt;
+        d.ox *= 0.92;   // 排斥力逐渐衰减，粒子回到自己的轨道
+        d.oy *= 0.92;
+        // 越界后从另一侧回卷，保持粒子总量恒定
+        if (d.x < -8) d.x = w + 8; else if (d.x > w + 8) d.x = -8;
+        if (d.y < -8) d.y = h + 8; else if (d.y > h + 8) d.y = -8;
+      }
+    }
+
+    function paint() {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = accent;   // 品牌荧光色
+      for (var i = 0; i < dots.length; i++) {
+        var d = dots[i];
+        ctx.globalAlpha = d.alpha;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      var dt = Math.min(2, (now - lastTime) / 16.67) || 1;
+      lastTime = now;
+      step(dt);
+      paint();
+    }
+
+    function onMove(e) { mouse.x = e.clientX; mouse.y = e.clientY; }
+    function onLeave() { mouse.x = -9999; mouse.y = -9999; }
+    function onResize() { measure(); }
+    function onVisibility() {
+      if (document.hidden) pause();
+      else resume();
+    }
+
+    function resume() {
+      if (raf || reduced) return;
+      lastTime = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+
+    function pause() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    }
+
+    function start() {
+      if (!running) {
+        running = true;
+        window.addEventListener('mousemove', onMove, { passive: true });
+        document.addEventListener('mouseleave', onLeave);
+        window.addEventListener('resize', onResize);
+        document.addEventListener('visibilitychange', onVisibility);
+      }
+      if (reduced) { paint(); return; }   // 减少动态：只绘制一帧静态粒子
+      resume();
+    }
+
+    function stop() {
+      pause();
+      running = false;
+      window.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisibility);
+    }
+
+    measure();
+    seed();
+    return { start: start, stop: stop };
+  }
+
+  /* ---------- 2. 封面 DOM ------------------------------------------------- */
+
+  function buildCover() {
+    var layer = document.createElement('div');
+    layer.id = COVER_ID;
+    layer.tabIndex = -1;
+    layer.setAttribute('role', 'dialog');
+    layer.setAttribute('aria-modal', 'true');
+    layer.setAttribute('aria-label', 'DAILY WEATHER LAB 封面');
+
+    // 全屏粒子背景
+    var canvas = document.createElement('canvas');
+    canvas.className = 'cover-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    layer.appendChild(canvas);
+
+    var inner = document.createElement('div');
+    inner.className = 'cover-inner';
+    inner.innerHTML = [
+      '<h1 class="cover-title">',
+      '  <span class="cover-title__line">',
+      '    <img class="cover-title__logo" src="logo.svg" alt="DAILY WEATHER LAB 标志" width="64" height="64">',
+      '    <span>DAILY</span>',
+      '  </span>',
+      '  <span class="cover-title__line cover-title__line--outline">WEATHER</span>',
+      '</h1>',
+      '<p class="cover-kicker">DESIGN LAB / 2026</p>',
+      '<div class="cover-actions">',
+      '  <button class="cover-btn cover-btn--enter" id="force-enter-btn" type="button">[ ENTER LAB ]</button>',
+      '  <a class="cover-btn" href="#" data-cover-link="work">[ WORK ]</a>',
+      '  <a class="cover-btn" href="#" data-cover-link="github">[ GITHUB ]</a>',
+      '  <a class="cover-btn" href="#" data-cover-link="about">[ ABOUT ]</a>',
+      '</div>'
+    ].join('');
+    layer.appendChild(inner);
+    return layer;
+  }
+
+  /* ---------- 3. 打开 / 关闭 ---------------------------------------------- */
+
+  function openCover() {
+    if (coverEl) return;
+
+    // 清理上一次关闭动画可能残留的节点与计时器
+    clearTimeout(closeTimer);
+    var stale = document.getElementById(COVER_ID);
+    if (stale) stale.remove();
+
+    // 记录并锁定主站滚动
+    savedOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.body.classList.add('cover-open');
+
+    var layer = buildCover();
+    coverEl = layer;
+    document.body.appendChild(layer);
+
+    field = createParticleField(layer.querySelector('.cover-canvas'));
+    field.start();
+
+    // 先以 translateY(-100%) 完成首帧，再切到 0，确保上滑入场过渡生效
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (coverEl === layer) {
+          layer.classList.add('is-open');
+          layer.focus({ preventScroll: true });
+        }
+      });
     });
 
-    // 3.1 Logo 水印：左上角，半透明
-    const coverLogo = document.createElement('img');
-    coverLogo.src = 'logo.svg';
-    coverLogo.alt = 'DAILY WEATHER LAB';
-    coverLogo.style.cssText = 'position:absolute; top:4vh; left:4vw; width:10vw; max-width:160px; opacity:0.2; pointer-events:none; user-select:none;';
-    cover.appendChild(coverLogo);
+    var enter = layer.querySelector('#force-enter-btn');
+    if (enter) enter.addEventListener('click', closeCover);
 
-    // 4. 插入到 body
-    document.body.appendChild(cover);
-    
-    // 5. 绑定进入事件
-    document.getElementById('force-enter-btn').addEventListener('click', function() {
-        // 幕布向上划出
-        cover.style.transform = 'translateY(-100%)';
-        // 动画结束后彻底删除节点，释放内存
-        setTimeout(() => { cover.remove(); }, 800); 
-    });
-});
+    // 占位入口：href="#" 时拦截默认跳转；用户改成真实地址后即可正常跳转
+    var links = layer.querySelectorAll('[data-cover-link]');
+    for (var i = 0; i < links.length; i++) {
+      links[i].addEventListener('click', function (e) {
+        if (this.getAttribute('href') === '#') e.preventDefault();
+      });
+    }
+
+    document.addEventListener('keydown', onKeydown);
+  }
+
+  function closeCover() {
+    if (!coverEl) return;
+
+    var layer = coverEl;
+    coverEl = null;
+    document.removeEventListener('keydown', onKeydown);
+
+    // 封面开始隐藏即暂停粒子动画，节省性能
+    if (field) {
+      field.stop();
+      field = null;
+    }
+
+    layer.classList.remove('is-open');
+    layer.classList.add('is-closing');
+
+    clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(function () {
+      if (coverEl) return;   // 期间又重新打开了封面，交给新实例收尾
+      if (layer.parentNode) layer.remove();
+      // 恢复主站滚动
+      document.body.style.overflow = savedOverflow;
+      document.body.classList.remove('cover-open');
+    }, SLIDE_MS);
+  }
+
+  function onKeydown(e) {
+    if (e.key === 'Escape' && coverEl) closeCover();
+  }
+
+  /* ---------- 4. 启动 ------------------------------------------------------ */
+
+  function init() {
+    var backBtn = document.getElementById('cover-return');
+    if (backBtn) backBtn.addEventListener('click', openCover);
+    openCover();   // 首次进入：封面自上滑入并锁住滚动
+  }
+
+  // 放到 DOMContentLoaded 之后执行，确保 skin.js 已应用主题（粒子取到正确的点缀色）
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
 </script>
 </body>
 </html>

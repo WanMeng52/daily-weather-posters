@@ -1,0 +1,244 @@
+/* ==========================================================================
+   COVER · 封面层（index.html 专用）
+   1) 全屏容器与入场 / 退场过渡
+   2) canvas 粒子背景
+   3) 品牌标题（Logo 与 DAILY 同行、垂直居中）
+   4) 入口按钮组（ENTER / WORK / GITHUB / ABOUT）
+   5) 返回封面圆钮
+   6) 响应式 & 减少动态
+   DOM 由 index.html 末尾的封面脚本创建。
+   ========================================================================== */
+
+/* 1) 容器 ------------------------------------------------------------------ */
+#force-cover-page {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0B0B0C;
+  color: #F5F6F4;
+  user-select: none;
+  -webkit-user-select: none;
+  transform: translateY(-100%);
+  transition: transform .8s cubic-bezier(.76, 0, .24, 1);
+  will-change: transform;
+}
+
+/* 上滑入场 / 上滑退场由 JS 切换 is-open 控制 */
+#force-cover-page.is-open { transform: translateY(0); }
+#force-cover-page:focus { outline: none; }
+#force-cover-page.is-closing { pointer-events: none; }
+
+/* 暗角：四周略收，把视线收拢到中心的标题与按钮 */
+#force-cover-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(115% 85% at 50% 45%, transparent 30%, rgba(0, 0, 0, .55) 100%);
+}
+
+/* 2) 粒子背景 -------------------------------------------------------------- */
+.cover-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 3) 内容层 ---------------------------------------------------------------- */
+.cover-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 1100px;
+  padding: 0 24px;
+  text-align: center;
+}
+
+.cover-title {
+  margin: 0;
+  font-family: var(--mono, "JetBrains Mono", monospace);
+  font-size: clamp(3.5rem, 11vw, 9rem);
+  font-weight: 900;
+  line-height: .85;
+  letter-spacing: -.05em;
+  color: #fff;
+}
+
+/* 每行一个 flex：Logo 与文字垂直居中对齐，视觉上融为一体 */
+.cover-title__line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .16em;
+}
+
+/* 1.5em 以缩小后的字号（.48em）为基准 ≈ 标题字高的 0.72，
+   与 “DAILY” 的视觉高度齐平，不会把标题压垮 */
+.cover-title__logo {
+  flex: 0 0 auto;
+  width: 1.5em;
+  height: 1.5em;
+  font-size: .48em;
+  border-radius: .18em;
+  background: #0A0A0A;
+  box-shadow: 0 0 0 1px rgba(245, 246, 244, .14);
+}
+
+/* 第二行用描边处理，让超重标题有前后层次；不支持时退回实心白 */
+@supports (-webkit-text-stroke: 1px #fff) {
+  .cover-title__line--outline {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(245, 246, 244, .62);
+  }
+}
+
+.cover-kicker {
+  margin: 34px 0 0;
+  font-family: var(--mono, "JetBrains Mono", monospace);
+  font-size: .78rem;
+  letter-spacing: .34em;
+  text-indent: .34em; /* 抵消末字符字距，保持视觉居中 */
+  color: var(--mute, #7E8489);
+  text-transform: uppercase;
+}
+
+/* 4) 入口按钮组 ------------------------------------------------------------ */
+.cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: clamp(34px, 6vh, 64px);
+}
+
+/* 所有入口共用同一套皮肤：荧光绿细边 + 透明底 */
+.cover-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 13px 30px;
+  border: 1px solid var(--accent-color, #CCFF00);
+  background: transparent;
+  color: var(--accent-color, #CCFF00);
+  font-family: var(--mono, "JetBrains Mono", monospace);
+  font-size: .82rem;
+  font-weight: 500;
+  letter-spacing: .2em;
+  line-height: 1;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .25s, color .25s, box-shadow .25s, transform .25s;
+}
+
+.cover-btn:hover,
+.cover-btn:focus-visible {
+  background: var(--accent-color, #CCFF00);
+  color: #0B0B0C;
+  box-shadow: 0 0 30px -8px var(--accent-color, #CCFF00);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.cover-btn:active { transform: translateY(0); }
+
+/* 主入口稍大一号，其余三个按钮保持同一套语言 */
+.cover-btn--enter {
+  padding: 15px 42px;
+  font-size: .92rem;
+}
+
+/* 5) 返回封面圆钮（固定右下角，封面打开时隐藏） ---------------------------- */
+.cover-return {
+  position: fixed;
+  right: clamp(16px, 3vw, 34px);
+  bottom: clamp(16px, 3vw, 34px);
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid var(--accent-color, #CCFF00);
+  border-radius: 50%;
+  background: rgba(11, 11, 12, .74);
+  color: var(--accent-color, #CCFF00);
+  font-family: var(--mono, "JetBrains Mono", monospace);
+  font-size: 8px;
+  letter-spacing: .14em;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 30px -18px rgba(0, 0, 0, .9);
+  transition: background .25s, color .25s, box-shadow .25s, transform .25s, opacity .25s;
+}
+
+.cover-return svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.cover-return:hover,
+.cover-return:focus-visible {
+  background: var(--accent-color, #CCFF00);
+  color: #0B0B0C;
+  box-shadow: 0 12px 34px -14px var(--accent-color, #CCFF00);
+  transform: translateY(-3px);
+  outline: none;
+}
+
+/* 封面打开时收起返回钮，避免和封面层互相干扰 */
+body.cover-open .cover-return {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px);
+}
+
+/* 6) 响应式 & 减少动态 ------------------------------------------------------ */
+@media (max-width: 640px) {
+  .cover-actions { gap: 10px; }
+  .cover-btn {
+    min-height: 42px;
+    padding: 11px 18px;
+    font-size: .7rem;
+    letter-spacing: .14em;
+  }
+  .cover-btn--enter {
+    padding: 13px 26px;
+    font-size: .78rem;
+  }
+  .cover-kicker {
+    margin-top: 26px;
+    font-size: .68rem;
+    letter-spacing: .26em;
+    text-indent: .26em;
+  }
+  .cover-return {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #force-cover-page { transition: none; }
+  .cover-btn,
+  .cover-return { transition: none; }
+}
