@@ -3107,7 +3107,7 @@
     var inner = document.createElement('div');
     inner.className = 'cover-content';
     inner.innerHTML = [
-      '<div class="title-container">',
+      '<div class="title-container" style="display:flex; flex-direction:column; align-items:center;">',
       '  <img src="assets/logo.svg" class="floating-logo" alt="Logo">',
       '  <h1 class="main-title">',
       '    <span data-en="DAILY" data-zh="每日">DAILY</span><br>',
@@ -3163,13 +3163,13 @@
 
     // 2. 气泡物理引擎（大小丰富，有碰撞与流动）
     var bubbles = [];
-    var bubbleCount = 8; // 8个气泡
+    var bubbleCount = 6; // 6个气泡，留白优先
 
     function initBubbles() {
       for (let i = 0; i < bubbleCount; i++) {
         const el = document.createElement('div');
         el.className = 'interactive-bubble';
-        const size = Math.random() * 180 + 20; // 20px - 200px，大小极端悬殊
+        const size = Math.random() * 150 + 30; // 30px - 180px，大小有差异但更圆润
         el.style.width = size + 'px';
         el.style.height = size + 'px';
 
