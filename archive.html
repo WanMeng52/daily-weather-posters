@@ -104,14 +104,14 @@
   <div class="top">
     <span>HJ-POSTER · ARCHIVE MODE</span>
     <span>
-      <button class="skin-toggle" id="skin-toggle" type="button" aria-label="切换皮肤 / Switch skin" title="SKIN">
-        <svg class="ico ico-gear" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="3.4"/>
-          <circle cx="12" cy="12" r="8.2"/>
-          <path d="M12 1.8v2.2M12 20v2.2M1.8 12h2.2M20 12h2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M19.2 4.8l-1.6 1.6M6.4 17.6l-1.6 1.6"/>
-        </svg>
-        <span class="skin-name sr-only">MECHA</span>
-      </button>
+      <div class="skin-switch" id="skin-switch" role="group" aria-label="主题明暗 / Theme mode">
+        <button class="skin-btn skin-sun" id="skin-sun" type="button" aria-label="亮色主题 / Light" title="亮色 / Light" aria-pressed="false" data-mode="light">
+          <span class="skin-glyph" aria-hidden="true">☀️</span>
+        </button>
+        <button class="skin-btn skin-moon" id="skin-moon" type="button" aria-label="暗色主题 / Dark" title="暗色 / Dark" aria-pressed="false" data-mode="dark">
+          <span class="skin-glyph" aria-hidden="true">🌙</span>
+        </button>
+      </div>
     </span>
   </div>
 

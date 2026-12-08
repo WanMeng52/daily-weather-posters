@@ -72,23 +72,22 @@
   var styleName = '';
   var state = 'default';
 
+  /* 顶部双图标：纯图标无文字，直接绑定明 / 暗；当前模式高亮 */
   function updateButton(t) {
-    var btn = document.getElementById('skin-toggle');
-    if (!btn) return;
-    btn.setAttribute('data-skin', t.id);
-    btn.setAttribute('data-mode', t.mode);
-    btn.setAttribute('aria-label', '切换皮肤 / Switch skin：' + MODES[t.mode].label + ' · ' + t.cn);
-    btn.setAttribute('title', 'SKIN · ' + MODES[t.mode].label + ' / ' + MODES[t.mode].zh + ' · ' + t.cn + ' / ' + t.label);
-    var nameEl = btn.querySelector('.skin-name');
-    if (nameEl) nameEl.textContent = t.label;
-    var modeEl = btn.querySelector('.skin-mode');
-    if (!modeEl) {
-      modeEl = document.createElement('span');
-      modeEl.className = 'skin-mode';
-      modeEl.setAttribute('aria-hidden', 'true');
-      btn.appendChild(modeEl);
+    var sw = document.getElementById('skin-switch');
+    if (sw) sw.setAttribute('data-mode', t.mode);
+    var sun = document.getElementById('skin-sun');
+    var moon = document.getElementById('skin-moon');
+    if (sun) {
+      var lightOn = t.mode === 'light';
+      sun.classList.toggle('is-on', lightOn);
+      sun.setAttribute('aria-pressed', lightOn ? 'true' : 'false');
     }
-    modeEl.textContent = t.mode === 'light' ? '☀ 白天' : '☾ 黑夜';
+    if (moon) {
+      var darkOn = t.mode === 'dark';
+      moon.classList.toggle('is-on', darkOn);
+      moon.setAttribute('aria-pressed', darkOn ? 'true' : 'false');
+    }
   }
 
   function apply(id, persist) {
@@ -146,17 +145,17 @@
     panel.id = 'skin-panel';
     panel.className = 'skin-panel';
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', '皮肤 / Skin');
-    var html = '<div class="skin-panel-head"><b>SKIN / 皮肤</b><span>明暗双模式</span></div>';
-    ['light', 'dark'].forEach(function (modeKey) {
-      var mode = MODES[modeKey];
-      html += '<div class="skin-group" data-mode="' + modeKey + '">' +
-        '<div class="skin-group-head"><span class="skin-group-name">[ ' + mode.label + ' / ' + mode.zh + ' ]</span>' +
-        '<span class="skin-group-hint">' + mode.hint + '</span></div>' +
-        '<div class="skin-group-list" role="group" aria-label="' + mode.label + '">' +
-        THEMES.filter(function (t) { return t.mode === modeKey; }).map(themeChip).join('') +
-        '</div></div>';
-    });
+    panel.setAttribute('aria-label', '配色 / Palette');
+    var lightThemes = THEMES.filter(function (t) { return t.mode === 'light'; });
+    var darkThemes = THEMES.filter(function (t) { return t.mode === 'dark'; });
+    /* 不再使用 [ LIGHT MODE / 白天 ] 之类的文字分组标题：色块 + 一条微弱点线分隔 */
+    var html = '<div class="skin-group" data-mode="light">' +
+      '<div class="skin-group-list" role="group" aria-label="Light">' + lightThemes.map(themeChip).join('') + '</div>' +
+      '</div>' +
+      '<div class="skin-divider" role="separator" aria-hidden="true"></div>' +
+      '<div class="skin-group" data-mode="dark">' +
+      '<div class="skin-group-list" role="group" aria-label="Dark">' + darkThemes.map(themeChip).join('') + '</div>' +
+      '</div>';
     panel.innerHTML = html;
     document.body.appendChild(panel);
 
@@ -197,7 +196,7 @@
     paintPanelState(state);
     placePanel();
     if (panelBtn) {
-      panelBtn.setAttribute('aria-expanded', 'true');
+      panelBtn.setAttribute('data-expanded', 'true');
       var first = panel.querySelector('.skin-theme');
       if (first && first.focus) first.focus({ preventScroll: true });
     }
@@ -208,7 +207,7 @@
   function closePanel(focusBack) {
     if (!panel) return;
     panel.hidden = true;
-    if (panelBtn) panelBtn.setAttribute('aria-expanded', 'false');
+    if (panelBtn) panelBtn.setAttribute('data-expanded', 'false');
     document.removeEventListener('click', outsideClick, true);
     document.removeEventListener('keydown', onKeydown, true);
     if (focusBack && panelBtn && panelBtn.focus) panelBtn.focus({ preventScroll: true });
@@ -224,18 +223,56 @@
     if (e.key === 'Escape') closePanel(true);
   }
 
-  function bindButton() {
-    var btn = document.getElementById('skin-toggle');
-    if (!btn) return;
-    panelBtn = btn;
-    btn.setAttribute('aria-haspopup', 'dialog');
-    btn.setAttribute('aria-expanded', 'false');
-    btn.setAttribute('aria-controls', 'skin-panel');
-    btn.addEventListener('click', function (e) {
-      e.preventDefault();
-      if (panel && !panel.hidden) closePanel(true);
+  function bindSwitch() {
+    var sw = document.getElementById('skin-switch');
+    if (!sw) return;
+    panelBtn = sw;
+    sw.setAttribute('aria-controls', 'skin-panel');
+
+    var sun = document.getElementById('skin-sun');
+    var moon = document.getElementById('skin-moon');
+    var suppressClick = false;
+    var pressTimer = 0;
+
+    function clearPress() {
+      if (pressTimer) { clearTimeout(pressTimer); pressTimer = 0; }
+    }
+    function pick(id, e) {
+      if (e) e.preventDefault();
+      if (suppressClick) { suppressClick = false; return; }
+      apply(id, true);
+      if (panel && !panel.hidden) closePanel(false);
+    }
+    if (sun) sun.addEventListener('click', function (e) { pick('light', e); });
+    if (moon) moon.addEventListener('click', function (e) { pick('default', e); });
+
+    /* 长按 / 右键 / Shift+F10 打开完整配色面板（不占顶部文字与按钮位） */
+    function togglePanel() {
+      if (panel && !panel.hidden) closePanel(false);
       else openPanel();
+    }
+    sw.addEventListener('pointerdown', function () {
+      clearPress();
+      suppressClick = false;
+      pressTimer = setTimeout(function () {
+        pressTimer = 0;
+        suppressClick = true;
+        togglePanel();
+      }, 550);
     });
+    sw.addEventListener('pointerup', clearPress);
+    ['pointerleave', 'pointercancel'].forEach(function (ev) {
+      sw.addEventListener(ev, function () { clearPress(); suppressClick = false; });
+    });
+    sw.addEventListener('pointermove', clearPress);
+    sw.addEventListener('contextmenu', function (e) { e.preventDefault(); togglePanel(); });
+    sw.addEventListener('keydown', function (e) {
+      if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+        e.preventDefault();
+        togglePanel();
+      }
+    });
+
     window.addEventListener('resize', function () {
       if (panel && !panel.hidden) placePanel();
     }, { passive: true });
@@ -327,7 +364,7 @@
   /* ---------------- 5. 启动 ---------------- */
   function init() {
     bootTheme();
-    bindButton();
+    bindSwitch();
     bootCursor();
     window.addEventListener('load', function () {
       styleName = detectStyle();

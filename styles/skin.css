@@ -274,54 +274,63 @@ body.detail-page .er-list a:hover{
   color:var(--bg-color);
 }
 
-/* ---------- 4. SKIN 按钮 ---------- */
+/* ---------- 4. 顶部明暗双图标开关（纯图标，无文字） ---------- */
 .top-actions{
   display:inline-flex;
   align-items:center;
   gap:8px;
   flex-wrap:wrap;
 }
-.skin-toggle{
+.skin-switch{
   margin-left:8px;
   display:inline-flex;
   align-items:center;
-  gap:7px;
-  padding:6px 10px;
-  font-family:var(--mono,"JetBrains Mono",Consolas,monospace);
-  font-size:11px;
-  font-weight:700;
-  letter-spacing:.14em;
-  line-height:1;
-  text-transform:uppercase;
+  gap:2px;
+  padding:2px;
   border:1px solid var(--accent-color);
+  border-radius:999px;
+  background:transparent;
+  box-shadow:0 0 16px -10px var(--glow-color);
+}
+.skin-btn{
+  width:30px;
+  height:30px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:var(--text-color);
+  font-size:15px;
+  line-height:1;
   cursor:pointer;
   -webkit-appearance:none;
   appearance:none;
-  transition:background-color .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease;
+  transition:background-color .22s ease,box-shadow .22s ease,transform .22s ease;
 }
-.skin-toggle .skin-icon{font-size:12px;line-height:1}
-.skin-toggle .skin-word{letter-spacing:.16em}
-.skin-toggle .skin-b{opacity:.75}
-.skin-toggle .skin-sep{opacity:.6}
-.skin-toggle .skin-name{
-  font-size:9px;
-  letter-spacing:.18em;
-  opacity:.8;
-  min-width:3.4em;
+.skin-btn .skin-glyph{
+  display:block;
+  font-size:15px;
+  line-height:1;
+  filter:saturate(.9);
 }
-.skin-toggle .skin-mode{
-  font-size:9px;
-  letter-spacing:.06em;
-  color:var(--accent-color);
-  border-left:1px solid var(--line-color);
-  padding-left:8px;
-  white-space:nowrap;
+.skin-btn:hover,
+.skin-btn:focus-visible{
+  background:var(--accent-color);
+  outline:none;
+  box-shadow:0 0 16px -3px var(--glow-color);
 }
-.skin-toggle[data-mode="light"] .skin-mode{color:var(--accent-color)}
+.skin-btn:active{transform:scale(.92)}
+.skin-btn.is-on{
+  background:var(--accent-color);
+  box-shadow:0 0 14px -2px var(--glow-color);
+}
 @media (max-width:520px){
-  .skin-toggle{padding:5px 7px;font-size:10px;gap:5px}
-  .skin-toggle .skin-name{display:none}
-  .skin-toggle .skin-mode{border-left:0;padding-left:0}
+  .skin-switch{margin-left:4px;padding:1px}
+  .skin-btn{width:26px;height:26px}
+  .skin-btn .skin-glyph{font-size:13px}
 }
 
 /* ---------- 4b. 明暗分组面板 ---------- */
@@ -355,6 +364,12 @@ body.detail-page .er-list a:hover{
 .skin-panel-head b{font-size:11px;letter-spacing:.2em;color:var(--accent-color)}
 .skin-panel-head span{font-size:9px;letter-spacing:.12em;color:var(--mute-color)}
 .skin-group + .skin-group{margin-top:12px}
+.skin-divider{
+  height:1px;
+  margin:9px 2px;
+  background:var(--line-color);
+  opacity:.55;
+}
 .skin-group-head{
   display:flex;
   align-items:baseline;
@@ -412,20 +427,18 @@ body.detail-page .er-list a:hover{
   .skin-group-hint{display:none}
 }
 
-/* 详情页：HUD 隐藏，[ 🎨 SKIN ] 固定在语言按钮左侧 */
-body.detail-page .skin-toggle{
+/* 详情页：HUD 隐藏，明暗双图标固定在语言按钮左侧 */
+body.detail-page .skin-switch{
   position:fixed;
   top:16px;
-  right:112px;
+  right:62px;
   z-index:70;
-  padding:8px 12px;
+  margin-left:0;
 }
 @media (max-width:768px){
-  body.detail-page .skin-toggle{
+  body.detail-page .skin-switch{
     top:10px;
-    right:92px;
-    padding:7px 9px;
-    font-size:10px;
+    right:52px;
   }
 }
 

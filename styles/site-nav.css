@@ -243,14 +243,14 @@ body.detail-page.has-site-nav .viewer {
 
 body.detail-page.has-site-nav a.back,
 body.detail-page.has-site-nav .lang-toggle,
-body.detail-page.has-site-nav .skin-toggle {
+body.detail-page.has-site-nav .skin-switch {
   top: calc(var(--site-nav-h) + 10px);
 }
 
 @media (max-width: 768px) {
   body.detail-page.has-site-nav a.back,
   body.detail-page.has-site-nav .lang-toggle,
-  body.detail-page.has-site-nav .skin-toggle {
+  body.detail-page.has-site-nav .skin-switch {
     top: calc(var(--site-nav-h) + 8px);
   }
 }
