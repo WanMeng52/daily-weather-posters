@@ -281,7 +281,6 @@ body.cover-open .cover-return {
   .sub-title { margin-bottom: 42px; font-size: .7rem; letter-spacing: .24em; text-indent: .24em; }
   .btn-group { flex-wrap: wrap; justify-content: center; }
   .cover-btn { min-width: 0; padding: 12px 18px; font-size: .85rem; }
-  .hud-sprite { display: none; } /* 手机端隐藏精灵，防止出界 */
   .cover-return { width: 56px; height: 56px; }
 }
 
@@ -417,36 +416,79 @@ body.cover-open .cover-return {
     border-color: rgba(255,255,255,0.3) !important;
 }
 
-/* ==========================================================================
-   17) 单精灵多段连贯动作（平移 → 跳跃 → 翻滚 → 再平移 → 小跳）
-   只有一个 .hud-sprite 节点，一条 animation 控制全部位移与姿态。
-   ========================================================================== */
-.hud-sprite {
-    position: absolute; 
-    top: -16px; 
-    width: 12px; height: 12px; 
-    background: var(--accent-color); 
-    border-radius: 3px; 
-    box-shadow: 0 0 15px var(--accent-color);
-    z-index: 20;
-    /* 一个动画控制所有动作：平移、跳跃、翻滚 */
-    animation: multiAction 8s infinite linear;
+/* ================= 精灵皮球终极版 ================= */
+
+/* 1. 父容器定位基准：确保皮球只在按钮排布范围内跳动 */
+.btn-container {
+    position: relative; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center;
 }
 
-/* 这个动画让精灵在一趟旅行中经历：平移、跳跃、翻滚、再平移 */
-@keyframes multiAction {
-    /* 平移起步 */
-    0%   { left: 0%; transform: translateY(0) rotate(0deg); }
-    20%  { left: 20%; transform: translateY(0) rotate(0deg); }
-    /* 跳跃 */
-    25%  { left: 25%; transform: translateY(-15px) rotate(0deg); }
-    30%  { left: 30%; transform: translateY(0) rotate(0deg); }
-    /* 翻滚跃起 */
-    45%  { left: 40%; transform: translateY(-25px) rotate(180deg); }
-    60%  { left: 50%; transform: translateY(0) rotate(360deg); }
-    /* 继续平移 */
-    80%  { left: 75%; transform: translateY(0) rotate(360deg); }
-    /* 最后小跳 */
-    90%  { left: 85%; transform: translateY(-10px) rotate(360deg); }
-    100% { left: 100%; transform: translateY(0) rotate(360deg); }
+/* 2. 发光 3D 皮球样式 */
+.hud-sprite {
+    position: absolute; 
+    top: -22px; 
+    left: 0; 
+    width: 16px; 
+    height: 16px; 
+    border: 1px solid var(--accent-color);
+    border-radius: 50%; /* 变成圆形皮球 */
+    box-shadow: inset 0 0 8px var(--accent-color), 0 0 15px var(--accent-color); /* 内发光与外发光 */
+    z-index: 20;
+    /* 动画：4秒一次来回，linear 匀速，alternate 自动原路回弹 */
+    animation: smartBounce 4s infinite alternate linear;
 }
+
+/* 3. 绘制皮球上的经纬线（科技感线条地球） */
+.hud-sprite::before {
+    content: ''; 
+    position: absolute; 
+    inset: 0; 
+    border-radius: 50%;
+    border-left: 1px solid var(--accent-color); 
+    border-right: 1px solid var(--accent-color); 
+    transform: scaleX(0.4); /* 纵向经线 */
+}
+.hud-sprite::after {
+    content: ''; 
+    position: absolute; 
+    inset: 0; 
+    border-radius: 50%;
+    border-top: 1px solid var(--accent-color); 
+    border-bottom: 1px solid var(--accent-color); 
+    transform: scaleY(0.4); /* 横向纬线 */
+}
+
+/* 防止内部有干扰元素 */
+.hud-sprite-inner { display: none !important; }
+
+/* 4. 抛物线循环跳跃 + 物理挤压感（基于父容器宽度） */
+@keyframes smartBounce {
+    /* 起点 */
+    0%   { left: 0%; transform: translateY(0) scaleY(1) scaleX(1) rotate(0deg); }
+    /* 第一跳 */
+    20%  { left: 20%; transform: translateY(-20px) scaleY(1.1) scaleX(0.9) rotate(90deg); }
+    40%  { left: 40%; transform: translateY(0) scaleY(0.7) scaleX(1.3) rotate(180deg); } /* 落地压扁 */
+    /* 第二跳 */
+    60%  { left: 60%; transform: translateY(-20px) scaleY(1.1) scaleX(0.9) rotate(270deg); }
+    80%  { left: 80%; transform: translateY(0) scaleY(0.7) scaleX(1.3) rotate(360deg); } /* 落地压扁 */
+    /* 终点 */
+    100% { left: calc(100% - 16px); transform: translateY(0) scaleY(1) scaleX(1) rotate(450deg); }
+}
+
+/* 5. 手机端自适应（防止跳出屏幕） */
+@media (max-width: 768px) {
+    .btn-container { width: 100%; padding: 0 20px; box-sizing: border-box; }
+    .hud-sprite { width: 12px; height: 12px; top: -18px; }
+    
+    @keyframes smartBounce {
+        0%   { left: 0%; transform: translateY(0) scaleY(1) scaleX(1); }
+        25%  { left: 25%; transform: translateY(-12px) scaleY(1.1) scaleX(0.9); }
+        50%  { left: 50%; transform: translateY(0) scaleY(0.7) scaleX(1.3); }
+        75%  { left: 75%; transform: translateY(-12px) scaleY(1.1) scaleX(0.9); }
+        100% { left: calc(100% - 12px); transform: translateY(0) scaleY(1) scaleX(1); }
+    }
+}
+/* ================= 代码结束 ================= */
