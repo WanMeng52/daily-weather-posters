@@ -472,3 +472,65 @@ body.cover-open .cover-return {
   .cover-btn,
   .tool-btn { transition: none; }
 }
+
+/* ==========================================================================
+   8) 手机端修复 + 磨砂流体背景（2026-12）
+   ========================================================================== */
+
+/* 磨砂光斑独立裁切层：模糊体积再大也不会把封面撑出滚动条 */
+.cover-bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* 磨砂流体背景 */
+.bg-blob {
+    position: absolute; filter: blur(80px); opacity: 0.35; z-index: -1;
+    border-radius: 50%; pointer-events: none; animation: float 20s infinite alternate ease-in-out;
+}
+.blob-1 { width: 60vw; height: 60vw; background: var(--accent-color); top: -10%; left: -10%; }
+.blob-2 { width: 50vw; height: 50vw; background: #4f46e5; bottom: -10%; right: -10%; animation-delay: -5s; }
+.blob-3 { width: 40vw; height: 40vw; background: #ec4899; top: 40%; left: 30%; animation-delay: -10s; }
+@keyframes float {
+    0% { transform: translate(0, 0) scale(1); border-radius: 50%; }
+    100% { transform: translate(10vw, 10vh) scale(1.2); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
+}
+
+/* 封面容器基础排版 */
+#force-cover-page { display: flex; align-items: center; justify-content: center; overflow-y: auto; overflow-x: hidden; padding: 20px; box-sizing: border-box; }
+.cover-content {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%;
+    margin: auto;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif !important;
+    color: var(--text-color) !important;
+}
+.main-title {
+    font-size: clamp(3rem, 8vw, 8rem); font-weight: 900; line-height: 0.85;
+    text-align: center; margin-bottom: 20px; letter-spacing: -0.05em;
+}
+.sub-title { font-family: monospace; letter-spacing: 0.3em; opacity: 0.6; margin-bottom: 50px; }
+.btn-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; margin-bottom: 40px; width: 100%; }
+.cover-btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 15px 25px; border: 1px solid var(--accent-color); background: transparent;
+    color: var(--accent-color); text-decoration: none; font-weight: bold;
+    font-family: monospace; transition: all 0.3s ease; cursor: pointer;
+}
+.cover-btn:hover { background: var(--accent-color); color: var(--bg-color); transform: translateY(-3px); }
+.tool-group { display: flex; gap: 15px; justify-content: center; }
+.tool-btn {
+    padding: 10px 20px; border: 1px solid var(--text-color); background: transparent;
+    color: var(--text-color); cursor: pointer; font-family: monospace; transition: 0.3s;
+}
+.tool-btn:hover { border-color: var(--accent-color); color: var(--accent-color); }
+
+/* 手机端彻底修复 */
+@media (max-width: 768px) {
+    .main-title { font-size: 3rem; }
+    .btn-group { flex-direction: column; width: 100%; max-width: 300px; }
+    .cover-btn { width: 100%; padding: 12px 10px; box-sizing: border-box; }
+    .bg-blob { opacity: 0.2; filter: blur(50px); }
+}
