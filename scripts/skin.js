@@ -1,8 +1,8 @@
 /* ==========================================================================
    HJ-POSTER · skin.js —— 明暗双模式换肤系统 + 面板 + 动态准星
-   1) 两套模式：[ LIGHT MODE / 白天 ]（极简白 / 日光灰）
-                 [ DARK MODE / 黑夜 ]（机能绿 / 赛博紫 / 深海蓝 / 废土黄 / 赛博红）
-   2) 右上角 [ 🎨 SKIN ] 打开分组面板，点选任一主题即时切换并持久化
+   1) 七套预设：LIGHT（极简白 / 日光灰）+ DARK（机能绿 / 赛博紫 / 深海蓝 / 废土黄 / 赛博红）
+   2) 顶部太阳 / 月亮为内联 SVG 线框图标：太阳强制亮色，月亮强制暗色；
+      末尾滑杆按钮 / 长按 / 右键打开分组面板，点选七套之一即时切换并持久化
    3) 背景 / 文字 / 卡片边框 / HUD 全部由 skin.css 变量驱动
    4) div#cursor 用 requestAnimationFrame 平滑跟随，移动端自动禁用
    ========================================================================== */
@@ -75,9 +75,13 @@
   /* 顶部双图标：纯图标无文字，直接绑定明 / 暗；当前模式高亮 */
   function updateButton(t) {
     var sw = document.getElementById('skin-switch');
-    if (sw) sw.setAttribute('data-mode', t.mode);
+    if (sw) {
+      sw.setAttribute('data-mode', t.mode);
+      sw.setAttribute('data-theme', t.id);
+    }
     var sun = document.getElementById('skin-sun');
     var moon = document.getElementById('skin-moon');
+    var more = document.getElementById('skin-more');
     if (sun) {
       var lightOn = t.mode === 'light';
       sun.classList.toggle('is-on', lightOn);
@@ -87,6 +91,10 @@
       var darkOn = t.mode === 'dark';
       moon.classList.toggle('is-on', darkOn);
       moon.setAttribute('aria-pressed', darkOn ? 'true' : 'false');
+    }
+    if (more) {
+      more.setAttribute('title', '配色面板 · ' + t.cn);
+      more.setAttribute('aria-label', '配色面板 / Palette · ' + t.cn);
     }
   }
 
@@ -197,6 +205,7 @@
     placePanel();
     if (panelBtn) {
       panelBtn.setAttribute('data-expanded', 'true');
+      panelBtn.setAttribute('aria-expanded', 'true');
       var first = panel.querySelector('.skin-theme');
       if (first && first.focus) first.focus({ preventScroll: true });
     }
@@ -207,7 +216,10 @@
   function closePanel(focusBack) {
     if (!panel) return;
     panel.hidden = true;
-    if (panelBtn) panelBtn.setAttribute('data-expanded', 'false');
+    if (panelBtn) {
+      panelBtn.setAttribute('data-expanded', 'false');
+      panelBtn.setAttribute('aria-expanded', 'false');
+    }
     document.removeEventListener('click', outsideClick, true);
     document.removeEventListener('keydown', onKeydown, true);
     if (focusBack && panelBtn && panelBtn.focus) panelBtn.focus({ preventScroll: true });
@@ -215,7 +227,10 @@
 
   function outsideClick(e) {
     if (!panel) return;
-    if (panel.contains(e.target) || (panelBtn && panelBtn.contains(e.target))) return;
+    var sw = document.getElementById('skin-switch');
+    if (panel.contains(e.target) ||
+        (panelBtn && panelBtn.contains(e.target)) ||
+        (sw && sw.contains(e.target))) return;
     closePanel(false);
   }
 
@@ -226,8 +241,10 @@
   function bindSwitch() {
     var sw = document.getElementById('skin-switch');
     if (!sw) return;
-    panelBtn = sw;
+    var more = document.getElementById('skin-more');
+    panelBtn = more || sw;
     sw.setAttribute('aria-controls', 'skin-panel');
+    if (more) more.setAttribute('aria-controls', 'skin-panel');
 
     var sun = document.getElementById('skin-sun');
     var moon = document.getElementById('skin-moon');
@@ -246,14 +263,23 @@
     if (sun) sun.addEventListener('click', function (e) { pick('light', e); });
     if (moon) moon.addEventListener('click', function (e) { pick('default', e); });
 
-    /* 长按 / 右键 / Shift+F10 打开完整配色面板（不占顶部文字与按钮位） */
+    /* 长按 / 右键 / Shift+F10 / 末尾滑杆按钮打开完整配色面板 */
     function togglePanel() {
       if (panel && !panel.hidden) closePanel(false);
       else openPanel();
     }
-    sw.addEventListener('pointerdown', function () {
+    if (more) {
+      more.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (suppressClick) { suppressClick = false; return; }
+        togglePanel();
+      });
+    }
+    sw.addEventListener('pointerdown', function (e) {
       clearPress();
       suppressClick = false;
+      if (more && more.contains(e.target)) return;
       pressTimer = setTimeout(function () {
         pressTimer = 0;
         suppressClick = true;

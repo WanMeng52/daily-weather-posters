@@ -512,7 +512,12 @@
          注意：不再保留“空 iframe 节点”，离屏即 removeChild。
      ============================================================ */
   function bootCardVirtualize() {
-    var cards = [].slice.call(document.querySelectorAll('.card'));
+    /* 首页 .grid 内的卡片由内联筛选脚本统一虚拟化（含筛选状态），
+       这里只接管它未标记的卡片（如今日盲盒 / 独立展板），避免同一张卡被两套
+       IntersectionObserver 重复 mount / unmount 造成 iframe 反复加载。 */
+    var cards = [].slice.call(document.querySelectorAll('.card')).filter(function (c) {
+      return !c.__dynManaged;
+    });
     if (!cards.length) return;
 
     function shotOf(c) { return c.querySelector('.shot'); }
@@ -589,18 +594,26 @@
 
     var MAX_LIVE = 4;
 
-    function evictOne() {
-      var mounted = document.querySelectorAll('.card iframe[src]');
-      if (!mounted.length) return;
+    function liveManaged() {
+      var n = 0;
+      cards.forEach(function (c) {
+        var f = c.querySelector('iframe[src]');
+        if (f) n++;
+      });
+      return n;
+    }
+
+    function evictOne(exclude) {
       var mid = window.innerHeight / 2;
       var worst = null, worstD = -1;
-      for (var i = 0; i < mounted.length; i++) {
-        var c = mounted[i].closest('.card');
-        if (!c || c.__near) continue;
+      cards.forEach(function (c) {
+        if (c === exclude) return;
+        var f = c.querySelector('iframe[src]');
+        if (!f) return;
         var r = c.getBoundingClientRect();
         var d = Math.abs((r.top + r.height / 2) - mid);
         if (d > worstD) { worstD = d; worst = c; }
-      }
+      });
       if (worst) unmount(worst);
     }
 
@@ -609,15 +622,15 @@
         var c = en.target;
         c.__near = en.isIntersecting;
         if (en.isIntersecting) {
-          if (document.querySelectorAll('.card iframe[src]').length >= MAX_LIVE) {
-            evictOne();
+          if (liveManaged() >= MAX_LIVE) {
+            evictOne(c);
           }
           mount(c);
         } else {
           unmount(c);
         }
       });
-    }, { rootMargin: '260px 0px' });
+    }, { rootMargin: '200px 0px' });
 
     cards.forEach(function (c) {
       var shot = shotOf(c);

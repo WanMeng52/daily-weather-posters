@@ -17,7 +17,8 @@ body::after{
   opacity:.055;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.9'/></svg>");
   background-size:140px 140px;
-  animation:fx-grain 1.2s steps(3) infinite;
+  /* 颗粒只做低频位移：降低全屏固定层的重绘次数（原 1.2s → 2.6s） */
+  animation:fx-grain 2.6s steps(2) infinite;
 }
 @keyframes fx-grain{
   0%{background-position:0 0}
