@@ -92,7 +92,11 @@
 
   /* 画廊 */
   main{padding-top:48px;max-width:100%;overflow-x:hidden}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:44px 26px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:44px 26px;align-items:start}
+  /* ===== 画廊首图放大（Hero Effect）：桌面端第一张卡片跨两列 ===== */
+  .grid > .card:first-child{grid-column:span 2}
+  /* 跨列后 .shot 仍按 9/16 等比撑满两列（iframe 由 fitFrame 以 max(w/560,h/995) 等比缩放），
+     只放大不拉伸；移动端在 768px 断点取消跨列 */
   .card{
     display:block;text-decoration:none;color:inherit;position:relative;
     transition:transform .22s ease;
@@ -403,6 +407,8 @@
     h1{font-size:clamp(40px,11vw,92px);letter-spacing:-.06em}
     .sub{font-size:9px;display:none}
     .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 14px}
+    /* 移动端取消首图跨列放大，保持单列自适应 */
+    .grid > .card:first-child{grid-column:auto}
     .cap{font-size:9px;padding:9px;gap:4px 8px}
     .cap > span:first-child,.cap > span:last-child{font-size:9px}
     .cap b{font-size:9px}

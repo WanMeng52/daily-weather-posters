@@ -9,9 +9,9 @@
  *  1. 绝不覆盖旧作（同名文件存在则跳过）。
  *  2. 最近 14 天用过的流派不再抽；最近 3 天的版式结构不再用。
  *  3. 双轨制质量系统：
- *     · 底线轨 evolution_rules.md —— 仅两条底线：
- *         严禁元素严重重叠 / 溢出；高饱和主色 ≤ 3 种；
- *         不限制留白与字号比例。
+ *     · 底线轨 evolution_rules.md —— 三条底线：
+ *         严禁元素严重重叠 / 溢出；高饱和主色 ≤ 3 种；字号锁 80–200px（防超大文字破版）；
+ *         留白仍不设下限。
  *     · 创新轨 PIONEER_PROMPT —— 每日强制注入先锋微排版提示词，
  *         在流派基础上故意倾斜 / 错位 / 极窄边框，展现前瞻性。
  *
@@ -62,6 +62,8 @@ const RULES_DEFAULT = {
   titleMinPx: 80, noteMinPx: 10, noteMaxPx: 12, notePx: 11,
   whitespaceMin: 0.30, accentMax: 1, gridColumns: 12, gridBaselinePx: 48,
   gridLinePx: 1, gridOpacity: 0.07, edgeClearancePx: 48, accentAreaMax: 0.12,
+  /* 字号上限：仅 constrainTypeScale 开启时生效，防止生成式超大标题撑破版面 */
+  titleMaxPx: 200,
 };
 const rulesDoc = readFirst([join(ROOT, 'design_rules.md'), join(WS, 'design_rules.md')]);
 let RULES = { ...RULES_DEFAULT };
@@ -87,7 +89,7 @@ const BOTTOMLINE = {
   forbidOverlapOverflow: true,
   maxSaturatedColors: 3,
   constrainWhitespace: false,
-  constrainTypeScale: false,
+  constrainTypeScale: true,
 };
 if (evoDoc) {
   const em = evoDoc.text.match(/```json\s*([\s\S]*?)```/);
@@ -855,11 +857,47 @@ function festivalHud(f) {
   return f ? `<div class="festival-hud" role="status">FESTIVAL: ${esc(f.name)}</div>` : '';
 }
 
+/* ==================================================================
+ * 色彩兜底：背景 / 文字对比度过低时，强制切成纯黑或纯白
+ *   ——只处理 ink（正文色 token），不干预流派自己的点缀色。
+ *   对比度按 WCAG 相对亮度计算（阈值 4.5，即 AA 正文档）。
+ * ================================================================== */
+function parseHex(v) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(v || '').trim());
+  if (!m) return null;
+  let hex = m[1];
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+}
+function relLuminance(rgb) {
+  const ch = rgb.map(v => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+function contrastRatio(a, b) {
+  const la = relLuminance(a), lb = relLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+/* 返回可读的文字色：对比度达标保留原色，否则按背景明暗取黑 / 白中对比更高者 */
+function readableInk(bg, ink, minRatio = 4.5) {
+  const bgRgb = parseHex(bg), inkRgb = parseHex(ink);
+  if (!bgRgb || !inkRgb) return ink;
+  if (contrastRatio(bgRgb, inkRgb) >= minRatio) return ink;
+  const white = contrastRatio(bgRgb, [255, 255, 255]);
+  const black = contrastRatio(bgRgb, [0, 0, 0]);
+  return white >= black ? '#FFFFFF' : '#000000';
+}
+
 function renderPoster(c) {
-  const st = c.style, p = st.palette, t = st.type;
-  /* 双轨制：仅当 evolution_rules.md 要求时才锁字号；默认释放给流派与微排版 */
+  const st = c.style, t = st.type;
+  const raw = st.palette || {};
+  /* 防御：底色与字色对比度不足时强制改写 ink，避免 AI 生成的“灰字灰底”不可读 */
+  const p = { ...raw, ink: readableInk(raw.bg, raw.ink) };
+  /* 双轨制：constrainTypeScale 开启时锁字号（下限 80px + 上限 titleMaxPx），防超大文字破坏版面 */
   const typeRules = BOTTOMLINE.constrainTypeScale
-    ? `.p .title{font-size:max(${RULES.titleMinPx}px,var(--ts))!important;line-height:.82!important;letter-spacing:-.035em!important;white-space:normal!important;overflow-wrap:anywhere}
+    ? `.p .title{font-size:clamp(${RULES.titleMinPx}px,var(--ts),${RULES.titleMaxPx || 200}px)!important;line-height:.82!important;letter-spacing:-.035em!important;white-space:normal!important;overflow-wrap:anywhere}
 .p .kicker,.p .tag,.p .foot,.p .meta,.p .k,.p .sub,.p .note,.p .sp,.p dt,.p dd,.p .v,.p .chip{font-size:${RULES.notePx}px!important;line-height:1.55!important}`
     : `.p .title{line-height:.82!important;letter-spacing:-.035em!important;white-space:normal!important;overflow-wrap:anywhere}`;
   const css = `
@@ -908,7 +946,7 @@ ${seoMeta(`${c.date} · ${st.name} — HJ-POSTER`, `archive/${c.file}`)}
 <body${festivalBodyClass(c.festival)}>
 <!-- SELF-CONSTRAINT: ${PROMPT} -->
 <!-- PIONEER-PROMPT: ${PIONEER_PROMPT} -->
-<!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace/type-scale=free -->
+<!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace=${BOTTOMLINE.constrainWhitespace ? 'constrained' : 'free'} · type-scale=${BOTTOMLINE.constrainTypeScale ? `clamp ${RULES.titleMinPx}-${RULES.titleMaxPx || 200}px` : 'free'} · ink=${p.ink} (bg=${p.bg}) -->
 <div class="p l-${LAYOUTS[c.layout].cls || c.layout}">
 ${photoLayer(c.photo || '')}
 <div class="motif m-${c.motif}" aria-hidden="true"></div>
