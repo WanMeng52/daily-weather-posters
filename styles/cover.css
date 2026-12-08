@@ -1,15 +1,10 @@
 /* ==========================================================================
    COVER · 封面层（index.html 专用）
-   1) 全屏容器与入场 / 退场过渡
-   2) canvas 粒子背景
-   3) 品牌标题（Logo 与 DAILY 同行、垂直居中）
-   4) 入口按钮组（ENTER / WORK / GITHUB / ABOUT）
-   5) 返回封面圆钮
-   6) 响应式 & 减少动态
-   DOM 由 index.html 末尾的封面脚本创建。
+   极简科技风：纯净 Logo / 巨型排印 / 细边按钮 / 巡逻精灵 / 三场景背景
+   DOM 由 index.html 末尾的封面脚本创建，随封面一起销毁。
    ========================================================================== */
 
-/* 1) 容器 ------------------------------------------------------------------ */
+/* 1) 全屏容器与入场 / 退场过渡 ------------------------------------------- */
 #force-cover-page {
   position: fixed;
   inset: 0;
@@ -18,41 +13,41 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  padding: 20px;
+  box-sizing: border-box;
   isolation: isolate;
-  background: #0B0B0C;
-  color: #F5F6F4;
+  background: #f5f5f7;
+  color: var(--text-color, #1d1d1f);
   user-select: none;
   -webkit-user-select: none;
   transform: translateY(-100%);
   transition: transform .8s cubic-bezier(.76, 0, .24, 1),
-              background-color .6s ease-in-out,
-              color .6s ease-in-out,
+              background .8s ease,
+              color .8s ease,
               border-color .6s ease-in-out;
   will-change: transform;
 }
 
-/* 上滑入场 / 上滑退场由 JS 切换 is-open 控制 */
+/* 上滑入场 / 退场由 JS 切换 is-open 控制 */
 #force-cover-page.is-open { transform: translateY(0); }
 #force-cover-page:focus { outline: none; }
 #force-cover-page.is-closing { pointer-events: none; }
 
-/* 指针可见性：封面层不继承 skin.css 的自定义准星（html.has-cursor 下的 cursor:none），
-   保证鼠标永远可见；按钮/链接恢复手型。 */
+/* 封面层不继承全站自定义准星，保证鼠标永远可见；按钮恢复手型 */
 #force-cover-page,
 #force-cover-page * { cursor: default; }
-
 #force-cover-page a,
 #force-cover-page button,
 #force-cover-page [role="button"] { cursor: pointer; }
 
-/* 暗角：四周略收，把视线收拢到中心的标题与按钮 */
+/* 极轻暗角：把视线收拢到中心，不参与任何交互 */
 #force-cover-page::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: radial-gradient(115% 85% at 50% 45%, transparent 30%, rgba(0, 0, 0, .55) 100%);
+  background: radial-gradient(115% 85% at 50% 45%, transparent 35%, rgba(0, 0, 0, .35) 100%);
 }
 
 /* 2) 粒子背景 -------------------------------------------------------------- */
@@ -67,152 +62,176 @@
 }
 
 /* 3) 内容层 ---------------------------------------------------------------- */
-.cover-inner {
+.cover-content {
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   width: 100%;
   max-width: 1100px;
-  padding: 0 24px;
+  margin: auto;
   text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text-color, #1d1d1f);
 }
 
-.cover-title {
-  margin: 0;
-  font-family: var(--mono, "JetBrains Mono", monospace);
-  font-size: clamp(3.5rem, 11vw, 9rem);
-  font-weight: 900;
-  line-height: .85;
-  letter-spacing: -.05em;
-  color: #fff;
-}
-
-/* 每行一个 flex：Logo 与文字垂直居中对齐，视觉上融为一体 */
-.cover-title__line {
+.cover-hero {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: .16em;
 }
 
-/* 1.5em 以缩小后的字号（.48em）为基准 ≈ 标题字高的 0.72，
-   与 “DAILY” 的视觉高度齐平，不会把标题压垮 */
-.cover-title__logo {
-  flex: 0 0 auto;
-  width: 1.5em;
-  height: 1.5em;
-  font-size: .48em;
-  border-radius: .18em;
-  background: #0A0A0A;
-  box-shadow: 0 0 0 1px rgba(245, 246, 244, .14);
+/* 4) Logo：极度纯净，无任何底框 ------------------------------------------- */
+.pure-logo {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+  margin-bottom: 24px;
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .15));
+  animation: floatLogo 4s infinite alternate ease-in-out;
+}
+@keyframes floatLogo {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-8px); }
 }
 
-/* 第二行用描边处理，让超重标题有前后层次；不支持时退回实心白 */
-@supports (-webkit-text-stroke: 1px #fff) {
-  .cover-title__line--outline {
-    color: transparent;
-    -webkit-text-stroke: 1.5px rgba(245, 246, 244, .62);
-  }
+/* 5) 巨型极简文字 ---------------------------------------------------------- */
+.main-title {
+  font-size: clamp(3rem, 8vw, 7rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -.03em;
+  text-align: center;
+  margin: 0 0 16px;
+  color: var(--text-color, #1d1d1f);
+  font-family: inherit;
+  transition: color .8s ease, text-shadow .8s ease;
 }
 
-.cover-kicker {
-  margin: 34px 0 0;
-  font-family: var(--mono, "JetBrains Mono", monospace);
-  font-size: .78rem;
-  letter-spacing: .34em;
-  text-indent: .34em; /* 抵消末字符字距，保持视觉居中 */
-  color: var(--mute, #7E8489);
+.main-title > span {
+  display: inline-block;
+  transition: all .4s cubic-bezier(.16, 1, .3, 1);
+}
+
+.sub-title {
+  margin: 0 0 60px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .3em;
+  text-indent: .3em;
+  opacity: .5;
+  font-size: .8rem;
   text-transform: uppercase;
 }
 
-/* 中英文切换：标题整体淡出上移 → 换字 → 淡入回落 */
-.text-fade-out {
-  opacity: 0;
-  transform: translateY(-10px);
-  transition: all .3s ease;
+/* 6) 按钮容器与巡逻精灵 ---------------------------------------------------- */
+.btn-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 10;
 }
 
-.text-fade-in {
-  opacity: 1;
-  transform: translateY(0);
-  transition: all .3s ease;
+/* 巡逻精灵：在按钮组宽度内左右往返；用 left 百分比保证任意屏宽都不越界 */
+.hud-sprite {
+  position: absolute;
+  top: -14px;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  background: var(--accent-color, #CCFF00);
+  border-radius: 4px;
+  box-shadow: 0 0 15px var(--accent-color, #CCFF00);
+  pointer-events: none;
+  z-index: 20;
+  animation: patrol 6s infinite alternate ease-in-out;
+}
+@keyframes patrol {
+  0% { left: 0; opacity: .5; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { left: calc(100% - 12px); opacity: .5; }
 }
 
-/* 4) 入口按钮组 ------------------------------------------------------------ */
-.cover-actions {
+/* 7) 按钮：极度规整 -------------------------------------------------------- */
+.btn-group {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 14px;
-  margin-top: clamp(34px, 6vh, 64px);
+  gap: 12px;
+  margin-bottom: 30px;
 }
 
-/* 所有入口共用同一套皮肤：荧光绿细边 + 透明底 */
 .cover-btn {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
-  padding: 13px 30px;
-  border: 1px solid var(--accent-color, #CCFF00);
-  background: transparent;
-  color: var(--accent-color, #CCFF00);
-  font-family: var(--mono, "JetBrains Mono", monospace);
-  font-size: .82rem;
-  font-weight: 500;
-  letter-spacing: .2em;
+  gap: 8px;
+  min-width: 120px;
+  padding: 14px 24px;
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: bold;
+  font-size: .9rem;
   line-height: 1;
+  white-space: nowrap;
   text-decoration: none;
   text-transform: uppercase;
+  border: 1px solid rgba(128, 128, 128, .3);
+  color: var(--text-color, #1d1d1f);
+  background: transparent;
+  transition: all .3s cubic-bezier(.16, 1, .3, 1);
   cursor: pointer;
-  transition: background .25s, color .25s, border-color .6s ease-in-out, box-shadow .25s, transform .25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cover-btn .icon {
+  flex: 0 0 auto;
+  font-size: 1.05em;
+  line-height: 1;
 }
 
 .cover-btn:hover,
 .cover-btn:focus-visible {
-  background: var(--accent-color, #CCFF00);
-  color: #0B0B0C;
-  box-shadow: 0 0 30px -8px var(--accent-color, #CCFF00);
-  transform: translateY(-2px);
+  border-color: var(--text-color, #1d1d1f);
+  transform: translateY(-3px);
+  background: rgba(128, 128, 128, .05);
+  outline: none;
+}
+.cover-btn:active { transform: translateY(0); }
+
+/* 8) 底部工具栏 ------------------------------------------------------------ */
+.tool-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  z-index: 10;
+}
+
+.tool-btn {
+  padding: 10px 20px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, .3);
+  background: transparent;
+  color: var(--text-color, #1d1d1f);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: .3s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tool-btn:hover,
+.tool-btn:focus-visible {
+  border-color: var(--text-color, #1d1d1f);
   outline: none;
 }
 
-.cover-btn:active { transform: translateY(0); }
-
-/* 主入口稍大一号，其余三个按钮保持同一套语言 */
-.cover-btn--enter {
-  padding: 15px 42px;
-  font-size: .92rem;
-}
-
-/* 封面工具钮：语言 / 明暗 —— 与入口共用同一套细边透明底皮肤，尺寸收敛 */
-.cover-btn--util {
-  min-height: 40px;
-  padding: 9px 16px;
-  font-size: .7rem;
-  letter-spacing: .14em;
-}
-
-.cover-btn--icon {
-  min-height: 40px;
-  width: 46px;
-  padding: 0;
-}
-
-.cover-mode-icon {
-  display: block;
-  width: 17px;
-  height: 17px;
-}
-
-/* 当前模式：亮色显示太阳，暗色显示月亮 */
-.cover-mode-sun { display: none; }
-html[data-mode="light"] .cover-mode-sun { display: block; }
-html[data-mode="light"] .cover-mode-moon { display: none; }
-
-/* 5) 返回封面圆钮（固定右下角，封面打开时隐藏） ---------------------------- */
+/* 9) 返回封面圆钮（主站右下角，封面打开时隐藏） ---------------------------- */
 .cover-return {
   position: fixed;
   right: clamp(16px, 3vw, 34px);
@@ -230,7 +249,7 @@ html[data-mode="light"] .cover-mode-moon { display: none; }
   border-radius: 50%;
   background: rgba(11, 11, 12, .74);
   color: var(--accent-color, #CCFF00);
-  font-family: var(--mono, "JetBrains Mono", monospace);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 8px;
   letter-spacing: .14em;
   cursor: pointer;
@@ -255,469 +274,45 @@ html[data-mode="light"] .cover-mode-moon { display: none; }
   outline: none;
 }
 
-/* 封面打开时收起返回钮，避免和封面层互相干扰 */
 body.cover-open .cover-return {
   opacity: 0;
   pointer-events: none;
   transform: translateY(14px);
 }
 
-/* 6) 响应式 & 减少动态 ------------------------------------------------------ */
-@media (max-width: 640px) {
-  .cover-actions { gap: 10px; }
-  .cover-btn {
-    min-height: 42px;
-    padding: 11px 18px;
-    font-size: .7rem;
-    letter-spacing: .14em;
-  }
-  .cover-btn--enter {
-    padding: 13px 26px;
-    font-size: .78rem;
-  }
-  .cover-kicker {
-    margin-top: 26px;
-    font-size: .68rem;
-    letter-spacing: .26em;
-    text-indent: .26em;
-  }
-  .cover-return {
-    width: 56px;
-    height: 56px;
-  }
-}
+/* 10) 多场景背景 ----------------------------------------------------------- */
+/* 每个场景自带文字色，浅底场景也不会出现白字压白底 */
+#force-cover-page[data-scene="sunlight"] { background: #f5f5f7; --text-color: #1d1d1f; --bg-color: #f5f5f7; }
+#force-cover-page[data-scene="rain"]     { background: #0a0a0f; --text-color: #f5f6f4; --bg-color: #0a0a0f; }
+#force-cover-page[data-scene="dream"]    { background: #1c102b; --text-color: #f0f0f0; --bg-color: #1c102b; }
 
-@media (prefers-reduced-motion: reduce) {
-  #force-cover-page { transition: none; }
-  .cover-btn,
-  .cover-return { transition: none; }
-  .text-fade-out,
-  .text-fade-in { transition: none; }
-}
+#force-cover-page[data-scene="rain"] .main-title { text-shadow: 0 0 20px rgba(204, 255, 0, .2); }
+#force-cover-page[data-scene="dream"] .main-title { text-shadow: 0 0 30px rgba(138, 43, 226, .4); }
 
-/* ==========================================================================
-   7) 封面重构：标题 / 按钮区 / 工具区（2026-12）
-   字体统一为系统无衬线，按钮区使用 Grid 解决移动端拥挤与换行错位
-   ========================================================================== */
-
-/* 内容层：必须高于 canvas 粒子(z-index 0) 与暗角(z-index 1) */
-.cover-content {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 1100px;
-  padding: 0 24px;
-  text-align: center;
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif !important;
-  color: var(--text-color, #F5F6F4) !important;
-}
-
-/* 标题：两行超重排印，DAILY 实心 / WEATHER 实心，行高压紧 */
-.main-title {
-  margin: 0 0 20px;
-  font-family: inherit;
-  font-size: clamp(3rem, 8vw, 8rem);
-  font-weight: 900;
-  line-height: .85;
-  letter-spacing: -.05em;
-  text-align: center;
-  color: inherit;
-  text-shadow: 0 10px 30px rgba(0, 0, 0, .28);
-}
-
-.main-title > span {
-  display: inline-block;   /* transform 动画需要块级化 */
-  transition: all .4s cubic-bezier(.16, 1, .3, 1);
-}
-
-.sub-title {
-  margin: 0 0 50px;
-  font-family: var(--mono, "JetBrains Mono", monospace);
-  font-size: .78rem;
-  letter-spacing: .3em;
-  text-indent: .3em;
-  opacity: .6;
-  text-transform: uppercase;
-}
-
-/* 按钮区：桌面五列等宽；按钮不再靠 padding 硬撑，避免移动端溢出 */
-.btn-group {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 15px;
-  width: 100%;
-  max-width: 1040px;
-  margin-bottom: 40px;
-}
-
-.cover-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 54px;
-  min-width: 0;
-  padding: 15px 18px;
-  border: 1px solid var(--accent-color, #CCFF00);
-  background: transparent;
-  color: var(--accent-color, #CCFF00);
-  font-family: var(--mono, "JetBrains Mono", monospace);
-  font-size: .82rem;
-  font-weight: 700;
-  letter-spacing: .12em;
-  line-height: 1;
-  text-align: center;
-  text-decoration: none;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: all .3s ease;
-}
-
-.cover-btn .icon {
-  flex: 0 0 auto;
-  font-size: 1.05em;
-  line-height: 1;
-}
-
-.cover-btn:hover,
-.cover-btn:focus-visible {
-  background: var(--accent-color, #CCFF00);
-  color: var(--bg-color, #0B0B0C);
-  transform: translateY(-3px);
-  outline: none;
-}
-
-.cover-btn:active { transform: translateY(0); }
-
-/* 工具区：语言 / 明暗 */
-.tool-group {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-}
-
-.tool-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 92px;
-  min-height: 40px;
-  padding: 10px 20px;
-  border: 1px solid var(--text-color, #F5F6F4);
-  background: transparent;
-  color: var(--text-color, #F5F6F4);
-  font-family: var(--mono, "JetBrains Mono", monospace);
-  font-size: .72rem;
-  letter-spacing: .12em;
-  line-height: 1;
-  cursor: pointer;
-  transition: .3s;
-}
-
-.tool-btn:hover,
-.tool-btn:focus-visible {
-  border-color: var(--accent-color, #CCFF00);
-  color: var(--accent-color, #CCFF00);
-  outline: none;
-}
-
-.tool-btn .cover-mode-icon {
-  width: 17px;
-  height: 17px;
-}
-
-/* 中等宽度：五列会挤，退成三列 */
-@media (max-width: 1024px) {
-  .btn-group { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-/* 移动端：两列网格，末项整行；标题与留白同步收紧 */
-@media (max-width: 768px) {
-  .cover-content { padding: 0 18px; }
-  .main-title {
-    font-size: clamp(2.6rem, 14vw, 4.6rem);
-    margin-bottom: 16px;
-  }
-  .sub-title {
-    margin-bottom: 32px;
-    font-size: .68rem;
-    letter-spacing: .26em;
-    text-indent: .26em;
-  }
-  .btn-group {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    width: 90vw;
-    max-width: 460px;
-    margin-bottom: 28px;
-  }
-  .cover-btn {
-    min-height: 50px;
-    padding: 12px;
-    font-size: .9rem;
-    gap: 8px;
-  }
-  .btn-group .cover-btn:last-child { grid-column: 1 / -1; }
-  .tool-group { gap: 12px; }
-  .tool-btn { min-width: 84px; padding: 9px 16px; font-size: .68rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .main-title > span,
-  .cover-btn,
-  .tool-btn { transition: none; }
-}
-
-/* ==========================================================================
-   8) 手机端修复 + 磨砂流体背景（2026-12）
-   ========================================================================== */
-
-/* 磨砂光斑独立裁切层：模糊体积再大也不会把封面撑出滚动条 */
-.cover-bg {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: -1;
-}
-
-/* 磨砂流体背景 */
-.bg-blob {
-    position: absolute; filter: blur(80px); opacity: 0.35; z-index: -1;
-    border-radius: 50%; pointer-events: none; animation: float 20s infinite alternate ease-in-out;
-}
-.blob-1 { width: 60vw; height: 60vw; background: var(--accent-color); top: -10%; left: -10%; }
-.blob-2 { width: 50vw; height: 50vw; background: #4f46e5; bottom: -10%; right: -10%; animation-delay: -5s; }
-.blob-3 { width: 40vw; height: 40vw; background: #ec4899; top: 40%; left: 30%; animation-delay: -10s; }
-@keyframes float {
-    0% { transform: translate(0, 0) scale(1); border-radius: 50%; }
-    100% { transform: translate(10vw, 10vh) scale(1.2); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
-}
-
-/* 封面容器基础排版 */
-#force-cover-page { display: flex; align-items: center; justify-content: center; overflow-y: auto; overflow-x: hidden; padding: 20px; box-sizing: border-box; }
-.cover-content {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%;
-    margin: auto;
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif !important;
-    color: var(--text-color) !important;
-}
-.main-title {
-    font-size: clamp(3rem, 8vw, 8rem); font-weight: 900; line-height: 0.85;
-    text-align: center; margin-bottom: 20px; letter-spacing: -0.05em;
-}
-.sub-title { font-family: monospace; letter-spacing: 0.3em; opacity: 0.6; margin-bottom: 50px; }
-.btn-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; margin-bottom: 40px; width: 100%; }
-.cover-btn {
-    display: flex; align-items: center; justify-content: center; gap: 10px;
-    padding: 15px 25px; border: 1px solid var(--accent-color); background: transparent;
-    color: var(--accent-color); text-decoration: none; font-weight: bold;
-    font-family: monospace; transition: all 0.3s ease; cursor: pointer;
-}
-.cover-btn:hover { background: var(--accent-color); color: var(--bg-color); transform: translateY(-3px); }
-.tool-group { display: flex; gap: 15px; justify-content: center; }
-.tool-btn {
-    padding: 10px 20px; border: 1px solid var(--text-color); background: transparent;
-    color: var(--text-color); cursor: pointer; font-family: monospace; transition: 0.3s;
-}
-.tool-btn:hover { border-color: var(--accent-color); color: var(--accent-color); }
-
-/* 手机端彻底修复 */
-@media (max-width: 768px) {
-    .main-title { font-size: 3rem; }
-    .btn-group { flex-direction: column; width: 100%; max-width: 300px; }
-    .cover-btn { width: 100%; padding: 12px 10px; box-sizing: border-box; }
-    .bg-blob { opacity: 0.2; filter: blur(50px); }
-}
-
-/* ==========================================================================
-   9) 封面专属交互层：Logo / 磨砂流体背景 / 气泡 / 鼠标拖尾（2026-12）
-   仅由 index.html 的封面脚本创建，随封面层一起销毁，不影响大厅层级。
-   ========================================================================== */
-
-/* 封面专属容器，最高层级隔离 */
-#force-cover-page {
-    position: fixed; inset: 0; z-index: 2147483647; overflow: hidden;
-    display: flex; align-items: center; justify-content: center;
-}
-
-/* 磨砂流体背景（仅限封面） */
-.bg-blob-container { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.bg-blob {
-    position: absolute; filter: blur(100px); opacity: 0.15;
-    border-radius: 50%; animation: morph 15s infinite alternate ease-in-out;
-}
-.blob-1 { width: 70vw; height: 70vw; background: var(--accent-color); top: -20%; left: -10%; }
-.blob-2 { width: 60vw; height: 60vw; background: #4f46e5; bottom: -20%; right: -10%; animation-delay: -7s; }
-@keyframes morph {
-    0% { transform: translate(0, 0) scale(1); border-radius: 50%; }
-    100% { transform: translate(10vw, 10vh) scale(1.1); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
-}
-
-/* 确保文字和按钮在背景之上 */
-.cover-content { position: relative; z-index: 10; }
-
-/* 鼠标拖尾光点 */
-.trail-dot {
-    position: absolute; width: 4px; height: 4px; border-radius: 50%;
-    background: var(--accent-color); pointer-events: none; z-index: 99999;
-    opacity: 0.5; filter: blur(1px); animation: fadeOut 0.4s ease-out forwards;
-}
-@keyframes fadeOut {
-    0% { transform: scale(1); opacity: 0.5; }
-    100% { transform: scale(0.1); opacity: 0; }
-}
-
-/* --- 与既有封面结构的衔接（不改变上面的视觉定义） ------------------------ */
-
-/* 旧规则把 .bg-blob 设为 z-index:-1；在独立容器内归零，保证流体可见 */
-.bg-blob-container .bg-blob { z-index: 0; }
-
-/* Logo 单独成行，尺寸由 HTML 内联样式控制，这里只做布局兜底 */
-.cover-logo { display: block; flex: 0 0 auto; object-fit: contain; }
-
-/* 拖尾容器铺满封面并放行鼠标事件；封面自身 z-index 为最大值，
-   所以光点必须挂在封面内部，挂在 body 上会被封面整层遮住 */
-#mouse-trail-container {
-    position: absolute; inset: 0; z-index: 99999;
-    overflow: hidden; pointer-events: none;
-}
-
-/* 窄屏保留纵向滚动能力（光斑由 .bg-blob-container 自行裁切），并给光斑减负 */
-@media (max-width: 768px) {
-    #force-cover-page { overflow-y: auto; }
-    .bg-blob { opacity: 0.2; filter: blur(60px); }
-}
-
-/* 减少动态：光斑不再动画，拖尾由 JS 直接跳过 */
-@media (prefers-reduced-motion: reduce) {
-    .bg-blob { animation: none; }
-}
-
-/* ==========================================================================
-   10) 封面终极质感：纯色高级文字（2026-12）
-   仅作用于封面层，随封面销毁；不改动大厅任何样式。
-   ========================================================================== */
-
-/* 标题：去掉脏渐变，回归干净纯色 + 极简投影 */
-.main-title {
-    font-size: clamp(4rem, 10vw, 9rem);
-    font-weight: 900; line-height: 0.85; text-align: center; letter-spacing: -0.05em;
-    color: #1a1a1a; /* 亮色模式下用纯深灰 */
-    text-shadow: 0 10px 30px rgba(0,0,0,0.08); /* 加极简阴影，不做渐变 */
-    position: relative; z-index: 2;
-}
-/* 暗色模式自动变白（全站暗色皮肤统一使用 data-mode="dark"） */
-[data-theme="dark"] .main-title,
-[data-mode="dark"] .main-title {
-    color: #ffffff;
-    text-shadow: 0 10px 30px rgba(255,255,255,0.1);
-}
-
-/* ==========================================================================
-   11) 视觉降噪：菱形 Logo / 巨型呼吸光影 / 天气粒子（2026-12）
-   仅作用于封面层，随封面销毁；不改动大厅任何样式。
-   ========================================================================== */
-
-/* 整体布局与呼吸感 */
-.cover-hero { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: 50px; z-index: 10; }
-
-/* 菱形 Logo（裁切 + 悬浮呼吸） */
-.logo-diamond {
-    width: 80px; height: 80px; position: absolute; top: -60px; z-index: 15;
-    background: #fff; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); /* 菱形 */
-    display: flex; justify-content: center; align-items: center;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-    animation: floatUpDown 4s infinite alternate ease-in-out;
-}
-.logo-diamond img { width: 60%; height: 60%; object-fit: contain; }
-
-/* 巨型呼吸光影（代替那些小气泡） */
-.giant-glow {
-    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-    width: 80vw; height: 80vw; max-width: 800px; max-height: 800px;
-    background: radial-gradient(circle, rgba(138,43,226,0.15) 0%, rgba(79,70,229,0.05) 50%, transparent 70%);
-    border-radius: 50%; z-index: 1; pointer-events: none; filter: blur(40px);
-    animation: breatheGlow 8s infinite alternate ease-in-out;
-}
-
-/* 主标题强化质感 */
-.main-title {
-    font-size: clamp(4rem, 12vw, 10rem); font-weight: 900; line-height: 0.85;
-    text-align: center; letter-spacing: -0.05em; position: relative; z-index: 10;
-    color: #1a1a1a; text-shadow: 0 20px 40px rgba(0,0,0,0.1);
-}
-[data-theme="dark"] .main-title { color: #fff; }
-
-/* 核心动画 */
-@keyframes floatUpDown { 0% { transform: translateY(0); } 100% { transform: translateY(-15px); } }
-@keyframes breatheGlow { 0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.6; } 100% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; } }
-
-/* 按钮间距拉开，增加呼吸感 */
-.btn-group { margin-top: 40px; margin-bottom: 30px; gap: 20px; }
-.tool-group { margin-top: 10px; }
-
-/* 副标题：旧规则 margin-bottom:50px 会把呼吸区撑开，这里归零 */
-.cover-hero .sub-title { margin-bottom: 0; }
-
-/* 全站暗色皮肤统一使用 data-mode="dark"，与 data-theme 双写保证标题可读 */
-[data-mode="dark"] .main-title { color: #fff; }
-
-/* 减少动态：关闭 Logo 悬浮与光影呼吸 */
-@media (prefers-reduced-motion: reduce) {
-    .logo-diamond, .giant-glow { animation: none; }
-}
-
-/* ==========================================================================
-   12) 多场景切换（sunlight / rain / dream）+ 鼠标交互精灵（2026-12）
-   仅作用于封面层，随封面销毁；不改动大厅任何样式。
-   ========================================================================== */
-
-/* 三种场景背景 */
-#force-cover-page[data-scene="sunlight"] { background: #f5f5f7; }
-#force-cover-page[data-scene="sunlight"] .main-title { color: #1d1d1f; text-shadow: none; }
-#force-cover-page[data-scene="rain"] { background: #0a0a0f; }
-#force-cover-page[data-scene="rain"] .main-title { color: #ffffff; text-shadow: 0 0 20px rgba(204, 255, 0, 0.2); }
-#force-cover-page[data-scene="dream"] { background: #1c102b; }
-#force-cover-page[data-scene="dream"] .main-title { color: #f0f0f0; text-shadow: 0 0 30px rgba(138, 43, 226, 0.4); }
-
-/* 场景切换时背景与标题色平滑过渡；保留原有的上滑入场 transform 过渡 */
-#force-cover-page {
-  transition: transform .8s cubic-bezier(.76, 0, .24, 1),
-              background .8s ease,
-              color .8s ease,
-              border-color .6s ease-in-out;
-}
-.main-title { transition: color 0.8s ease, text-shadow 0.8s ease; }
-
-/* 各场景固定封面文字色：即使全站切到浅色皮肤，也不会与深色场景撞色 */
-#force-cover-page[data-scene="sunlight"] { --text-color: #1d1d1f; --bg-color: #f5f5f7; }
-#force-cover-page[data-scene="rain"] { --text-color: #f5f6f4; --bg-color: #0a0a0f; }
-#force-cover-page[data-scene="dream"] { --text-color: #f0f0f0; --bg-color: #1c102b; }
-
-/* 日光场景是浅底：入口按钮与工具按钮改用深色描边，保证可读性 */
-#force-cover-page[data-scene="sunlight"] .cover-btn { border-color: #1d1d1f; color: #1d1d1f; }
-#force-cover-page[data-scene="sunlight"] .cover-btn:hover,
-#force-cover-page[data-scene="sunlight"] .cover-btn:focus-visible { background: #1d1d1f; color: #f5f5f7; }
-#force-cover-page[data-scene="sunlight"] .tool-btn { border-color: rgba(29, 29, 31, .45); }
-#force-cover-page[data-scene="sunlight"] .tool-btn:hover,
-#force-cover-page[data-scene="sunlight"] .tool-btn:focus-visible { border-color: #1d1d1f; color: #1d1d1f; }
-/* 浅底上的暗角减淡，避免四周糊成灰边 */
+/* 浅底上暗角减淡，避免四周糊成灰边 */
 #force-cover-page[data-scene="sunlight"]::after {
   background: radial-gradient(115% 85% at 50% 45%, transparent 45%, rgba(29, 29, 31, .10) 100%);
 }
 
-/* 精灵 */
-.spirit-interactive { position: absolute; bottom: 25%; left: 50%; width: 20px; height: 20px; background: var(--accent-color); border-radius: 6px; z-index: 10; display: flex; justify-content: center; align-items: center; transition: transform 0.1s ease-out; pointer-events: none; }
-.spirit-eyes { width: 10px; height: 4px; background: #fff; border-radius: 2px; display: flex; gap: 4px; padding: 0 2px; }
-.spirit-eyes::before, .spirit-eyes::after { content: ''; width: 2px; height: 2px; background: #000; border-radius: 50%; }
+/* 11) 手机端适配 ----------------------------------------------------------- */
+@media (max-width: 768px) {
+  #force-cover-page { overflow-y: auto; }
+  .cover-content { padding: 0 4px; }
+  .main-title { font-size: clamp(2.4rem, 12vw, 4rem); }
+  .sub-title { margin-bottom: 42px; font-size: .7rem; letter-spacing: .24em; text-indent: .24em; }
+  .btn-group { flex-wrap: wrap; justify-content: center; }
+  .cover-btn { min-width: 0; padding: 12px 18px; font-size: .85rem; }
+  .hud-sprite { display: none; } /* 手机端隐藏精灵，防止出界 */
+  .cover-return { width: 56px; height: 56px; }
+}
 
-/* 减少动态：场景过渡与精灵位移一并关闭（JS 同时跳过鼠标跟随） */
+/* 12) 减少动态 ------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  #force-cover-page, .main-title, .spirit-interactive { transition: none; }
+  #force-cover-page { transition: none; }
+  .pure-logo { animation: none; }
+  .hud-sprite { animation: none; }
+  .main-title > span,
+  .cover-btn,
+  .tool-btn,
+  .cover-return { transition: none; }
 }

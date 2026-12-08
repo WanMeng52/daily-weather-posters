@@ -2840,11 +2840,11 @@
 /* ==========================================================================
    COVER · 封面层（样式见 styles/cover.css）
    1) 三场景粒子背景（sunlight 阳光 / rain 雨夜 / dream 梦境，可手动切换）
-   2) 菱形 Logo、巨型呼吸光影与品牌标题
+   2) 纯净 Logo + 巨型极简标题
    3) 多入口按钮：ENTER / PROJECTS / ARCHIVE / ABOUT / RESOURCES（共用 .cover-btn 皮肤）
-   4) 封面专属流体背景与鼠标拖尾
+   4) 按钮区上方的巡逻精灵（纯 CSS 动画，不再跟随鼠标）
    5) 返回封面：右下角圆钮重建封面并自上滑入，同时锁定主站滚动
-   6) 场景切换按钮与跟随鼠标的交互精灵
+   6) 工具区：语言 / 明暗 / 场景切换
    ========================================================================== */
 (function () {
   'use strict';
@@ -3001,86 +3001,36 @@
     canvas.setAttribute('aria-hidden', 'true');
     layer.appendChild(canvas);
 
-    // 交互精灵：随鼠标在 20px 内小幅移动（样式见 cover.css 第 12 节）
-    var spirit = document.createElement('div');
-    spirit.className = 'spirit-interactive';
-    spirit.id = 'spirit';
-    spirit.setAttribute('aria-hidden', 'true');
-    spirit.innerHTML = '<div class="spirit-eyes"></div>';
-    layer.appendChild(spirit);
-
-    // 封面专属磨砂流体背景 + 鼠标拖尾层：只挂在封面容器内，随封面一起销毁
-    layer.insertAdjacentHTML(
-      'beforeend',
-      '<div class="bg-blob-container" aria-hidden="true">' +
-      '  <div class="bg-blob blob-1"></div>' +
-      '  <div class="bg-blob blob-2"></div>' +
-      '</div>' +
-      '<div id="mouse-trail-container" aria-hidden="true"></div>'
-    );
-
     var inner = document.createElement('div');
     inner.className = 'cover-content';
     inner.innerHTML = [
       '<div class="cover-hero">',
-      '  <div class="logo-diamond">',
-      '    <img src="assets/logo.svg" alt="Logo">',
-      '  </div>',
-      '  <div class="giant-glow" aria-hidden="true"></div>',
+      '  <img src="assets/logo.svg" class="pure-logo" alt="Logo">',
       '  <h1 class="main-title">',
-      '    <span data-en="DAILY" data-zh="每日">DAILY</span><br>',
-      '    <span data-en="WEATHER" data-zh="气象">WEATHER</span>',
+      '    <span data-en="DAILY WEATHER" data-zh="每日气象">DAILY WEATHER</span>',
       '  </h1>',
-      '  <p class="sub-title" style="margin-top: 15px;">DESIGN LAB / 2026</p>',
+      '  <p class="sub-title">DESIGN LAB / 2026</p>',
       '</div>',
-      '<div class="btn-group">',
-      '  <button class="cover-btn" id="force-enter-btn" type="button">',
-      '    <span class="icon" aria-hidden="true">→</span> <span data-en="ENTER LAB" data-zh="进入实验室">ENTER LAB</span>',
-      '  </button>',
-      '  <a href="projects.html" class="cover-btn">',
-      '    <span class="icon" aria-hidden="true">▣</span> <span data-en="PROJECTS" data-zh="作品">PROJECTS</span>',
-      '  </a>',
-      '  <a href="archive.html" class="cover-btn">',
-      '    <span class="icon" aria-hidden="true">▤</span> <span data-en="ARCHIVE" data-zh="归档">ARCHIVE</span>',
-      '  </a>',
-      '  <a href="about.html" class="cover-btn">',
-      '    <span class="icon" aria-hidden="true">ⓘ</span> <span data-en="ABOUT" data-zh="关于">ABOUT</span>',
-      '  </a>',
-      '  <a href="resources.html" class="cover-btn">',
-      '    <span class="icon" aria-hidden="true">✦</span> <span data-en="RESOURCES" data-zh="资源">RESOURCES</span>',
-      '  </a>',
+      '<div class="btn-container">',
+      '  <div class="hud-sprite" aria-hidden="true"></div>',
+      '  <div class="btn-group">',
+      '    <a href="#" class="cover-btn" id="force-enter-btn">',
+      '      <span class="icon" aria-hidden="true">→</span> <span data-en="ENTER LAB" data-zh="进入实验室">ENTER LAB</span>',
+      '    </a>',
+      '    <a href="projects.html" class="cover-btn"><span class="icon" aria-hidden="true">▣</span> <span data-en="PROJECTS" data-zh="作品">PROJECTS</span></a>',
+      '    <a href="archive.html" class="cover-btn"><span class="icon" aria-hidden="true">▤</span> <span data-en="ARCHIVE" data-zh="归档">ARCHIVE</span></a>',
+      '    <a href="about.html" class="cover-btn"><span class="icon" aria-hidden="true">ⓘ</span> <span data-en="ABOUT" data-zh="关于">ABOUT</span></a>',
+      '    <a href="resources.html" class="cover-btn"><span class="icon" aria-hidden="true">✦</span> <span data-en="RESOURCES" data-zh="资源">RESOURCES</span></a>',
+      '  </div>',
       '</div>',
       '<div class="tool-group">',
-      '  <button id="cover-lang-btn" class="tool-btn" type="button">[ EN / 中 ]</button>',
-      '  <button id="cover-theme-btn" class="tool-btn" type="button">☀/☾</button>',
-      '  <button id="scene-toggle" class="tool-btn" type="button" title="切换场景 / Switch scene" aria-label="切换场景 / Switch scene">',
-      '    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>',
-      '  </button>',
+      '  <button id="lang-toggle" class="tool-btn" type="button">[ EN / 中 ]</button>',
+      '  <button id="theme-toggle" class="tool-btn" type="button">☀/☾</button>',
+      '  <button id="scene-toggle" class="tool-btn" type="button" title="切换场景 / Switch scene" aria-label="切换场景 / Switch scene">切换场景</button>',
       '</div>'
     ].join('');
     layer.appendChild(inner);
     return layer;
-  }
-
-  /* ---------- 2.1 封面互动：鼠标拖尾 --------------------------------------- */
-
-  function initCoverFX(layer) {
-    // 减弱鼠标拖尾（频率更低，生成更小）
-    // 光点挂在封面内部：封面 z-index 为最大值，挂在 body 上会被整层遮住
-    var trailHost = layer.querySelector('#mouse-trail-container') || layer;
-    var lastTime = 0;
-    layer.addEventListener('mousemove', function (e) {
-      var now = Date.now();
-      if (now - lastTime > 60) {
-        lastTime = now;
-        var dot = document.createElement('div');
-        dot.className = 'trail-dot';
-        dot.style.left = (e.clientX - 2) + 'px';
-        dot.style.top = (e.clientY - 2) + 'px';
-        trailHost.appendChild(dot);
-        window.setTimeout(function () { dot.remove(); }, 400);
-      }
-    }, { passive: true });
   }
 
   /* ---------- 3. 打开 / 关闭 ---------------------------------------------- */
@@ -3101,8 +3051,6 @@
     var layer = buildCover();
     coverEl = layer;
     document.body.appendChild(layer);
-
-    initCoverFX(layer);
 
     field = createSceneField(layer.querySelector('.cover-canvas'));
     field.start();
@@ -3132,11 +3080,14 @@
     });
 
     var enter = layer.querySelector('#force-enter-btn');
-    if (enter) enter.addEventListener('click', closeCover);
+    if (enter) enter.addEventListener('click', function (e) {
+      e.preventDefault();
+      closeCover();
+    });
 
     /* 封面语言切换：标题与全部入口按钮一起切换
        先模糊缩小淡出，300ms 后替换 data-en / data-zh 文案，再清晰放大淡入 */
-    var langBtn = layer.querySelector('#cover-lang-btn');
+    var langBtn = layer.querySelector('#lang-toggle');
     var langZh = false;
     var langTimer = null;
     if (langBtn) {
@@ -3170,7 +3121,7 @@
     }
 
     /* 封面明暗切换：复用 skin.js 的换肤入口（light / default 深色） */
-    var themeBtn = layer.querySelector('#cover-theme-btn');
+    var themeBtn = layer.querySelector('#theme-toggle');
     if (themeBtn) {
       var syncThemeBtn = function () {
         var light = !!(window.HJ_SKIN && window.HJ_SKIN.mode === 'light');
@@ -3220,31 +3171,11 @@
     if (e.key === 'Escape' && coverEl) closeCover();
   }
 
-  /* ---------- 3.1 交互精灵：跟随鼠标 -------------------------------------- */
-
-  function initSpirit() {
-    if (reduced) return;   // 减少动态：精灵保持静止
-    document.addEventListener('mousemove', function (e) {
-      if (!coverEl) return;
-      var spirit = document.getElementById('spirit');
-      if (!spirit) return;
-      var rect = spirit.getBoundingClientRect();
-      var cx = rect.left + rect.width / 2;
-      var cy = rect.top + rect.height / 2;
-      var angle = Math.atan2(e.clientY - cy, e.clientX - cx);
-      var dist = Math.min(Math.hypot(e.clientX - cx, e.clientY - cy), 20);
-      var dx = Math.cos(angle) * dist;
-      var dy = Math.sin(angle) * dist;
-      spirit.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
-    }, { passive: true });
-  }
-
   /* ---------- 4. 启动 ------------------------------------------------------ */
 
   function init() {
     var backBtn = document.getElementById('cover-return');
     if (backBtn) backBtn.addEventListener('click', openCover);
-    initSpirit();
     openCover();   // 首次进入：封面自上滑入并锁住滚动
   }
 
