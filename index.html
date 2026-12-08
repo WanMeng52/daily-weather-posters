@@ -435,40 +435,6 @@
     font-family:var(--mono);font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);
   }
   .module-head span:first-child{color:var(--accent)}
-  .grid.timeline{
-    position:relative;display:block;max-width:1120px;margin:0 auto;
-    padding:44px 0 8px;
-  }
-  .grid.timeline::before{
-    content:"";position:absolute;top:0;bottom:0;left:50%;
-    width:1px;background:var(--accent);opacity:.7;
-    transform:translateX(-.5px);pointer-events:none;
-  }
-  .grid.timeline > .card{
-    position:relative;z-index:1;display:flex;flex-direction:column;
-    width:calc(50% - 70px);max-width:500px;max-height:70vh;
-    margin:0 0 94px;
-  }
-  .grid.timeline > .card:nth-of-type(odd){margin-left:0;margin-right:auto}
-  .grid.timeline > .card:nth-of-type(even){margin-left:auto;margin-right:0}
-  .grid.timeline > .card:first-of-type{margin-top:0}
-  .grid.timeline > .card:last-of-type{margin-bottom:0}
-  .grid.timeline > .card .shot{
-    flex:0 0 auto;height:calc(70vh - 58px);max-height:750px;
-    aspect-ratio:auto;
-  }
-  .grid.timeline > .card .shot iframe{
-    top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);
-    transform-origin:50% 50%;
-  }
-  .grid.timeline > .card .cap{flex:0 0 auto}
-  .grid.timeline > .card .shot img{width:100%;height:100%;object-fit:contain;display:block}
-  .grid.timeline > .empty,
-  .grid.timeline > .log-sep,
-  .grid.timeline > .nomatch{display:none!important}
-  .grid.timeline:not(.is-expanded) > .card.tl-extra,
-  .grid.timeline:not(.is-expanded) > .card:nth-of-type(n+16){display:none!important}
-
   /* 时间轴节点日期：不是只有点和线，直接标注小号日期 */
   .tl-date{
     position:absolute;top:10px;z-index:5;
@@ -476,52 +442,6 @@
     color:var(--accent);font-family:var(--mono);font-size:9px;font-weight:700;
     letter-spacing:.12em;line-height:1.4;white-space:nowrap;pointer-events:none;
   }
-  .grid.timeline > .card:nth-of-type(odd) .tl-date{
-    left:calc(100% + 70px);transform:translateX(-50%);
-  }
-  .grid.timeline > .card:nth-of-type(even) .tl-date{
-    right:calc(100% + 70px);transform:translateX(50%);
-  }
-
-  /* —— 时间轴视觉修复：去掉包裹海报的白底方框，恢复暗黑通透感 —— */
-  .grid.timeline > .card,
-  .grid.timeline > .card:hover{
-    background:transparent!important;
-    border:0!important;
-    box-shadow:none!important;
-  }
-  .grid.timeline > .card::after{
-    border-color:transparent!important;
-    box-shadow:none!important;
-  }
-  .grid.timeline > .card .shot,
-  .grid.timeline > .card.shot-idle .shot{
-    background:transparent!important;
-    box-shadow:none!important;
-  }
-  .grid.timeline > .card:hover .cap{
-    background:transparent!important;
-  }
-  /* 中轴：极细半透明白，不再随主题变蓝 */
-  .grid.timeline::before{
-    width:1px!important;
-    background:rgba(255,255,255,.2)!important;
-    box-shadow:none!important;
-  }
-  /* 日期标签：透明底 + 1px 细边框 + 主字色，去掉主题色实心块 */
-  .grid.timeline .tl-date,
-  .grid.timeline .cap-date{
-    background:transparent!important;
-    border:1px solid var(--text-color)!important;
-    color:var(--text-color)!important;
-    box-shadow:none!important;
-  }
-  .grid.timeline .cap-date{
-    display:inline-block;
-    padding:0 6px;
-    line-height:1.5;
-  }
-
   /* 时间轴展开 / 收起 */
   .timeline-foot{
     display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;
@@ -573,23 +493,6 @@
   .filter-grid > .card .tag{top:8px;right:8px;font-size:7px;padding:2px 5px}
 
   @media(max-width:768px){
-    .grid.timeline{max-width:none;padding:18px 0 0}
-    .grid.timeline::before{left:9px;opacity:.55;transform:none}
-    .grid.timeline > .card:nth-of-type(odd),
-    .grid.timeline > .card:nth-of-type(even){
-      display:block;width:auto;max-width:none;max-height:none;margin:0 0 44px 30px;
-    }
-    .grid.timeline > .card .shot{
-      height:auto;max-height:none;aspect-ratio:9/16;
-    }
-    .grid.timeline > .card .shot iframe{
-      transform:translate(-50%,-50%) scale(.5);
-    }
-    .grid.timeline > .card:nth-of-type(odd) .tl-date,
-    .grid.timeline > .card:nth-of-type(even) .tl-date{
-      left:-22px;right:auto;top:8px;transform:none;
-    }
-    .grid.timeline > .card:last-of-type{margin-bottom:0}
     .timeline-foot{margin-top:0}
   }
   @media(max-width:520px){
@@ -597,54 +500,6 @@
     .filter-grid > .card{width:100%;height:auto;aspect-ratio:2/3}
   }
 
-  /* ===== 时间轴卡片终极修复：海报撑满容器、消除右侧留白（纯样式） ===== */
-  /* 卡片不再限制高度，避免内部海报被压扁后两侧留黑 */
-  .grid.timeline > .card{
-    max-height:none!important;
-    padding:0!important;
-  }
-  /* 容器宽度 100%，按海报原始 9:16 撑开，去掉内边距/边框造成的空隙 */
-  .grid.timeline > .card .shot{
-    width:100%!important;
-    height:auto!important;
-    max-height:none!important;
-    aspect-ratio:9 / 16!important;
-    margin:0!important;
-    padding:0!important;
-    border:0!important;
-    overflow:hidden!important;
-    background:#0B0B0C!important;
-  }
-  /* iframe 直接铺满：覆盖 JS 的内联缩放，修正 transform-origin 导致的整体右移留白 */
-  .grid.timeline > .card .shot iframe{
-    position:absolute!important;
-    inset:0!important;
-    top:0!important;
-    left:0!important;
-    width:100%!important;
-    height:100%!important;
-    max-width:none!important;
-    max-height:none!important;
-    margin:0!important;
-    padding:0!important;
-    border:0!important;
-    display:block!important;
-    transform:none!important;
-    transform-origin:50% 50%!important;
-    background:#0B0B0C!important;
-  }
-  /* 图片兜底：撑满并居中裁切，不拉伸变形 */
-  .grid.timeline > .card .shot img,
-  .grid.timeline > .card .shot video,
-  .grid.timeline > .card .shot canvas{
-    width:100%!important;
-    height:100%!important;
-    display:block!important;
-    margin:0!important;
-    padding:0!important;
-    object-fit:cover!important;
-    object-position:center center!important;
-  }
 </style>
 <link rel="stylesheet" href="styles/effects.css">
 <link rel="stylesheet" href="styles/hud.css">
@@ -655,7 +510,6 @@
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/day-archive.css">
 <script>window.__hjTheme=(function(){var t=['default','light','cyber','wasteland','ocean','crimson'];return t[Math.floor(Math.random()*t.length)];})();document.documentElement.setAttribute('data-theme',window.__hjTheme);</script>
-  <link rel="preload" as="image" href="assets/photo-1451187580459-43490279c0fa.jpg" fetchpriority="high">
 <script src="scripts/i18n.js" defer></script>
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
 <link rel="stylesheet" href="styles/ambience.css">
@@ -783,77 +637,77 @@
 <!-- ARCHIVE_CARDS -->
     <a class="card" data-module="SPATIAL" data-title="空间展板" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261208.html&amp;cat=spatial&amp;style=%E7%A9%BA%E9%97%B4%E5%B1%95%E6%9D%BF&amp;date=2026-12-08&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261208.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261208.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.08</b></span><span class="mch">SPATIAL</span><span class="cap-title">空间展板 · 空间展板</span></div>
     </a>
     <a class="card" data-module="WEATHER" data-title="Cyberpunk" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261207-2.html&amp;cat=typo&amp;style=Cyberpunk&amp;date=2026-12-07&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="archive/poster_20261207-2.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261207-2.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.07</b></span><span class="mch">WEATHER</span><span class="cap-title">Cyberpunk · 赛博朋克</span></div>
     </a>
     <a class="card" data-module="WEATHER" data-title="Memphis" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261207-6.html&amp;cat=typo&amp;style=Memphis&amp;date=2026-12-07&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="archive/poster_20261207-6.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261207-6.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.07</b></span><span class="mch">WEATHER</span><span class="cap-title">Memphis · 孟菲斯</span></div>
     </a>
     <a class="card" data-module="WEATHER" data-title="Editorial" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261207.html&amp;cat=typo&amp;style=Editorial&amp;date=2026-12-07&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="archive/poster_20261207.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261207.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.07</b></span><span class="mch">WEATHER</span><span class="cap-title">Editorial · 杂志编辑</span></div>
     </a>
     <a class="card" data-module="SPATIAL" data-title="Art Deco" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261207-3.html&amp;cat=spatial&amp;style=Art%20Deco&amp;date=2026-12-07&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261207-3.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261207-3.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.07</b></span><span class="mch">SPATIAL</span><span class="cap-title">Art Deco · 装饰艺术</span></div>
     </a>
     <a class="card" data-module="IP" data-title="Minimalism" data-cat="ipui" style="--cat:#779E00" href="detail.html?p=archive/poster_20261207-4.html&amp;cat=ipui&amp;style=Minimalism&amp;date=2026-12-07&amp;module=IP">
       <span class="tag">IP &amp; UI</span>
-      <div class="shot"><iframe src="archive/poster_20261207-4.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261207-4.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.07</b></span><span class="mch">IP</span><span class="cap-title">Minimalism · 极简主义</span></div>
     </a>
     <a class="card" data-module="UI" data-title="Bauhaus Minimal" data-cat="ipui" style="--cat:#779E00" href="detail.html?p=archive/poster_20261207-5.html&amp;cat=ipui&amp;style=Bauhaus%20Minimal&amp;date=2026-12-07&amp;module=UI">
       <span class="tag">IP &amp; UI</span>
-      <div class="shot"><iframe src="archive/poster_20261207-5.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261207-5.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.07</b></span><span class="mch">UI</span><span class="cap-title">Bauhaus Minimal · 极简包豪斯</span></div>
     </a>
     <a class="card" data-module="WEATHER" data-title="Maximalism" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-maximal.html&amp;cat=typo&amp;style=Maximalism&amp;date=2026-12-06&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="archive/poster_20261206-maximal.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261206-maximal.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">Maximalism · 极繁主义</span></div>
     </a>
     <a class="card" data-module="WEATHER" data-title="天气海报" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-popdot.html&amp;cat=typo&amp;style=%E5%A4%A9%E6%B0%94%E6%B5%B7%E6%8A%A5&amp;date=2026-12-06&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="archive/poster_20261206-popdot.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261206-popdot.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">天气海报 · 天气海报</span></div>
     </a>
     <a class="card" data-module="WEATHER" data-title="Constructivism" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206-typo.html&amp;cat=typo&amp;style=Constructivism&amp;date=2026-12-06&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="archive/poster_20261206-typo.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261206-typo.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">Constructivism · 构成主义</span></div>
     </a>
     <a class="card" data-module="WEATHER" data-title="Y2K" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261206.html&amp;cat=typo&amp;style=Y2K&amp;date=2026-12-06&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe src="archive/poster_20261206.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261206.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">WEATHER</span><span class="cap-title">Y2K · 千禧风</span></div>
     </a>
     <a class="card" data-module="SPATIAL" data-title="Brutalism" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-brutalism.html&amp;cat=spatial&amp;style=Brutalism&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-brutalism.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261206-brutalism.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">Brutalism · 粗野主义</span></div>
     </a>
     <a class="card" data-module="SPATIAL" data-title="空间展板" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-datatech.html&amp;cat=spatial&amp;style=%E7%A9%BA%E9%97%B4%E5%B1%95%E6%9D%BF&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-datatech.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261206-datatech.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">空间展板 · 空间展板</span></div>
     </a>
     <a class="card" data-module="SPATIAL" data-title="空间展板" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-dataviz.html&amp;cat=spatial&amp;style=%E7%A9%BA%E9%97%B4%E5%B1%95%E6%9D%BF&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-dataviz.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261206-dataviz.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">空间展板 · 空间展板</span></div>
     </a>
     <a class="card" data-module="SPATIAL" data-title="空间展板" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261206-decon.html&amp;cat=spatial&amp;style=%E7%A9%BA%E9%97%B4%E5%B1%95%E6%9D%BF&amp;date=2026-12-06&amp;module=SPATIAL">
       <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe src="archive/poster_20261206-decon.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/poster_20261206-decon.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.06</b></span><span class="mch">SPATIAL</span><span class="cap-title">空间展板 · 空间展板</span></div>
     </a>
     <!-- /ARCHIVE_CARDS -->
@@ -1054,10 +908,7 @@
       var w = shot.clientWidth;
       var h = shot.clientHeight;
       if(!w || !h) return;                 // 隐藏卡片跳过
-      var contain = !!shot.closest('.grid.timeline');
-      var scale = contain
-        ? Math.min(w / 560, h / 995)
-        : Math.max(w / 560, h / 995);
+      var scale = Math.max(w / 560, h / 995);
       f.style.left = '50%';
       f.style.top = '50%';
       f.style.transform = 'translate(-50%,-50%) scale(' + scale + ')';
@@ -1945,29 +1796,6 @@
   }
 
   /* ---------- 气象标注：优先读 manifest，缺数据时用确定性模拟兜底 ---------- */
-  var TERMS = [
-    [1, 5, '小寒'], [1, 20, '大寒'], [2, 4, '立春'], [2, 18, '雨水'],
-    [3, 5, '惊蛰'], [3, 20, '春分'], [4, 5, '清明'], [4, 20, '谷雨'],
-    [5, 5, '立夏'], [5, 21, '小满'], [6, 5, '芒种'], [6, 21, '夏至'],
-    [7, 7, '小暑'], [7, 23, '大暑'], [8, 7, '立秋'], [8, 23, '处暑'],
-    [9, 7, '白露'], [9, 23, '秋分'], [10, 8, '寒露'], [10, 23, '霜降'],
-    [11, 7, '立冬'], [11, 22, '小雪'], [12, 7, '大雪'], [12, 21, '冬至']
-  ];
-
-  function termOf(date) {
-    var p = String(date).split('-').map(Number);
-    if (p.length !== 3 || !p[0]) return '—';
-    var base = Date.UTC(p[0], p[1] - 1, p[2]);
-    var best = null;
-    for (var yy = p[0] - 1; yy <= p[0] + 1; yy++) {
-      for (var i = 0; i < TERMS.length; i++) {
-        var at = Date.UTC(yy, TERMS[i][0] - 1, TERMS[i][1]);
-        if (at <= base && (!best || at > best.at)) best = { name: TERMS[i][2], at: at };
-      }
-    }
-    return best ? best.name : '—';
-  }
-
   /* 与 scripts/generate_history.mjs 同源的本地模拟：5–18℃ / 晴·多云·小雨 */
   function simWx(date) {
     var s = String(date) + '|HJ-HISTORY-WX-1';

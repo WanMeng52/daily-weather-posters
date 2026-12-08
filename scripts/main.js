@@ -520,10 +520,7 @@
       var w = shot.clientWidth;
       var h = shot.clientHeight;
       if (!w || !h) return;
-      var contain = !!c.closest('.grid.timeline');
-      var scale = contain
-        ? Math.min(w / 560, h / 995)
-        : Math.max(w / 560, h / 995);
+      var scale = Math.max(w / 560, h / 995);
       f.style.left = '50%';
       f.style.top = '50%';
       f.style.transform = 'translate(-50%,-50%) scale(' + scale + ')';

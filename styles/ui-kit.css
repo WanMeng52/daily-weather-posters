@@ -693,12 +693,6 @@ canvas {
   border: 0 !important;
   box-shadow: none !important;
 }
-/* 页面中央的时间轴降为极淡的暗线，不再出现刺眼白线 */
-.grid.timeline::before {
-  background: rgba(255, 255, 255, .07) !important;
-  box-shadow: none !important;
-}
-
 /* 7.7 详情页右侧的荧光绿粗线 / 虚线框：全部压掉 */
 .notes dd.rules span,
 .teach .rules span {

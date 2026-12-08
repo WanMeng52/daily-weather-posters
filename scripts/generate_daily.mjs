@@ -865,7 +865,7 @@ function archiveCards(entries) {
       const href = `detail.html?p=archive/${e.file}&amp;cat=${cat.id}&amp;style=${encodeURIComponent(title)}&amp;date=${e.date}&amp;module=${mod}`;
       return `    <a class="card" data-module="${mod}" data-title="${esc(title)}" data-cat="${cat.id}" style="--cat:${cat.color}" href="${href}">
       <span class="tag">${cat.en}</span>
-      <div class="shot"><iframe src="archive/${e.file}" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="shot"><iframe data-src="archive/${e.file}" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>${e.date.replace(/-/g, '.')}</b></span><span class="mch">${meta.en}</span><span class="cap-title">${esc(title)} · ${esc(titleZh)}</span></div>
     </a>`;
     })
