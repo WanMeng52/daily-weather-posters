@@ -2839,10 +2839,10 @@
 <script>
 /* ==========================================================================
    COVER · 封面层（样式见 styles/cover.css）
-   1) 全屏 canvas 粒子背景（80–120 枚，鼠标靠近产生排斥力）
-   2) 品牌 Logo 与标题
+   1) 全屏 canvas 天气粒子背景（雨 / 雪 / 晴，随今日天气切换）
+   2) 菱形 Logo、巨型呼吸光影与品牌标题
    3) 多入口按钮：ENTER / PROJECTS / ARCHIVE / ABOUT / RESOURCES（共用 .cover-btn 皮肤）
-   4) 封面专属流体背景、可戳破气泡与鼠标拖尾
+   4) 封面专属流体背景与鼠标拖尾
    5) 返回封面：右下角圆钮重建封面并自上滑入，同时锁定主站滚动
    ========================================================================== */
 (function () {
@@ -2859,170 +2859,171 @@
   var savedOverflow = '';   // 打开封面前 body 的 overflow
   var closeTimer = 0;
 
-  /* ---------- 1. 粒子场 -------------------------------------------------- */
+  /* ---------- 1. 天气粒子场 ------------------------------------------------ */
 
-  // canvas 不能直接解析 CSS 变量，这里先取 --accent-color 的计算值
-  function resolveAccent() {
-    var cs = getComputedStyle(document.documentElement);
-    var color = (cs.getPropertyValue('--accent-color') || '').trim();
-    if (!color) color = (cs.getPropertyValue('--accent') || '').trim();
-    return color || '#CCFF00';
+  /* 默认天气：'rain' | 'snow' | 'clear'
+     手动切换：改这里的字符串，或在 body 上写 data-cover-weather="snow"，
+     也可以设置 window.__HJ_COVER_WEATHER。未手动指定时读取 manifest 的今日天气。 */
+  var DEFAULT_WEATHER = 'rain';
+
+  function normalizeWeather(value) {
+    var s = String(value || '').toLowerCase();
+    if (!s) return '';
+    if (s.indexOf('snow') > -1 || s.indexOf('雪') > -1 || s.indexOf('冰') > -1) return 'snow';
+    if (s.indexOf('rain') > -1 || s.indexOf('雨') > -1 || s.indexOf('雷') > -1 || s.indexOf('storm') > -1) return 'rain';
+    if (s.indexOf('clear') > -1 || s.indexOf('sun') > -1 || s.indexOf('晴') > -1 ||
+        s.indexOf('cloud') > -1 || s.indexOf('云') > -1 || s.indexOf('阴') > -1) return 'clear';
+    return '';
   }
 
-  // 80–120 枚：按视口面积估算后夹紧
-  function particleCount(w, h) {
-    return Math.max(80, Math.min(120, Math.round((w * h) / 16000)));
+  // 优先级：手动覆盖 > 页面已渲染的天气标签 > 默认值
+  function detectWeather() {
+    var forced = (document.body && document.body.getAttribute('data-cover-weather')) ||
+                 (document.documentElement && document.documentElement.getAttribute('data-cover-weather')) ||
+                 window.__HJ_COVER_WEATHER;
+    var kind = normalizeWeather(forced);
+    if (kind) return kind;
+    var cond = document.querySelector('.day-wx-cond');
+    kind = normalizeWeather(cond ? cond.textContent : '');
+    return kind || DEFAULT_WEATHER;
   }
 
-  function createParticleField(canvas) {
+  /* 从 manifest 读取今日真实天气（只读请求；失败静默回退到 DEFAULT_WEATHER） */
+  function syncWeatherFromManifest(field) {
+    if (!window.fetch) return;
+    fetch('manifest.json', { cache: 'no-cache' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!coverEl || !field) return;
+        var list = (data && data.entries) || [];
+        for (var i = 0; i < list.length; i++) {
+          var entry = list[i] || {};
+          var cond = (entry.weather && entry.weather.cond) || entry.cond;
+          var kind = normalizeWeather(cond);
+          if (kind) { field.setWeather(kind); return; }
+        }
+      })
+      .catch(function () {});
+  }
+
+  function createWeatherField(canvas, weather) {
     var ctx = canvas.getContext('2d');
-    var accent = resolveAccent();
-    var dots = [];      // 小粒子：创建后原地复用，循环内绝不新建对象
-    var blobs = [];     // 大半径渐变光斑（离屏精灵，创建一次）
+    var kind = normalizeWeather(weather) || DEFAULT_WEATHER;
+    var parts = [];        // 粒子池：创建后原地复用，循环内不新建对象
     var w = 0, h = 0;
     var raf = 0;
     var running = false;
     var lastTime = 0;
-    var mouse = { x: -9999, y: -9999 };
-    var REPEL = 150;          // 鼠标排斥半径（px）
-    var MAX_W = 1920;         // 物理画布硬上限
+    var MAX_W = 1920;      // 物理画布硬上限，杜绝超大后备缓冲
     var MAX_H = 1080;
+
+    function countFor(k) {
+      return k === 'rain' ? 100 : 50;
+    }
 
     function measure() {
       var prevW = w, prevH = h;
       w = Math.max(1, window.innerWidth);
       h = Math.max(1, window.innerHeight);
-      // 关键：dpr 上限 1.5，且按物理像素 1920×1080 再收一次，杜绝超大后备缓冲
+      // dpr 上限 1.5，再按 1920×1080 收一次
       var ratio = Math.min(window.devicePixelRatio || 1, 1.5);
       ratio = Math.min(ratio, MAX_W / w, MAX_H / h);
       var dpr = Math.max(0.5, ratio);
       canvas.width = Math.min(MAX_W, Math.max(1, Math.round(w * dpr)));
       canvas.height = Math.min(MAX_H, Math.max(1, Math.round(h * dpr)));
       ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
-      // 视口变化时按比例搬移粒子 / 光斑，避免整片重置
+      // 视口变化时按比例搬移粒子，避免整片重置
       if (prevW && prevH) {
         var sx = w / prevW;
         var sy = h / prevH;
-        for (var i = 0; i < dots.length; i++) {
-          dots[i].x *= sx;
-          dots[i].y *= sy;
-        }
-        for (var j = 0; j < blobs.length; j++) {
-          blobs[j].x *= sx;
-          blobs[j].y *= sy;
+        for (var i = 0; i < parts.length; i++) {
+          parts[i].x *= sx;
+          parts[i].y *= sy;
         }
       }
     }
 
-    // 大光斑预渲染成离屏精灵：每帧只 drawImage，不做渐变/路径分配
-    function blobSprite(radius) {
-      var half = Math.max(1, Math.ceil(radius / 2));   // 半分辨率，绘制时放大 2 倍（够糊）
-      var cvs = document.createElement('canvas');
-      cvs.width = half * 2;
-      cvs.height = half * 2;
-      var g = cvs.getContext('2d');
-      var grad = g.createRadialGradient(half, half, 0, half, half, half);
-      grad.addColorStop(0, accent);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = grad;
-      g.fillRect(0, 0, half * 2, half * 2);
-      return cvs;
+    function makeParticle() {
+      if (kind === 'rain') {
+        return {
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: -(Math.random() * 2 + 1),          // 向左飘，形成斜雨
+          vy: Math.random() * 10 + 5,            // 下落速度
+          size: Math.random() * 2 + 1,           // 雨丝粗细
+          alpha: Math.random() * 0.5 + 0.1,
+          phase: 0
+        };
+      }
+      return {
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: Math.random() * 2 - 1,
+        vy: Math.random() * 2 + 1,
+        size: Math.random() * 4 + 2,
+        alpha: Math.random() * 0.5 + 0.1,
+        phase: Math.random() * Math.PI * 2
+      };
     }
 
     function seed() {
-      var total = particleCount(w, h);
-      dots.length = 0;
-      for (var i = 0; i < total; i++) {
-        var angle = Math.random() * Math.PI * 2;
-        var speed = 0.08 + Math.random() * 0.34;
-        var glow = Math.random() < 0.22;   // 约 1/5 粒子带光晕，拉开明暗层次
-        dots.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: Math.cos(angle) * speed,   // 各自独立的速度与方向
-          vy: Math.sin(angle) * speed,
-          ox: 0,                          // 鼠标排斥产生的临时位移
-          oy: 0,
-          r: glow ? 2.8 + Math.random() * 1.2 : 1 + Math.random() * 1.6,
-          alpha: 0.16 + Math.random() * 0.34,
-          glow: glow
-        });
-      }
-
-      // 底层 3 枚 200–400px 大光斑，透明度 0.02，缓慢漂移
-      blobs.length = 0;
-      for (var b = 0; b < 3; b++) {
-        var radius = 200 + Math.random() * 200;
-        blobs.push({
-          sprite: blobSprite(radius),
-          radius: radius,
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.16,
-          vy: (Math.random() - 0.5) * 0.16
-        });
-      }
+      var total = countFor(kind);
+      parts.length = 0;
+      for (var i = 0; i < total; i++) parts.push(makeParticle());
     }
 
     function step(dt) {
-      for (var i = 0; i < dots.length; i++) {
-        var d = dots[i];
-        var dx = d.x - mouse.x;
-        var dy = d.y - mouse.y;
-        var dist2 = dx * dx + dy * dy;
-        // 鼠标靠近时施加轻微排斥力，越近越强
-        if (dist2 < REPEL * REPEL && dist2 > 0.0001) {
-          var dist = Math.sqrt(dist2);
-          var push = (1 - dist / REPEL) * 0.55;
-          d.ox += (dx / dist) * push;
-          d.oy += (dy / dist) * push;
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        if (kind === 'rain') {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.y > h + 12) { p.y = -12; p.x = Math.random() * w; }
+          if (p.x < -24) p.x = w + 24;
+          else if (p.x > w + 24) p.x = -24;
+        } else {
+          // 雪 / 晴：左右轻微摇曳，避免直上直下的机械感
+          p.phase += 0.02 * dt;
+          p.x += (p.vx + Math.sin(p.phase) * (kind === 'snow' ? 0.45 : 0.18)) * dt;
+          p.y += p.vy * dt;
+          if (p.y > h + 12) { p.y = -12; p.x = Math.random() * w; }
+          if (p.x < -12) p.x = w + 12;
+          else if (p.x > w + 12) p.x = -12;
         }
-        d.x += (d.vx + d.ox) * dt;
-        d.y += (d.vy + d.oy) * dt;
-        d.ox *= 0.92;   // 排斥力逐渐衰减，粒子回到自己的轨道
-        d.oy *= 0.92;
-        // 越界后从另一侧回卷，保持粒子总量恒定
-        if (d.x < -8) d.x = w + 8; else if (d.x > w + 8) d.x = -8;
-        if (d.y < -8) d.y = h + 8; else if (d.y > h + 8) d.y = -8;
-      }
-
-      for (var j = 0; j < blobs.length; j++) {
-        var bl = blobs[j];
-        bl.x += bl.vx * dt;
-        bl.y += bl.vy * dt;
-        // 光斑整体移出视口再回卷，避免边缘突然出现
-        var m = bl.radius;
-        if (bl.x < -m) bl.x = w + m; else if (bl.x > w + m) bl.x = -m;
-        if (bl.y < -m) bl.y = h + m; else if (bl.y > h + m) bl.y = -m;
       }
     }
 
     function paint() {
       ctx.clearRect(0, 0, w, h);
+      var i, p;
 
-      // 底层：极淡的大光斑（固定 0.02 透明度）
-      for (var b = 0; b < blobs.length; b++) {
-        var bl = blobs[b];
-        ctx.globalAlpha = 0.02;
-        ctx.drawImage(bl.sprite, bl.x - bl.radius, bl.y - bl.radius, bl.radius * 2, bl.radius * 2);
+      if (kind === 'rain') {
+        ctx.lineCap = 'round';
+        for (i = 0; i < parts.length; i++) {
+          p = parts[i];
+          ctx.beginPath();
+          ctx.strokeStyle = 'rgba(150, 180, 255, ' + p.alpha + ')';
+          ctx.lineWidth = p.size;
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x + p.vx * 1.8, p.y + p.vy * 1.8);
+          ctx.stroke();
+        }
+        return;
       }
 
-      // 上层：小粒子，带光晕的略大略亮
-      ctx.fillStyle = accent;   // 品牌荧光色
-      for (var i = 0; i < dots.length; i++) {
-        var d = dots[i];
-        if (d.glow) {
-          ctx.globalAlpha = d.alpha * 0.18;
-          ctx.beginPath();
-          ctx.arc(d.x, d.y, d.r * 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.globalAlpha = d.alpha;
+      for (i = 0; i < parts.length; i++) {
+        p = parts[i];
         ctx.beginPath();
-        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        if (kind === 'snow') {
+          ctx.fillStyle = 'rgba(255, 255, 255, ' + p.alpha + ')';
+        } else {
+          // 晴天：柔金微粒，phase 控制明暗闪烁
+          var twinkle = p.alpha * (0.55 + 0.45 * Math.sin(p.phase * 1.6));
+          ctx.fillStyle = 'rgba(255, 230, 150, ' + twinkle + ')';
+        }
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.globalAlpha = 1;
     }
 
     function frame(now) {
@@ -3033,9 +3034,7 @@
       paint();
     }
 
-    function onMove(e) { mouse.x = e.clientX; mouse.y = e.clientY; }
-    function onLeave() { mouse.x = -9999; mouse.y = -9999; }
-    function onResize() { measure(); }
+    function onResize() { measure(); if (reduced) paint(); }
     function onVisibility() {
       if (document.hidden) pause();
       else resume();
@@ -3055,8 +3054,6 @@
     function start() {
       if (!running) {
         running = true;
-        window.addEventListener('mousemove', onMove, { passive: true });
-        document.addEventListener('mouseleave', onLeave);
         window.addEventListener('resize', onResize);
         document.addEventListener('visibilitychange', onVisibility);
       }
@@ -3067,15 +3064,21 @@
     function stop() {
       pause();
       running = false;
-      window.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseleave', onLeave);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
     }
 
+    function setWeather(next) {
+      var k = normalizeWeather(next);
+      if (!k || k === kind) return;
+      kind = k;
+      seed();
+      if (reduced) paint();
+    }
+
     measure();
     seed();
-    return { start: start, stop: stop, pause: pause, resume: resume };
+    return { start: start, stop: stop, pause: pause, resume: resume, setWeather: setWeather };
   }
 
   /* ---------- 2. 封面 DOM ------------------------------------------------- */
@@ -3107,14 +3110,17 @@
     var inner = document.createElement('div');
     inner.className = 'cover-content';
     inner.innerHTML = [
-      '<div class="title-container" style="display:flex; flex-direction:column; align-items:center;">',
-      '  <img src="assets/logo.svg" class="floating-logo" alt="Logo">',
+      '<div class="cover-hero">',
+      '  <div class="logo-diamond">',
+      '    <img src="assets/logo.svg" alt="Logo">',
+      '  </div>',
+      '  <div class="giant-glow" aria-hidden="true"></div>',
       '  <h1 class="main-title">',
       '    <span data-en="DAILY" data-zh="每日">DAILY</span><br>',
       '    <span data-en="WEATHER" data-zh="气象">WEATHER</span>',
       '  </h1>',
+      '  <p class="sub-title" style="margin-top: 15px;">DESIGN LAB / 2026</p>',
       '</div>',
-      '<p class="sub-title">DESIGN LAB / 2026</p>',
       '<div class="btn-group">',
       '  <button class="cover-btn" id="force-enter-btn" type="button">',
       '    <span class="icon" aria-hidden="true">→</span> <span data-en="ENTER LAB" data-zh="进入实验室">ENTER LAB</span>',
@@ -3141,10 +3147,10 @@
     return layer;
   }
 
-  /* ---------- 2.1 封面互动：可戳破气泡 + 鼠标拖尾 ------------------------- */
+  /* ---------- 2.1 封面互动：鼠标拖尾 --------------------------------------- */
 
   function initCoverFX(layer) {
-    // 1. 减弱鼠标拖尾（频率更低，生成更小）
+    // 减弱鼠标拖尾（频率更低，生成更小）
     // 光点挂在封面内部：封面 z-index 为最大值，挂在 body 上会被整层遮住
     var trailHost = layer.querySelector('#mouse-trail-container') || layer;
     var lastTime = 0;
@@ -3160,99 +3166,6 @@
         window.setTimeout(function () { dot.remove(); }, 400);
       }
     }, { passive: true });
-
-    // 2. 气泡物理引擎（大小丰富，有碰撞与流动）
-    var bubbles = [];
-    var bubbleCount = 6; // 6个气泡，留白优先
-
-    function initBubbles() {
-      for (let i = 0; i < bubbleCount; i++) {
-        const el = document.createElement('div');
-        el.className = 'interactive-bubble';
-        const size = Math.random() * 150 + 30; // 30px - 180px，大小有差异但更圆润
-        el.style.width = size + 'px';
-        el.style.height = size + 'px';
-
-        const startX = Math.random() * (window.innerWidth - size);
-        const startY = Math.random() * (window.innerHeight - size);
-        el.style.left = startX + 'px';
-        el.style.top = startY + 'px';
-        layer.appendChild(el);
-
-        bubbles.push({
-          el: el, x: startX, y: startY, r: size / 2,
-          vx: (Math.random() - 0.5) * 1.5, // 随机流动速度（大尺寸气泡下放缓，减少挤压卡死）
-          vy: (Math.random() - 0.5) * 1.5
-        });
-
-        // 点击戳破逻辑
-        el.addEventListener('click', function (e) {
-          e.stopPropagation();
-          el.classList.add('pop');
-          window.setTimeout(function () {
-            // 重生
-            const newX = Math.random() * (window.innerWidth - size);
-            const newY = Math.random() * (window.innerHeight - size);
-            const data = bubbles.find(function (b) { return b.el === el; });
-            if (data) { data.x = newX; data.y = newY; }
-            el.style.left = newX + 'px';
-            el.style.top = newY + 'px';
-            el.classList.remove('pop');
-          }, 300);
-        });
-      }
-    }
-
-    function updateBubbles() {
-      if (!document.getElementById('force-cover-page')) return;
-
-      for (var i = 0; i < bubbles.length; i++) {
-        var b = bubbles[i];
-        if (b.el.classList.contains('pop')) continue;
-
-        b.x += b.vx;
-        b.y += b.vy;
-
-        // 边界碰撞
-        if (b.x <= 0 || b.x + b.r * 2 >= window.innerWidth) {
-          b.vx *= -1;
-          b.x = Math.max(0, Math.min(b.x, window.innerWidth - b.r * 2));
-        }
-        if (b.y <= 0 || b.y + b.r * 2 >= window.innerHeight) {
-          b.vy *= -1;
-          b.y = Math.max(0, Math.min(b.y, window.innerHeight - b.r * 2));
-        }
-
-        // 气泡相互碰撞
-        for (var j = i + 1; j < bubbles.length; j++) {
-          var b2 = bubbles[j];
-          if (b2.el.classList.contains('pop')) continue;
-          var dx = (b.x + b.r) - (b2.x + b2.r);
-          var dy = (b.y + b.r) - (b2.y + b2.r);
-          var dist = Math.sqrt(dx * dx + dy * dy);
-
-          if (dist < b.r + b2.r) {
-            // 交换速度实现弹性碰撞
-            var tempVx = b.vx, tempVy = b.vy;
-            b.vx = b2.vx; b.vy = b2.vy;
-            b2.vx = tempVx; b2.vy = tempVy;
-
-            // 推开避免粘连
-            var overlap = b.r + b2.r - dist;
-            var nx = dx / (dist || 1);
-            var ny = dy / (dist || 1);
-            b.x += nx * overlap / 2; b.y += ny * overlap / 2;
-            b2.x -= nx * overlap / 2; b2.y -= ny * overlap / 2;
-          }
-        }
-        b.el.style.left = b.x + 'px';
-        b.el.style.top = b.y + 'px';
-      }
-      requestAnimationFrame(updateBubbles);
-    }
-
-    initBubbles();
-    requestAnimationFrame(updateBubbles);
   }
 
   /* ---------- 3. 打开 / 关闭 ---------------------------------------------- */
@@ -3276,8 +3189,9 @@
 
     initCoverFX(layer);
 
-    field = createParticleField(layer.querySelector('.cover-canvas'));
+    field = createWeatherField(layer.querySelector('.cover-canvas'), detectWeather());
     field.start();
+    syncWeatherFromManifest(field);
     /* 暴露给全站 Lightbox：打开预览时暂停粒子，关闭时恢复，避免 Canvas 陪跑空转 */
     window.__hjCoverParticles = field;
 

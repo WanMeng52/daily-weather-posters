@@ -562,29 +562,6 @@ body.cover-open .cover-return {
 /* 确保文字和按钮在背景之上 */
 .cover-content { position: relative; z-index: 10; }
 
-/* 可戳破气泡：水晶 / 磨砂玻璃球 */
-.interactive-bubble {
-    position: absolute; border-radius: 50%; z-index: 5;
-    /* 核心：极透的白色叠加极淡的紫蓝色 */
-    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.1) 30%, rgba(180, 150, 255, 0.05) 100%);
-    border: 1px solid rgba(255,255,255,0.5); /* 极细玻璃边框 */
-    box-shadow:
-        inset 0 0 15px rgba(255,255,255,0.6), /* 内发光 */
-        inset -10px -10px 20px rgba(138,43,226,0.1), /* 底部微弱彩色折射 */
-        0 5px 15px rgba(0,0,0,0.03); /* 极浅外阴影 */
-    cursor: pointer; backdrop-filter: blur(5px); /* 玻璃模糊 */
-    transition: transform 0.2s ease, opacity 0.2s ease;
-    will-change: left, top;
-}
-/* 左上方高光点，更显透亮 */
-.interactive-bubble::before {
-    content: ''; position: absolute;
-    top: 15%; left: 15%; width: 25%; height: 25%;
-    background: rgba(255,255,255,1); border-radius: 50%;
-    filter: blur(2px); opacity: 0.8;
-}
-.interactive-bubble.pop { transform: scale(1.5); opacity: 0; }
-
 /* 鼠标拖尾光点 */
 .trail-dot {
     position: absolute; width: 4px; height: 4px; border-radius: 50%;
@@ -611,49 +588,21 @@ body.cover-open .cover-return {
     overflow: hidden; pointer-events: none;
 }
 
-/* 气泡位于内容层之下（z-index 5 < 10）：内容层放行指针，仅按钮/链接恢复，
-   避免整块矩形把气泡全部挡住；点到空白处依然能戳破气泡 */
-#force-cover-page .cover-content { pointer-events: none; }
-#force-cover-page .cover-content a,
-#force-cover-page .cover-content button { pointer-events: auto; }
-
 /* 窄屏保留纵向滚动能力（光斑由 .bg-blob-container 自行裁切），并给光斑减负 */
 @media (max-width: 768px) {
     #force-cover-page { overflow-y: auto; }
     .bg-blob { opacity: 0.2; filter: blur(60px); }
 }
 
-/* 减少动态：光斑与气泡不再动画，拖尾由 JS 直接跳过 */
+/* 减少动态：光斑不再动画，拖尾由 JS 直接跳过 */
 @media (prefers-reduced-motion: reduce) {
     .bg-blob { animation: none; }
-    .interactive-bubble { transition: none; }
 }
 
 /* ==========================================================================
-   10) 封面终极质感：Logo 自然融合 / 纯色高级文字 / 水晶玻璃气泡（2026-12）
+   10) 封面终极质感：纯色高级文字（2026-12）
    仅作用于封面层，随封面销毁；不改动大厅任何样式。
    ========================================================================== */
-
-/* 标题容器：Logo 与文字纵向堆叠，正常文档流，不再绝对定位 */
-.title-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-/* Logo：缩小、轻微上浮，与标题形成空气感 */
-.floating-logo {
-    width: 70px; height: 70px;
-    margin-bottom: -15px; /* 轻轻靠近文字 */
-    z-index: 3;
-    filter: drop-shadow(0 0 15px rgba(0,0,0,0.1));
-    animation: floatLogo 4s infinite alternate ease-in-out;
-}
-@keyframes floatLogo {
-    0% { transform: translateY(0); }
-    100% { transform: translateY(-10px); }
-}
 
 /* 标题：去掉脏渐变，回归干净纯色 + 极简投影 */
 .main-title {
@@ -668,4 +617,58 @@ body.cover-open .cover-return {
 [data-mode="dark"] .main-title {
     color: #ffffff;
     text-shadow: 0 10px 30px rgba(255,255,255,0.1);
+}
+
+/* ==========================================================================
+   11) 视觉降噪：菱形 Logo / 巨型呼吸光影 / 天气粒子（2026-12）
+   仅作用于封面层，随封面销毁；不改动大厅任何样式。
+   ========================================================================== */
+
+/* 整体布局与呼吸感 */
+.cover-hero { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: 50px; z-index: 10; }
+
+/* 菱形 Logo（裁切 + 悬浮呼吸） */
+.logo-diamond {
+    width: 80px; height: 80px; position: absolute; top: -60px; z-index: 15;
+    background: #fff; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); /* 菱形 */
+    display: flex; justify-content: center; align-items: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    animation: floatUpDown 4s infinite alternate ease-in-out;
+}
+.logo-diamond img { width: 60%; height: 60%; object-fit: contain; }
+
+/* 巨型呼吸光影（代替那些小气泡） */
+.giant-glow {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 80vw; height: 80vw; max-width: 800px; max-height: 800px;
+    background: radial-gradient(circle, rgba(138,43,226,0.15) 0%, rgba(79,70,229,0.05) 50%, transparent 70%);
+    border-radius: 50%; z-index: 1; pointer-events: none; filter: blur(40px);
+    animation: breatheGlow 8s infinite alternate ease-in-out;
+}
+
+/* 主标题强化质感 */
+.main-title {
+    font-size: clamp(4rem, 12vw, 10rem); font-weight: 900; line-height: 0.85;
+    text-align: center; letter-spacing: -0.05em; position: relative; z-index: 10;
+    color: #1a1a1a; text-shadow: 0 20px 40px rgba(0,0,0,0.1);
+}
+[data-theme="dark"] .main-title { color: #fff; }
+
+/* 核心动画 */
+@keyframes floatUpDown { 0% { transform: translateY(0); } 100% { transform: translateY(-15px); } }
+@keyframes breatheGlow { 0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.6; } 100% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; } }
+
+/* 按钮间距拉开，增加呼吸感 */
+.btn-group { margin-top: 40px; margin-bottom: 30px; gap: 20px; }
+.tool-group { margin-top: 10px; }
+
+/* 副标题：旧规则 margin-bottom:50px 会把呼吸区撑开，这里归零 */
+.cover-hero .sub-title { margin-bottom: 0; }
+
+/* 全站暗色皮肤统一使用 data-mode="dark"，与 data-theme 双写保证标题可读 */
+[data-mode="dark"] .main-title { color: #fff; }
+
+/* 减少动态：关闭 Logo 悬浮与光影呼吸 */
+@media (prefers-reduced-motion: reduce) {
+    .logo-diamond, .giant-glow { animation: none; }
 }
