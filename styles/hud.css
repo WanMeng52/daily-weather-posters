@@ -41,23 +41,21 @@ html[data-wx="clear"] #bg-environment .l1 {
     radial-gradient(90% 70% at 12% 88%, rgba(255, 214, 140, .05), transparent 60%);
 }
 html[data-wx="clear"] #bg-environment .l2 {
-  opacity: .5;
-  background: repeating-radial-gradient(circle at 50% 42%, rgba(255, 255, 255, .055) 0 1px, transparent 1px 92px);
-  animation: env-drift 96s linear infinite;
+  opacity: .45;
+  /* 静态几何斜线纹理：不再旋转，零持续合成开销 */
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 46px);
 }
 
-/* 雨天：数据雨细线，向下流动 */
+/* 雨天：数据雨细线，静态冷色斜纹（去除滚动动画） */
 html[data-wx="rain"] #bg-environment .l1,
 html[data-wx="storm"] #bg-environment .l1 {
   opacity: 1;
-  background: repeating-linear-gradient(90deg, rgba(198, 226, 255, .085) 0 1px, transparent 1px 9px);
-  animation: env-rain 1.1s linear infinite;
+  background: repeating-linear-gradient(135deg, rgba(198, 226, 255, .075) 0 1px, transparent 1px 12px);
 }
 html[data-wx="rain"] #bg-environment .l2,
 html[data-wx="storm"] #bg-environment .l2 {
-  opacity: .55;
-  background: repeating-linear-gradient(90deg, rgba(198, 226, 255, .06) 0 1px, transparent 1px 23px);
-  animation: env-rain 1.9s linear infinite reverse;
+  opacity: .5;
+  background: repeating-linear-gradient(135deg, rgba(198, 226, 255, .05) 0 1px, transparent 1px 28px);
 }
 
 /* 阴天：噪点深灰 + 暗角 */
@@ -93,14 +91,6 @@ html[data-wx="storm"] #bg-environment .l3 {
 }
 html[data-night="1"] #bg-environment .l4 { opacity: 1; }
 
-@keyframes env-drift {
-  from { transform: rotate(0deg) scale(1); }
-  to   { transform: rotate(360deg) scale(1.06); }
-}
-@keyframes env-rain {
-  from { background-position: 0 0; }
-  to   { background-position: 0 240px; }
-}
 @keyframes env-flash {
   0%, 92%, 96%, 100% { opacity: 0; }
   93% { opacity: .9; }

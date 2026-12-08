@@ -31,18 +31,13 @@ body{
   isolation:isolate;
 }
 
-/* 极细网格 */
+/* 极细几何斜线纹理（静态，无旋转/位移动画） */
 .frame::before{
   content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
   background-image:
-    repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 40px),
-    repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 40px);
-  opacity:.55;
-  animation:drift 26s linear infinite;
-}
-@keyframes drift{
-  from{background-position:0 0,0 0}
-  to{background-position:40px 40px,40px 40px}
+    repeating-linear-gradient(135deg,var(--line) 0 1px,transparent 1px 40px),
+    repeating-linear-gradient(45deg,var(--line) 0 1px,transparent 1px 120px);
+  opacity:.42;
 }
 /* 点阵底噪 */
 .frame::after{
@@ -110,9 +105,7 @@ body{
 .ring::after{
   content:"";position:absolute;inset:26px;border-radius:50%;
   border:1px dashed var(--accent);opacity:.5;
-  animation:spin 44s linear infinite;
 }
-@keyframes spin{to{transform:rotate(360deg)}}
 
 .cross{
   position:absolute;right:26px;top:26px;width:16px;height:16px;pointer-events:none;
@@ -171,9 +164,7 @@ body{
   background:conic-gradient(from 0deg,transparent 0 300deg,var(--accent) 355deg,transparent 360deg);
   -webkit-mask:radial-gradient(circle,transparent 58%,#000 59%);
           mask:radial-gradient(circle,transparent 58%,#000 59%);
-  animation:sweep 12s linear infinite;
 }
-@keyframes sweep{to{transform:rotate(360deg)}}
 
 /* ---- 9. 终端闪烁标签 ------------------------------------------------------ */
 .chip{

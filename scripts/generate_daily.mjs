@@ -484,26 +484,32 @@ const LAYOUTS = {
   },
 };
 
+/* 每日随机排版池：至少 4 种基础结构（居中 / 左图右字 / 全屏巨幅 / 极简网格），
+   再混入墙报与画框，按日期种子抽取 —— 打破连续多天线条与图案重复。 */
+const DAILY_LAYOUTS = ['center', 'split', 'collage', 'tiles', 'wall', 'frame'];
+/* 每日母题池：只用静态几何纹理，排除旋转类装饰 */
+const DAILY_MOTIFS = ['grain', 'scan', 'halftone', 'iso', 'ascii', 'blueprint', 'rings', 'dots', 'hairlines', 'perspective', 'blobs', 'riso'];
+
 /* ---------------------------- 装饰母题 ---------------------------- */
 /* 纯 CSS / 内联 SVG data-URI，不加载任何外部图片，离线可用。            */
 
 const MOTIFS = {
-  grain: `.m-grain::before{content:"";position:absolute;inset:-30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");opacity:.18;mix-blend-mode:multiply;animation:evo-grain 1.2s steps(2) infinite}@keyframes evo-grain{0%{transform:translate(0,0)}50%{transform:translate(-3px,2px)}100%{transform:translate(2px,-2px)}}`,
-  scan: `.m-scan::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.34) 0 1px,transparent 1px 3px);animation:evo-scan 7s linear infinite}@keyframes evo-scan{to{background-position:0 3px}}`,
+  grain: `.m-grain::before{content:"";position:absolute;inset:-30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");opacity:.18;mix-blend-mode:multiply}`,
+  scan: `.m-scan::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.34) 0 1px,transparent 1px 3px)}`,
   halftone: `.m-halftone::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle at 50% 50%,var(--ink) 0 26%,transparent 27%);background-size:7px 7px;opacity:.16}`,
-  matrix: `.m-matrix::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,rgba(51,255,102,.16) 8px 9px,transparent 9px 17px),repeating-linear-gradient(0deg,transparent 0 4px,rgba(51,255,102,.10) 4px 5px);animation:evo-mat 9s linear infinite}@keyframes evo-mat{to{background-position:0 260px,0 -120px}}`,
+  matrix: `.m-matrix::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,rgba(51,255,102,.16) 8px 9px,transparent 9px 17px),repeating-linear-gradient(0deg,transparent 0 4px,rgba(51,255,102,.10) 4px 5px)}`,
   perspective: `.m-perspective::before{content:"";position:absolute;left:-40%;right:-40%;bottom:-14%;height:74%;background:repeating-linear-gradient(90deg,rgba(255,113,206,.55) 0 1px,transparent 1px 34px),repeating-linear-gradient(0deg,rgba(1,205,254,.4) 0 1px,transparent 1px 26px);transform:perspective(260px) rotateX(64deg);transform-origin:50% 100%;opacity:.7}`,
   blobs: `.m-blobs::before{content:"";position:absolute;inset:-10%;background:radial-gradient(closest-side at 22% 18%,var(--accent),transparent 72%),radial-gradient(closest-side at 82% 74%,var(--accent2),transparent 66%),radial-gradient(closest-side at 62% 34%,rgba(255,255,255,.22),transparent 60%);filter:blur(26px);opacity:.55}`,
-  chrome: `.m-chrome::before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 0 34%,rgba(255,255,255,.55) 40%,rgba(120,170,255,.35) 46%,transparent 52%),repeating-linear-gradient(112deg,rgba(255,255,255,.10) 0 2px,transparent 2px 9px);animation:evo-chrome 7s ease-in-out infinite}@keyframes evo-chrome{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}`,
-  stars: `.m-stars::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.4px 1.4px at 18% 14%,#fff,transparent),radial-gradient(1.1px 1.1px at 62% 26%,#fff,transparent),radial-gradient(1.6px 1.6px at 82% 8%,#fff,transparent),radial-gradient(1px 1px at 34% 48%,#fff,transparent),radial-gradient(1.3px 1.3px at 74% 62%,#fff,transparent),radial-gradient(1px 1px at 12% 72%,#fff,transparent);opacity:.5;animation:evo-tw 5.5s ease-in-out infinite}@keyframes evo-tw{50%{opacity:.24}}`,
+  chrome: `.m-chrome::before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 0 34%,rgba(255,255,255,.55) 40%,rgba(120,170,255,.35) 46%,transparent 52%),repeating-linear-gradient(112deg,rgba(255,255,255,.10) 0 2px,transparent 2px 9px)}`,
+  stars: `.m-stars::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.4px 1.4px at 18% 14%,#fff,transparent),radial-gradient(1.1px 1.1px at 62% 26%,#fff,transparent),radial-gradient(1.6px 1.6px at 82% 8%,#fff,transparent),radial-gradient(1px 1px at 34% 48%,#fff,transparent),radial-gradient(1.3px 1.3px at 74% 62%,#fff,transparent),radial-gradient(1px 1px at 12% 72%,#fff,transparent);opacity:.5}`,
   ascii: `.m-ascii::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(51,255,102,.13) 0 1px,transparent 1px 11px),repeating-linear-gradient(90deg,rgba(51,255,102,.08) 0 1px,transparent 1px 13px)}`,
   iso: `.m-iso::before{content:"";position:absolute;inset:-20%;background:repeating-linear-gradient(60deg,rgba(78,168,255,.16) 0 1px,transparent 1px 26px),repeating-linear-gradient(-60deg,rgba(78,168,255,.12) 0 1px,transparent 1px 26px)}`,
-  opart: `.m-opart::before{content:"";position:absolute;inset:-30%;background:repeating-linear-gradient(48deg,#F5F5F5 0 7px,#0A0A0A 7px 14px);animation:evo-op 9s linear infinite;opacity:.9}@keyframes evo-op{to{transform:rotate(360deg)}}`,
-  deco: `.m-deco::before{content:"";position:absolute;left:50%;top:12%;width:420px;height:420px;margin-left:-210px;background:conic-gradient(from 0deg,var(--accent) 0 2deg,transparent 2deg 14deg);-webkit-mask-image:radial-gradient(circle,#000 0 42%,transparent 62%);mask-image:radial-gradient(circle,#000 0 42%,transparent 62%);opacity:.42;animation:evo-deco 40s linear infinite}@keyframes evo-deco{to{transform:rotate(360deg)}}`,
+  opart: `.m-opart::before{content:"";position:absolute;inset:-30%;background:repeating-linear-gradient(48deg,#F5F5F5 0 7px,#0A0A0A 7px 14px);opacity:.9}`,
+  deco: `.m-deco::before{content:"";position:absolute;left:50%;top:12%;width:420px;height:420px;margin-left:-210px;background:conic-gradient(from 0deg,var(--accent) 0 2deg,transparent 2deg 14deg);-webkit-mask-image:radial-gradient(circle,#000 0 42%,transparent 62%);mask-image:radial-gradient(circle,#000 0 42%,transparent 62%);opacity:.42}`,
   riso: `.m-riso::before{content:"";position:absolute;inset:0;background:radial-gradient(closest-side at 34% 30%,rgba(255,78,54,.5),transparent 70%),radial-gradient(closest-side at 66% 68%,rgba(46,107,255,.45),transparent 70%);mix-blend-mode:multiply;opacity:.7}`,
-  caret: `.m-caret::after{content:"";position:absolute;right:24px;bottom:22px;width:9px;height:15px;background:var(--accent);animation:evo-caret 1.05s steps(1) infinite}@keyframes evo-caret{50%{opacity:0}}`,
+  caret: `.m-caret::after{content:"";position:absolute;right:24px;bottom:22px;width:9px;height:15px;background:var(--accent);opacity:.85}`,
   rings: `.m-rings::before{content:"";position:absolute;inset:-20%;background:repeating-radial-gradient(circle at 50% 46%,transparent 0 26px,rgba(255,255,255,.16) 26px 27px);opacity:.8}`,
-  ticker: `.m-ticker::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 9px);opacity:.45;animation:evo-tick 4.5s linear infinite}@keyframes evo-tick{to{background-position:90px 0}}`,
+  ticker: `.m-ticker::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 9px);opacity:.45}`,
   blueprint: `.m-blueprint::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(120,180,255,.14) 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,rgba(120,180,255,.14) 0 1px,transparent 1px 22px)}.m-blueprint::after{content:"";position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border:1px solid rgba(120,180,255,.35);border-radius:50%}`,
   dots: `.m-dots::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,var(--ink) 0 1.2px,transparent 1.4px);background-size:16px 16px;opacity:.18}`,
   hairlines: `.m-hairlines::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 74px,rgba(0,0,0,.10) 74px 75px);opacity:.9}`,
@@ -514,9 +520,9 @@ const MOTIFS = {
 const hashSeed = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 /* ==================================================================
-   摄影底图（全本地化）：每天从 Picsum 免费随机图库取一张，
-   自动下载到本地 assets/，海报只引用本地路径 —— 零外部图片请求。
-   下载失败时回落到纯 CSS 几何背景（.photo.photo-css），同样不联网。
+   摄影底图（强制 Unsplash）：每天按日期种子从 Unsplash 图池选一张，
+   CDN 直链固定 w=800&q=60&fm=webp，自动下载到本地 assets/ 内联渲染。
+   下载失败时回落到本地 Unsplash 图池或同源直链，绝不再生成纯色白板。
    ================================================================== */
 const PHOTO_DIR = join(ROOT, 'assets');
 
@@ -524,31 +530,38 @@ function photoSeedKey(seed) {
   return String(seed).replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
 }
 
-/* 返回相对站点根的路径（如 assets/poster-xxx.jpg），失败返回 '' */
+/* 返回相对站点根的路径（如 assets/poster-xxx.jpg），失败时回落本地 Unsplash 图池 */
 async function fetchPhoto(seed) {
   mkdirSync(PHOTO_DIR, { recursive: true });
   const key = photoSeedKey(seed);
-  const name = `poster-${key}.jpg`;
+  /* 强制底图：按日期种子从 Unsplash 授权图池选一张，走官方 CDN 直链拉取
+     （URL 固定 w=800&q=60&fm=webp），下载到 assets/ 保证离线渲染稳定。 */
+  const pool = photoPool();
+  const base = pool.length
+    ? pool[hashSeed(key) % pool.length]
+    : PHOTO_POOL[hashSeed(key) % PHOTO_POOL.length];
+  const idMatch = /(photo-[0-9]{10,}-[0-9a-z]+)/i.exec(base || '');
+  const id = idMatch
+    ? idMatch[1]
+    : PHOTO_POOL[hashSeed(key) % PHOTO_POOL.length].replace(/\.(?:jpe?g|png|webp)$/i, '');
+  /* 文件名保留 Unsplash photo id，photoLayer 才能回填同源直链 */
+  const name = `poster-${id}-${key}.webp`;
   const abs = join(PHOTO_DIR, name);
   if (existsSync(abs)) {
     try { if (statSync(abs).size > 5000) return `assets/${name}`; } catch (e) {}
   }
-  /* 本地 Unsplash 图片池「随机」优先（assets/photo-*.jpg）：离线可用，
-     写出时会由 photoLayer 直接内联成 CSS background，不依赖相对路径与 CORS。 */
-  const local = pickPhoto();
-  if (local) return local;
-  const url = `https://picsum.photos/seed/${encodeURIComponent(key)}/800/1200`;
+  const url = `https://images.unsplash.com/${id}?w=800&q=60&fm=webp`;
   try {
     const res = await fetch(url, { redirect: 'follow' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length < 5000) throw new Error(`文件过小 ${buf.length}B`);
     writeFileSync(abs, buf);
-    console.log(`[PHOTO] 已保存本地底图 assets/${name} (${Math.round(buf.length / 1024)}KB)`);
+    console.log(`[PHOTO] 已保存 Unsplash 底图 assets/${name} (${Math.round(buf.length / 1024)}KB)`);
     return `assets/${name}`;
   } catch (e) {
-    console.error(`[warn] 随机图下载失败（${key}）：${e.message} — 回落本地图片池 / 深色兜底`);
-    return pickPhoto();
+    console.error(`[warn] Unsplash 底图下载失败（${key}）：${e.message} — 回落本地 Unsplash 图池`);
+    return base ? `assets/${base}` : '';
   }
 }
 
@@ -578,20 +591,16 @@ function photoDataURI(rel) {
   return uri;
 }
 
-/* 底图图层：照片直接注入 .ph 的 CSS background（Base64 优先，其次带参数的 Unsplash 直链）
+/* 底图图层：照片直接注入 .ph 的 CSS background（Base64 优先，其次 Unsplash 直链）
    .photo 固定在最底层（z-index:0，正文 z-index:2），自上而下叠 veil/tint/grain/scrim 遮罩保证可读性；
-   background-color 深色兜底 → 即使图片解码失败也绝不会出现白板。 */
+   任何情况下都会输出一张真实摄影图，不再生成纯色白板。 */
 function photoLayer(photo) {
   const uri = photoDataURI(photo);
-  const src = uri || unsplashDirect(photo);
-  if (src) {
-    return `<div class="photo" aria-hidden="true" style="background-color:#0B0B0C">`
-      + `<i class="ph" style="background-image:url('${src}')"></i>`
-      + `<i class="veil"></i><i class="tint"></i><i class="grain"></i><i class="scrim"></i></div>`;
-  }
-  /* 图片池为空 / 转换失败：保持深色纯色 + 纯 CSS 几何底纹兜底 */
-  return `<div class="photo photo-css" aria-hidden="true" style="background-color:#0B0B0C">`
-    + `<i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
+  const direct = unsplashDirect(photo);
+  const src = uri || direct;
+  return `<div class="photo" aria-hidden="true" data-unsplash="${direct}" style="background-color:#0B0B0C">`
+    + `<i class="ph" style="background-image:url('${src}')"></i>`
+    + `<i class="veil"></i><i class="tint"></i><i class="grain"></i><i class="scrim"></i></div>`;
 }
 
 /* 预设底图池：assets/photo-*.jpg（Unsplash 授权图，离线内联）。
@@ -632,12 +641,14 @@ function pickPhoto() {
   return `assets/${pool[Math.floor(Math.random() * pool.length)]}`;
 }
 
-/* Base64 转换失败时的兜底：本地 Unsplash 文件名 → 带参数的官方直链
-   （w=600&q=50&fm=webp，html2canvas 以 useCORS 导出） */
+/* Unsplash 官方 CDN 直链：强制输出 w=800&q=60&fm=webp（减小体积、降低内存）。
+   传入本地文件名时提取真实 photo id；否则按种子从图池取一张兜底。 */
 function unsplashDirect(rel) {
-  const m = /(photo-[0-9]{10,}-[0-9a-z]+)\.(?:jpe?g|png|webp)$/i.exec(String(rel || ''));
-  if (!m) return '';
-  return `https://images.unsplash.com/${m[1]}?w=600&q=50&fm=webp`;
+  const m = /(photo-[0-9]{10,}-[0-9a-z]+)/i.exec(String(rel || ''));
+  const id = m
+    ? m[1]
+    : PHOTO_POOL[hashSeed(String(rel || 'daily')) % PHOTO_POOL.length].replace(/\.(?:jpe?g|png|webp)$/i, '');
+  return `https://images.unsplash.com/${id}?w=800&q=60&fm=webp`;
 }
 
 /* 底图内联 CSS：强制位于最底层（正文 z-index:2 永远在上）、可读性遮罩、深色兜底 */
@@ -646,11 +657,15 @@ const PHOTO_LAYER_CSS = `
 .p .photo{position:absolute!important;inset:0;z-index:0!important;background-color:#0B0B0C;overflow:hidden;pointer-events:none}
 /* 照片层：CSS background 承载图片，滤镜压暗压灰，保证与流派配色统一 */
 .p .photo .ph{position:absolute;inset:0;display:block;background-size:cover;background-position:center 42%;
-background-repeat:no-repeat;filter:grayscale(.5) contrast(1.05) brightness(.95);opacity:.82}
-/* 可读性遮罩：自下而上加深，压住照片亮度，保证正文对比度 */
+background-repeat:no-repeat;filter:grayscale(.35) contrast(1.06) brightness(.88);opacity:.9}
+/* 环境层：暗角 / 主色调染色 / 细颗粒，全部静态，不参与旋转动画 */
+.p .photo .veil{position:absolute;inset:0;display:block;background:radial-gradient(ellipse at 50% 40%,transparent 34%,rgba(0,0,0,.42) 100%)}
+.p .photo .tint{position:absolute;inset:0;display:block;background:var(--accent);mix-blend-mode:soft-light;opacity:.14}
+.p .photo .grain{position:absolute;inset:-20%;display:block;opacity:.13;mix-blend-mode:overlay;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
+/* 暗化遮罩：自下而上加深，压住照片亮度，保证正文对比度 */
 .p .photo .scrim{position:absolute;inset:0;display:block;pointer-events:none;
-background:linear-gradient(180deg,rgba(0,0,0,.10) 0%,rgba(0,0,0,.26) 52%,rgba(0,0,0,.55) 100%)}
-.p .photo.photo-css .ph,.p .photo.photo-css .scrim{display:none}
+background:linear-gradient(180deg,rgba(0,0,0,.20) 0%,rgba(0,0,0,.36) 50%,rgba(0,0,0,.64) 100%)}
 `;
 function mulberry32(a) {
   return function () {
@@ -705,17 +720,23 @@ function pick(pastEntries, dateStr) {
   const forcedStyle = forced ? STYLES.find(s => s.id === forced) : null;
   const st = forcedStyle || (pool.length ? pool : STYLES)[Math.floor(rng() * (pool.length || STYLES.length))];
 
-  const recentLayouts = past.slice(0, 3).map(e => e.layout);
-  let layout = arg('layout') || st.layout;
-  if (!arg('layout') && recentLayouts.includes(layout)) {
-    const alt = Object.keys(LAYOUTS).filter(l => !recentLayouts.includes(l));
-    layout = alt[Math.floor(rng() * alt.length)];
+  /* 每日随机抽 4+ 基础版式之一，近 3 天用过的先排除 */
+  const recentLayouts = new Set(past.slice(0, 3).map(e => e.layout));
+  const layoutRng = mulberry32(hashSeed(`${dateStr}|HJ-LAYOUT-2`));
+  let layout = arg('layout');
+  if (!layout) {
+    const fresh = DAILY_LAYOUTS.filter(l => !recentLayouts.has(l));
+    const pool = fresh.length ? fresh : DAILY_LAYOUTS;
+    layout = pool[Math.floor(layoutRng() * pool.length)];
   }
-  const recentMotifs = past.slice(0, 2).map(e => e.motif);
-  let motif = arg('motif') || st.motif;
-  if (!arg('motif') && recentMotifs.includes(motif)) {
-    const alt = Object.keys(MOTIFS).filter(m => !recentMotifs.includes(m));
-    motif = alt[Math.floor(rng() * alt.length)];
+  /* 每日随机母题，近 2 天用过的先排除，避免线条/图案连续重复 */
+  const recentMotifs = new Set(past.slice(0, 2).map(e => e.motif));
+  const motifRng = mulberry32(hashSeed(`${dateStr}|HJ-MOTIF-2`));
+  let motif = arg('motif');
+  if (!motif) {
+    const fresh = DAILY_MOTIFS.filter(m => !recentMotifs.has(m));
+    const pool = fresh.length ? fresh : DAILY_MOTIFS;
+    motif = pool[Math.floor(motifRng() * pool.length)];
   }
   return { style: st, layout, motif };
 }
@@ -1578,11 +1599,9 @@ function pickFillStyle(dateStr, usedStyles, usedLayouts, usedMotifs) {
   const st = styles[Math.floor(rng() * styles.length)];
   usedStyles.add(st.id);
 
-  let layout = st.layout && LAYOUTS[st.layout] ? st.layout : 'wall';
-  if (usedLayouts.has(layout)) {
-    const alt = Object.keys(LAYOUTS).find(l => !usedLayouts.has(l));
-    if (alt) layout = alt;
-  }
+  /* 同一天内优先使用基础版式池，保证多张海报结构不重复 */
+  let layout = DAILY_LAYOUTS.find(l => !usedLayouts.has(l)) || 'wall';
+  if (st.layout && LAYOUTS[st.layout] && !usedLayouts.has(st.layout)) layout = st.layout;
   usedLayouts.add(layout);
 
   let motif = st.motif && MOTIFS[st.motif] != null ? st.motif : Object.keys(MOTIFS)[0];

@@ -104,26 +104,20 @@ body[data-fx~="glitch"] .glitch .c3{animation:fx-g3 3.6s steps(1) infinite}
   49%,100%{opacity:0}
 }
 
-/* ---------- 3c. EXP 04 星轨慢转 ---------- */
+/* ---------- 3c. EXP 04 星轨（静态定格，不再旋转） ---------- */
 body[data-fx~="astro"] .astro > g:first-child{
   transform-origin:226px 226px;
-  animation:fx-spin 200s linear infinite;
 }
-@keyframes fx-spin{to{transform:rotate(360deg)}}
 
 /* ---------- 3d. EXP 06 几何漂移 ---------- */
 body[data-fx~="float"] .circle-blue{animation:fx-float 11s ease-in-out infinite}
 body[data-fx~="float"] .circle-ring{animation:fx-float 14s ease-in-out infinite reverse}
 body[data-fx~="float"] .tri{animation:fx-float 9s ease-in-out infinite -3s}
-body[data-fx~="float"] .sq-red{animation:fx-tilt 12s ease-in-out infinite}
+body[data-fx~="float"] .sq-red{transform:rotate(18deg)}
 body[data-fx~="float"] .zig{animation:fx-slide 18s linear infinite}
 @keyframes fx-float{
   0%,100%{transform:translate3d(0,0,0)}
   50%{transform:translate3d(0,-14px,0)}
-}
-@keyframes fx-tilt{
-  0%,100%{transform:rotate(18deg) translate3d(0,0,0)}
-  50%{transform:rotate(26deg) translate3d(-6px,-10px,0)}
 }
 @keyframes fx-slide{
   from{background-position:0 0}

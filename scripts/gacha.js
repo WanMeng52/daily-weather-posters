@@ -1,8 +1,8 @@
 /* ==========================================================================
    HJ-POSTER · gacha.js —— TODAY'S DRAW / 今日盲盒
    1) 从画廊（主画廊 + 进化档案）中挑出日期最新的一张海报
-   2) 将其移入画廊上方的 .daily-gacha 居中区块，包一层 3D 翻转结构
-   3) 正面保留原预览与信息，背面为黑色观测数据入口，点击整卡进入详情页
+   2) 将其移入画廊上方的 .daily-gacha 居中区块，保持纯静态展示
+   3) 仅保留每日更新 + 点击进入详情页；不再创建 3D 翻转面与交互动画
    纯 Vanilla JS，无依赖；在 scripts/main.js 与筛选脚本之前按文档顺序执行。
    ========================================================================== */
 (function () {
@@ -42,24 +42,12 @@
   pick.className = 'card gacha-card';
   pick.setAttribute('aria-label', title + (dateText ? ' · ' + dateText : '') + ' — 查看详情');
 
+  /* 仅包一层静态正面容器，不再生成背面与翻转结构 */
   var front = document.createElement('div');
   front.className = 'gacha-face gacha-front';
   while (pick.firstChild) front.appendChild(pick.firstChild);
+  pick.appendChild(front);
 
-  var back = document.createElement('div');
-  back.className = 'gacha-face gacha-back';
-  back.innerHTML = '<span class="gacha-back-k">[ OBSERVATION_DATA ]</span>'
-    + '<span class="gacha-back-t" data-i18n="gacha_back">点击查看今日观测数据</span>'
-    + '<span class="gacha-back-arrow" aria-hidden="true">'
-    + '<svg viewBox="0 0 24 24" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg>'
-    + '</span>';
-
-  var flip = document.createElement('div');
-  flip.className = 'gacha-flip';
-  flip.appendChild(front);
-  flip.appendChild(back);
-
-  pick.appendChild(flip);
   stage.innerHTML = '';
   stage.appendChild(pick);
   section.classList.add('has-poster');

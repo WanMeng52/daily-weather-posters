@@ -36,18 +36,14 @@
       zh: '长沙',
       en: 'CHANGSHA'
     },
-    /* 今日盲盒：画廊上方置顶的 3D 翻转卡 */
+    /* 今日盲盒：画廊上方置顶的静态展示卡 */
     gacha_title: {
       zh: "[ 📅 TODAY'S DRAW / 今日盲盒 ]",
       en: "[ 📅 TODAY'S DRAW / DAILY BLIND BOX ]"
     },
     gacha_sub: {
-      zh: '最新归档 · 悬停翻面 · 点击查看',
-      en: 'LATEST ARCHIVE · HOVER TO FLIP · CLICK TO OPEN'
-    },
-    gacha_back: {
-      zh: '点击查看今日观测数据',
-      en: "OPEN TODAY'S OBSERVATION DATA"
+      zh: '最新归档 · 每日更新 · 点击查看',
+      en: 'LATEST ARCHIVE · DAILY UPDATE · CLICK TO OPEN'
     },
     search_ph: {
       zh: '搜索标题 / 分类 / 日期...',
