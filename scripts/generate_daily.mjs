@@ -533,9 +533,9 @@ async function fetchPhoto(seed) {
   if (existsSync(abs)) {
     try { if (statSync(abs).size > 5000) return `assets/${name}`; } catch (e) {}
   }
-  /* 本地 Unsplash 图库优先（assets/photo-*.jpg）：离线可用，
-     写出时会由 photoLayer 直接转成 Base64 内联，不依赖相对路径与 CORS。 */
-  const local = localPhotoFor(`photo|${key}`);
+  /* 本地 Unsplash 图片池「随机」优先（assets/photo-*.jpg）：离线可用，
+     写出时会由 photoLayer 直接内联成 CSS background，不依赖相对路径与 CORS。 */
+  const local = pickPhoto();
   if (local) return local;
   const url = `https://picsum.photos/seed/${encodeURIComponent(key)}/800/1200`;
   try {
@@ -547,8 +547,8 @@ async function fetchPhoto(seed) {
     console.log(`[PHOTO] 已保存本地底图 assets/${name} (${Math.round(buf.length / 1024)}KB)`);
     return `assets/${name}`;
   } catch (e) {
-    console.error(`[warn] 随机图下载失败（${key}）：${e.message} — 回落纯 CSS 几何背景`);
-    return '';
+    console.error(`[warn] 随机图下载失败（${key}）：${e.message} — 回落本地图片池 / 深色兜底`);
+    return pickPhoto();
   }
 }
 
@@ -578,19 +578,80 @@ function photoDataURI(rel) {
   return uri;
 }
 
-/* 底图图层：本地照片 + 底色纱 + 点缀色染色 + 细噪点（样式见 styles/photo.css）
-   照片一律转 Base64 内联；转换失败才退回相对路径，最终退回纯 CSS 几何底纹。 */
+/* 底图图层：照片直接注入 .ph 的 CSS background（Base64 优先，其次带参数的 Unsplash 直链）
+   .photo 固定在最底层（z-index:0，正文 z-index:2），自上而下叠 veil/tint/grain/scrim 遮罩保证可读性；
+   background-color 深色兜底 → 即使图片解码失败也绝不会出现白板。 */
 function photoLayer(photo) {
   const uri = photoDataURI(photo);
-  if (uri) {
-    return `<div class="photo" aria-hidden="true"><img src="${uri}" alt="" decoding="sync" fetchpriority="high"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
+  const src = uri || unsplashDirect(photo);
+  if (src) {
+    return `<div class="photo" aria-hidden="true" style="background-color:#0B0B0C">`
+      + `<i class="ph" style="background-image:url('${src}')"></i>`
+      + `<i class="veil"></i><i class="tint"></i><i class="grain"></i><i class="scrim"></i></div>`;
   }
-  if (photo) {
-    /* Base64 转换失败：保留相对路径 + onload/onerror，导出时仍有 CORS 与深色兜底 */
-    return `<div class="photo" aria-hidden="true"><img src="../${photo}" alt="" decoding="sync" onerror="this.parentNode.classList.add('photo-css')"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
-  }
-  return `<div class="photo photo-css" aria-hidden="true"><i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
+  /* 图片池为空 / 转换失败：保持深色纯色 + 纯 CSS 几何底纹兜底 */
+  return `<div class="photo photo-css" aria-hidden="true" style="background-color:#0B0B0C">`
+    + `<i class="veil"></i><i class="tint"></i><i class="grain"></i></div>`;
 }
+
+/* 预设底图池：assets/photo-*.jpg（Unsplash 授权图，离线内联）。
+   目录里新增的图片会自动并入池；池为空时才真正回落到纯 CSS 底纹。 */
+const PHOTO_POOL = [
+  'photo-1441974231531-c6227db76b6e.jpg', 'photo-1444080748397-f442aa95c3e5.jpg',
+  'photo-1451187580459-43490279c0fa.jpg', 'photo-1462331940025-496dfbfc7564.jpg',
+  'photo-1470071459604-3b5ec3a7fe05.jpg', 'photo-1477959858617-67f85cf4f1df.jpg',
+  'photo-1483728642387-6c3bdd6c93e5.jpg', 'photo-1486406146926-c627a92ad1ab.jpg',
+  'photo-1487958449943-2429e8be8625.jpg', 'photo-1492684223066-81342ee5ff30.jpg',
+  'photo-1497366216548-37526070297c.jpg', 'photo-1501785888041-af3ef285b470.jpg',
+  'photo-1511818966892-d7d671e672a2.jpg', 'photo-1513694203232-719a280e022f.jpg',
+  'photo-1518005020951-eccb494ad742.jpg', 'photo-1518770660439-4636190af475.jpg',
+  'photo-1519501025264-65ba15a82390.jpg', 'photo-1526374965328-7f61d4dc18c5.jpg',
+  'photo-1541701494587-cb58502866ab.jpg', 'photo-1550745165-9bc0b252726f.jpg',
+  'photo-1600585154340-be6161a56a0c.jpg', 'photo-1618005182384-a83a8bd57fbe.jpg',
+];
+
+function photoPool() {
+  const seen = new Set();
+  const pool = [];
+  for (const f of PHOTO_POOL) {
+    if (seen.has(f)) continue;
+    try { if (statSync(join(PHOTO_DIR, f)).size > 1024) { seen.add(f); pool.push(f); } } catch (e) {}
+  }
+  for (const f of localPhotos()) {
+    if (!/^photo-.*\.(jpe?g|png|webp)$/i.test(f) || seen.has(f)) continue;
+    seen.add(f);
+    pool.push(f);
+  }
+  return pool;
+}
+
+/* 从预设图片池中「随机」取一张，保证每日海报一定有底图（返回 assets/xxx.jpg） */
+function pickPhoto() {
+  const pool = photoPool();
+  if (!pool.length) return '';
+  return `assets/${pool[Math.floor(Math.random() * pool.length)]}`;
+}
+
+/* Base64 转换失败时的兜底：本地 Unsplash 文件名 → 带参数的官方直链
+   （w=600&q=50&fm=webp，html2canvas 以 useCORS 导出） */
+function unsplashDirect(rel) {
+  const m = /(photo-[0-9]{10,}-[0-9a-z]+)\.(?:jpe?g|png|webp)$/i.exec(String(rel || ''));
+  if (!m) return '';
+  return `https://images.unsplash.com/${m[1]}?w=600&q=50&fm=webp`;
+}
+
+/* 底图内联 CSS：强制位于最底层（正文 z-index:2 永远在上）、可读性遮罩、深色兜底 */
+const PHOTO_LAYER_CSS = `
+/* ===== 摄影底图（强制注入 · 本页内联，不依赖外部样式表） ===== */
+.p .photo{position:absolute!important;inset:0;z-index:0!important;background-color:#0B0B0C;overflow:hidden;pointer-events:none}
+/* 照片层：CSS background 承载图片，滤镜压暗压灰，保证与流派配色统一 */
+.p .photo .ph{position:absolute;inset:0;display:block;background-size:cover;background-position:center 42%;
+background-repeat:no-repeat;filter:grayscale(.5) contrast(1.05) brightness(.95);opacity:.82}
+/* 可读性遮罩：自下而上加深，压住照片亮度，保证正文对比度 */
+.p .photo .scrim{position:absolute;inset:0;display:block;pointer-events:none;
+background:linear-gradient(180deg,rgba(0,0,0,.10) 0%,rgba(0,0,0,.26) 52%,rgba(0,0,0,.55) 100%)}
+.p .photo.photo-css .ph,.p .photo.photo-css .scrim{display:none}
+`;
 function mulberry32(a) {
   return function () {
     a |= 0; a = (a + 0x6D2B79F5) | 0;
@@ -724,6 +785,7 @@ background-image:linear-gradient(to right,var(--ink) ${RULES.gridLinePx}px,trans
 linear-gradient(to bottom,var(--ink) ${RULES.gridLinePx}px,transparent ${RULES.gridLinePx}px);
 background-size:calc(100% / ${RULES.gridColumns}) 100%,100% ${RULES.gridBaselinePx}px}
 ${typeRules}
+${PHOTO_LAYER_CSS}
 @media (prefers-reduced-motion:reduce){.motif::before,.motif::after,.p *{animation:none!important}}
 `;
   return `<!doctype html>
@@ -1008,8 +1070,8 @@ async function main() {
     return dryRes;
   }
 
-  /* 本地化随机底图：下载到 assets/，海报只引用本地文件 */
-  ctx.photo = await fetchPhoto(`${dateStr}|${module}|${chosen ? chosen.style.id : module.toLowerCase()}`);
+  /* 强制底图：本地图片池随机取一张（内联进 CSS），保证每日海报一定有照片 */
+  ctx.photo = (await fetchPhoto(`${dateStr}|${module}|${chosen ? chosen.style.id : module.toLowerCase()}`)) || pickPhoto();
 
   // 预览模式（仅供版式校验，不写档案、不改首页）
   const previewPath = arg('preview');
@@ -1119,6 +1181,7 @@ background-size:calc(100% / 12) 100%,100% 48px}
 .bar{display:flex;gap:2px;height:10px;align-items:flex-end}
 .bar i{display:block;width:2px;background:var(--ink);opacity:.55}
 ${o.extraCss || ''}
+${PHOTO_LAYER_CSS}
 @media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
 </style>
 </head>
@@ -1642,7 +1705,7 @@ async function fillRecent() {
         usedMotifs.add(motif);
       }
 
-      const photo = localPhotoFor(`${dateStr}|${module}|${style.id}`);
+      const photo = localPhotoFor(`${dateStr}|${module}|${style.id}`) || pickPhoto();
       const ctx = fillCtx({ dateStr, file, module, style, layout, motif, idx, wx, photo, sponsor });
       const fterm = nearestTerm(...dateStr.split('-').map(Number));
       const fholiday = holidayFor(dateStr);
