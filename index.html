@@ -3142,73 +3142,115 @@
   /* ---------- 2.1 封面互动：可戳破气泡 + 鼠标拖尾 ------------------------- */
 
   function initCoverFX(layer) {
-    var bubbleCount = 5;
-
-    function spawnBubble() {
-      var bubble = document.createElement('div');
-      bubble.className = 'interactive-bubble';
-      bubble.setAttribute('role', 'button');
-      bubble.setAttribute('aria-label', '戳破气泡');
-      bubble.tabIndex = 0;
-
-      var size = Math.random() * 60 + 40;   // 40px - 100px
-      bubble.style.width = size + 'px';
-      bubble.style.height = size + 'px';
-
-      function randomX() {
-        return Math.random() * Math.max(0, window.innerWidth - size);
-      }
-      function randomY() {
-        return Math.random() * Math.max(0, window.innerHeight - size);
-      }
-
-      bubble.style.left = randomX() + 'px';
-      bubble.style.top = randomY() + 'px';
-
-      function pop() {
-        bubble.classList.add('pop');
-        window.setTimeout(function () {
-          if (!bubble.isConnected) return;   // 封面已关闭，别再搬位置
-          bubble.style.left = randomX() + 'px';
-          bubble.style.top = randomY() + 'px';
-          bubble.classList.remove('pop');
-        }, 300);
-      }
-
-      bubble.addEventListener('click', function (e) {
-        e.stopPropagation();   // 防止触发封面背景点击
-        pop();
-      });
-      bubble.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          pop();
-        }
-      });
-
-      layer.appendChild(bubble);
-    }
-
-    // 初始化气泡（同时常驻 5 个，戳破后原地换位置）
-    for (var i = 0; i < bubbleCount; i++) spawnBubble();
-
-    // 鼠标拖尾：节流 30ms，光点挂在封面内（body 层级会被封面本身遮住）
-    var trailHost = layer.querySelector('#mouse-trail-container');
-    if (!trailHost || reduced) return;
-
+    // 1. 减弱鼠标拖尾（频率更低，生成更小）
+    // 光点挂在封面内部：封面 z-index 为最大值，挂在 body 上会被整层遮住
+    var trailHost = layer.querySelector('#mouse-trail-container') || layer;
     var lastTime = 0;
     layer.addEventListener('mousemove', function (e) {
       var now = Date.now();
-      if (now - lastTime < 30) return;   // 节流：每 30ms 生成一个，防止卡顿
-      lastTime = now;
-
-      var dot = document.createElement('div');
-      dot.className = 'trail-dot';
-      dot.style.left = (e.clientX - 4) + 'px';
-      dot.style.top = (e.clientY - 4) + 'px';
-      trailHost.appendChild(dot);
-      window.setTimeout(function () { dot.remove(); }, 800);
+      if (now - lastTime > 60) {
+        lastTime = now;
+        var dot = document.createElement('div');
+        dot.className = 'trail-dot';
+        dot.style.left = (e.clientX - 2) + 'px';
+        dot.style.top = (e.clientY - 2) + 'px';
+        trailHost.appendChild(dot);
+        window.setTimeout(function () { dot.remove(); }, 400);
+      }
     }, { passive: true });
+
+    // 2. 气泡物理引擎（大小丰富，有碰撞与流动）
+    var bubbles = [];
+    var bubbleCount = 8; // 8个气泡
+
+    function initBubbles() {
+      for (let i = 0; i < bubbleCount; i++) {
+        const el = document.createElement('div');
+        el.className = 'interactive-bubble';
+        const size = Math.random() * 50 + 30; // 30px - 80px 大小丰富
+        el.style.width = size + 'px';
+        el.style.height = size + 'px';
+
+        const startX = Math.random() * (window.innerWidth - size);
+        const startY = Math.random() * (window.innerHeight - size);
+        el.style.left = startX + 'px';
+        el.style.top = startY + 'px';
+        layer.appendChild(el);
+
+        bubbles.push({
+          el: el, x: startX, y: startY, r: size / 2,
+          vx: (Math.random() - 0.5) * 2, // 随机流动速度
+          vy: (Math.random() - 0.5) * 2
+        });
+
+        // 点击戳破逻辑
+        el.addEventListener('click', function (e) {
+          e.stopPropagation();
+          el.classList.add('pop');
+          window.setTimeout(function () {
+            // 重生
+            const newX = Math.random() * (window.innerWidth - size);
+            const newY = Math.random() * (window.innerHeight - size);
+            const data = bubbles.find(function (b) { return b.el === el; });
+            if (data) { data.x = newX; data.y = newY; }
+            el.style.left = newX + 'px';
+            el.style.top = newY + 'px';
+            el.classList.remove('pop');
+          }, 300);
+        });
+      }
+    }
+
+    function updateBubbles() {
+      if (!document.getElementById('force-cover-page')) return;
+
+      for (var i = 0; i < bubbles.length; i++) {
+        var b = bubbles[i];
+        if (b.el.classList.contains('pop')) continue;
+
+        b.x += b.vx;
+        b.y += b.vy;
+
+        // 边界碰撞
+        if (b.x <= 0 || b.x + b.r * 2 >= window.innerWidth) {
+          b.vx *= -1;
+          b.x = Math.max(0, Math.min(b.x, window.innerWidth - b.r * 2));
+        }
+        if (b.y <= 0 || b.y + b.r * 2 >= window.innerHeight) {
+          b.vy *= -1;
+          b.y = Math.max(0, Math.min(b.y, window.innerHeight - b.r * 2));
+        }
+
+        // 气泡相互碰撞
+        for (var j = i + 1; j < bubbles.length; j++) {
+          var b2 = bubbles[j];
+          if (b2.el.classList.contains('pop')) continue;
+          var dx = (b.x + b.r) - (b2.x + b2.r);
+          var dy = (b.y + b.r) - (b2.y + b2.r);
+          var dist = Math.sqrt(dx * dx + dy * dy);
+
+          if (dist < b.r + b2.r) {
+            // 交换速度实现弹性碰撞
+            var tempVx = b.vx, tempVy = b.vy;
+            b.vx = b2.vx; b.vy = b2.vy;
+            b2.vx = tempVx; b2.vy = tempVy;
+
+            // 推开避免粘连
+            var overlap = b.r + b2.r - dist;
+            var nx = dx / (dist || 1);
+            var ny = dy / (dist || 1);
+            b.x += nx * overlap / 2; b.y += ny * overlap / 2;
+            b2.x -= nx * overlap / 2; b2.y -= ny * overlap / 2;
+          }
+        }
+        b.el.style.left = b.x + 'px';
+        b.el.style.top = b.y + 'px';
+      }
+      requestAnimationFrame(updateBubbles);
+    }
+
+    initBubbles();
+    requestAnimationFrame(updateBubbles);
   }
 
   /* ---------- 3. 打开 / 关闭 ---------------------------------------------- */
