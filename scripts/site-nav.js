@@ -14,6 +14,7 @@
   function currentPage(file) {
     if (file === 'projects.html') return 'projects';
     if (file === 'archive.html' || file === 'detail.html') return 'archive';
+    if (file === 'resources.html') return 'resources';
     return 'lab';
   }
 
