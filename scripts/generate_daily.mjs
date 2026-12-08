@@ -104,10 +104,14 @@ const PIONEER_PROMPT = '请在流派基础上，加入极具破坏感或先锋�
 /* 最高禁令（2026-12-08）：任何“纯线条 / 大面积斜纹”构图一律作废。
    生成器在写入前做二次校验，命中 repeating-linear/radial-gradient 直接抛错，
    从源头保证新产物只使用点阵、实心块面与 2–3 枚微型组件。 */
-const LINE_BAN = '最高禁令：严禁纯线条图案与大面积斜纹；禁用任何由细线重复构成的底纹，只允许点阵、实心块面、微型 UI 组件（每张随机 2–3 枚）。';
+const LINE_BAN = '最高禁令：严禁纯线条图案与大面积斜纹；禁用任何由细线重复构成的底纹，只允许点阵、实心块面、微型 UI 组件（每张随机 2–3 枚）。唯一豁免：DATA 模块的条形码组件（不等宽条纹渐变，需用 BARCODE-ALLOW 标记包裹，见 V3 视觉引擎）。';
 const FORBIDDEN_PATTERN_RE = /repeating-(?:linear|radial)-gradient/i;
+const BARCODE_ALLOW_RE = /\/\* BARCODE-ALLOW:START \*\/[\s\S]*?\/\* BARCODE-ALLOW:END \*\//g;
 function assertNoLinePatterns(html, where) {
-  if (FORBIDDEN_PATTERN_RE.test(html)) {
+  /* 条形码是 V3 数据组件中被批准的唯一条纹用法：先剥离标记段再校验，
+     其余任何 repeating-linear/radial-gradient（线条、斜纹底纹）依旧拦截。 */
+  const body = String(html || '').replace(BARCODE_ALLOW_RE, '/* BARCODE-APPROVED */');
+  if (FORBIDDEN_PATTERN_RE.test(body)) {
     throw new Error(`[NO-LINE-RULE] ${where || 'poster'} 命中禁用线条/斜纹底纹，已阻止写入`);
   }
   return html;
@@ -130,7 +134,9 @@ const STYLES = [
 ];
 
 /* ---------------------------- 模块调度 ----------------------------
- * 四个视觉模块按档案数量顺序轮换：WEATHER → SPATIAL → IP → UI。
+ * V3：八个视觉模块按档案顺序轮换（WEATHER → SPATIAL → IP → UI →
+ * TYPOGRAPHY → COLLAGE → GLITCH → DATA），种子算法与避开最近 2 天的
+ * 规则保持不变，只是轮换池从 4 个扩到 8 个。
  * 当天已存在的同名模块不重复生成（绝不覆盖旧作）。
  * ---------------------------------------------------------------- */
 const MODULES = {
@@ -138,13 +144,19 @@ const MODULES = {
   SPATIAL: { id: 'SPATIAL', zh: '空间展板', en: 'SPATIAL', accent: '#FFD60A' },
   IP: { id: 'IP', zh: '角色概念', en: 'IP', accent: '#FF3B30' },
   UI: { id: 'UI', zh: '界面概念', en: 'UI', accent: '#00E5FF' },
+  TYPOGRAPHY: { id: 'TYPOGRAPHY', zh: '纯文字排版', en: 'TYPOGRAPHY', accent: '#CCFF00' },
+  COLLAGE: { id: 'COLLAGE', zh: '波普拼贴', en: 'COLLAGE', accent: '#FF3B30' },
+  GLITCH: { id: 'GLITCH', zh: '故障艺术', en: 'GLITCH', accent: '#00E5FF' },
+  DATA: { id: 'DATA', zh: '数据可视化', en: 'DATA', accent: '#38BDF8' },
 };
-const MODULE_ORDER = ['WEATHER', 'SPATIAL', 'IP', 'UI'];
+const MODULE_ORDER = ['WEATHER', 'SPATIAL', 'IP', 'UI', 'TYPOGRAPHY', 'COLLAGE', 'GLITCH', 'DATA'];
+/* 这两个模块按设计不铺满幅底图：TYPOGRAPHY 纯文字、DATA 纯数据，抓图只会留下无人引用的孤儿资源 */
+const NO_PHOTO_MODULES = new Set(['TYPOGRAPHY', 'DATA']);
 function moduleFor(entries, dateStr) {
   const forced = (arg('module') || '').toUpperCase();
   if (forced && MODULES[forced]) return forced;
   // 随机分配模块：按日期播种（同日重跑结果一致），并避开最近 2 天用过的模块，
-  // 保证 WEATHER/SPATIAL/IP/UI 四个模块（覆盖 typo/spatial/ipui 三个分类）持续被填充。
+  // 保证八个模块（覆盖 typo/spatial/ipui 三个分类）持续被填充。
   const past = entries.filter(e => e.date < dateStr).sort((a, b) => (a.date < b.date ? 1 : -1));
   const recent = new Set(past.slice(0, 2).map(e => e.module));
   const pool = MODULE_ORDER.filter(m => !recent.has(m));
@@ -611,12 +623,17 @@ function photoDataURI(rel) {
 /* 底图图层：照片直接注入 .ph 的 CSS background（Base64 优先，其次 Unsplash 直链）
    .photo 固定在最底层（z-index:0，正文 z-index:2），自上而下叠 veil/tint/grain/scrim 遮罩保证可读性；
    任何情况下都会输出一张真实摄影图，不再生成纯色白板。 */
-function photoLayer(photo) {
+function photoLayer(photo, opts = {}) {
   const uri = photoDataURI(photo);
   const direct = unsplashDirect(photo);
   const src = uri || direct;
-  return `<div class="photo" aria-hidden="true" data-unsplash="${direct}" style="background-color:#0B0B0C">`
+  const treat = opts.treatment || 'none';
+  const duotone = treat === 'duotone' ? '<i class="duo duo-m"></i><i class="duo duo-s"></i>' : '';
+  const halftone = treat === 'halftone' ? '<i class="halftone-dots"></i>' : '';
+  const mask = treat === 'mask' ? '<i class="mask-block"></i><i class="mask-edge"></i>' : '';
+  return `<div class="photo t-${treat}" aria-hidden="true" data-unsplash="${direct}" data-treatment="${treat}" style="background-color:var(--bg,#0B0B0C)">`
     + `<i class="ph" style="background-image:url('${src}')"></i>`
+    + duotone + halftone + mask
     + `<i class="veil"></i><i class="tint"></i><i class="grain"></i><i class="scrim"></i></div>`;
 }
 
@@ -675,6 +692,17 @@ const PHOTO_LAYER_CSS = `
 /* 照片层：CSS background 承载图片，滤镜压暗压灰，保证与流派配色统一 */
 .p .photo .ph{position:absolute;inset:0;display:block;background-size:cover;background-position:center 42%;
 background-repeat:no-repeat;filter:grayscale(.35) contrast(1.06) brightness(.88);opacity:.9}
+/* ===== V3 底图处理：双色调 / 半调网点 / 局部遮罩（按日期种子三选一） ===== */
+.p .photo .duo{position:absolute;inset:0;display:block;pointer-events:none}
+.p .photo.t-duotone .ph{filter:grayscale(1) contrast(1.18) brightness(.94);opacity:1}
+.p .photo.t-duotone .duo-m{background:var(--bg);mix-blend-mode:multiply;opacity:.55}
+.p .photo.t-duotone .duo-s{background:var(--accent);mix-blend-mode:screen;opacity:.5}
+.p .photo.t-halftone .ph{filter:grayscale(.92) contrast(1.1) brightness(.9);opacity:.92}
+.p .photo .halftone-dots{position:absolute;inset:0;display:block;pointer-events:none;opacity:.5;mix-blend-mode:overlay;
+background-image:radial-gradient(circle at 50% 50%,var(--ink) 0 1.1px,transparent 1.6px);background-size:5px 5px}
+.p .photo.t-mask .ph{filter:grayscale(.5) contrast(1.08) brightness(.94);opacity:.95}
+.p .photo .mask-block{position:absolute;top:-2%;left:-2%;width:62%;height:104%;display:block;background:var(--bg);opacity:.975}
+.p .photo .mask-edge{position:absolute;top:0;left:60%;width:3px;height:100%;display:block;background:var(--accent);opacity:.9}
 /* 环境层：暗角 / 主色调染色 / 细颗粒，全部静态，不参与旋转动画 */
 .p .photo .veil{position:absolute;inset:0;display:block;background:radial-gradient(ellipse at 50% 40%,transparent 34%,rgba(0,0,0,.42) 100%)}
 .p .photo .tint{position:absolute;inset:0;display:block;background:var(--accent);mix-blend-mode:soft-light;opacity:.14}
@@ -761,6 +789,171 @@ function decorHTML(seed) {
   return `<div class="deco-layer" aria-hidden="true">${parts.join('')}</div>`;
 }
 
+/* ==================================================================
+ * 视觉引擎 V3 —— 四维跨界混搭
+ *  · 色彩池：固定 4 套 CSS 变量色板，按日期种子抽取（不再随机 hex）
+ *  · 底图处理：双色调 / 半调网点 / 局部遮罩（按日期种子）
+ *  · 数据组件：条形码 / 折线图 / 仪表盘（每张强制 1–2 枚）
+ *  · 全局肌理：feTurbulence 噪点遮罩，注入最外层
+ * 所有种子都来自日期，同日重跑结果完全一致。
+ * ================================================================== */
+const PALETTES = [
+  { id: 'cyber-night', zh: '赛博夜色', bg: '#0a0a0f', ink: '#ffffff', accent: '#ccff00', accent2: '#ff2a6d' },
+  { id: 'morning-mist', zh: '晨雾灰白', bg: '#f0f2f5', ink: '#333333', accent: '#1a202c', accent2: '#4a5568' },
+  { id: 'aurora-deep', zh: '极光深海', bg: '#0f172a', ink: '#94a3b8', accent: '#38bdf8', accent2: '#a78bfa' },
+  { id: 'sunset-waste', zh: '落日废土', bg: '#1c1917', ink: '#fef3c7', accent: '#f59e0b', accent2: '#ef4444' },
+];
+function withAlpha(hex, a) {
+  const rgb = parseHex(hex) || [255, 255, 255];
+  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
+}
+function mixHex(a, b, t) {
+  const x = parseHex(a) || [0, 0, 0];
+  const y = parseHex(b) || [0, 0, 0];
+  const k = Math.max(0, Math.min(1, t));
+  const c = x.map((v, i) => Math.round(v + (y[i] - v) * k));
+  return `#${c.map(v => v.toString(16).padStart(2, '0')).join('')}`;
+}
+/* 兼容旧调用（generate_history 的 ctx 没有 dateStr）：从 "YYYY.MM.DD" 兜底 */
+function dateKeyOf(c) {
+  return (c && (c.dateStr || String(c.date || '').replace(/\./g, '-'))) || todayCN();
+}
+function paletteFor(dateKey) {
+  const rng = mulberry32(hashSeed(`${dateKey}|HJ-PALETTE-V3`));
+  const p = PALETTES[Math.floor(rng() * PALETTES.length)];
+  /* mute 由 ink→bg 混合得出，保证副文本在任何色板上都有层级与对比（≤4.5:1 不达标时偏暗） */
+  return { ...p, mute: mixHex(p.ink, p.bg, 0.25) };
+}
+/* ---- 底图处理：三种随机方式 ---- */
+const IMAGE_TREATMENTS = [
+  { id: 'duotone', zh: '双色调' },
+  { id: 'halftone', zh: '半调网点' },
+  { id: 'mask', zh: '局部遮罩' },
+];
+function treatmentFor(dateKey) {
+  const rng = mulberry32(hashSeed(`${dateKey}|HJ-TREAT-V3`));
+  return IMAGE_TREATMENTS[Math.floor(rng() * IMAGE_TREATMENTS.length)].id;
+}
+/* ---- 数据可视化组件 ---- */
+const VIZ_KINDS = ['barcode', 'line', 'gauge'];
+const VIZ_LABEL = { barcode: 'SIGNAL / BARCODE', line: 'TEMP / 24H', gauge: 'HUM / %' };
+function vizFor(dateKey) {
+  const rng = mulberry32(hashSeed(`${dateKey}|HJ-VIZ-V3`));
+  const pool = VIZ_KINDS.slice();
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+  }
+  return pool.slice(0, rng() < 0.45 ? 1 : 2); /* 每张强制 1–2 枚 */
+}
+/* 温湿度指标：真实 Open-Meteo 数据优先，缺失字段按日期种子确定性补齐（历史重绘） */
+function metricsOf(w, dateKey) {
+  // 历史回填只传 weather 字符串（“长沙 12°C 晴 · HUM 66% · WIND 8 KM/H”），先解析出真实数字，
+  // 避免历史海报的温度曲线与写明的天气互相打架。
+  if (typeof w === 'string') {
+    const t = /(-?\d+(?:\.\d+)?)\s*°/.exec(w);
+    const h = /HUM\s*(\d+)/i.exec(w);
+    const wd = /WIND\s*(\d+)/i.exec(w);
+    w = t ? { temp: +t[1], hum: h ? +h[1] : null, wind: wd ? +wd[1] : null } : {};
+  }
+  const rng = mulberry32(hashSeed(`${dateKey}|HJ-METRICS-V3`));
+  const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const rnd = (lo, hi, d = 1) => Math.round((lo + rng() * (hi - lo)) * 10 ** d) / 10 ** d;
+  const temp = num(w && w.temp) ?? rnd(7, 25);
+  const max = num(w && w.max) ?? Math.round((temp + rnd(2, 5)) * 10) / 10;
+  const min = Math.min(num(w && w.min) ?? Math.round((temp - rnd(2, 6)) * 10) / 10, temp);
+  const hum = Math.max(12, Math.min(98, Math.round(num(w && w.hum) ?? rnd(46, 88, 0))));
+  const wind = Math.max(0, Math.round(num(w && w.wind) ?? rnd(4, 24, 0)));
+  const feels = num(w && w.feels) ?? Math.round((temp - rnd(-1, 2)) * 10) / 10;
+  return { temp, max, min, hum, wind, feels, code: w ? (w.code ?? null) : null, seed: hashSeed(`${dateKey}|HJ-SERIES-V3`) };
+}
+/* 24 小时温度序列：05:00 最低 → 14:00 最高，余弦插值 + 微扰动 */
+function tempSeries(m) {
+  const rng = mulberry32(m.seed || 1);
+  const out = [];
+  for (let h = 0; h < 24; h++) {
+    let u;
+    if (h >= 5 && h <= 14) u = 0.5 - 0.5 * Math.cos(Math.PI * ((h - 5) / 9));
+    else {
+      const hh = h < 5 ? h + 24 : h;
+      u = 0.5 + 0.5 * Math.cos(Math.PI * ((hh - 14) / 15));
+    }
+    out.push(m.min + (m.max - m.min) * u + (rng() - 0.5) * 0.6);
+  }
+  return out;
+}
+/* 极简折线图（内联 SVG）：小尺寸进 dock，大尺寸进 DATA 展板 */
+function lineSVG(m, opts = {}) {
+  const s = tempSeries(m);
+  const big = !!opts.big;
+  const W = big ? 420 : 168, H = big ? 150 : 30, pad = big ? 18 : 2;
+  const lo = Math.min(...s), hi = Math.max(...s), span = hi - lo || 1;
+  const X = i => (i / (s.length - 1)) * W;
+  const Y = t => H - pad - ((t - lo) / span) * (H - pad * 2);
+  const pts = s.map((t, i) => `${X(i).toFixed(1)},${Y(t).toFixed(1)}`).join(' ');
+  const grid = big
+    ? [0.25, 0.5, 0.75].map(k => {
+        const y = (pad + (H - pad * 2) * k).toFixed(1);
+        return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".14" stroke-width="1"/>`;
+      }).join('')
+    : '';
+  const labels = big
+    ? `<text x="2" y="${pad - 6}" fill="currentColor" fill-opacity=".55" font-size="9" font-family="monospace">${Math.round(hi)}°</text>`
+      + `<text x="2" y="${H - 4}" fill="currentColor" fill-opacity=".55" font-size="9" font-family="monospace">${Math.round(lo)}°</text>`
+    : '';
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="日温度曲线 ${Math.round(lo)}–${Math.round(hi)} 摄氏度">${grid}<polyline points="${pts}" fill="none" style="stroke:var(--accent)" stroke-width="${big ? 2 : 1.6}" stroke-linejoin="round" stroke-linecap="round"/>${labels}<circle cx="${W}" cy="${Y(s[s.length - 1]).toFixed(1)}" r="${big ? 3 : 2.2}" style="fill:var(--accent)"/></svg>`;
+}
+/* 仪表盘刻度：CSS 半圆弧（conic-gradient + 环形遮罩） */
+function gaugeHTML(m, opts = {}) {
+  const v = Math.max(0, Math.min(100, Math.round(m.hum)));
+  const deg = Math.round((v / 100) * 180);
+  return `<div class="viz viz-gauge${opts.big ? ' viz-gauge-big' : ''}" style="--deg:${deg}deg" role="img" aria-label="湿度 ${v}%"><i></i><b>${v}%</b></div>`;
+}
+/* 条形码生成器：不等宽竖线（唯一被批准的条带纹理，assertNoLinePatterns 放行） */
+function barcodeStops(seed) {
+  const rng = mulberry32(hashSeed(`${seed}|HJ-BARCODE-V3`));
+  const stops = [];
+  let x = 0;
+  for (let i = 0; i < 24; i++) {
+    const w = 1 + Math.floor(rng() * 4);
+    const gap = 1 + Math.floor(rng() * 3);
+    stops.push(`var(--ink) ${x}px ${x + w}px`);
+    stops.push(`transparent ${x + w}px ${x + w + gap}px`);
+    x += w + gap;
+  }
+  return stops.join(',');
+}
+function vizStyle(seed) {
+  return `/* BARCODE-ALLOW:START */
+.p .viz-barcode{background-image:repeating-linear-gradient(90deg,${barcodeStops(seed)})}
+/* BARCODE-ALLOW:END */`;
+}
+function vizDock(seed, m, kinds) {
+  const list = (kinds && kinds.length ? kinds : ['barcode']).slice(0, 2);
+  const nodes = list.map(k => (k === 'line'
+    ? `<div class="viz viz-line">${lineSVG(m)}</div>`
+    : k === 'gauge'
+      ? gaugeHTML(m)
+      : '<div class="viz viz-barcode" aria-hidden="true"></div>'));
+  return `<div class="viz-dock" aria-hidden="true"><span class="viz-tag">DATA · ${list.map(k => VIZ_LABEL[k]).join(' / ')}</span>${nodes.join('')}</div>`;
+}
+const VIZ_CSS = `
+.p .viz-dock{position:absolute;left:0;right:0;bottom:0;z-index:6;height:40px;display:flex;align-items:center;justify-content:flex-end;gap:14px;border-top:1px solid var(--mute);padding:7px var(--pad,32px) 0;background:var(--bg);color:var(--ink);pointer-events:none}
+.p .viz-dock .viz-tag{margin-right:auto;font:7.5px/1 var(--mono,"Courier New",monospace);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p .viz{position:relative;flex:0 0 auto;display:block}
+.p .viz-line{width:150px;height:26px;color:var(--ink)}
+.p .viz-line svg{display:block;width:100%;height:100%;overflow:visible}
+.p .viz-barcode{width:148px;height:13px;background-repeat:repeat-x;opacity:.95}
+.p .viz-gauge{--gw:58px;--gh:29px;--ring:7px;width:var(--gw);height:var(--gh);border-radius:50%}
+.p .viz-gauge i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 270deg,var(--accent) 0 var(--deg),transparent var(--deg) 180deg,transparent 0);-webkit-mask:radial-gradient(circle at 50% 50%,transparent 0 calc(var(--gw)/2 - var(--ring)),#000 calc(var(--gw)/2 - var(--ring) + .5px));mask:radial-gradient(circle at 50% 50%,transparent 0 calc(var(--gw)/2 - var(--ring)),#000 calc(var(--gw)/2 - var(--ring) + .5px))}
+.p .viz-gauge b{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font:9px/1 var(--mono,"Courier New",monospace);color:var(--accent);letter-spacing:.04em;font-weight:400}
+.p .viz-gauge-big{--gw:104px;--gh:52px;--ring:9px}
+.p .viz-gauge-big b{font-size:15px;bottom:4px;color:var(--ink)}
+`;
+const NOISE_CSS = `
+.p .noise-overlay{position:absolute;inset:0;z-index:70;pointer-events:none;opacity:.4;mix-blend-mode:soft-light;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");background-size:180px 180px}
+`;
+
 function readManifest() {
   const f = join(ARCDIR, 'manifest.json');
   if (!existsSync(f)) return { version: 1, entries: [] };
@@ -838,8 +1031,8 @@ const SITE_BASE = 'https://wanmeng52.github.io/daily-weather-posters';
 /* 标准 SEO + Open Graph 元信息（所有生成页共用） */
 function seoMeta(title, relPath) {
   const url = relPath ? `${SITE_BASE}/${relPath}` : `${SITE_BASE}/`;
-  return `<meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块）· 鹰角风机能排版 · 免费下载源文件。">
-<meta name="keywords" content="每日海报,气象海报,视觉排版,鹰角风,机能风,长沙天气,设计实验,瑞士风格,数据可视化,免费海报,Hypergryph">
+  return `<meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 8 模块）· 底图双色调与半调处理 · 条形码/折线/仪表盘数据组件 · 鹰角风机能排版 · 免费下载源文件。">
+<meta name="keywords" content="每日海报,气象海报,视觉排版,鹰角风,机能风,长沙天气,设计实验,瑞士风格,数据可视化,故障艺术,拼贴,字体海报,免费海报,Hypergryph">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="HJ-POSTER · DAILY WEATHER POSTERS">
 <meta property="og:title" content="${title}">
@@ -892,9 +1085,14 @@ function readableInk(bg, ink, minRatio = 4.5) {
 
 function renderPoster(c) {
   const st = c.style, t = st.type;
-  const raw = st.palette || {};
+  const dateKey = dateKeyOf(c);
+  /* V3 色彩系统：不再读取随机 hex，改用按日期种子抽取的固定色板 */
+  const pal = c.pal || paletteFor(dateKey);
+  const treat = c.treat || treatmentFor(dateKey);
+  const viz = c.viz || vizFor(dateKey);
+  const m = c.metrics || metricsOf(c.weather, dateKey);
   /* 防御：底色与字色对比度不足时强制改写 ink，避免 AI 生成的“灰字灰底”不可读 */
-  const p = { ...raw, ink: readableInk(raw.bg, raw.ink) };
+  const ink = readableInk(pal.bg, pal.ink);
   /* 双轨制：constrainTypeScale 开启时锁字号（下限 80px + 上限 titleMaxPx），防超大文字破坏版面 */
   const typeRules = BOTTOMLINE.constrainTypeScale
     ? `.p .title{font-size:clamp(${RULES.titleMinPx}px,var(--ts),${RULES.titleMaxPx || 200}px)!important;line-height:.82!important;letter-spacing:-.035em!important;white-space:normal!important;overflow-wrap:anywhere}
@@ -904,8 +1102,8 @@ function renderPoster(c) {
 html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
 .p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;container-type:inline-size;
-padding:var(--pad);background:var(--bg);color:var(--ink);font-family:var(--body);
---pad:32px;--bg:${p.bg};--ink:${p.ink};--mute:${p.mute};--accent:${p.accent};--accent2:${p.accent2};
+padding:var(--pad) var(--pad) 54px;background:var(--bg);color:var(--ink);font-family:var(--body);
+--pad:32px;--bg:${pal.bg};--ink:${ink};--mute:${pal.mute};--accent:${pal.accent};--accent2:${pal.accent2};
 --display:${t.display};--body:${t.body};--mono:${t.mono};--fw:${t.weight};--tr:${t.tracking};--tt:${t.transform};
 --ts:${st.titleSize}px;--bw:${st.borderW}px;--r:${st.radius}px}
 .p > *{position:relative;z-index:2}
@@ -919,6 +1117,9 @@ padding:var(--pad);background:var(--bg);color:var(--ink);font-family:var(--body)
 .sp{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--accent);text-decoration:none;white-space:nowrap}
 a{color:inherit}
 ${LAYOUTS[c.layout].css}
+/* V3：为底部数据条让位（个别版式的固定页脚 / 内框需要上移） */
+.p.l-frame .inner{padding-bottom:60px}
+.p.l-collage .foot{bottom:54px}
 ${MOTIFS[c.motif]}
 ${st.css || ''}
 ${DECOR_CSS}
@@ -928,10 +1129,13 @@ background-image:radial-gradient(circle,var(--ink) 0 .7px,transparent 1.05px);
 background-size:calc(100% / ${RULES.gridColumns}) ${Math.max(8, Math.round(RULES.gridBaselinePx / 2))}px}
 ${typeRules}
 ${PHOTO_LAYER_CSS}
+${VIZ_CSS}
+${vizStyle(`${dateKey}|${c.layout}|${c.motif}`)}
+${NOISE_CSS}
 @media (prefers-reduced-motion:reduce){.motif::before,.motif::after,.p *{animation:none!important}}
 `;
   return `<!doctype html>
-<html lang="zh-CN" data-style="${st.id}" data-layout="${c.layout}" data-motif="${c.motif}">
+<html lang="zh-CN" data-style="${st.id}" data-layout="${c.layout}" data-motif="${c.motif}" data-palette="${pal.id}" data-treatment="${treat}" data-viz="${viz.join('+')}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -946,15 +1150,17 @@ ${seoMeta(`${c.date} · ${st.name} — HJ-POSTER`, `archive/${c.file}`)}
 <body${festivalBodyClass(c.festival)}>
 <!-- SELF-CONSTRAINT: ${PROMPT} -->
 <!-- PIONEER-PROMPT: ${PIONEER_PROMPT} -->
-<!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace=${BOTTOMLINE.constrainWhitespace ? 'constrained' : 'free'} · type-scale=${BOTTOMLINE.constrainTypeScale ? `clamp ${RULES.titleMinPx}-${RULES.titleMaxPx || 200}px` : 'free'} · ink=${p.ink} (bg=${p.bg}) -->
+<!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace=${BOTTOMLINE.constrainWhitespace ? 'constrained' : 'free'} · type-scale=${BOTTOMLINE.constrainTypeScale ? `clamp ${RULES.titleMinPx}-${RULES.titleMaxPx || 200}px` : 'free'} · palette=${pal.id} · treatment=${treat} · viz=${viz.join('+')} · ink=${ink} (bg=${pal.bg}) -->
 <div class="p l-${LAYOUTS[c.layout].cls || c.layout}">
-${photoLayer(c.photo || '')}
+${photoLayer(c.photo || '', { treatment: treat })}
 <div class="motif m-${c.motif}" aria-hidden="true"></div>
 <div class="rules-grid" aria-hidden="true"></div>
 ${decorHTML(`${c.date}|${c.layout}|${c.idx}|${c.style.id}`)}
 ${LAYOUTS[c.layout].html(c)}
+${vizDock(`${dateKey}|${c.layout}`, m, viz)}
+<i class="noise-overlay" aria-hidden="true"></i>
 </div>
-<!-- HJ-POSTER / NO.${c.idx} · ${st.id} · layout=${c.layout} · motif=${c.motif} -->
+<!-- HJ-POSTER / NO.${c.idx} · ${st.id} · layout=${c.layout} · motif=${c.motif} · palette=${pal.id} · treatment=${treat} · viz=${viz.join('+')} -->
 ${festivalHud(c.festival)}
 <script src="../scripts/main.js" defer></script>
 </body>
@@ -971,8 +1177,8 @@ function checked(html, where) {
 /* ---------------------------- 图库与产物 ---------------------------- */
 
 function catOf(mod) {
-  if (mod === 'SPATIAL') return { id: 'spatial', en: 'SPATIAL', color: '#ACE600' };
-  if (mod === 'IP' || mod === 'UI') return { id: 'ipui', en: 'IP &amp; UI', color: '#779E00' };
+  if (mod === 'SPATIAL' || mod === 'DATA') return { id: 'spatial', en: 'SPATIAL', color: '#ACE600' };
+  if (mod === 'IP' || mod === 'UI' || mod === 'COLLAGE' || mod === 'GLITCH') return { id: 'ipui', en: 'IP &amp; UI', color: '#779E00' };
   return { id: 'typo', en: 'TYPOGRAPHY', color: '#CCFF00' };
 }
 
@@ -1198,7 +1404,13 @@ async function regenerate(listArg) {
       festival: festivalFor(dateStr),
       y, m, d, dom,
     };
-    ctx.photo = (await fetchPhoto(`${dateStr}|${module}|${style.id}|regen|${file}`)) || pickPhoto();
+    ctx.pal = paletteFor(dateStr);
+    ctx.treat = treatmentFor(dateStr);
+    ctx.viz = vizFor(dateStr);
+    ctx.metrics = metricsOf(entry.weather, dateStr);
+    ctx.photo = NO_PHOTO_MODULES.has(module)
+      ? ''
+      : (await fetchPhoto(`${dateStr}|${module}|${style.id}|regen|${file}`)) || pickPhoto();
     const html = renderModule(ctx);
     const out = inlineSharedCss(html);
     assertNoLinePatterns(out, file);
@@ -1208,6 +1420,7 @@ async function regenerate(listArg) {
         ? { style: module.toLowerCase(), styleName: mod.en, styleZh: mod.zh }
         : { style: style.id, styleName: style.name, styleZh: style.zh }),
       layout: ctx.layout, motif: ctx.motif, photo: ctx.photo,
+      palette: ctx.pal.id, treatment: ctx.treat, viz: ctx.viz.join('+'),
     });
     /* 仅模块海报存在唯一的 products 副本；WEATHER 同日多张共用 poster-weather.html，绝不覆盖 */
     const pdir = join(ROOT, 'products', dateStr);
@@ -1319,6 +1532,11 @@ async function main() {
     festival: festivalFor(dateStr),
     y, m, d, dom,
   };
+  /* V3：色彩 / 底图处理 / 数据组件全部按日期种子抽取，并写入 manifest */
+  ctx.pal = paletteFor(dateStr);
+  ctx.treat = treatmentFor(dateStr);
+  ctx.viz = vizFor(dateStr);
+  ctx.metrics = metricsOf(w, dateStr);
 
   if (DRY) {
     const dryRes = { dry: true, module, ...ctx, style: ctx.style.id };
@@ -1326,8 +1544,11 @@ async function main() {
     return dryRes;
   }
 
-  /* 强制底图：本地图片池随机取一张（内联进 CSS），保证每日海报一定有照片 */
-  ctx.photo = (await fetchPhoto(`${dateStr}|${module}|${chosen ? chosen.style.id : module.toLowerCase()}`)) || pickPhoto();
+  /* 强制底图：本地图片池随机取一张（内联进 CSS），保证每日海报一定有照片；
+     TYPOGRAPHY / DATA 按设计不铺满幅底图，跳过抓图 */
+  ctx.photo = NO_PHOTO_MODULES.has(module)
+    ? ''
+    : (await fetchPhoto(`${dateStr}|${module}|${chosen ? chosen.style.id : module.toLowerCase()}`)) || pickPhoto();
 
   // 预览模式（仅供版式校验，不写档案、不改首页）
   const previewPath = arg('preview');
@@ -1362,6 +1583,9 @@ async function main() {
     term: term ? term.name : '',
     festival: holiday || '',
     photo: ctx.photo || '',
+    palette: ctx.pal.id,
+    treatment: ctx.treat,
+    viz: ctx.viz.join('+'),
   };
   entries = entries.filter(e => e.file !== file);
   entries.push(rec);
@@ -1406,8 +1630,14 @@ async function main() {
 /* ---------------------- 多模块渲染（SPATIAL / IP / UI） ---------------------- */
 
 function shellPage(o) {
+  const dateKey = o.date || '';
+  const pal = o.pal || paletteFor(dateKey);
+  const treat = o.treat || treatmentFor(dateKey);
+  const viz = o.viz || vizFor(dateKey);
+  const m = o.metrics || metricsOf(o.weather, dateKey);
+  const ink = readableInk(pal.bg, pal.ink);
   return `<!doctype html>
-<html lang="zh-CN" data-module="${o.module}" data-style="${o.module.toLowerCase()}" data-layout="module" data-motif="module">
+<html lang="zh-CN" data-module="${o.module}" data-style="${o.module.toLowerCase()}" data-layout="module" data-motif="module" data-palette="${pal.id}" data-treatment="${treat}" data-viz="${viz.join('+')}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1420,9 +1650,9 @@ ${seoMeta(`HJ-POSTER · ${o.module} · ${o.date}`, `archive/${o.file}`)}
 <style>
 html,body{height:100%}
 body{background:#08090A;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:100vh}
-.p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;
-padding:32px;background:${o.bg};color:${o.ink};
---bg:${o.bg};--ink:${o.ink};--mute:${o.mute};--acc:${o.accent};
+.p{position:relative;width:100%;max-width:560px;aspect-ratio:9/16;overflow:hidden;isolation:isolate;container-type:inline-size;
+padding:32px 32px 54px;background:var(--bg);color:var(--ink);
+--pad:32px;--bg:${pal.bg};--ink:${ink};--mute:${pal.mute};--acc:${pal.accent};--accent:${pal.accent};--accent2:${pal.accent2};
 font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif}
 .p>*{position:relative;z-index:2}
 .grid-bg{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.16;
@@ -1433,25 +1663,30 @@ background-size:calc(100% / 12) 16px}
 .zh{font-size:11px;letter-spacing:.22em;color:var(--acc);text-transform:uppercase;margin-top:10px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .rule{height:1px;background:currentColor;opacity:.22;margin:18px 0}
-.foot{position:absolute;left:32px;right:32px;bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.foot{position:absolute;left:32px;right:32px;bottom:56px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
 .bar{display:flex;gap:2px;height:10px;align-items:flex-end}
 .bar i{display:block;width:2px;background:var(--ink);opacity:.55}
 ${o.extraCss || ''}
 ${DECOR_CSS}
 ${PHOTO_LAYER_CSS}
+${VIZ_CSS}
+${vizStyle(`${o.module}|${o.date}|${o.file}`)}
+${NOISE_CSS}
 @media (prefers-reduced-motion:reduce){.p *{animation:none!important}}
 </style>
 </head>
 <body${festivalBodyClass(o.festival)}>
 <!-- SELF-CONSTRAINT: ${PROMPT} -->
 <!-- PIONEER-PROMPT: ${PIONEER_PROMPT} -->
-<!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace/type-scale=free -->
+<!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace/type-scale=free · palette=${pal.id} · treatment=${treat} · viz=${viz.join('+')} -->
 <!-- MODULE: ${o.module} -->
 <div class="p">
-${photoLayer(o.photo || '')}
+${o.noPhoto ? '' : photoLayer(o.photo || '', { treatment: treat })}
 <div class="grid-bg" aria-hidden="true"></div>
 ${decorHTML(`${o.module}|${o.date}|${o.file}`)}
 ${o.body}
+${vizDock(`${o.module}|${o.date}`, m, viz)}
+<i class="noise-overlay" aria-hidden="true"></i>
 </div>
 ${festivalHud(o.festival)}
 <script src="../scripts/main.js" defer></script>
@@ -1468,7 +1703,9 @@ function footerHTML(c, note) {
 }
 
 function renderSpatial(c) {
-  const bg = '#0B0B0C', ink = '#EDEDE8', mute = '#7A817B', acc = '#FFD60A';
+  const pal = c.pal || paletteFor(dateKeyOf(c));
+  const bg = pal.bg, ink = pal.ink, mute = pal.mute, acc = pal.accent;
+  const dk = t => mixHex(ink, bg, t);
   // 2:1 轴测投影（体块渲染：实心面 + 点阵场，无任何线框/斜纹）
   const P = (x, y, z) => [252 + (x - y) * 1.02, 250 + (x + y) * 0.56 - z * 1.12];
   const pts = arr => arr.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
@@ -1488,11 +1725,11 @@ function renderSpatial(c) {
       <circle cx="1.4" cy="1.4" r="1.1" fill="${ink}" fill-opacity=".20"/>
     </pattern></defs>
     <rect x="0" y="0" width="520" height="470" fill="url(#sp-dots)"/>
-    ${box(10, 10, 0, 150, 150, 16, '#23271F', '#141713', '#0E100D')}
-    ${box(28, 28, 16, 62, 52, 88, '#FFD60A', '#3A3524', '#232016')}
-    ${box(102, 60, 16, 52, 70, 38, '#E9E9E0', '#34372F', '#1E211B')}
-    ${box(124, 40, 54, 26, 26, 52, '#FFD60A', '#4A432A', '#2A271A')}
-    ${box(40, 112, 16, 44, 34, 22, '#8E958C', '#2A2E26', '#181B16')}
+    ${box(10, 10, 0, 150, 150, 16, dk(.8), dk(.9), dk(.94))}
+    ${box(28, 28, 16, 62, 52, 88, acc, mixHex(acc, bg, .78), mixHex(acc, bg, .88))}
+    ${box(102, 60, 16, 52, 70, 38, ink, dk(.8), dk(.9))}
+    ${box(124, 40, 54, 26, 26, 52, acc, mixHex(acc, bg, .74), mixHex(acc, bg, .86))}
+    ${box(40, 112, 16, 44, 34, 22, mixHex(ink, bg, .45), dk(.85), dk(.92))}
     <rect x="30" y="30" width="10" height="10" fill="${acc}"/>
     <text x="48" y="40" fill="${acc}" font-family="Courier New" font-size="10" letter-spacing="2">CORE</text>
     <rect x="106" y="64" width="8" height="8" fill="${ink}" fill-opacity=".75"/>
@@ -1518,9 +1755,10 @@ ${footerHTML(c, `${c.node} · DRAWN BY HJ / STRUCTURE · ${c.weather}`)}
 `;
   return shellPage({
     module: 'SPATIAL', bg, ink, mute, accent: acc, date: c.date, file: c.file,
+    pal, treat: c.treat, viz: c.viz, metrics: c.metrics, weather: c.weather,
     photo: c.photo || '',
     extraCss: `.plate{margin:8px -8px 0} .spec{width:100%;border-collapse:collapse;font-family:"Courier New",monospace;font-size:11px;letter-spacing:.06em}
-.spec td{padding:7px 0;border-top:1px solid rgba(237,237,232,.16);vertical-align:top}
+.spec td{padding:7px 0;border-top:1px solid ${withAlpha(ink, .16)};vertical-align:top}
 .spec td:first-child{color:var(--mute);width:92px;letter-spacing:.16em}`,
     body,
     festival: c.festival,
@@ -1528,7 +1766,8 @@ ${footerHTML(c, `${c.node} · DRAWN BY HJ / STRUCTURE · ${c.weather}`)}
 }
 
 function renderIp(c) {
-  const bg = '#0C0C0E', ink = '#F2F0EB', mute = '#7E7A72', acc = '#FF3B30';
+  const pal = c.pal || paletteFor(dateKeyOf(c));
+  const bg = pal.bg, ink = pal.ink, mute = pal.mute, acc = pal.accent;
   const body = `
 <div class="top"><span class="k">MODULE / IP · OPERATOR FILE</span><span class="k">${c.date} · NO.${c.idx}</span></div>
 <h1 class="title">OPERATOR</h1>
@@ -1575,9 +1814,10 @@ ${footerHTML(c, `CLEARANCE · LEVEL 3 · ${c.node}`)}
 `;
   return shellPage({
     module: 'IP', bg, ink, mute, accent: acc, date: c.date, file: c.file,
+    pal, treat: c.treat, viz: c.viz, metrics: c.metrics, weather: c.weather,
     photo: c.photo || '',
     extraCss: `.fig{margin:14px -6px 0} .dossier{width:100%;border-collapse:collapse;font-family:"Courier New",monospace;font-size:11px;letter-spacing:.05em}
-.dossier td{padding:7px 0;border-top:1px solid rgba(242,240,235,.16);vertical-align:top}
+.dossier td{padding:7px 0;border-top:1px solid ${withAlpha(ink, .16)};vertical-align:top}
 .dossier td:first-child{color:var(--mute);width:96px;letter-spacing:.14em}
 .dossier td:last-child{text-align:right;color:var(--mute);width:44px}`,
     body,
@@ -1586,8 +1826,9 @@ ${footerHTML(c, `CLEARANCE · LEVEL 3 · ${c.node}`)}
 }
 
 function renderUi(c) {
-  const bg = '#06080A', ink = '#DDE7EA', mute = '#6C7A80', acc = '#00E5FF';
-  const seed = Number(c.dateStr.replace(/-/g, '')) % 97;
+  const pal = c.pal || paletteFor(dateKeyOf(c));
+  const bg = pal.bg, ink = pal.ink, mute = pal.mute, acc = pal.accent;
+  const seed = Number(dateKeyOf(c).replace(/-/g, '')) % 97;
   const kpis = [
     ['CPU LOAD', 42 + (seed % 38)],
     ['MEMORY', 58 + (seed % 27)],
@@ -1621,20 +1862,235 @@ ${footerHTML(c, `SYS_STATUS: ONLINE · ${c.weather}`)}
 `;
   return shellPage({
     module: 'UI', bg, ink, mute, accent: acc, date: c.date, file: c.file,
+    pal, treat: c.treat, viz: c.viz, metrics: c.metrics, weather: c.weather,
     photo: c.photo || '',
-    extraCss: `.win{display:flex;align-items:center;gap:4px;padding:7px 9px;border:1px solid rgba(221,231,234,.18);margin:-8px 0 0}
+    extraCss: `.win{display:flex;align-items:center;gap:4px;padding:7px 9px;border:1px solid ${withAlpha(ink, .18)};margin:-8px 0 0}
 .dot{width:5px;height:5px;border-radius:50%;background:var(--mute);display:block}
 .kpi{margin-top:6px} .row{display:grid;grid-template-columns:74px 34px 1fr;align-items:center;gap:8px;
-font-family:"Courier New",monospace;font-size:11px;letter-spacing:.1em;padding:6px 0;border-bottom:1px solid rgba(221,231,234,.1)}
+font-family:"Courier New",monospace;font-size:11px;letter-spacing:.1em;padding:6px 0;border-bottom:1px solid ${withAlpha(ink, .1)}}
 .row b{color:var(--acc);font-weight:400}
-.track{display:block;height:3px;background:rgba(221,231,234,.14)} .track u{display:block;height:3px;background:var(--acc)}
+.track{display:block;height:3px;background:${withAlpha(ink, .14)}} .track u{display:block;height:3px;background:var(--acc)}
 .charts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.box{border:1px solid rgba(221,231,234,.16);padding:8px}
+.box{border:1px solid ${withAlpha(ink, .16)};padding:8px}
 .bars{display:flex;align-items:flex-end;gap:5px;height:104px;margin-top:8px}
 .bars i{flex:1;background:var(--acc);opacity:.75;display:block}
 .btns{display:flex;gap:8px;margin-top:14px}
-.btn{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;padding:6px 12px;border:1px solid rgba(221,231,234,.3);color:var(--mute)}
+.btn{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;padding:6px 12px;border:1px solid ${withAlpha(ink, .3)};color:var(--mute)}
 .btn.on{color:var(--bg);background:var(--acc);border-color:var(--acc)}`,
+    body,
+    festival: c.festival,
+  });
+}
+
+function renderTypography(c) {
+  const pal = c.pal || paletteFor(dateKeyOf(c));
+  const bg = pal.bg, ink = pal.ink, mute = pal.mute, acc = pal.accent;
+  const seed = hashSeed(`${dateKeyOf(c)}|HJ-TYPO-V3`);
+  const mark = String((seed % 90) + 10).padStart(2, '0');
+  const body = `
+<div class="top"><span class="k">MODULE / TYPOGRAPHY</span><span class="k">${c.date} · NO.${c.idx}</span></div>
+<div class="t-stage">
+  <div class="t-vert" aria-hidden="true">字号 · 错位 · 横竖 · 张力</div>
+  <h1 class="t-hero"><span>TYPO</span><span class="o">GRAPHY</span></h1>
+  <div class="t-mark" aria-hidden="true">${mark}</div>
+  <div class="t-rule"></div>
+  <div class="t-note">
+    <b>PURE TYPE / 无底图</b>
+    <span>字号对比 · 基线错位 · 横竖混排<br>${esc(c.title || '纯文字排版')}</span>
+  </div>
+</div>
+<div class="t-foot-line"><span class="k">${c.node}</span><span class="k">${c.weather}</span></div>
+${footerHTML(c, `TYPOGRAPHY · NO IMAGE · ${mark}`)}
+`;
+  return shellPage({
+    module: 'TYPOGRAPHY', bg, ink, mute, accent: acc, date: c.date, file: c.file,
+    pal, treat: c.treat, viz: c.viz, metrics: c.metrics, weather: c.weather,
+    noPhoto: true,
+    extraCss: `.t-stage{position:relative;margin-top:20px;height:720px}
+.t-vert{position:absolute;right:-2px;top:2px;writing-mode:vertical-rl;font-family:"Courier New",monospace;font-size:11px;letter-spacing:.4em;color:var(--mute)}
+.t-hero{position:absolute;left:-4px;top:64px;margin:0;font-size:112px;line-height:.78;letter-spacing:-.065em;font-weight:800;text-transform:uppercase}
+.t-hero span{display:block}
+.t-hero .o{color:transparent;-webkit-text-stroke:1.6px var(--ink);margin-left:16%;letter-spacing:-.02em}
+.t-mark{position:absolute;left:-6px;bottom:190px;font-family:var(--mono,"Courier New",monospace);font-size:170px;line-height:.68;font-weight:700;color:var(--acc);opacity:.92;letter-spacing:-.06em}
+.t-rule{position:absolute;left:0;right:28px;bottom:128px;height:1px;background:${withAlpha(ink, .3)}}
+.t-note{position:absolute;left:0;right:20px;bottom:40px;display:flex;gap:16px;align-items:flex-start}
+.t-note b{flex:0 0 96px;font-family:"Courier New",monospace;font-size:10px;letter-spacing:.16em;color:var(--acc);font-weight:400;line-height:1.7}
+.t-note span{flex:1;font-size:11px;line-height:1.8;color:var(--mute)}
+.t-foot-line{position:absolute;left:32px;right:32px;bottom:112px;display:flex;justify-content:space-between;gap:12px;color:var(--mute)}
+@media (max-width:420px){.t-hero{font-size:88px}.t-mark{font-size:140px}}`,
+    body,
+    festival: c.festival,
+  });
+}
+
+function renderCollage(c) {
+  const pal = c.pal || paletteFor(dateKeyOf(c));
+  const bg = pal.bg, ink = pal.ink, mute = pal.mute, acc = pal.accent;
+  const src = photoDataURI(c.photo) || unsplashDirect(c.photo);
+  const body = `
+<div class="cl-wrap" style="--ph:url('${src}')">
+  <i class="cl cl-a"></i>
+  <i class="cl cl-b"></i>
+  <i class="cl cl-c"></i>
+  <i class="cb cb-a"></i><i class="cb cb-b"></i><i class="cb cb-c"></i>
+  <i class="cl-halftone"></i>
+  <div class="cl-top"><span class="k">MODULE / COLLAGE</span><span class="k">${c.date} · NO.${c.idx}</span></div>
+  <h1 class="cl-title">PULP<br><em>拼贴</em></h1>
+  <div class="cl-cap">CUT &amp; PASTE / 波普拼贴</div>
+</div>
+<div class="cl-body">
+  <div class="cl-sub">${esc(c.title || '多图叠加 · 几何色块裁切')}</div>
+  <div class="cl-meta"><span class="k">MATERIAL / ${c.node}</span><span class="k">${c.weather}</span></div>
+</div>
+${footerHTML(c, `COLLAGE · ${c.node}`)}
+`;
+  return shellPage({
+    module: 'COLLAGE', bg, ink, mute, accent: acc, date: c.date, file: c.file,
+    pal, treat: c.treat, viz: c.viz, metrics: c.metrics, weather: c.weather,
+    noPhoto: true,
+    extraCss: `.cl-wrap{position:relative;height:86%;margin:-32px -32px 0;overflow:hidden;isolation:isolate;background:var(--bg)}
+.cl{position:absolute;display:block;background-image:var(--ph);background-size:cover;background-position:center;filter:grayscale(.35) contrast(1.08) brightness(.9);box-shadow:0 0 0 4px var(--bg)}
+.cl-a{left:-9%;top:-5%;width:80%;height:53%;background-position:32% 30%;clip-path:polygon(5% 0,100% 5%,93% 96%,0 87%)}
+.cl-b{right:-10%;top:21%;width:66%;height:45%;background-position:70% 60%;clip-path:polygon(0 7%,96% 0,100% 91%,9% 100%)}
+.cl-c{left:12%;bottom:-9%;width:60%;height:33%;background-position:40% 80%;clip-path:polygon(7% 0,100% 12%,92% 100%,0 92%)}
+.cb{position:absolute;display:block}
+.cb-a{left:5%;top:38%;width:36%;height:9%;background:var(--accent);clip-path:polygon(0 4%,100% 14%,95% 100%,0 86%)}
+.cb-b{right:6%;bottom:24%;width:30%;height:7%;background:var(--ink);clip-path:polygon(0 0,100% 10%,100% 100%,6% 88%)}
+.cb-c{left:39%;bottom:13%;width:15%;height:15%;background:var(--accent2);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.cl-halftone{position:absolute;inset:0;display:block;mix-blend-mode:overlay;opacity:.5;
+background-image:radial-gradient(circle at 50% 50%,var(--ink) 0 1.2px,transparent 1.7px);background-size:6px 6px}
+.cl-top{position:absolute;left:32px;right:32px;top:20px;display:flex;justify-content:space-between;gap:12px;color:var(--ink);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.cl-title{position:absolute;left:26px;bottom:46px;margin:0;color:var(--ink);font-size:86px;line-height:.8;letter-spacing:-.05em;font-weight:800;text-transform:uppercase;text-shadow:0 2px 10px rgba(0,0,0,.4)}
+.cl-title em{font-style:normal;font-size:54px;letter-spacing:.06em;color:var(--accent);display:block;margin-top:6px}
+.cl-cap{position:absolute;left:30px;bottom:18px;font-family:"Courier New",monospace;font-size:9px;letter-spacing:.24em;color:var(--ink);opacity:.85}
+.cl-body{margin-top:18px}
+.cl-sub{font-size:12px;line-height:1.7;color:var(--ink)}
+.cl-meta{display:flex;justify-content:space-between;gap:12px;margin-top:10px;color:var(--mute)}`,
+    body,
+    festival: c.festival,
+  });
+}
+
+function renderGlitch(c) {
+  const pal = c.pal || paletteFor(dateKeyOf(c));
+  const bg = pal.bg, ink = pal.ink, mute = pal.mute, acc = pal.accent;
+  const seed = hashSeed(`${dateKeyOf(c)}|HJ-GLITCH-V3`);
+  const hex = (seed % 0xffff).toString(16).toUpperCase().padStart(4, '0');
+  const drop = 2 + (seed % 17);
+  const ch = 1 + (seed % 9);
+  const src = photoDataURI(c.photo) || unsplashDirect(c.photo);
+  const body = `
+<div class="top"><span class="k">MODULE / GLITCH</span><span class="k">${c.date} · NO.${c.idx}</span></div>
+<h1 class="gl-title" aria-label="GLITCH">
+  <span class="gl-r" aria-hidden="true">GLITCH</span>
+  <span class="gl-c" aria-hidden="true">GLITCH</span>
+  <span class="gl-k">GLITCH</span>
+</h1>
+<div class="gl-zh">故障艺术 / SIGNAL CORRUPTION</div>
+<div class="gl-bar" style="--ph:url('${src}')"><i class="gl-slice s1"></i><i class="gl-slice s2"></i><i class="gl-slice s3"></i></div>
+<div class="gl-frag" aria-hidden="true"><span>FRAME_01 / LOST</span><span>FRAME_02 / SHIFT</span><span>FRAME_03 / REPEAT</span></div>
+<div class="gl-grid">
+  <div><span class="k">ERR</span><b>0x${hex}</b></div>
+  <div><span class="k">CH</span><b>${String(ch).padStart(2, '0')}</b></div>
+  <div><span class="k">DROP</span><b>${drop}%</b></div>
+  <div><span class="k">SYNC</span><b>LOST</b></div>
+</div>
+<div class="gl-quote">“信号在传输中被撕开，错位就是新的秩序。”</div>
+<div class="gl-ghost" aria-hidden="true">GL1TCH</div>
+${footerHTML(c, `GLITCH · RGB SPLIT · ${c.weather}`)}
+`;
+  return shellPage({
+    module: 'GLITCH', bg, ink, mute, accent: acc, date: c.date, file: c.file,
+    pal, treat: c.treat, viz: c.viz, metrics: c.metrics, weather: c.weather,
+    photo: c.photo || '',
+    extraCss: `.gl-title{position:relative;margin:34px 0 0;font-size:108px;line-height:.82;letter-spacing:-.055em;font-weight:800;text-transform:uppercase;color:var(--ink)}
+.gl-title span{display:block}
+.gl-title .gl-r,.gl-title .gl-c{position:absolute;left:0;top:0;width:100%}
+.gl-title .gl-r{color:#ff2a6d;transform:translate(-4px,-1px);mix-blend-mode:screen;opacity:.85;clip-path:inset(0 0 58% 0)}
+.gl-title .gl-c{color:#00e5ff;transform:translate(4px,1px);mix-blend-mode:screen;opacity:.85;clip-path:inset(46% 0 0 0)}
+.gl-zh{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.3em;color:var(--accent);margin-top:14px}
+.gl-bar{position:relative;height:268px;margin:22px -32px 0;overflow:hidden}
+.gl-slice{position:absolute;display:block;background-image:var(--ph);background-size:cover;background-position:center;filter:grayscale(1) contrast(1.2) brightness(.95)}
+.gl-slice.s1{left:-4%;top:0;width:70%;height:120px;clip-path:polygon(0 0,100% 0,96% 100%,3% 88%);transform:translateX(-6px)}
+.gl-slice.s2{right:-6%;top:78px;width:52%;height:104px;background-position:70% 40%;clip-path:polygon(4% 8%,100% 0,100% 100%,0 92%);transform:translateX(8px)}
+.gl-slice.s3{left:14%;top:176px;width:44%;height:72px;background:var(--accent);opacity:.9;clip-path:polygon(0 0,100% 14%,94% 100%,0 84%)}
+.gl-frag{display:flex;flex-direction:column;gap:6px;margin-top:18px;font-family:"Courier New",monospace;font-size:10px;letter-spacing:.3em;color:var(--mute)}
+.gl-frag span:nth-child(1){transform:translateX(26px)}
+.gl-frag span:nth-child(2){transform:translateX(-10px);opacity:.8}
+.gl-frag span:nth-child(3){transform:translateX(48px);opacity:.6;color:var(--accent)}
+.gl-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:${withAlpha(ink, .2)};margin-top:22px}
+.gl-grid div{background:var(--bg);padding:10px 12px;display:flex;justify-content:space-between;align-items:baseline}
+.gl-grid b{font-family:"Courier New",monospace;font-size:15px;color:var(--accent);font-weight:400;letter-spacing:.08em}
+.gl-quote{margin-top:20px;padding-left:12px;border-left:2px solid var(--accent);font-size:12px;line-height:1.85;color:var(--mute)}
+.p .gl-ghost{position:absolute;left:-10px;right:-10px;bottom:58px;z-index:0;pointer-events:none;
+font-size:186px;line-height:.7;font-weight:800;letter-spacing:-.06em;text-transform:uppercase;color:transparent;
+-webkit-text-stroke:1px var(--ink);opacity:.07;white-space:nowrap}`,
+    body,
+    festival: c.festival,
+  });
+}
+
+function renderData(c) {
+  const pal = c.pal || paletteFor(dateKeyOf(c));
+  const bg = pal.bg, ink = pal.ink, mute = pal.mute, acc = pal.accent;
+  const dateKey = dateKeyOf(c);
+  const m = c.metrics || metricsOf(c.weather, dateKey);
+  const rng = mulberry32(hashSeed(`${dateKey}|HJ-SCATTER-V3`));
+  const dots = Array.from({ length: 22 }, (_, i) => {
+    const x = 6 + (i / 21) * 88 + (rng() - 0.5) * 4;
+    const y = 18 + rng() * 68;
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.2 + rng() * 1.8).toFixed(1)}" style="fill:var(--accent)" fill-opacity=".72"/>`;
+  }).join('');
+  const body = `
+<div class="top"><span class="k">MODULE / DATA</span><span class="k">${c.date} · NO.${c.idx}</span></div>
+<h1 class="title" style="font-size:64px;margin-top:8px">DATA</h1>
+<div class="zh">数据可视化 / WEATHER TELEMETRY</div>
+<div class="d-chart">
+  <div class="d-head"><span class="k">TEMPERATURE / 24H</span><span class="k">${m.min}° → ${m.max}°</span></div>
+  ${lineSVG(m, { big: true })}
+  <div class="d-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+</div>
+<div class="d-row">
+  <div class="d-gauge-box"><div class="k">HUMIDITY</div>${gaugeHTML(m, { big: true })}</div>
+  <div class="d-nums">
+    <div><span class="k">TEMP</span><b>${m.temp}°</b></div>
+    <div><span class="k">FEELS</span><b>${m.feels}°</b></div>
+    <div><span class="k">WIND</span><b>${m.wind}<small>km/h</small></b></div>
+  </div>
+</div>
+<div class="d-scatter">
+  <div class="d-head"><span class="k">SCATTER / HUM × TEMP</span><span class="k">N=${22}</span></div>
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="温湿度散点图">
+    <line x1="0" y1="12" x2="100" y2="12" style="stroke:var(--ink)" stroke-opacity=".14"/>
+    <line x1="0" y1="50" x2="100" y2="50" style="stroke:var(--ink)" stroke-opacity=".1"/>
+    <line x1="0" y1="88" x2="100" y2="88" style="stroke:var(--ink)" stroke-opacity=".14"/>
+    ${dots}
+  </svg>
+</div>
+<div class="d-barcode"><span class="k">BARCODE / ${m.hum}% RH</span><i class="viz viz-barcode d-bar" aria-hidden="true"></i></div>
+${footerHTML(c, `DATA · ${c.node} · ${c.weather}`)}
+`;
+  return shellPage({
+    module: 'DATA', bg, ink, mute, accent: acc, date: c.date, file: c.file,
+    pal, treat: c.treat, viz: c.viz, metrics: m, weather: c.weather,
+    noPhoto: true,
+    extraCss: `.d-chart{border:1px solid ${withAlpha(ink, .2)};padding:10px 12px 6px;margin-top:14px;height:300px;display:flex;flex-direction:column}
+.d-head{display:flex;justify-content:space-between;gap:12px;color:var(--mute)}
+.d-chart svg{display:block;width:100%;flex:1;margin-top:6px;color:var(--ink)}
+.d-axis{display:flex;justify-content:space-between;margin-top:4px;font-family:"Courier New",monospace;font-size:8px;letter-spacing:.1em;color:var(--mute);opacity:.8}
+.d-row{display:grid;grid-template-columns:132px 1fr;gap:14px;margin-top:12px;align-items:center}
+.d-gauge-box{border:1px solid ${withAlpha(ink, .2)};padding:10px 12px;text-align:center}
+.d-gauge-box .k{display:block;margin-bottom:4px}
+.d-gauge-box .viz-gauge{margin:0 auto}
+.d-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.d-nums div{border-top:1px solid ${withAlpha(ink, .22)};padding-top:6px;display:flex;flex-direction:column;gap:4px}
+.d-nums b{font-family:"Courier New",monospace;font-size:19px;font-weight:400;color:var(--ink);letter-spacing:-.02em}
+.d-nums small{font-size:9px;color:var(--mute);margin-left:2px}
+.d-scatter{border:1px solid ${withAlpha(ink, .2)};padding:10px 12px;margin-top:12px}
+.d-scatter svg{display:block;width:100%;height:150px;margin-top:6px}
+.d-barcode{margin-top:12px;display:flex;align-items:center;gap:12px}
+.d-barcode .k{flex:0 0 auto;color:var(--mute)}
+.p .viz-barcode.d-bar{flex:1;width:auto;height:22px}`,
     body,
     festival: c.festival,
   });
@@ -1644,6 +2100,10 @@ function renderModule(c) {
   if (c.module === 'SPATIAL') return renderSpatial(c);
   if (c.module === 'IP') return renderIp(c);
   if (c.module === 'UI') return renderUi(c);
+  if (c.module === 'TYPOGRAPHY') return renderTypography(c);
+  if (c.module === 'COLLAGE') return renderCollage(c);
+  if (c.module === 'GLITCH') return renderGlitch(c);
+  if (c.module === 'DATA') return renderData(c);
   return renderPoster(c);
 }
 
@@ -1888,6 +2348,10 @@ function fillCtx(o) {
     festival: festivalFor(o.dateStr),
     y, m, d, dom,
     photo: o.photo,
+    pal: paletteFor(o.dateStr),
+    treat: treatmentFor(o.dateStr),
+    viz: vizFor(o.dateStr),
+    metrics: metricsOf(o.wx, o.dateStr),
   };
 }
 
@@ -1935,9 +2399,11 @@ async function fillRecent() {
 
     const wx = await weatherForDate(dateStr, entries, todayW, todayCN(), wxCache);
 
-    /* 5 张时：W / S / I / U / W —— 保证 WEATHER 也能用两套不同风格，
-       其余模块各一次；若需要更多则循环补齐。 */
-    const plan = ['WEATHER', 'SPATIAL', 'IP', 'UI', 'WEATHER', 'SPATIAL', 'IP', 'UI'];
+    /* 八个模块按日期种子轮转起点：W / S / I / U / TYPO / COLLAGE / GLITCH / DATA。
+       每天从不同模块开始，per-day 不足 8 张时也能在连续几天内覆盖全部模块。 */
+    const planAll = ['WEATHER', 'SPATIAL', 'IP', 'UI', 'TYPOGRAPHY', 'COLLAGE', 'GLITCH', 'DATA'];
+    const planOff = hashSeed(`${dateStr}|FILL-MOD-V3`) % planAll.length;
+    const plan = planAll.slice(planOff).concat(planAll.slice(0, planOff));
 
     for (let k = 0; k < need; k++) {
       const module = plan[k % plan.length];
@@ -1968,7 +2434,7 @@ async function fillRecent() {
         usedMotifs.add(motif);
       }
 
-      const photo = localPhotoFor(`${dateStr}|${module}|${style.id}`) || pickPhoto();
+      const photo = NO_PHOTO_MODULES.has(module) ? '' : localPhotoFor(`${dateStr}|${module}|${style.id}`) || pickPhoto();
       const ctx = fillCtx({ dateStr, file, module, style, layout, motif, idx, wx, photo, sponsor });
       const fterm = nearestTerm(...dateStr.split('-').map(Number));
       const fholiday = holidayFor(dateStr);
@@ -1995,9 +2461,12 @@ async function fillRecent() {
         term: fterm ? fterm.name : '',
         festival: fholiday ? fholiday.name : '',
         photo: photo || '',
+        palette: ctx.pal.id,
+        treatment: ctx.treat,
+        viz: ctx.viz.join('+'),
       };
       entries.push(rec);
-      created.push({ date: dateStr, file, module, style: style.id, layout, motif });
+      created.push({ date: dateStr, file, module, style: style.id, layout, motif, palette: ctx.pal.id, treatment: ctx.treat, viz: ctx.viz.join('+') });
       console.log(`[FILL] ${dateStr} + archive/${file} · ${module} · ${style.name} · ${layout}/${motif}`);
     }
   }
