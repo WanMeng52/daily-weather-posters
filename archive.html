@@ -52,6 +52,28 @@
   .foot{margin-top:46px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
     font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);opacity:.15}
   .empty{padding:60px 0;font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute);opacity:.15}
+
+  /* ---------------- 固定返回入口 ---------------- */
+  .back-home{
+    position:fixed;left:18px;top:16px;z-index:60;
+    display:inline-flex;align-items:center;gap:8px;
+    padding:7px 12px;background:var(--bg);border:1px solid rgba(245,246,244,.18);border-radius:0;
+    color:var(--ink);font-family:var(--mono);font-size:9px;letter-spacing:.22em;
+    text-transform:uppercase;text-decoration:none;white-space:nowrap;
+    transition:color .25s,border-color .25s,box-shadow .25s,background-color .25s;
+  }
+  .back-home::before{
+    content:"";position:absolute;left:0;bottom:-1px;width:0;height:1px;
+    background:var(--accent);transition:width .32s cubic-bezier(.2,.8,.2,1);
+  }
+  .back-home:hover,.back-home:focus-visible{
+    border-color:var(--accent);color:var(--accent);outline:none;
+    box-shadow:0 0 14px -6px var(--accent);
+  }
+  .back-home:hover::before,.back-home:focus-visible::before{width:100%}
+  @media(max-width:520px){
+    .back-home{left:10px;top:10px;font-size:8px;letter-spacing:.16em;padding:6px 9px}
+  }
   @media(max-width:720px){
     body{padding:40px 16px 72px}
     .head{display:none}
@@ -68,6 +90,7 @@
 <script>window.__hjTheme=(function(){var t=['default','light','cyber','wasteland','ocean','crimson'];return t[Math.floor(Math.random()*t.length)];})();document.documentElement.setAttribute('data-theme',window.__hjTheme);</script>
 </head>
 <body class="archive-page">
+<a class="back-home" href="index.html" aria-label="返回首页 / Back to home">[ ← BACK TO HOME / 返回 ]</a>
 <div class="wrap">
   <div class="top">
     <span>HJ-POSTER · ARCHIVE MODE</span>
@@ -80,7 +103,6 @@
         </svg>
         <span class="skin-name sr-only">MECHA</span>
       </button>
-      <a href="index.html">← BACK TO GALLERY / 返回画廊</a>
     </span>
   </div>
 

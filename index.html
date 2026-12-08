@@ -644,8 +644,8 @@
 <link rel="stylesheet" href="styles/day-archive.css">
 <script>window.__hjTheme=(function(){var t=['default','light','cyber','wasteland','ocean','crimson'];return t[Math.floor(Math.random()*t.length)];})();document.documentElement.setAttribute('data-theme',window.__hjTheme);</script>
 <script>
-/* 启动台防闪烁：首帧前决定是否显示，避免先闪一下画廊 */
-(function(){var seen=false;try{seen=sessionStorage.getItem('hj-boot-seen')==='1';}catch(e){}document.documentElement.classList.add(seen?'boot-seen':'boot-pending');})();
+/* 终末地风格开场导览：每次进入首页都展示，返回首页时同样回到导览屏 */
+document.documentElement.classList.add('boot-pending');
 </script>
   <link rel="preload" as="image" href="assets/photo-1451187580459-43490279c0fa.jpg" fetchpriority="high">
 <script src="scripts/i18n.js" defer></script>
@@ -661,19 +661,36 @@
   <div class="boot-vignette" aria-hidden="true"></div>
   <div class="boot-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="boot-panel">
-    <p class="boot-kicker">
-      <span class="boot-dot" aria-hidden="true"></span>
-      HJ-POSTER / VISUAL LAB
-      <span class="boot-code">BOOT.01</span>
-    </p>
-    <div class="boot-terminal">
-      <p class="boot-line"><span class="boot-prompt">&gt;</span> SYSTEM INITIALIZING... <i class="boot-caret" aria-hidden="true"></i></p>
-      <p class="boot-ready" id="boot-title">DESIGN LAB READY</p>
-      <p class="boot-sub">WEATHER × TYPOGRAPHY × RANDOMIZED SYSTEM</p>
+    <div class="boot-ident">
+      <img class="boot-logo" src="logo.svg" alt="HJ-POSTER logo" width="56" height="56">
+      <p class="boot-kicker">
+        <span class="boot-dot" aria-hidden="true"></span>
+        HJ-POSTER / VISUAL LAB
+        <span class="boot-code">BOOT.01</span>
+      </p>
     </div>
-    <button class="boot-enter" id="boot-enter" type="button">
-      <span class="boot-bracket" aria-hidden="true">[</span> ENTER LAB <span class="boot-bracket" aria-hidden="true">]</span>
-    </button>
+
+    <h1 class="boot-title" id="boot-title">DESIGN<br><em>LAB</em></h1>
+    <p class="boot-sub">WEATHER × TYPOGRAPHY × RANDOMIZED SYSTEM</p>
+
+    <nav class="boot-nav" aria-label="站点导览 / Site navigation">
+      <button class="boot-nav-item" id="boot-enter" type="button">
+        <span class="boot-nav-idx" aria-hidden="true">01</span>
+        <span class="boot-nav-label"><b>ENTER SITE</b><i>进入实验室</i></span>
+        <span class="boot-nav-mark" aria-hidden="true">↗</span>
+      </button>
+      <a class="boot-nav-item" href="projects.html">
+        <span class="boot-nav-idx" aria-hidden="true">02</span>
+        <span class="boot-nav-label"><b>PROJECTS</b><i>个人作品</i></span>
+        <span class="boot-nav-mark" aria-hidden="true">↗</span>
+      </a>
+      <a class="boot-nav-item" href="archive.html">
+        <span class="boot-nav-idx" aria-hidden="true">03</span>
+        <span class="boot-nav-label"><b>ARCHIVE</b><i>历史归档</i></span>
+        <span class="boot-nav-mark" aria-hidden="true">↗</span>
+      </a>
+    </nav>
+
     <div class="boot-meta">
       <span><b>06</b> THEMES</span>
       <span><b>30</b> GENRES</span>
@@ -687,20 +704,12 @@
   var screen = document.getElementById('boot-screen');
   if (!screen) return;
   var root = document.documentElement;
-
-  if (root.classList.contains('boot-seen')) {
-    screen.remove();
-    return;
-  }
-
   var btn = document.getElementById('boot-enter');
   var leaving = false;
 
   function closeBoot() {
     if (leaving) return;
     leaving = true;
-
-    try { sessionStorage.setItem('hj-boot-seen', '1'); } catch (e) { /* 隐私模式静默 */ }
 
     root.classList.remove('boot-pending');
     root.classList.add('boot-leaving');
@@ -717,7 +726,12 @@
 
   if (btn) btn.addEventListener('click', closeBoot);
 
-  /* 入场结束后把焦点交给启动按钮，键盘用户可直接回车进入 */
+  /* ESC 也可进入站点 */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !leaving) closeBoot();
+  });
+
+  /* 入场结束后把焦点交给 ENTER SITE，键盘用户可直接回车进入 */
   window.setTimeout(function () {
     if (btn && !leaving && document.activeElement === document.body) {
       try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }

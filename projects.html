@@ -38,11 +38,33 @@
   }
   .wrap{position:relative;z-index:1;width:100%;max-width:min(1280px,100vw);margin:0 auto;padding:0 40px}
 
+  /* ---------------- 固定返回入口 ---------------- */
+  .back-home{
+    position:fixed;left:18px;top:16px;z-index:60;
+    display:inline-flex;align-items:center;gap:8px;
+    padding:7px 12px;background:var(--bg);border:1px solid var(--line);
+    color:var(--ink);font-family:var(--mono);font-size:9px;letter-spacing:.22em;
+    text-transform:uppercase;text-decoration:none;white-space:nowrap;
+    transition:color .25s,border-color .25s,box-shadow .25s,background-color .25s;
+  }
+  .back-home::before{
+    content:"";position:absolute;left:0;bottom:-1px;width:0;height:1px;
+    background:var(--accent);transition:width .32s cubic-bezier(.2,.8,.2,1);
+  }
+  .back-home:hover,.back-home:focus-visible{
+    border-color:var(--accent);color:var(--accent);outline:none;
+    box-shadow:0 0 14px -6px var(--accent);
+  }
+  .back-home:hover::before,.back-home:focus-visible::before{width:100%}
+  @media(max-width:520px){
+    .back-home{left:10px;top:10px;font-size:8px;letter-spacing:.16em;padding:6px 9px}
+  }
+
   /* ---------------- 顶部 HUD 栏 ---------------- */
   .top{
     display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
     font-family:var(--mono);font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);
-    margin:34px 0 54px;
+    margin:68px 0 54px;
   }
   .chip{
     display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);
@@ -178,7 +200,7 @@
 
   @media(max-width:768px){
     .wrap{padding:0 20px}
-    .top{margin:22px 0 38px;font-size:8px;letter-spacing:.18em}
+    .top{margin:52px 0 38px;font-size:8px;letter-spacing:.18em}
     .work-title{font-size:17px}
     footer{font-size:7px;letter-spacing:.18em}
   }
@@ -190,14 +212,13 @@
 </head>
 <body>
 
+<a class="back-home" href="index.html" aria-label="返回首页 / Back to home">[ ← BACK TO HOME / 返回 ]</a>
+
 <div class="wrap">
 
   <header>
     <div class="top">
       <span class="chip">WORKS INDEX</span>
-      <div class="top-actions">
-        <a class="hud-btn" href="index.html">[ ← GALLERY / 画廊 ]</a>
-      </div>
     </div>
 
     <div class="masthead">
