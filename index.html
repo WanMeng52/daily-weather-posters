@@ -2842,9 +2842,8 @@
    1) 三场景粒子背景（sunlight 阳光 / rain 雨夜 / dream 梦境，可手动切换）
    2) 纯净 Logo + 巨型极简标题
    3) 多入口按钮：ENTER / PROJECTS / ARCHIVE / ABOUT / RESOURCES（共用 .cover-btn 皮肤）
-   4) 按钮区上方的巡逻精灵（纯 CSS 动画，不再跟随鼠标）
-   5) 返回封面：右下角圆钮重建封面并自上滑入，同时锁定主站滚动
-   6) 工具区：语言 / 明暗 / 场景切换
+   4) 返回封面：右下角圆钮重建封面并自上滑入，同时锁定主站滚动
+   5) 工具区：语言 / 明暗 / 场景切换
    ========================================================================== */
 (function () {
   'use strict';
@@ -2873,6 +2872,19 @@
     var w = 0, h = 0;
     var raf = 0;
     var running = false;
+    var mouseX = null;
+    var mouseY = null;
+
+    // 鼠标排斥互动：Canvas 铺满视口，clientX/clientY 即粒子坐标系
+    function onPointerMove(e) {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+    }
+
+    function onPointerLeave() {
+      mouseX = null;
+      mouseY = null;
+    }
 
     function measure() {
       var prevW = w, prevH = h;
@@ -2932,8 +2944,24 @@
         }
         p.x += p.vx;
         p.y += p.vy;
+
+        /* 鼠标排斥：光标 150px 内的粒子被推开，越近推力越大 */
+        if (mouseX !== null && mouseY !== null) {
+          var dx = p.x - mouseX;
+          var dy = p.y - mouseY;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 150 && dist > 0.01) {
+            var force = (150 - dist) / 150;
+            p.x += (dx / dist) * force * 5;
+            p.y += (dy / dist) * force * 5;
+          }
+        }
+
+        // 边界重置：纵向环绕 + 横向环绕，避免粒子被推出视口后不再回来
         if (p.y > canvas.height) { p.y = 0; p.x = Math.random() * canvas.width; }
         if (p.y < 0) { p.y = canvas.height; p.x = Math.random() * canvas.width; }
+        if (p.x > canvas.width) { p.x = 0; p.y = Math.random() * canvas.height; }
+        if (p.x < 0) { p.x = canvas.width; p.y = Math.random() * canvas.height; }
       }
     }
 
@@ -2956,6 +2984,8 @@
       if (!running) {
         running = true;
         window.addEventListener('resize', onResize);
+        window.addEventListener('mousemove', onPointerMove);
+        document.addEventListener('mouseleave', onPointerLeave);
       }
       if (reduced) { paint(); return; }
       resume();
@@ -2965,6 +2995,10 @@
       pause();
       running = false;
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('mousemove', onPointerMove);
+      document.removeEventListener('mouseleave', onPointerLeave);
+      mouseX = null;
+      mouseY = null;
     }
 
     function onResize() {
@@ -3012,7 +3046,6 @@
       '  <p class="sub-title">DESIGN LAB / 2026</p>',
       '</div>',
       '<div class="btn-container">',
-      '  <div class="hud-sprite" id="patrol-sprite" aria-hidden="true"></div>',
       '  <div class="btn-group">',
       '    <a href="#" class="cover-btn" id="force-enter-btn">',
       '      <span class="icon" aria-hidden="true">→</span> <span data-en="ENTER LAB" data-zh="进入实验室">ENTER LAB</span>',
@@ -3186,72 +3219,6 @@
     init();
   }
 })();
-</script>
-
-<!-- ==================================================================
-     封面精灵物理引擎 —— 跳跃 / 翻滚（CSS） × 按钮果冻碰撞（JS）
-     · 精灵由封面脚本动态创建；关闭封面会整层销毁，重新打开时重建
-     · 因此引擎跟随 #patrol-sprite 的生命周期：出现即接管，移除即停
-     · 判定用单精灵自身的 getBoundingClientRect（跳跃时碰撞盒随之上抬，
-       落地时贴近按钮顶部，等价于平台游戏里的「脚下阴影」）
-     ================================================================== -->
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-    let sprite = null;
-    let buttons = [];
-    let rafId = 0;
-    let lastSquishTime = 0;
-
-    function checkCollision() {
-        // 封面已关闭 / 精灵被销毁：停止循环，不空转
-        if (!sprite || !sprite.isConnected) { rafId = 0; return; }
-
-        const spriteRect = sprite.getBoundingClientRect();
-        const spriteCenterX = spriteRect.left + spriteRect.width / 2;
-        const spriteBottomY = spriteRect.bottom;
-
-        buttons.forEach(btn => {
-            const btnRect = btn.getBoundingClientRect();
-            const btnCenterX = btnRect.left + btnRect.width / 2;
-
-            // 精灵的 X 落在按钮范围内，且 Y 贴近按钮顶部（说明踩到了）
-            const isOverX = Math.abs(spriteCenterX - btnCenterX) < (btnRect.width / 2);
-            const isOverY = Math.abs(spriteBottomY - btnRect.top) < 20;
-
-            if (isOverX && isOverY) {
-                const now = Date.now();
-                // 节流：每 300ms 允许触发一次踩压动画，防止疯狂触发
-                if (now - lastSquishTime > 300) {
-                    btn.classList.add('squish');
-                    lastSquishTime = now;
-
-                    // 果冻回弹（移除类名）
-                    setTimeout(() => {
-                        btn.classList.remove('squish');
-                    }, 200);
-                }
-            }
-        });
-        rafId = requestAnimationFrame(checkCollision);
-    }
-
-    function bind() {
-        const next = document.getElementById('patrol-sprite');
-        if (!next) return;
-        if (next === sprite && sprite.isConnected) return;
-        sprite = next;
-        buttons = Array.prototype.slice.call(document.querySelectorAll('.cover-btn'));
-        // 启动物理检测引擎
-        if (!rafId) rafId = requestAnimationFrame(checkCollision);
-    }
-
-    bind();
-
-    // 封面可被「返回封面」按钮重建：新精灵出现时重新接管碰撞检测
-    if (window.MutationObserver) {
-        new MutationObserver(bind).observe(document.body, { childList: true, subtree: true });
-    }
-});
 </script>
 
 <!-- ==================================================================
