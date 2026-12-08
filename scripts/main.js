@@ -507,15 +507,18 @@
   }
 
   /* ============================================================
-     1.6 卡片若览虚拟化：远离视口的卡片卸载 iframe（释放内存），
-         进入 / 接近视口时才挂载真实文档；占位为纯色底。
+     1.6 卡片若览虚拟化：远离视口的卡片硬销毁 iframe（释放内存），
+         进入 / 接近视口时才创建并挂载真实文档；占位为纯色底。
+         注意：不再保留“空 iframe 节点”，离屏即 removeChild。
      ============================================================ */
   function bootCardVirtualize() {
     var cards = [].slice.call(document.querySelectorAll('.card'));
     if (!cards.length) return;
 
+    function shotOf(c) { return c.querySelector('.shot'); }
+
     function fitFrame(c, f) {
-      var shot = c.querySelector('.shot');
+      var shot = shotOf(c);
       if (!shot) return;
       var w = shot.clientWidth;
       var h = shot.clientHeight;
@@ -526,37 +529,65 @@
       f.style.transform = 'translate(-50%,-50%) scale(' + scale + ')';
     }
 
-    function mount(c, f) {
+    function mount(c) {
+      var shot = shotOf(c);
+      if (!shot) return;
+      var src = shot.getAttribute('data-src');
+      if (!src) return;
+      var f = shot.querySelector('iframe');
+      if (!f) {
+        f = document.createElement('iframe');
+        f.loading = 'lazy';
+        f.tabIndex = -1;
+        f.scrolling = 'no';
+        f.setAttribute('title', shot.getAttribute('data-title') || '');
+        f.addEventListener('load', function () {
+          c.classList.remove('shot-idle');
+          fitFrame(c, f);
+        });
+        shot.appendChild(f);
+      }
+      if (f.getAttribute('src')) return;
       c.classList.remove('shot-idle');
-      var src = f.getAttribute('data-src');
-      if (!src || f.getAttribute('src')) return;
       f.setAttribute('src', src);
       requestAnimationFrame(function () { fitFrame(c, f); });
     }
 
-    function unmount(c, f) {
-      if (!f.getAttribute('src')) return;
-      f.setAttribute('data-src', f.getAttribute('src'));
-      f.removeAttribute('src');
+    function unmount(c) {
+      var shot = shotOf(c);
+      var f = c.querySelector('iframe');
+      if (!f) { c.classList.add('shot-idle'); return; }
+      if (shot && f.getAttribute('src') && !shot.getAttribute('data-src')) {
+        shot.setAttribute('data-src', f.getAttribute('src'));
+      }
+      try { f.removeAttribute('src'); } catch (e) {}
+      /* 硬销毁：移除节点，滚动出视口后不留下任何浏览上下文 */
+      if (f.parentNode) f.parentNode.removeChild(f);
       c.classList.add('shot-idle');
     }
 
     cards.forEach(function (c) {
+      var shot = shotOf(c);
       var f = c.querySelector('iframe');
-      if (!f) return;
+      if (!shot) return;
+      /* 把静态 iframe 的地址迁移到 .shot 上，随后移除 iframe 节点 */
+      if (!shot.getAttribute('data-src') && f) {
+        var src = f.getAttribute('data-src') || f.getAttribute('src') || '';
+        if (src) shot.setAttribute('data-src', src);
+        if (!shot.getAttribute('data-title') && f.getAttribute('title')) {
+          shot.setAttribute('data-title', f.getAttribute('title'));
+        }
+        if (f.parentNode) f.parentNode.removeChild(f);
+      }
       c.classList.add('shot-idle');
-      if (!f.getAttribute('data-src') && f.getAttribute('src')) f.setAttribute('data-src', f.getAttribute('src'));
     });
 
     if (!('IntersectionObserver' in window)) {
-      cards.forEach(function (c) {
-        var f = c.querySelector('iframe');
-        if (f) mount(c, f);
-      });
+      cards.forEach(mount);
       return;
     }
 
-    var MAX_LIVE = 6;
+    var MAX_LIVE = 4;
 
     function evictOne() {
       var mounted = document.querySelectorAll('.card iframe[src]');
@@ -570,33 +601,27 @@
         var d = Math.abs((r.top + r.height / 2) - mid);
         if (d > worstD) { worstD = d; worst = c; }
       }
-      if (worst) {
-        var f = worst.querySelector('iframe');
-        if (f) unmount(worst, f);
-      }
+      if (worst) unmount(worst);
     }
 
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         var c = en.target;
-        var f = c.querySelector('iframe');
-        if (!f) return;
         c.__near = en.isIntersecting;
         if (en.isIntersecting) {
-          if (!f.getAttribute('src') &&
-              document.querySelectorAll('.card iframe[src]').length >= MAX_LIVE) {
+          if (document.querySelectorAll('.card iframe[src]').length >= MAX_LIVE) {
             evictOne();
           }
-          mount(c, f);
+          mount(c);
         } else {
-          unmount(c, f);
+          unmount(c);
         }
       });
     }, { rootMargin: '260px 0px' });
 
     cards.forEach(function (c) {
-      var f = c.querySelector('iframe');
-      if (f) io.observe(c);
+      var shot = shotOf(c);
+      if (shot && shot.getAttribute('data-src')) io.observe(c);
     });
   }
 
@@ -750,10 +775,6 @@
     bootScrollFx();
     bootQuietFrames();
     bootCardVirtualize();
-    // 实时刷新访客天气（10 分钟，页面隐藏时跳过）
-    if (!isIframe) {
-      setInterval(function () { if (!document.hidden) bootVisitorWeather(); }, 10 * 60 * 1000);
-    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

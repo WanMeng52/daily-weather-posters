@@ -48,6 +48,10 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   max-width:1120px;
   margin:0 auto;
   padding:36px 0 12px;
+  /* 封面底图必须铺满容器并居中裁切，避免只显示图片左上角 */
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
 }
 /* 垂直中轴线 */
 .day-archive::before{
@@ -211,6 +215,9 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   background:
     linear-gradient(135deg,rgba(var(--accent-rgb),.055) 0%,rgba(var(--accent-rgb),0) 40%),
     rgba(11,12,13,.95);
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
   border:1px solid rgba(var(--accent-rgb),.4);
   clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%);
   transition:border-color .28s ease,background .28s ease,transform .34s cubic-bezier(.22,.85,.2,1);

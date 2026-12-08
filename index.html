@@ -1203,7 +1203,7 @@
     a.setAttribute('style', '--cat:' + (cat === 'arch' ? '#ACE600' : cat === 'texture' ? '#91C200' : cat === 'color' ? '#DDFF75' : '#CCFF00'));
     a.innerHTML =
       '<span class="tag">' + esc(CAT_LABEL[cat] || 'WEATHER') + '</span>' +
-      '<div class="shot"><iframe loading="lazy" tabindex="-1" scrolling="no" data-src="' + esc(p) + '" title="' + esc(full) + '"></iframe></div>' +
+      '<div class="shot" data-src="' + esc(p) + '" data-title="' + esc(full) + '"></div>' +
       '<div class="cap"><span class="cap-date"><b>' + esc(date.replace(/-/g, '.')) + '</b></span>' +
       '<span class="mch">' + esc(module) + '</span>' +
       '<span class="cap-title">' + esc(full) + '</span></div>';
@@ -1251,25 +1251,46 @@
     allCards = sorted;
   }
 
-  /* ---------- 动态卡片 iframe 视口虚拟化（最多 6 个活动 iframe） ---------- */
+  /* ---------- 动态卡片 iframe 视口虚拟化（最多 4 个活动 iframe，离屏硬销毁） ---------- */
   var dynIO = null;
-  var DYN_MAX = 6;
+  var DYN_MAX = 4;
 
   function dynMount(card) {
-    var f = card.querySelector('iframe');
-    if (!f) return;
-    var src = f.getAttribute('data-src');
-    if (!src || f.getAttribute('src')) return;
+    var shot = card.querySelector('.shot');
+    if (!shot) return;
+    var src = shot.getAttribute('data-src');
+    if (!src) return;
+    var f = shot.querySelector('iframe');
+    if (!f) {
+      f = document.createElement('iframe');
+      f.loading = 'lazy';
+      f.tabIndex = -1;
+      f.scrolling = 'no';
+      f.setAttribute('title', shot.getAttribute('data-title') || '');
+      f.addEventListener('load', function () {
+        if (card.__mounted) card.classList.remove('shot-idle');
+        if (typeof window.fit === 'function') window.fit();
+      });
+      shot.appendChild(f);
+    }
+    if (f.getAttribute('src')) return;
+    card.__mounted = true;
     f.setAttribute('src', src);
     card.classList.remove('shot-idle');
     requestAnimationFrame(function () { if (typeof window.fit === 'function') window.fit(); });
   }
 
   function dynUnmount(card) {
+    var shot = card.querySelector('.shot');
     var f = card.querySelector('iframe');
-    if (!f || !f.getAttribute('src')) return;
-    f.setAttribute('data-src', f.getAttribute('src'));
-    f.removeAttribute('src');
+    if (!f) { card.__mounted = false; card.classList.add('shot-idle'); return; }
+    if (shot && f.getAttribute('src') && !shot.getAttribute('data-src')) {
+      shot.setAttribute('data-src', f.getAttribute('src'));
+    }
+    try { f.removeAttribute('src'); } catch (e) {}
+    /* 硬销毁：移除 iframe 节点，离开视口后不保留浏览上下文 */
+    if (f.parentNode) f.parentNode.removeChild(f);
+    card.__mounted = false;
     card.classList.add('shot-idle');
   }
 
@@ -1665,6 +1686,8 @@
     modal.hidden = true;
     document.body.classList.remove('month-open');
     currentMonth = '';
+    /* 关闭月历即销毁当月所有海报 iframe，避免隐藏后仍常驻内存 */
+    if (gridEl) gridEl.innerHTML = '';
     if (lastFocus && typeof lastFocus.focus === 'function') {
       try { lastFocus.focus({ preventScroll: true }); } catch (e) { lastFocus.focus(); }
     }
@@ -1840,6 +1863,78 @@
     return String(a);
   }
 
+  /* ---------- 档案盒封面：优先清单 photo，缺失时解析当天第一张海报的内嵌底图 ---------- */
+  var coverCache = Object.create(null);
+  var COVER_FALLBACK = [
+    'photo-1441974231531-c6227db76b6e.jpg', 'photo-1444080748397-f442aa95c3e5.jpg',
+    'photo-1451187580459-43490279c0fa.jpg', 'photo-1462331940025-496dfbfc7564.jpg',
+    'photo-1470071459604-3b5ec3a7fe05.jpg', 'photo-1477959858617-67f85cf4f1df.jpg',
+    'photo-1483728642387-6c3bdd6c93e5.jpg', 'photo-1486406146926-c627a92ad1ab.jpg',
+    'photo-1487958449943-2429e8be8625.jpg', 'photo-1492684223066-81342ee5ff30.jpg',
+    'photo-1497366216548-37526070297c.jpg', 'photo-1501785888041-af3ef285b470.jpg',
+    'photo-1511818966892-d7d671e672a2.jpg', 'photo-1513694203232-719a280e022f.jpg',
+    'photo-1518005020951-eccb494ad742.jpg', 'photo-1518770660439-4636190af475.jpg',
+    'photo-1519501025264-65ba15a82390.jpg', 'photo-1526374965328-7f61d4dc18c5.jpg',
+    'photo-1541701494587-cb58502866ab.jpg', 'photo-1550745165-9bc0b252726f.jpg',
+    'photo-1600585154340-be6161a56a0c.jpg', 'photo-1618005182384-a83b8bd57fbe.jpg'
+  ];
+
+  function setCover(shell, url) {
+    if (!shell || !url) return;
+    shell.dataset.cover = url;
+    shell.dataset.on = '1';
+    shell.style.backgroundImage = 'url("' + String(url).replace(/"/g, '%22') + '")';
+    shell.style.backgroundSize = 'cover';
+    shell.style.backgroundPosition = 'center';
+    shell.style.backgroundRepeat = 'no-repeat';
+    shell.classList.add('has-cover');
+  }
+
+  function fallbackCover(date) {
+    var s = String(date) + '|HJ-DAY-COVER';
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'assets/' + COVER_FALLBACK[(h >>> 0) % COVER_FALLBACK.length];
+  }
+
+  function normalizeCover(src, posterPath) {
+    if (!src || /^data:/i.test(src)) return '';
+    try { return new URL(src, new URL(posterPath, location.href)).href; } catch (e) { return ''; }
+  }
+
+  /* 从海报 HTML 中提取底图：优先 .photo 内的 img，其次 CSS background:url(...)，
+     最后兜底任意 assets/photo-* 引用。相对路径一律按海报自身的 URL 解析。 */
+  function extractCover(html, posterPath) {
+    html = html || '';
+    var m = /<div class="photo[^"]*"[^>]*>\s*<img[^>]+src="([^"]+)"/i.exec(html);
+    if (!m) m = /url\(\s*["']?((?:\.\.\/|\/)?assets\/photo-[^"')]+\.(?:jpe?g|png|webp))["']?\s*\)/i.exec(html);
+    if (!m) m = /<img[^>]+src="([^"]*assets\/photo-[^"]+)"/i.exec(html);
+    return m ? normalizeCover(m[1], posterPath) : '';
+  }
+
+  function loadCover(shell, entry, date) {
+    if (!entry) { setCover(shell, fallbackCover(date)); return; }
+    var p = entry.path || ('archive/' + entry.file);
+    if (coverCache[p] !== undefined) {
+      setCover(shell, coverCache[p] || fallbackCover(date));
+      return;
+    }
+    fetch(p, { cache: 'force-cache' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (html) {
+        var url = extractCover(html, p);
+        coverCache[p] = url;
+        setCover(shell, url || fallbackCover(date));
+      })
+      .catch(function () {
+        coverCache[p] = '';
+        setCover(shell, fallbackCover(date));
+      });
+  }
+
   var FIRST_VISIBLE = 6; /* 每个档案盒默认只露前 6 张，其余进入二级折叠 */
 
   function buildThumb(e, i, date) {
@@ -1859,9 +1954,8 @@
     a.href = href;
     a.title = title + ' · ' + date;
     a.innerHTML =
-      '<span class="day-shot">' +
+      '<span class="day-shot" data-src="' + esc(p) + '" data-title="' + esc(title) + '">' +
         '<span class="day-idx">' + pad2(i + 1) + '</span>' +
-        '<iframe loading="lazy" tabindex="-1" scrolling="no" data-src="' + esc(p) + '" title="' + esc(title) + '"></iframe>' +
         '<span class="day-shot-veil"></span>' +
       '</span>' +
       '<span class="day-cap"><b>' + esc(title) + '</b><em>' + esc(mod) + '</em></span>';
@@ -1877,16 +1971,16 @@
     var shell = document.createElement('div');
     shell.className = 'day-shell';
 
-    /* 折叠盒外层容器：提取当天第一张海报的图片链接作为封面背景 */
+    /* 折叠盒外层容器：提取当天第一张海报的图片链接作为封面背景。
+       清单里旧条目没有 photo 字段时，异步读取该海报 HTML 内嵌的底图。 */
     var cover = '';
     for (var ci = 0; ci < entries.length; ci++) {
       if (entries[ci] && entries[ci].photo) { cover = entries[ci].photo; break; }
     }
     if (cover) {
-      shell.style.backgroundImage = 'url("' + String(cover).replace(/"/g, '%22') + '")';
-      shell.style.backgroundSize = 'cover';
-      shell.style.backgroundPosition = 'center';
-      shell.classList.add('has-cover');
+      setCover(shell, cover);
+    } else {
+      loadCover(shell, entries[0], date);
     }
 
     var panelId = 'day-panel-' + date;
@@ -1996,11 +2090,11 @@
   }
 
   /* ---------- 缩略图懒挂载：不再 observe 整面板的所有 iframe。
-       展开动画结束之后才按“距视口中心距离”排序挂载：移动端最多 4 个、
-       桌面最多 6 个，其余继续保留 data-src 占位。滚动时重新计算，
+       展开动画结束之后才按“距视口中心距离”排序挂载：移动端最多 3 个、
+       桌面最多 4 个，其余继续保留 data-src 占位。滚动时重新计算，
        超限时淘汰最远者（__near 内的远者也允许淘汰），让限额真正生效。 ---------- */
-  var MAX_LIVE_TOUCH = 4;
-  var MAX_LIVE_DESKTOP = 6;
+  var MAX_LIVE_TOUCH = 3;
+  var MAX_LIVE_DESKTOP = 4;
   var rebalanceQueued = false;
 
   function isHandheld() {
@@ -2026,16 +2120,21 @@
   }
 
   function mountThumb(thumb) {
-    var f = thumb.querySelector('iframe');
-    if (!f) return;
-    var src = f.getAttribute('src');
-    if (!src) {
-      src = f.getAttribute('data-src');
-      if (!src) return;
-      if (!f.__readyBound) {
-        f.__readyBound = true;
-        f.addEventListener('load', function () { revealThumb(thumb); });
-      }
+    var shot = thumb.querySelector('.day-shot');
+    if (!shot) return;
+    var src = shot.getAttribute('data-src');
+    if (!src) return;
+    var f = shot.querySelector('iframe');
+    if (!f) {
+      f = document.createElement('iframe');
+      f.loading = 'lazy';
+      f.tabIndex = -1;
+      f.scrolling = 'no';
+      f.setAttribute('title', shot.getAttribute('data-title') || '');
+      f.addEventListener('load', function () { revealThumb(thumb); });
+      shot.appendChild(f);
+    }
+    if (!f.getAttribute('src')) {
       thumb.classList.remove('is-ready');
       thumb.classList.add('is-booting');
       f.setAttribute('src', src);
@@ -2049,10 +2148,15 @@
   }
 
   function unmountThumb(thumb) {
+    var shot = thumb.querySelector('.day-shot');
     var f = thumb.querySelector('iframe');
-    if (f && f.getAttribute('src')) {
-      f.setAttribute('data-src', f.getAttribute('src'));
-      f.removeAttribute('src');
+    if (f) {
+      if (shot && f.getAttribute('src') && !shot.getAttribute('data-src')) {
+        shot.setAttribute('data-src', f.getAttribute('src'));
+      }
+      try { f.removeAttribute('src'); } catch (e) {}
+      /* 硬销毁：直接移除 iframe 节点，滚动出视口后不再保留浏览上下文 */
+      if (f.parentNode) f.parentNode.removeChild(f);
     }
     thumb.__live = false;
     thumb.classList.remove('is-ready', 'is-booting');
@@ -2063,9 +2167,29 @@
     if (!box || !box.classList.contains('is-open')) return false;
     var extra = thumb.closest('.day-grid-extra');
     if (extra && !box.classList.contains('is-expanded')) return false;
-    var f = thumb.querySelector('iframe');
-    if (!f) return false;
-    return !!(f.getAttribute('src') || f.getAttribute('data-src'));
+    var shot = thumb.querySelector('.day-shot');
+    return !!(shot && shot.getAttribute('data-src'));
+  }
+
+  /* 封面图同样按视口远近装卸：离屏档案盒卸掉背景图，避免几十张大图常驻解码内存 */
+  function syncCovers() {
+    var shells = root.querySelectorAll('.day-shell[data-cover]');
+    var vh = window.innerHeight || 800;
+    for (var i = 0; i < shells.length; i++) {
+      var s = shells[i];
+      var box = s.closest('.day-box');
+      if (!box) continue;
+      var r = box.getBoundingClientRect();
+      var near = r.bottom > -1000 && r.top < vh + 1000;
+      var loaded = s.dataset.on === '1';
+      if (near && !loaded) {
+        s.style.backgroundImage = 'url("' + String(s.dataset.cover).replace(/"/g, '%22') + '")';
+        s.dataset.on = '1';
+      } else if (!near && loaded) {
+        s.style.backgroundImage = 'none';
+        s.dataset.on = '0';
+      }
+    }
   }
 
   function rebalance() {
@@ -2108,6 +2232,7 @@
       if (shouldLive && !el.__live) mountThumb(el);
       else if (!shouldLive && el.__live) unmountThumb(el);
     }
+    syncCovers();
   }
 
   function scheduleRebalance() {
@@ -2283,9 +2408,9 @@
     });
   }, { passive: true });
 
-  /* ---------- 渲染：首屏只出最近 15 天，之后按批追加 ---------- */
-  var FIRST_BATCH = 15; /* 硬限制：初始只渲染最新 15 个档案盒，遏制 DOM 与内存飙升 */
-  var BATCH = 15;       /* 点“展开更多”后每次追加 15 天 */
+  /* ---------- 渲染：首屏只出最近 7 天，之后按批追加 ---------- */
+  var FIRST_BATCH = 7; /* 硬限制：初始只渲染最新 7 个档案盒，遏制 DOM 与内存飙升 */
+  var BATCH = 7;       /* 点“展开更多”后每次追加 7 天 */
   var days = [];
   var rendered = 0;
   var moreBtn = null;
@@ -2308,7 +2433,7 @@
     if (!moreBtn) return;
     var left = days.length - rendered;
     moreBtn.hidden = left <= 0;
-    moreBtn.innerHTML = '[ 展开更多 / LOAD MORE ]' +
+    moreBtn.innerHTML = '[ LOAD MORE ]' +
       (left > 0 ? '<em>' + pad2(left) + ' DAYS LEFT</em>' : '');
   }
 
@@ -2348,6 +2473,8 @@
       if (io) io.observe(fresh[i]);
       else fresh[i].classList.add('in');
     }
+    /* 新批次加入后立即校正一次封面/iframe 的装卸名额 */
+    scheduleRebalance();
   }
 
   function start(entries) {
