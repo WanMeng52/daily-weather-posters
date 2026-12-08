@@ -171,6 +171,31 @@
   font-size: .92rem;
 }
 
+/* 封面工具钮：语言 / 明暗 —— 与入口共用同一套细边透明底皮肤，尺寸收敛 */
+.cover-btn--util {
+  min-height: 40px;
+  padding: 9px 16px;
+  font-size: .7rem;
+  letter-spacing: .14em;
+}
+
+.cover-btn--icon {
+  min-height: 40px;
+  width: 46px;
+  padding: 0;
+}
+
+.cover-mode-icon {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+
+/* 当前模式：亮色显示太阳，暗色显示月亮 */
+.cover-mode-sun { display: none; }
+html[data-mode="light"] .cover-mode-sun { display: block; }
+html[data-mode="light"] .cover-mode-moon { display: none; }
+
 /* 5) 返回封面圆钮（固定右下角，封面打开时隐藏） ---------------------------- */
 .cover-return {
   position: fixed;
