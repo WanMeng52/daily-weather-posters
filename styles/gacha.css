@@ -135,7 +135,7 @@
   margin: 0 !important;
   border: 0 !important;
   overflow: hidden !important;
-  background: #0B0B0C !important;
+  background: var(--panel-color);
 }
 
 /* iframe 铺满并居中：覆盖 JS 内联缩放，消除 transform-origin:0 0 造成的右侧空白 */
@@ -152,7 +152,7 @@
   border: 0 !important;
   transform: none !important;
   transform-origin: 50% 50% !important;
-  background: #0B0B0C !important;
+  background: var(--panel-color);
 }
 
 /* 图片兜底：撑满并居中裁切，不拉伸变形 */

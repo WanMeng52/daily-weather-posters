@@ -38,6 +38,8 @@ html[data-theme="ocean"],
 body[data-theme="ocean"]{ --accent-rgb:34,224,214; }
 html[data-theme="crimson"],
 body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
+html[data-theme="silver"],
+body[data-theme="silver"]{ --accent-rgb:194,65,12; }
 
 /* ---------- 2. 胶片长廊：中轴线 + 上下交错 ---------- */
 .day-archive{
@@ -116,7 +118,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   height:9px;
   margin-left:-4.5px;
   transform:rotate(45deg);
-  background:#0A0B0C;
+  background:var(--bg-color);
   border:1px solid rgba(var(--accent-rgb),.65);
   box-shadow:0 0 14px -4px rgba(var(--accent-rgb),.75);
   z-index:2;
@@ -175,7 +177,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   line-height:1;
   letter-spacing:.12em;
   text-transform:uppercase;
-  color:rgba(245,246,244,.46);
+  color:color-mix(in srgb,var(--text-color) 46%,transparent);
   font-variant-numeric:tabular-nums;
 }
 .day-stack:nth-child(odd) .day-wx{left:0}
@@ -204,17 +206,17 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
 .day-wx-txt{min-width:0}
 .day-wx b{font-weight:400;color:rgba(var(--accent-rgb),.42)}
 .day-wx em{font-style:normal;color:rgba(var(--accent-rgb),.82)}
-.day-wx-date{color:rgba(245,246,244,.55)}
-.day-wx-temp{color:rgba(245,246,244,.72)}
-.day-wx-cond{color:rgba(245,246,244,.58)}
-.day-box:hover .day-wx{color:rgba(245,246,244,.62)}
+.day-wx-date{color:color-mix(in srgb,var(--text-color) 55%,transparent)}
+.day-wx-temp{color:color-mix(in srgb,var(--text-color) 72%,transparent)}
+.day-wx-cond{color:color-mix(in srgb,var(--text-color) 58%,transparent)}
+.day-box:hover .day-wx{color:color-mix(in srgb,var(--text-color) 62%,transparent)}
 
 .day-shell{
   position:relative;
   z-index:1;
   background:
     linear-gradient(135deg,rgba(var(--accent-rgb),.055) 0%,rgba(var(--accent-rgb),0) 40%),
-    rgba(11,12,13,.95);
+    color-mix(in srgb,var(--panel-color) 95%,transparent);
   background-size:cover;
   background-position:center;
   background-repeat:no-repeat;
@@ -229,11 +231,11 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   inset:0;
   z-index:0;
   pointer-events:none;
-  background:rgba(10,10,10,.85);
+  background:color-mix(in srgb,var(--panel-color) 85%,transparent);
   transition:background .3s ease;
 }
 .day-box:hover .day-shell.has-cover::before,
-.day-box.is-open .day-shell.has-cover::before{background:rgba(10,10,10,.6)}
+.day-box.is-open .day-shell.has-cover::before{background:color-mix(in srgb,var(--panel-color) 60%,transparent)}
 .day-head,
 .day-panel{position:relative;z-index:1}
 .day-box:hover::before{transform:translateY(2px)}
@@ -244,7 +246,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
 .day-box.is-open .day-shell{
   background:
     linear-gradient(135deg,rgba(var(--accent-rgb),.085) 0%,rgba(var(--accent-rgb),0) 46%),
-    rgba(9,10,11,.96);
+    color-mix(in srgb,var(--panel-color) 96%,transparent);
 }
 
 /* ---------- 4. 盒盖 / 抬头 ---------- */
@@ -378,7 +380,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   display:block;
   aspect-ratio:560/995;
   overflow:hidden;
-  background:#08090A;
+  background:var(--panel-color);
   border:1px solid rgba(var(--accent-rgb),.16);
   transition:border-color .22s ease,box-shadow .22s ease;
 }
@@ -397,7 +399,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   border:0;
   transform-origin:0 0;
   pointer-events:none;
-  background:#08090A;
+  background:var(--panel-color);
 }
 .day-idx{
   position:absolute;
@@ -405,7 +407,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   top:0;
   z-index:2;
   padding:2px 6px;
-  background:rgba(6,7,8,.82);
+  background:color-mix(in srgb,var(--panel-color) 82%,transparent);
   border-right:1px solid rgba(var(--accent-rgb),.35);
   border-bottom:1px solid rgba(var(--accent-rgb),.35);
   font-family:var(--mono);
@@ -419,7 +421,7 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
   inset:0;
   z-index:1;
   pointer-events:none;
-  background:linear-gradient(180deg,transparent 62%,rgba(6,7,8,.42) 100%);
+  background:linear-gradient(180deg,transparent 62%,color-mix(in srgb,var(--panel-color) 42%,transparent) 100%);
 }
 .day-cap{
   display:flex;
@@ -601,16 +603,16 @@ body[data-theme="crimson"]{ --accent-rgb:255,43,43; }
 /* 占位底色：iframe 就绪前只显示哑光纸面与极淡网纹，
    避免展开动画期间露出纯黑或纯白；就绪后再淡入真实海报。 */
 .day-shot{
-  background:#141110;
+  background:var(--panel-color);
   background-image:
     linear-gradient(115deg,rgba(var(--accent-rgb),.055) 0 1px,transparent 1px 100%),
-    linear-gradient(180deg,#171413,#0e0c0b);
+    linear-gradient(180deg,color-mix(in srgb,var(--panel-color) 92%,var(--text-color)),var(--panel-color));
   background-size:9px 9px,100% 100%;
 }
 .day-shot iframe{
   opacity:0;
   visibility:hidden;
-  background:#141110;
+  background:var(--panel-color);
   transition:opacity .26s ease;
 }
 .day-thumb.is-ready .day-shot iframe{opacity:1;visibility:visible}

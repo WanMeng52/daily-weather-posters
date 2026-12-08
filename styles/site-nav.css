@@ -5,11 +5,15 @@
 
 :root {
   --site-nav-h: 58px;
-  --site-nav-accent: #CCFF00;
-  --site-nav-ink: #F5F6F4;
-  --site-nav-mute: #7E8489;
-  --site-nav-line: rgba(245, 246, 244, .14);
   --site-nav-mono: "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+}
+
+/* 颜色令牌全部走皮肤变量；声明在 body 上，才能随 body[data-theme] 实时解析 */
+body {
+  --site-nav-accent: var(--accent-color, #CCFF00);
+  --site-nav-ink: var(--text-color, #F5F6F4);
+  --site-nav-mute: var(--mute-color, #7E8489);
+  --site-nav-line: var(--line-color, rgba(245, 246, 244, .14));
 }
 
 /* 固定导航占据顶部空间，避免压住首屏内容 */
@@ -41,7 +45,8 @@ html {
   justify-content: space-between;
   gap: 24px;
   padding: 0 max(18px, calc((100vw - 1280px) / 2 + 40px));
-  background: rgba(5, 5, 6, .72);
+  background: var(--panel-color);
+  background: color-mix(in srgb, var(--panel-color) 72%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   backdrop-filter: blur(18px) saturate(150%);
   border-bottom: 1px solid var(--site-nav-line);
@@ -84,7 +89,7 @@ html {
   width: 5px;
   height: 5px;
   background: var(--site-nav-accent);
-  box-shadow: 0 0 8px rgba(204, 255, 0, .8);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--site-nav-accent) 80%, transparent);
 }
 
 .site-nav__brand em {

@@ -665,13 +665,13 @@ img,
 picture,
 video,
 canvas {
-  background-color: #0A0A0A !important;
+  background-color: var(--panel-color) !important;
 }
 
-/* 7.4 iframe 未加载、404 或透明文档时统一深色兜底 */
+/* 7.4 iframe 未加载、404 或透明文档时统一面板色兜底；
+       不加 !important，交给 .shot / .gacha-card .shot 等外框按需覆盖 */
 iframe {
-  background-color: #0A0A0A !important;
-  color-scheme: dark;
+  background-color: var(--panel-color);
   border: 0 !important;
 }
 

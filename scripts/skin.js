@@ -43,11 +43,6 @@
     } catch (e) { /* 隐私模式忽略 */ }
     return '';
   }
-  /* 随机抽取：首次进入 / 未手动选择时应用 */
-  function randomTheme() {
-    return THEMES[Math.floor(Math.random() * THEMES.length)].id;
-  }
-
   function styleFromHref(href) {
     if (!href) return '';
     var m = /[?&]style=([^&]+)/.exec(href);
@@ -96,16 +91,20 @@
     modeEl.textContent = t.mode === 'light' ? '☀ 白天' : '☾ 黑夜';
   }
 
-  function apply(id) {
+  function apply(id, persist) {
     var t = themeById(id);
     state = t.id;
+    /* html 与 body 同时持有 data-theme / data-mode：html 决定首屏底色，body 决定组件覆盖 */
     root.setAttribute('data-theme', t.id);
     root.setAttribute('data-mode', t.mode);
     body.setAttribute('data-theme', t.id);
     body.setAttribute('data-mode', t.mode);
-    try {
-      if (window.localStorage) window.localStorage.setItem(STORE_KEY, t.id);
-    } catch (e) { /* 忽略写入失败 */ }
+    /* 仅在用户主动交互时持久化；启动阶段不写，避免把系统偏好固化成用户选择 */
+    if (persist) {
+      try {
+        if (window.localStorage) window.localStorage.setItem(STORE_KEY, t.id);
+      } catch (e) { /* 忽略写入失败 */ }
+    }
     updateButton(t);
     paintPanelState(t.id);
     document.dispatchEvent(new CustomEvent('hj:skinchange', {
@@ -113,10 +112,18 @@
     }));
   }
 
+  function prefersDark() {
+    try {
+      return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    } catch (e) { return false; }
+  }
+
   function bootTheme() {
     styleName = detectStyle();
     if (styleName) body.setAttribute('data-style', styleName);
-    apply(storedTheme() || window.__hjTheme || randomTheme());
+    /* 优先级：用户上次选择 > 系统深色偏好 > default；启动不写入 localStorage */
+    var id = storedTheme() || (prefersDark() ? 'default' : 'light');
+    apply(id, false);
   }
 
   /* ---------------- 3. 分组面板 ---------------- */
@@ -156,7 +163,7 @@
     panel.addEventListener('click', function (e) {
       var chip = e.target.closest ? e.target.closest('[data-hj-theme]') : null;
       if (!chip) return;
-      apply(chip.getAttribute('data-hj-theme'));
+      apply(chip.getAttribute('data-hj-theme'), true);
       closePanel(true);
     });
     return panel;
@@ -341,7 +348,7 @@
     set: function (v) {
       var ok = THEMES.some(function (t) { return t.id === v; });
       if (!ok) return;
-      apply(v);
+      apply(v, true);
     },
     open: openPanel,
     close: function () { closePanel(true); }
