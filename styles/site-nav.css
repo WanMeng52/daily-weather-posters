@@ -230,3 +230,22 @@ html {
     transition: none;
   }
 }
+
+/* 详情页：常驻导航下移浮动控件，并扣回导航占位，避免出现多余滚动 */
+body.detail-page.has-site-nav .viewer {
+  min-height: calc(100vh - var(--site-nav-h));
+}
+
+body.detail-page.has-site-nav a.back,
+body.detail-page.has-site-nav .lang-toggle,
+body.detail-page.has-site-nav .skin-toggle {
+  top: calc(var(--site-nav-h) + 10px);
+}
+
+@media (max-width: 768px) {
+  body.detail-page.has-site-nav a.back,
+  body.detail-page.has-site-nav .lang-toggle,
+  body.detail-page.has-site-nav .skin-toggle {
+    top: calc(var(--site-nav-h) + 8px);
+  }
+}
