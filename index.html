@@ -2657,5 +2657,32 @@
 })();
 
 </script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // 1. 创建封面容器，使用最大 z-index 强制覆盖
+    const cover = document.createElement('div');
+    cover.id = 'force-cover-page';
+    cover.style.cssText = 'position:fixed !important; inset:0 !important; z-index:2147483647 !important; background:#0B0B0C !important; display:flex !important; flex-direction:column; align-items:center; justify-content:center; transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1); overflow:hidden;';
+    
+    // 2. 注入高级排版与按钮
+    cover.innerHTML = `
+        <h1 style="font-size:clamp(4rem, 12vw, 10rem); line-height:0.85; letter-spacing:-0.05em; font-weight:900; color:#FFFFFF; text-align:center; margin:0; font-family: monospace, sans-serif;">DAILY<br>WEATHER</h1>
+        <p style="color:#7E8489; margin-top:30px; letter-spacing:0.3em; font-size:0.9rem; font-family: monospace;">DESIGN LAB / 2026</p>
+        <button id="force-enter-btn" style="margin-top:60px; padding:16px 48px; border:1px solid #CCFF00; color:#CCFF00; background:transparent; font-size:1rem; letter-spacing:0.2em; cursor:pointer; transition: all 0.3s; font-family: monospace;">[ ENTER LAB ]</button>
+    `;
+    
+    // 3. 插入到 body
+    document.body.appendChild(cover);
+    
+    // 4. 绑定进入事件
+    document.getElementById('force-enter-btn').addEventListener('click', function() {
+        // 幕布向上划出
+        cover.style.transform = 'translateY(-100%)';
+        // 动画结束后彻底删除节点，释放内存
+        setTimeout(() => { cover.remove(); }, 800); 
+    });
+});
+</script>
 </body>
 </html>
