@@ -316,20 +316,29 @@
     var pctNum = pct.querySelector('b');
 
     var ticking = false;
+    /* 缓存滚动高度：避免每帧读取 scrollHeight 触发强制重排（layout thrash） */
+    var maxScroll = 1;
+    var lastTitleY = null, lastFillPct = null, lastPctText = null;
+    function measure() {
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    }
     function paint() {
       ticking = false;
       var y = window.scrollY || window.pageYOffset || 0;
-      var max = Math.max(1, document.body.scrollHeight - window.innerHeight);
-      var p = Math.min(1, Math.max(0, y / max));
-      if (!reduced) {
+      var p = Math.min(1, Math.max(0, y / maxScroll));
+      if (!reduced && title) {
         // 标题反向视差；背景墙的位移只由鼠标视差驱动
-        if (title) {
+        var ty = (y * -0.2).toFixed(1);
+        if (ty !== lastTitleY) {
+          lastTitleY = ty;
           var h1Skew = title.tagName === 'H1' ? ' skewX(-6deg)' : '';
-          title.style.transform = 'translateY(' + (y * -0.2).toFixed(1) + 'px)' + h1Skew;
+          title.style.transform = 'translateY(' + ty + 'px)' + h1Skew;
         }
       }
-      fill.style.height = (p * 100).toFixed(2) + '%';
-      if (pctNum) pctNum.textContent = Math.round(p * 100) + '%';
+      var fh = (p * 100).toFixed(2) + '%';
+      if (fh !== lastFillPct) { lastFillPct = fh; fill.style.height = fh; }
+      var txt = String(Math.round(p * 100));
+      if (pctNum && txt !== lastPctText) { lastPctText = txt; pctNum.textContent = txt + '%'; }
     }
     function request() {
       if (ticking) return;
@@ -337,29 +346,56 @@
       requestAnimationFrame(paint);
     }
     addEventListener('scroll', request, { passive: true });
-    addEventListener('resize', request, { passive: true });
+    addEventListener('resize', function () { measure(); request(); }, { passive: true });
+    addEventListener('orientationchange', function () { measure(); request(); }, { passive: true });
+    addEventListener('load', measure);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(measure).catch(function () {});
+    }
+    /* 懒加载卡片/iframe 撑高页面后刷新缓存的滚动高度（无逐帧 reflow） */
+    if ('ResizeObserver' in window) {
+      try {
+        new ResizeObserver(function () { measure(); request(); }).observe(document.body);
+      } catch (e) { /* 忽略：不支持时保持初始值 */ }
+    }
+    measure();
     paint();
 
-    /* 鼠标极轻视差：仅 PC（hover + 精确指针），rAF 插值 */
+    /* 鼠标极轻视差：仅 PC（hover + 精确指针），rAF 插值
+       mousemove 回调只写全局变量；所有 style 写入集中在 rAF 中，静止即停帧 */
     var mouseRaf = 0;
     var mx = 0, my = 0, targetX = 0, targetY = 0;
+    var wallX = null, wallY = null;
+    var HOVER_EASE = 0.16, HOVER_EPS = 0.1;
     function paintWallParallax() {
       mouseRaf = 0;
-      mx += (targetX - mx) * 0.16;
-      my += (targetY - my) * 0.16;
-      wall.style.setProperty('--mouse-x', mx.toFixed(2) + 'px');
-      wall.style.setProperty('--mouse-y', my.toFixed(2) + 'px');
-      if (Math.abs(targetX - mx) > 0.05 || Math.abs(targetY - my) > 0.05) {
+      if (document.hidden) return;
+      mx += (targetX - mx) * HOVER_EASE;
+      my += (targetY - my) * HOVER_EASE;
+      var nx = mx.toFixed(2), ny = my.toFixed(2);
+      if (nx !== wallX) { wallX = nx; wall.style.setProperty('--mouse-x', nx + 'px'); }
+      if (ny !== wallY) { wallY = ny; wall.style.setProperty('--mouse-y', ny + 'px'); }
+      if (Math.abs(targetX - mx) > HOVER_EPS || Math.abs(targetY - my) > HOVER_EPS) {
         mouseRaf = requestAnimationFrame(paintWallParallax);
+      } else {
+        mx = targetX; my = targetY;
       }
     }
     function onMouseMove(e) {
+      /* 回调内只写全局状态变量（window.mouseX/mouseY + 闭包目标值），不做任何 DOM 操作 */
+      window.mouseX = e.clientX;
+      window.mouseY = e.clientY;
       var nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
       var ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
       targetX = -nx * 12;
       targetY = -ny * 8;
-      if (!mouseRaf) mouseRaf = requestAnimationFrame(paintWallParallax);
+      if (!mouseRaf && !document.hidden) mouseRaf = requestAnimationFrame(paintWallParallax);
     }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        if (mouseRaf) { cancelAnimationFrame(mouseRaf); mouseRaf = 0; }
+      }
+    });
     var canHover = matchMedia('(hover: hover) and (pointer: fine)').matches &&
       !matchMedia('(max-width: 768px)').matches;
     if (!reduced && canHover) addEventListener('mousemove', onMouseMove, { passive: true });

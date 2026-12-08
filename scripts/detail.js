@@ -892,13 +892,22 @@
   var stage = $id('stage');
   var frame = $id('frame');
   var z = false, sx = 1.5, tx = 0, ty = 0;
-  var dragging = false, moved = false, lx = 0, ly = 0;
+  var dragging = false, moved = false, lx = 0, ly = 0, dragRaf = 0;
 
   function apply() {
     if (!frame) return;
     frame.style.transform = z
-      ? 'scale(' + sx + ') translate(' + tx + 'px,' + ty + 'px)'
+      ? 'scale(' + sx + ') translate(' + Math.round(tx) + 'px,' + Math.round(ty) + 'px)'
       : '';
+  }
+  /* 拖动：pointermove 只累加变量，DOM 写入合并到 rAF，一帧最多一次 */
+  function paintDrag() {
+    dragRaf = 0;
+    apply();
+  }
+  function flushDrag() {
+    if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
+    apply();
   }
   function setZoom(on) {
     z = on; tx = 0; ty = 0;
@@ -924,13 +933,15 @@
       lx = e.clientX; ly = e.clientY;
       tx += dx; ty += dy;
       if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-      apply();
-    });
+      if (!dragRaf) dragRaf = requestAnimationFrame(paintDrag);
+    }, { passive: true });
     stage.addEventListener('pointerup', function () {
       dragging = false;
+      flushDrag();
     });
     stage.addEventListener('pointercancel', function () {
       dragging = false;
+      flushDrag();
     });
   }
 
