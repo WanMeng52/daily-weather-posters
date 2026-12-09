@@ -1,0 +1,121 @@
+/* ============================================================
+   SITE QUICK BAR · 全局悬浮控制栏
+   固定右上角；仅语言切换 + 明暗切换；玻璃质感极简条。
+   由 scripts/site-quickbar.js 驱动，复用 HJ_I18N / HJ_SKIN。
+   ============================================================ */
+
+.site-quickbar {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--text-color, #F5F6F4) 16%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel-color, #111214) 58%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, .55);
+  color: var(--text-color, #F5F6F4);
+  font-family: var(--rs-mono, var(--font-mono, "JetBrains Mono", "SFMono-Regular", Consolas, monospace));
+  line-height: 1;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.site-quickbar .sq-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 46px;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: .12em;
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, transform .2s ease;
+}
+
+.site-quickbar .sq-btn:hover {
+  background: color-mix(in srgb, var(--text-color, #F5F6F4) 8%, transparent);
+}
+
+.site-quickbar .sq-btn:focus-visible {
+  outline: 1px solid var(--accent-color, #E23A2E);
+  outline-offset: 1px;
+  background: color-mix(in srgb, var(--text-color, #F5F6F4) 8%, transparent);
+}
+
+.site-quickbar .sq-btn:active {
+  transform: scale(.97);
+}
+
+.sq-opt {
+  opacity: .32;
+  transition: opacity .2s ease, color .2s ease;
+}
+
+.sq-opt.is-on {
+  opacity: 1;
+  color: var(--accent-color, #E23A2E);
+}
+
+.sq-sep {
+  opacity: .22;
+  font-size: 9px;
+}
+
+/* 开场封面打开时，控制栏必须压在最上层（封面层见 cover.css，z-index 2147483646） */
+body.cover-open .site-quickbar {
+  z-index: 2147483647;
+}
+
+/* 桌面窄幅：给右侧固定栏让出空间，避免遮挡导航最后一项 */
+@media (max-width: 1500px) {
+  body.has-quickbar .site-nav {
+    padding-right: 172px;
+  }
+}
+
+/* 平板 / 手机：导航高度较低，控制栏下移贴住导航下缘，导航恢复常规内边距 */
+@media (max-width: 900px) {
+  .site-quickbar {
+    top: calc(var(--site-nav-h, 58px) + 10px);
+    right: 12px;
+  }
+
+  body.has-quickbar .site-nav {
+    padding-right: 14px;
+  }
+}
+
+@media (max-width: 420px) {
+  .site-quickbar {
+    padding: 3px;
+  }
+
+  .site-quickbar .sq-btn {
+    min-width: 42px;
+    height: 26px;
+    padding: 0 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-quickbar,
+  .site-quickbar .sq-btn,
+  .sq-opt {
+    transition: none;
+  }
+}

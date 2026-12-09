@@ -209,10 +209,21 @@
   }
 </style>
 <link rel="stylesheet" href="styles/site-nav.css">
+<link rel="stylesheet" href="styles/site-quickbar.css">
 <script src="scripts/i18n.js" defer></script>
 <script src="scripts/site-nav.js" defer></script>
+<script src="scripts/site-quickbar.js" defer></script>
 </head>
-<body class="has-site-nav">
+<body class="has-site-nav has-quickbar">
+
+<div class="site-quickbar" id="site-quickbar" role="group" aria-label="全局显示控制 / Global display controls">
+  <button class="sq-btn sq-lang" id="sq-lang" type="button" aria-label="切换语言 / Switch language">
+    <span class="sq-opt" data-lang-opt="en">EN</span><span class="sq-sep" aria-hidden="true">/</span><span class="sq-opt" data-lang-opt="zh">中</span>
+  </button>
+  <button class="sq-btn sq-theme" id="sq-theme" type="button" aria-label="切换明暗 / Toggle light and dark">
+    <span class="sq-opt" data-mode-opt="light">☀</span><span class="sq-sep" aria-hidden="true">/</span><span class="sq-opt" data-mode-opt="dark">☾</span>
+  </button>
+</div>
 
 <nav class="site-nav" aria-label="站点导航 / Site navigation">
   <a class="site-nav__brand" href="index.html" aria-label="HJ-POSTER 首页"><i aria-hidden="true"></i>HJ<em>—</em>POSTER</a>

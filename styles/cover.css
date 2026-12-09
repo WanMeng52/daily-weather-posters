@@ -9,7 +9,8 @@
 #force-cover-page {
   position: fixed;
   inset: 0;
-  z-index: 2147483647;
+  /* 低于全局悬浮控制栏一档，保证封面状态下语言 / 明暗仍可点击 */
+  z-index: 2147483646;
   display: flex;
   align-items: center;
   justify-content: center;
