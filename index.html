@@ -718,6 +718,15 @@
 </head>
 <body data-scroll="1" class="has-site-nav has-quickbar">
 <div class="site-quickbar" id="site-quickbar" role="group" aria-label="全局显示控制 / Global display controls">
+  <button class="sq-btn sq-home" id="sq-home" type="button" aria-label="返回首页封面 / Back to cover" title="返回首页封面 / Back to cover">
+    <span class="sq-label">HOME</span>
+  </button>
+  <button class="sq-btn sq-skin" id="sq-skin" type="button" aria-label="切换皮肤 / Cycle skin" title="皮肤 / SKIN">
+    <span class="sq-swatch" aria-hidden="true"></span><span class="sq-label">皮肤 / SKIN</span>
+  </button>
+  <button class="sq-btn sq-music" id="sq-music" type="button" aria-label="播放环境音 / Play ambience" aria-pressed="false" title="环境音 / Ambience">
+    <span class="sq-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="sq-label sq-music-label">AMBIENCE</span>
+  </button>
   <button class="sq-btn sq-lang" id="sq-lang" type="button" aria-label="切换语言 / Switch language">
     <span class="sq-opt" data-lang-opt="en">EN</span><span class="sq-sep" aria-hidden="true">/</span><span class="sq-opt" data-lang-opt="zh">中</span>
   </button>
@@ -3026,7 +3035,7 @@
     if (!canvas) {
       canvas = document.createElement('canvas');
       canvas.id = 'weather-canvas';
-      canvas.style.cssText = 'position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1;';
+      canvas.style.cssText = 'position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3;';
       var coverPage = document.getElementById('force-cover-page');
       if (coverPage) coverPage.insertBefore(canvas, coverPage.firstChild);
     }
@@ -3265,6 +3274,29 @@
   }
   /* ---------- 2. 封面 DOM ------------------------------------------------- */
 
+  /* 纯 CSS 漂浮微尘：30 个 span，由 transform/opacity 驱动，不占用主线程 */
+  function buildDust() {
+    var dust = document.createElement('div');
+    dust.className = 'cover-dust';
+    dust.setAttribute('aria-hidden', 'true');
+    var reduced = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var count = reduced ? 0 : 30;
+    var html = [];
+    for (var i = 0; i < count; i++) {
+      var size = (1 + Math.random() * 2.2).toFixed(1);
+      var left = (Math.random() * 100).toFixed(2);
+      var dur = (18 + Math.random() * 16).toFixed(1);
+      var delay = (-Math.random() * dur).toFixed(1);
+      var dx = (Math.random() * 90 - 45).toFixed(0);
+      var o = (0.22 + Math.random() * 0.45).toFixed(2);
+      html.push('<i style="--d:' + size + 'px;left:' + left + '%;--dur:' + dur +
+        's;--delay:' + delay + 's;--dx:' + dx + 'px;--o:' + o + '"></i>');
+    }
+    dust.innerHTML = html.join('');
+    return dust;
+  }
+
   function buildCover() {
     var layer = document.createElement('div');
     layer.id = COVER_ID;
@@ -3295,6 +3327,7 @@
       '  </div>',
       '</div>'
     ].join('');
+    layer.appendChild(buildDust());
     layer.appendChild(inner);
     return layer;
   }
@@ -3402,6 +3435,9 @@
   function init() {
     openCover();   // 首次进入：封面自上滑入并锁住滚动
   }
+
+  /* 供全站悬浮控制条 [ HOME ] 调用：已在首页时直接重新打开封面 */
+  window.__hjOpenCover = openCover;
 
   // 放到 DOMContentLoaded 之后执行，确保 skin.js 已应用主题
   if (document.readyState === 'loading') {

@@ -5,12 +5,12 @@
    ========================================================================== */
 
 :root {
-  --hud-fg: #C9CDD2;
-  --hud-dim: #6B7176;
-  --hud-ok: #CCFF00;
-  --hud-alert: #FF4D17;
-  --hud-line: rgba(255, 255, 255, .12);
-  --hud-panel: rgba(8, 9, 10, .58);
+  --hud-fg: #EDEFF2;
+  --hud-dim: #A7AEB5;
+  --hud-ok: #D4FF3D;
+  --hud-alert: #FF6A3D;
+  --hud-line: rgba(255, 255, 255, .20);
+  --hud-panel: rgba(10, 10, 10, .82);
 }
 
 /* ── 底层环境容器 ───────────────────────────────────────────── */
@@ -112,8 +112,9 @@ html[data-night="1"] #bg-environment .l4 { opacity: 1; }
   color: var(--hud-fg);
   background: var(--hud-panel);
   border: 1px solid var(--hud-line);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(11px) saturate(145%);
+  backdrop-filter: blur(11px) saturate(145%);
+  box-shadow: 0 14px 38px -22px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .06);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
   pointer-events: none;
 }
@@ -191,8 +192,11 @@ html[data-night="1"] #bg-environment .l4 { opacity: 1; }
   letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--hud-fg);
-  background: color-mix(in srgb, var(--panel-color) 94%, transparent);
-  border: 1px solid rgba(204, 255, 0, .30);
+  background: rgba(10, 10, 10, .82);
+  border: 1px solid rgba(204, 255, 0, .45);
+  -webkit-backdrop-filter: blur(11px) saturate(145%);
+  backdrop-filter: blur(11px) saturate(145%);
+  box-shadow: 0 18px 46px -24px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .06);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
   pointer-events: none;
   overflow: hidden;

@@ -487,14 +487,16 @@ body.detail-page .skin-switch{
   }
 }
 
-/* ---------- 5. 动态准星鼠标 ---------- */
+/* ---------- 5. 动态准星鼠标（机能风十字） ---------- */
 html.has-cursor,
 html.has-cursor body,
 html.has-cursor a,
 html.has-cursor button,
 html.has-cursor select,
 html.has-cursor input,
-html.has-cursor label{
+html.has-cursor textarea,
+html.has-cursor label,
+html.has-cursor [role="button"]{
   cursor:none;
 }
 #cursor{
@@ -504,7 +506,8 @@ html.has-cursor label{
   width:26px;
   height:26px;
   margin:-13px 0 0 -13px;
-  z-index:2147483000;
+  /* 抬到封面层（2147483646）之上，封面也使用自定义准星 */
+  z-index:2147483647;
   pointer-events:none;
   opacity:0;
   transition:opacity .22s ease;
@@ -514,34 +517,43 @@ html.has-cursor label{
 #cursor .cursor-ring{
   position:absolute;
   inset:0;
-  border:1px solid var(--accent-color);
+  border:1px solid rgba(245,246,244,.34);
+  border:1px solid color-mix(in srgb,var(--text-color,#F5F6F4) 34%,transparent);
   border-radius:50%;
   opacity:.55;
-  transition:transform .2s ease,border-color .3s ease;
+  transition:transform .2s ease,border-color .3s ease,opacity .2s ease;
 }
 #cursor .cursor-line{
   position:absolute;
-  background:var(--accent-color);
+  background:rgba(245,246,244,.62);
+  background:color-mix(in srgb,var(--text-color,#F5F6F4) 62%,transparent);
   transition:background-color .3s ease;
 }
 #cursor .cursor-line.h{
-  left:0;right:0;top:50%;height:1px;
+  left:4px;right:4px;top:50%;height:1px;
 }
 #cursor .cursor-line.v{
-  top:0;bottom:0;left:50%;width:1px;
+  top:4px;bottom:4px;left:50%;width:1px;
 }
 #cursor .cursor-dot{
   position:absolute;
   left:50%;top:50%;
-  width:4px;height:4px;
-  margin:-2px 0 0 -2px;
+  width:3px;height:3px;
+  margin:-1.5px 0 0 -1.5px;
   border-radius:50%;
-  background:var(--accent-color);
+  background:rgba(245,246,244,.82);
+  background:color-mix(in srgb,var(--text-color,#F5F6F4) 82%,transparent);
   transition:background-color .3s ease,transform .18s ease;
 }
+/* 悬停可点击元素：准星整体点亮为当前主题强调色 */
 #cursor.is-hot .cursor-ring{
-  transform:scale(1.45);
-  opacity:.9;
+  transform:scale(1.32);
+  border-color:var(--accent-color);
+  opacity:.95;
+}
+#cursor.is-hot .cursor-line,
+#cursor.is-hot .cursor-dot{
+  background:var(--accent-color);
 }
 #cursor.is-down .cursor-dot{
   transform:scale(1.8);

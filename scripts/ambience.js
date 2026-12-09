@@ -31,6 +31,12 @@
     var action = playing ? '暂停环境音 / Pause ambience' : '播放环境音 / Play ambience';
     toggle.setAttribute('aria-label', action);
     toggle.setAttribute('title', action);
+    /* 通知悬浮控制条合并后的音乐按钮同步状态 */
+    try {
+      document.dispatchEvent(new CustomEvent('hj:ambience', {
+        detail: { playing: !!playing }
+      }));
+    } catch (e) { /* 旧浏览器不支持 CustomEvent 时静默降级 */ }
   }
 
   function pickTrack() {
@@ -76,6 +82,16 @@
     console.log('播放失败', audio.error);
     setStatus('STANDBY', false);
   });
+
+  /* 供全局悬浮控制条复用：播放 / 暂停 / 读取状态 */
+  window.HJ_AMBIENCE = {
+    get playing() { return !audio.paused && !audio.ended; },
+    toggle: togglePlay,
+    play: function () {
+      if (audio.paused || audio.ended) startPlayback();
+    },
+    pause: function () { audio.pause(); }
+  };
 
   setStatus('STANDBY', false);
 })();

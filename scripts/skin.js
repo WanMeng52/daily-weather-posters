@@ -311,6 +311,12 @@
     var fine = window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
     if (!fine || window.innerWidth < 760 || 'ontouchstart' in window) return;
 
+    /* 部分页面只保留了空的 #cursor 容器（如 projects.html），这里补全准星结构 */
+    if (!el.firstElementChild) {
+      el.innerHTML = '<i class="cursor-ring"></i><i class="cursor-line h"></i>' +
+        '<i class="cursor-line v"></i><i class="cursor-dot"></i>';
+    }
+
     root.classList.add('has-cursor');
     el.classList.add('on');
 
@@ -367,7 +373,7 @@
       hotRaf = 0;
       var t = hotTarget;
       if (!t || !t.closest) return;
-      el.classList.toggle('is-hot', !!t.closest('a,button,select,input,label,.card,.gacha-card'));
+      el.classList.toggle('is-hot', !!t.closest('a,button,select,input,label,.card,.gacha-card,[role="button"],summary,.cover-btn,.sq-btn'));
     }
 
     window.addEventListener('mousedown', function () { el.classList.add('is-down'); }, { passive: true });
