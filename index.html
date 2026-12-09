@@ -318,25 +318,8 @@
     .grid{gap:30px 16px}
   }
 
-  /* ABOUT 导航链接 */
-  .about{
-    margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.28em;text-transform:uppercase;
-    color:var(--ink);text-decoration:none;border:1px solid var(--line);padding:5px 11px;
-    transition:border-color .25s,color .25s,box-shadow .25s;
-  }
-  .about:hover{border-color:var(--accent);color:var(--accent);box-shadow:0 0 14px -6px var(--accent)}
-
-  /* 作品集入口（独立模块 projects.html） */
-  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .works-link{
-    font-family:var(--mono);font-size:9px;letter-spacing:.24em;text-transform:uppercase;
-    color:var(--ink);text-decoration:none;border:1px solid var(--line);padding:5px 11px;
-    transition:border-color .25s,color .25s,box-shadow .25s;white-space:nowrap;
-  }
-  .works-link:hover,.works-link:focus-visible{
-    border-color:var(--accent);color:var(--accent);box-shadow:0 0 14px -6px var(--accent);outline:none;
-  }
-  @media(max-width:768px){.works-link{font-size:8px;letter-spacing:.16em;padding:4px 8px}}
+  /* 顶部工具栏（导航栏已提供入口，此处只保留语言与主题控制） */
+  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
 
   /* ABOUT 弹窗 */
   .modal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
@@ -734,11 +717,11 @@
 <nav class="site-nav" aria-label="站点导航 / Site navigation">
   <a class="site-nav__brand" href="index.html" aria-label="HJ-POSTER 首页"><i aria-hidden="true"></i>HJ<em>—</em>POSTER</a>
   <div class="site-nav__links">
-    <a class="site-nav__link" data-nav="lab" href="index.html"><span class="site-nav__br">[</span><span class="site-nav__en">LAB</span><span class="site-nav__br">]</span></a>
-    <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__br">[</span><span class="site-nav__en">PROJECTS</span><span class="site-nav__br">]</span></a>
-    <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__br">[</span><span class="site-nav__en">ARCHIVE</span><span class="site-nav__br">]</span></a>
-    <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__br">[</span><span class="site-nav__en">STUDIO</span><span class="site-nav__br">]</span></a>
-    <a class="site-nav__link" data-nav="about" href="about.html"><span class="site-nav__br">[</span><span class="site-nav__en">ABOUT</span><span class="site-nav__br">]</span></a>
+    <a class="site-nav__link" data-nav="lab" href="index.html"><span class="site-nav__en" data-i18n="nav_lab">LAB</span></a>
+    <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__en" data-i18n="nav_projects">PROJECTS</span></a>
+    <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__en" data-i18n="nav_archive">ARCHIVE</span></a>
+    <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__en" data-i18n="nav_studio">STUDIO</span></a>
+    <a class="site-nav__link" data-nav="about" href="about.html"><span class="site-nav__en" data-i18n="nav_about">ABOUT</span></a>
   </div>
 </nav>
 
@@ -747,9 +730,7 @@
   <header>
     <div class="top">
       <span class="chip">SYNC ACTIVE</span>
-      <a class="about" href="about.html">ABOUT</a>
       <div class="top-actions">
-      <a class="works-link" href="projects.html" aria-label="个人作品集 / Selected works">[ WORKS ]</a>
       <button class="lang-toggle" id="lang-toggle" type="button" aria-label="切换语言 / Switch language" data-active-lang="zh">
         <svg class="ico ico-globe" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle cx="12" cy="12" r="8.5"/>
@@ -3021,23 +3002,14 @@
 
 </script>
 
-<!-- COVER · 返回封面圆钮：固定右下角，点击重建封面并自上滑入 -->
-<button class="cover-return" id="cover-return" type="button" aria-label="返回封面 / Back to cover" title="BACK TO COVER">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" focusable="false">
-    <path d="M12 19V5"/>
-    <path d="M5.5 11.5 12 5l6.5 6.5"/>
-  </svg>
-  <span>COVER</span>
-</button>
-
+<!-- COVER · 封面层（样式见 styles/cover.css） -->
 <script>
 /* ==========================================================================
    COVER · 封面层（样式见 styles/cover.css）
    1) 实时天气粒子：Open-Meteo 抓取长沙天气，自动切换 rain / snow / clear
    2) 纯净 Logo + 巨型极简标题
-   3) 入口按钮：[ ENTER LAB ] / [ PROJECTS ] / ... 等宽方括号
-   4) 返回封面：右下角圆钮重建封面并自上滑入，同时锁定主站滚动
-   5) 工具区：语言 / 白天黑夜（data-mode light|dark）
+   3) 入口按钮：透明底 + 1px 细边，hover 发光
+   4) 工具区：语言 / 白天黑夜（data-mode light|dark）
    ========================================================================== */
 (function () {
   'use strict';
@@ -3052,6 +3024,7 @@
   var field = null;         // 当前粒子场实例
   var savedOverflow = '';   // 打开封面前 body 的 overflow
   var closeTimer = 0;
+  var coverLangSync = null; // 封面语言同步回调（关闭时解绑）
   var lastDarkTheme = 'default';   // 从黑夜切到白天时记住上一套暗色主题
 
   function currentMode() {
@@ -3097,19 +3070,38 @@
     var mouse = { x: null, y: null };
     var rafId = 0;
     var stopped = false;
+    var lastT = 0;
+    var clock = 0;
+    var TAU = Math.PI * 2;
 
     function onMove(e) {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
     }
-    window.addEventListener('mousemove', onMove);
-
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+    function onLeave() {
+      mouse.x = null;
+      mouse.y = null;
     }
-    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseleave', onLeave);
+
+    var resizeTimer = 0;
+    function resizeCanvas() {
+      canvas.width = Math.max(1, window.innerWidth);
+      canvas.height = Math.max(1, window.innerHeight);
+    }
+    function onResize() {
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(function () {
+        resizeCanvas();
+        initParticles(currentWeather);
+      }, 140);
+    }
+    window.addEventListener('resize', onResize);
     resizeCanvas();
+
+    // 先铺一层常驻萤火尘，不等天气接口回来，首帧就有细腻粒子
+    initParticles('clear');
 
     // 2. 实时请求长沙天气数据 (Open-Meteo)
     fetch('https://api.open-meteo.com/v1/forecast?latitude=28.19&longitude=112.98&current_weather=true')
@@ -3129,59 +3121,150 @@
         initParticles('clear');
       });
 
-    // 3. 初始化粒子
+    // 3. 初始化粒子：晴/多云 = 萤火尘埃；雨 = 细斜线；雪 = 柔圆点
     function initParticles(weather) {
+      currentWeather = weather;
       particles = [];
-      let count = weather === 'rain' ? 120 : (weather === 'snow' ? 80 : 50);
+      var w = canvas.width;
+      var h = canvas.height;
+      var count = weather === 'rain' ? 96 : (weather === 'snow' ? 64 : (reduced ? 32 : 72));
 
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          size: weather === 'rain' ? Math.random() * 1.5 + 0.5 : Math.random() * 3 + 1,
-          vx: weather === 'rain' ? (Math.random() * 2 - 1) : (Math.random() * 1 - 0.5),
-          vy: weather === 'rain' ? (Math.random() * 10 + 10) : (weather === 'snow' ? Math.random() * 1 + 0.5 : (Math.random() * -0.5 - 0.2)),
-          alpha: Math.random() * 0.5 + 0.2
-        });
+      for (var i = 0; i < count; i++) {
+        if (weather === 'rain') {
+          particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            size: Math.random() * 1.1 + 0.45,
+            vx: Math.random() * 1.2 - 0.6,
+            vy: Math.random() * 8 + 8,
+            alpha: Math.random() * 0.3 + 0.14,
+            phase: Math.random() * TAU,
+            twinkle: 0,
+            sway: 0,
+            swaySpeed: 0,
+            warm: false
+          });
+        } else if (weather === 'snow') {
+          particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            size: Math.random() * 1.5 + 0.6,
+            vx: Math.random() * 0.35 - 0.18,
+            vy: Math.random() * 0.55 + 0.28,
+            alpha: Math.random() * 0.34 + 0.16,
+            phase: Math.random() * TAU,
+            twinkle: Math.random() * 0.0008 + 0.0002,
+            sway: Math.random() * 0.28 + 0.1,
+            swaySpeed: Math.random() * 0.0007 + 0.0002,
+            warm: false
+          });
+        } else {
+          // 尘埃：极小、极慢、带呼吸式明灭，部分偏暖像萤火，部分偏冷像浮尘
+          particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            size: Math.random() * 1.25 + 0.35,
+            vx: Math.random() * 0.1 - 0.05,
+            vy: -(Math.random() * 0.1 + 0.012),
+            alpha: Math.random() * 0.28 + 0.1,
+            phase: Math.random() * TAU,
+            twinkle: Math.random() * 0.0016 + 0.0004,
+            sway: Math.random() * 0.36 + 0.12,
+            swaySpeed: Math.random() * 0.0009 + 0.0002,
+            warm: Math.random() < 0.6
+          });
+        }
       }
     }
 
-    // 4. 渲染循环
-    function draw() {
+    // 4. 渲染循环：单 rAF、按 16.67ms 归一化速度，切后台自动停
+    function draw(now) {
       if (stopped || !canvas.parentNode) return;
+
+      if (!lastT) lastT = now || 0;
+      var dt = now ? (now - lastT) / 16.667 : 1;
+      if (!isFinite(dt) || dt <= 0) dt = 1;
+      dt = Math.min(dt, 2.5);
+      lastT = now || lastT;
+      clock += dt;
+
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      particles.forEach(p => {
+      var light = currentMode() === 'light';
+      var warmTone = light ? 'rgba(24, 30, 42, 1)' : 'rgba(255, 226, 168, 1)';
+      var coolTone = light ? 'rgba(38, 50, 68, 1)' : 'rgba(206, 233, 255, 1)';
+      var rainTone = light ? 'rgba(30, 64, 120, 1)' : 'rgba(150, 200, 255, 1)';
+      var snowTone = light ? 'rgba(52, 62, 80, 1)' : 'rgba(255, 255, 255, 1)';
+      var touchR = currentWeather === 'clear' ? 82 : 120;
+
+      for (var i = 0; i < particles.length; i++) {
+        var p = particles[i];
+
+        // 鼠标轻推：萤火虫只是被气流拂开，不追随、不闪烁抖动
         if (mouse.x !== null) {
-          let dx = p.x - mouse.x;
-          let dy = p.y - mouse.y;
-          let dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 120 && dist > 0.01) {
-            p.x += (dx / dist) * 3;
-            p.y += (dy / dist) * 3;
+          var dx = p.x - mouse.x;
+          var dy = p.y - mouse.y;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < touchR && dist > 0.01) {
+            var force = (1 - dist / touchR) * (currentWeather === 'clear' ? 0.6 : 2.4);
+            p.x += (dx / dist) * force;
+            p.y += (dy / dist) * force;
           }
         }
-        ctx.beginPath();
+
         if (currentWeather === 'rain') {
-          ctx.strokeStyle = `rgba(150, 200, 255, ${p.alpha})`;
+          ctx.globalAlpha = p.alpha;
+          ctx.strokeStyle = rainTone;
           ctx.lineWidth = p.size;
+          ctx.beginPath();
           ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x + p.vx, p.y + p.vy);
+          ctx.lineTo(p.x + p.vx * 2.2, p.y + p.vy * 1.6);
           ctx.stroke();
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
         } else if (currentWeather === 'snow') {
-          ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.globalAlpha = p.alpha * (0.72 + 0.28 * Math.sin(clock * p.twinkle + p.phase));
+          ctx.fillStyle = snowTone;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, TAU);
           ctx.fill();
+          p.x += (p.vx + Math.sin(clock * p.swaySpeed + p.phase) * p.sway) * dt;
+          p.y += p.vy * dt;
         } else {
-          ctx.fillStyle = `rgba(255, 215, 0, ${p.alpha * 0.6})`;
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          var breathe = 0.5 + 0.5 * Math.sin(clock * p.twinkle + p.phase);
+          var a = p.alpha * (0.45 + 0.55 * breathe);
+          ctx.fillStyle = p.warm ? warmTone : coolTone;
+          // 外晕：极淡，制造萤火般柔光，不糊住文字
+          ctx.globalAlpha = a * 0.1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 3.6, 0, TAU);
           ctx.fill();
+          // 核心
+          ctx.globalAlpha = a;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, TAU);
+          ctx.fill();
+          p.x += (p.vx + Math.sin(clock * p.swaySpeed + p.phase) * p.sway * 0.6) * dt;
+          p.y += p.vy * dt;
         }
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.y > canvas.height) { p.y = -10; p.x = Math.random() * canvas.width; }
-        if (p.y < -10) { p.y = canvas.height; p.x = Math.random() * canvas.width; }
-        if (p.x > canvas.width || p.x < 0) { p.x = Math.random() * canvas.width; }
-      });
+
+        // 越界回收：上方飘出从底部回来，左右从另一侧回来，避免闪断
+        if (p.y < -12) {
+          p.y = canvas.height + 12;
+          p.x = Math.random() * canvas.width;
+        } else if (p.y > canvas.height + 12) {
+          p.y = -12;
+          p.x = Math.random() * canvas.width;
+        }
+        if (p.x < -12) p.x = canvas.width + 12;
+        else if (p.x > canvas.width + 12) p.x = -12;
+      }
+      ctx.globalAlpha = 1;
+
+      // 减少动态：只画一帧静态微光，不持续消耗 GPU
+      if (reduced) {
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(draw);
     }
 
@@ -3202,8 +3285,10 @@
     function stop() {
       stopped = true;
       pause();
+      clearTimeout(resizeTimer);
       window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('resize', resizeCanvas);
+      window.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('resize', onResize);
     }
 
     return { start: start, stop: stop, pause: pause, resume: resume, repaint: function () {} };
@@ -3226,22 +3311,22 @@
       '<div class="cover-hero">',
       '  <img src="assets/logo.svg" class="pure-logo" alt="Logo">',
       '  <h1 class="main-title">',
-      '    <span data-en="DAILY WEATHER" data-zh="每日气象">DAILY WEATHER</span>',
+      '    <span data-en="DAILY WEATHER" data-zh="每日气象">每日气象</span>',
       '  </h1>',
-      '  <p class="sub-title">DESIGN LAB / 2026</p>',
+      '  <p class="sub-title" data-en="DESIGN LAB / 2026" data-zh="设计实验室 / 2026">设计实验室 / 2026</p>',
       '</div>',
       '<div class="btn-container">',
       '  <div class="btn-group">',
-      '    <a href="#" class="cover-btn" id="force-enter-btn"><span data-en="[ ENTER LAB ]" data-zh="[ 进入实验室 ]">[ ENTER LAB ]</span></a>',
-      '    <a href="projects.html" class="cover-btn"><span data-en="[ PROJECTS ]" data-zh="[ 作品 ]">[ PROJECTS ]</span></a>',
-      '    <a href="archive.html" class="cover-btn"><span data-en="[ ARCHIVE ]" data-zh="[ 归档 ]">[ ARCHIVE ]</span></a>',
-      '    <a href="about.html" class="cover-btn"><span data-en="[ ABOUT ]" data-zh="[ 关于 ]">[ ABOUT ]</span></a>',
-      '    <a href="resources.html" class="cover-btn"><span data-en="[ STUDIO ]" data-zh="[ 工作室 ]">[ STUDIO ]</span></a>',
+      '    <a href="#" class="cover-btn" id="force-enter-btn"><span data-en="ENTER LAB" data-zh="进入实验室">进入实验室</span></a>',
+      '    <a href="projects.html" class="cover-btn"><span data-en="PROJECTS" data-zh="作品">作品</span></a>',
+      '    <a href="archive.html" class="cover-btn"><span data-en="ARCHIVE" data-zh="归档">归档</span></a>',
+      '    <a href="about.html" class="cover-btn"><span data-en="ABOUT" data-zh="关于">关于</span></a>',
+      '    <a href="resources.html" class="cover-btn"><span data-en="STUDIO" data-zh="工作室">工作室</span></a>',
       '  </div>',
       '</div>',
       '<div class="tool-group">',
-      '  <button id="lang-toggle" class="tool-btn" type="button">[ EN / 中 ]</button>',
-      '  <button id="theme-toggle" class="tool-btn" type="button" aria-label="切换白天黑夜 / Toggle light and dark">[ ☀ / ☾ ]</button>',
+      '  <button id="cover-lang-toggle" class="tool-btn" type="button" aria-label="切换语言 / Switch language" aria-pressed="false">EN</button>',
+      '  <button id="theme-toggle" class="tool-btn" type="button" aria-label="切换白天黑夜 / Toggle light and dark">☀ / ☾</button>',
       '</div>'
     ].join('');
     layer.appendChild(inner);
@@ -3291,38 +3376,40 @@
       closeCover();
     });
 
-    /* 封面语言切换：标题与全部入口按钮一起切换
-       先模糊缩小淡出，300ms 后替换 data-en / data-zh 文案，再清晰放大淡入 */
-    var langBtn = layer.querySelector('#lang-toggle');
-    var langZh = false;
-    var langTimer = null;
+    /* 封面语言切换：与全站 i18n 共用同一状态（localStorage 记忆），
+       标题、副标题与全部入口按钮一起切换，不再独立维护一份语言变量 */
+    function syncCoverLang() {
+      var active = document.documentElement.getAttribute('data-lang');
+      if (window.HJ_I18N && window.HJ_I18N.lang) active = window.HJ_I18N.lang;
+      var toZh = active !== 'en';
+      var els = layer.querySelectorAll('.cover-content [data-en]');
+      Array.prototype.forEach.call(els, function (el) {
+        var text = toZh ? el.getAttribute('data-zh') : el.getAttribute('data-en');
+        if (text !== null && el.textContent !== text) el.textContent = text;
+      });
+      var coverLangBtn = layer.querySelector('#cover-lang-toggle');
+      if (coverLangBtn) {
+        coverLangBtn.textContent = toZh ? 'EN' : '中';
+        coverLangBtn.setAttribute('aria-pressed', toZh ? 'false' : 'true');
+        coverLangBtn.setAttribute('aria-label', toZh ? '切换为英文 / Switch to English' : '切换为中文 / Switch to Chinese');
+        coverLangBtn.setAttribute('title', toZh ? 'Switch to English' : '切换为中文');
+      }
+    }
+    coverLangSync = syncCoverLang;
+    window.addEventListener('hj:langchange', coverLangSync);
+    syncCoverLang();
+
+    var langBtn = layer.querySelector('#cover-lang-toggle');
     if (langBtn) {
       langBtn.addEventListener('click', function () {
-        if (langTimer) return;   // 动画期间忽略连点，避免文字错位
-        var els = layer.querySelectorAll('.cover-content [data-en]');
-        if (!els.length) return;
-        var toZh = els[0].textContent.trim() === els[0].getAttribute('data-en');
-
-        Array.prototype.forEach.call(els, function (el) {
-          el.style.transition = 'all .3s cubic-bezier(.16, 1, .3, 1)';
-          el.style.opacity = '0';
-          el.style.transform = 'scale(.95)';
-          el.style.filter = 'blur(5px)';
-        });
-
-        langTimer = window.setTimeout(function () {
-          langTimer = null;
-          langZh = toZh;
-          Array.prototype.forEach.call(els, function (el) {
-            el.textContent = toZh ? el.getAttribute('data-zh') : el.getAttribute('data-en');
-            el.style.opacity = '1';
-            el.style.transform = 'scale(1)';
-            el.style.filter = 'blur(0)';
-          });
-          langBtn.textContent = langZh ? '[ 中 / EN ]' : '[ EN / 中 ]';
-          langBtn.setAttribute('aria-pressed', langZh ? 'true' : 'false');
-          langBtn.setAttribute('aria-label', langZh ? '切换为英文 / Switch to English' : '切换为中文 / Switch to Chinese');
-        }, 300);
+        if (window.HJ_I18N) {
+          window.HJ_I18N.toggle();
+        } else {
+          var next = document.documentElement.getAttribute('data-lang') === 'en' ? 'zh' : 'en';
+          document.documentElement.setAttribute('data-lang', next);
+          document.documentElement.setAttribute('lang', next === 'en' ? 'en' : 'zh-CN');
+          syncCoverLang();
+        }
       });
     }
 
@@ -3358,6 +3445,10 @@
     coverEl = null;
     document.removeEventListener('keydown', onKeydown);
     document.removeEventListener('hj:skinchange', onSkinChange);
+    if (coverLangSync) {
+      window.removeEventListener('hj:langchange', coverLangSync);
+      coverLangSync = null;
+    }
 
     // 封面开始隐藏即暂停粒子动画，节省性能
     window.__hjCoverParticles = null;
@@ -3386,8 +3477,6 @@
   /* ---------- 4. 启动 ------------------------------------------------------ */
 
   function init() {
-    var backBtn = document.getElementById('cover-return');
-    if (backBtn) backBtn.addEventListener('click', openCover);
     openCover();   // 首次进入：封面自上滑入并锁住滚动
   }
 

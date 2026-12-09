@@ -19,6 +19,12 @@
       zh: 'Daily Weather Posters — 每日气象与视觉排版研究',
       en: 'Daily Weather Posters — Daily Weather × Typography Lab'
     },
+    /* ---------- 站点导航 ---------- */
+    nav_lab: { zh: '实验室', en: 'LAB' },
+    nav_projects: { zh: '作品集', en: 'PROJECTS' },
+    nav_archive: { zh: '归档', en: 'ARCHIVE' },
+    nav_studio: { zh: '工作室', en: 'STUDIO' },
+    nav_about: { zh: '关于', en: 'ABOUT' },
     sub: {
       zh: '每日视觉实验 · 30 种流派随机演化 · <b>结构强制不重复</b>',
       en: 'DAILY VISUAL EXPERIMENTS · 30 GENRES, RANDOMIZED · <b>STRUCTURE NEVER REPEATS</b>'
