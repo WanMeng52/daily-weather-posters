@@ -1,23 +1,23 @@
 /* ============================================================
    SITE QUICK BAR · 全局悬浮控制栏（右下角）
-   固定 bottom:24px / right:24px；毛玻璃极简条，一行排布：
-   HOME / 皮肤 SKIN / 环境音 / EN·中 / ☀·☾
+   固定 bottom:30px / right:30px；毛玻璃极简条，一行排布：
+   房子 / 衣架 / 音符 三个内联 SVG 图标 + EN·中 + ☀·☾
+   文字全部隐藏，仅保留 title 悬停提示，避免遮挡画面主体。
    由 scripts/site-quickbar.js 驱动，复用 HJ_I18N / HJ_SKIN / AMBIENCE。
-   仅做增量样式覆盖，原页面 DOM 一律保留。
    ============================================================ */
 
 .site-quickbar {
   position: fixed;
   top: auto;
-  right: 24px;
-  bottom: 24px;
+  right: 30px;
+  bottom: 30px;
   left: auto;
   z-index: 2147483647;
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
-  padding: 7px 8px;
+  gap: 3px;
+  padding: 6px 7px;
   border: 1px solid var(--line-color, rgba(245, 246, 244, .2));
   border: 1px solid color-mix(in srgb, var(--text-color, #F5F6F4) 18%, transparent);
   border-radius: 18px;
@@ -50,8 +50,8 @@
   justify-content: center;
   gap: 6px;
   height: 38px;
-  min-width: 40px;
-  padding: 0 12px;
+  min-width: 38px;
+  padding: 0 10px;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -83,6 +83,29 @@
   transform: scale(.96);
 }
 
+/* 纯图标按钮：统一 17px 线性 SVG，颜色继承当前主题 */
+.site-quickbar .sq-icon {
+  display: block;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.site-quickbar .sq-home:hover .sq-icon,
+.site-quickbar .sq-skin:hover .sq-icon {
+  transform: translateY(-1px);
+}
+
+.site-quickbar .sq-music.is-on .sq-icon {
+  filter: drop-shadow(0 0 6px var(--accent-color, #CCFF00));
+}
+
 /* 分隔细线：HOME | 皮肤 | 音乐 | 语言 | 明暗 */
 .site-quickbar .sq-btn + .sq-btn::before {
   content: "";
@@ -111,68 +134,18 @@
   font-size: 9px;
 }
 
-/* ---------- SKIN：色点实时跟随当前主题强调色 ---------- */
-.site-quickbar .sq-skin {
-  letter-spacing: .1em;
-}
-
-.site-quickbar .sq-swatch {
-  display: block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent-color, #CCFF00);
-  box-shadow: 0 0 8px -1px var(--glow-color, rgba(204, 255, 0, .45));
-  transition: background-color .3s ease, box-shadow .3s ease;
-}
-
-/* ---------- MUSIC：三根音轨，播放时跳动 ---------- */
-.site-quickbar .sq-eq {
-  display: inline-flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 2px;
-  width: 12px;
-  height: 12px;
-  flex: 0 0 auto;
-}
-
-.site-quickbar .sq-eq i {
-  display: block;
-  width: 2px;
-  height: 3px;
-  border-radius: 1px;
-  background: currentColor;
-  transition: height .2s ease, background-color .2s ease;
-}
-
+/* ---------- MUSIC：播放时图标点亮 + 呼吸光晕 ---------- */
 .site-quickbar .sq-music.is-on {
   color: var(--accent-color, #CCFF00);
 }
 
-.site-quickbar .sq-music.is-on .sq-eq i {
-  animation: sq-eq-bounce .72s ease-in-out infinite;
+.site-quickbar .sq-music.is-on .sq-icon {
+  animation: sq-icon-breathe 2.4s ease-in-out infinite;
 }
 
-.site-quickbar .sq-music.is-on .sq-eq i:nth-child(2) {
-  animation-duration: .52s;
-  animation-delay: -.16s;
-}
-
-.site-quickbar .sq-music.is-on .sq-eq i:nth-child(3) {
-  animation-duration: .88s;
-  animation-delay: -.32s;
-}
-
-@keyframes sq-eq-bounce {
-  0%, 100% { height: 3px; }
-  34% { height: 11px; }
-  67% { height: 5px; }
-}
-
-.site-quickbar .sq-music-label {
-  font-size: 10px;
-  letter-spacing: .1em;
+@keyframes sq-icon-breathe {
+  0%, 100% { opacity: .78; }
+  50% { opacity: 1; }
 }
 
 /* 合并原 #ambience 左下 / 日志旁状态条：只做视觉收口，DOM 保留 */
@@ -188,24 +161,24 @@ body.cover-open .site-quickbar {
 /* 有系统日志的页面：控制栏固定在右下角，但整体抬到日志上方，避免相互遮挡 */
 @media (min-width: 1100px) {
   body.has-quickbar:has(#syslog) .site-quickbar {
-    bottom: calc(24px + 166px);
+    bottom: calc(30px + 166px);
   }
 }
 
 /* 平板 / 手机：贴右下角，缩小内边距但保持一行 */
 @media (max-width: 900px) {
   .site-quickbar {
-    right: 14px;
-    bottom: 16px;
+    right: 20px;
+    bottom: 20px;
     gap: 2px;
-    padding: 6px;
+    padding: 5px;
     border-radius: 16px;
   }
 
   .site-quickbar .sq-btn {
     height: 34px;
-    min-width: 36px;
-    padding: 0 9px;
+    min-width: 34px;
+    padding: 0 8px;
     font-size: 10px;
     border-radius: 10px;
   }
@@ -213,35 +186,21 @@ body.cover-open .site-quickbar {
 
 @media (max-width: 520px) {
   .site-quickbar {
-    right: 10px;
-    bottom: 12px;
+    right: 14px;
+    bottom: 14px;
     gap: 1px;
-    padding: 5px;
+    padding: 4px;
   }
 
   .site-quickbar .sq-btn {
     height: 32px;
     min-width: 32px;
-    padding: 0 7px;
+    padding: 0 6px;
     font-size: 9px;
     letter-spacing: .06em;
   }
 
   .site-quickbar .sq-btn + .sq-btn::before {
-    display: none;
-  }
-
-  .site-quickbar .sq-music-label {
-    display: none;
-  }
-
-  .site-quickbar .sq-skin .sq-label {
-    font-size: 9px;
-  }
-}
-
-@media (max-width: 380px) {
-  .site-quickbar .sq-skin .sq-label {
     display: none;
   }
 }
@@ -250,12 +209,11 @@ body.cover-open .site-quickbar {
   .site-quickbar,
   .site-quickbar .sq-btn,
   .sq-opt,
-  .site-quickbar .sq-eq i {
+  .site-quickbar .sq-icon {
     transition: none;
   }
 
-  .site-quickbar .sq-music.is-on .sq-eq i {
+  .site-quickbar .sq-music.is-on .sq-icon {
     animation: none;
-    height: 7px;
   }
 }

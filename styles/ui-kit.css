@@ -215,111 +215,13 @@
 }
 
 /* ==========================================================================
-   4. GLITCH TITLE · 红 / 蓝错位 + 短暂故障闪烁
-   伪元素只保留彩色阴影（文字本体透明），因此不会覆盖 em 的 accent 色。
+   4. HERO TITLE · 干净的主标题
+   去掉了红/蓝错位伪元素与 clip-path 故障动画，只保留极弱的环境光晕，
+   字号、断行与强调色全部交给页面自身的 h1 / em 规则。
    ========================================================================== */
 .hero-title {
-  position: relative;
   display: inline-block;
-  isolation: isolate;
-}
-
-.hero-title::before,
-.hero-title::after {
-  content: attr(data-text);
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: -1;
-  width: 100%;
-  color: transparent;
-  white-space: pre-line;
-  text-align: left;
-  pointer-events: none;
-  opacity: .68;
-  will-change: transform, clip-path;
-  animation: title-glitch-red 6.8s steps(1, end) infinite;
-}
-
-.hero-title::before {
-  text-shadow: 2px 0 #FF2D55, -1px 0 rgba(255, 45, 85, .45);
-}
-
-.hero-title::after {
-  text-shadow: -2px 0 #28D7FF, 1px 0 rgba(40, 215, 255, .45);
-  animation-name: title-glitch-blue;
-  animation-delay: -.13s;
-}
-
-@keyframes title-glitch-red {
-  0%, 85%, 100% {
-    transform: translate(0, 0);
-    clip-path: inset(0 0 0 0);
-    opacity: .58;
-  }
-  86% {
-    transform: translate(-6px, 1px);
-    clip-path: inset(6% 0 68% 0);
-    opacity: .95;
-  }
-  87.5% {
-    transform: translate(4px, -1px);
-    clip-path: inset(48% 0 24% 0);
-    opacity: .82;
-  }
-  89% {
-    transform: translate(-3px, 0);
-    clip-path: inset(22% 0 54% 0);
-    opacity: 1;
-  }
-  90.5% {
-    transform: translate(6px, 1px);
-    clip-path: inset(70% 0 6% 0);
-    opacity: .74;
-  }
-  92% {
-    transform: translate(-1px, 0);
-    clip-path: inset(38% 0 36% 0);
-    opacity: .9;
-  }
-  93% {
-    transform: translate(0, 0);
-    clip-path: inset(0 0 0 0);
-    opacity: .58;
-  }
-}
-
-@keyframes title-glitch-blue {
-  0%, 85%, 100% {
-    transform: translate(0, 0);
-    clip-path: inset(0 0 0 0);
-    opacity: .55;
-  }
-  86.5% {
-    transform: translate(5px, -1px);
-    clip-path: inset(30% 0 46% 0);
-    opacity: .9;
-  }
-  88% {
-    transform: translate(-4px, 1px);
-    clip-path: inset(62% 0 12% 0);
-    opacity: .8;
-  }
-  89.5% {
-    transform: translate(2px, 0);
-    clip-path: inset(12% 0 72% 0);
-    opacity: 1;
-  }
-  91% {
-    transform: translate(-5px, 0);
-    clip-path: inset(44% 0 30% 0);
-    opacity: .7;
-  }
-  92.5% {
-    transform: translate(0, 0);
-    clip-path: inset(0 0 0 0);
-    opacity: .55;
-  }
+  text-shadow: 0 0 56px color-mix(in srgb, currentColor 18%, transparent);
 }
 
 /* ==========================================================================
@@ -514,13 +416,6 @@ body.archive-page .top > span:last-child {
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
 
-  .hero-title::before,
-  .hero-title::after {
-    animation: none;
-    opacity: .34;
-    clip-path: none;
-  }
-
   .skin-toggle .ico-gear,
   .modal-x,
   .lang-toggle,
@@ -530,8 +425,8 @@ body.archive-page .top > span:last-child {
 }
 
 /* ==========================================================================
-   6. 主标题配色修复 · 强制主题主字色 + 半透明故障错位
-   说明：只调整颜色/投影，不改任何布局或结构。
+   6. 主标题配色修复 · 强制主题主字色
+   说明：只调整颜色，不改任何布局或结构；不再叠加红/青错位投影。
    ========================================================================== */
 h1,
 h1 .hero-title {
@@ -544,11 +439,7 @@ h1 .hero-title em {
   color: var(--accent-color, #CCFF00) !important;
 }
 
-/* 故障错位：改为半透明红/青亮色，避免纯黑纯蓝压住主文字 */
-.hero-title::before,
-.hero-title::after {
-  text-shadow: -2px 0 rgba(255, 0, 0, .7), 2px 0 rgba(0, 255, 255, .7) !important;
-}
+/* 故障错位已移除：不再给主标题叠加任何红/青投影 */
 
 /* ==========================================================================
    7. 白色残留清剿 · 纯 CSS 覆盖（不新增任何 HTML 节点）

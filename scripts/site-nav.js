@@ -1,6 +1,7 @@
 /* ==========================================================================
-   SITE NAV · 当前页高亮 / ABOUT 跳转
-   只做 URL 判断与导航交互，不改变页面渲染逻辑
+   SITE NAV · 当前页高亮
+   ABOUT 入口已并入 projects.html 底部，导航只负责 LAB / PROJECTS / ARCHIVE /
+   STUDIO 四个入口的当前页标记。
    ========================================================================== */
 (function () {
   'use strict';
@@ -30,40 +31,8 @@
     }
   }
 
-  function openAbout() {
-    var modal = document.getElementById('about-modal');
-    if (!modal) return false;
-    modal.hidden = false;
-    var close = document.getElementById('about-close');
-    if (close) {
-      try { close.focus({ preventScroll: true }); } catch (e) { close.focus(); }
-    }
-    return true;
-  }
-
-  function wireAbout() {
-    var about = document.querySelector('.site-nav__link[data-nav="about"]');
-    if (!about) return;
-
-    about.addEventListener('click', function (event) {
-      if (!openAbout()) return;
-      event.preventDefault();
-      if (window.history && window.history.replaceState) {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      }
-    });
-
-    /* 从子页面点击 ABOUT 会跳到 index.html#about，首页直接展开弹窗 */
-    if (window.location.hash === '#about' && openAbout()) {
-      if (window.history && window.history.replaceState) {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      }
-    }
-  }
-
   function boot() {
     markActive();
-    wireAbout();
   }
 
   if (document.readyState === 'loading') {

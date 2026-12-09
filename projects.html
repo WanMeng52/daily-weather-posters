@@ -189,6 +189,49 @@
     font-family:var(--mono);font-size:10px;line-height:2;letter-spacing:.14em;color:var(--mute);
   }
 
+  /* ABOUT · 并入作品页底部的名片（原 about.html 内容） */
+  .about-card{
+    margin-top:64px;display:grid;grid-template-columns:132px minmax(0,1fr);gap:28px;
+    align-items:start;padding:30px 28px 32px;background:var(--panel);
+    border:1px solid var(--line);border-top:2px solid var(--accent);
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);
+    scroll-margin-top:96px;
+  }
+  .about-avatar{
+    position:relative;width:132px;aspect-ratio:1;overflow:hidden;
+    border:1px solid var(--line);background:#0B0B0C;
+  }
+  .about-avatar::after{
+    content:"";position:absolute;right:7px;bottom:7px;width:7px;height:7px;
+    background:var(--accent);box-shadow:0 0 12px -2px var(--accent);
+  }
+  .about-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+  .about-kicker{
+    margin:0 0 14px;font-family:var(--mono);font-size:8px;letter-spacing:.28em;
+    text-transform:uppercase;color:var(--mute);
+  }
+  .about-kicker b{font-weight:400;color:var(--accent)}
+  .about-name{
+    margin:0;font-family:var(--black);font-weight:900;text-transform:uppercase;
+    font-size:clamp(30px,5vw,52px);line-height:.92;letter-spacing:-.03em;
+  }
+  .about-name em{font-style:normal;color:var(--accent)}
+  .about-role{
+    display:inline-block;margin-top:14px;padding:4px 8px;border:1px solid var(--accent);
+    color:var(--accent);font-family:var(--mono);font-size:8px;letter-spacing:.16em;
+    text-transform:uppercase;
+  }
+  .about-bio{margin:16px 0 0;max-width:64ch;font-size:12px;line-height:1.82;color:var(--mute)}
+  .about-meta{
+    list-style:none;margin:18px 0 0;padding:16px 0 0;border-top:1px dashed var(--line);
+    display:flex;flex-wrap:wrap;gap:10px 26px;
+    font-family:var(--mono);font-size:8px;letter-spacing:.14em;text-transform:uppercase;
+  }
+  .about-meta span{color:var(--mute);margin-right:8px}
+  .about-meta a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent;transition:color .22s,border-color .22s}
+  .about-meta a:hover{color:var(--accent);border-color:var(--accent)}
+  .about-meta b{font-weight:400;color:var(--ink)}
+
   footer{
     margin-top:64px;padding-top:16px;border-top:1px solid var(--line);
     display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
@@ -201,6 +244,8 @@
     .wrap{padding:0 20px}
     .top{margin:52px 0 38px;font-size:8px;letter-spacing:.18em}
     .work-title{font-size:17px}
+    .about-card{grid-template-columns:1fr;gap:20px;padding:24px 20px 26px;margin-top:48px}
+    .about-avatar{width:96px}
     footer{font-size:7px;letter-spacing:.18em}
   }
   @media(prefers-reduced-motion:reduce){
@@ -218,13 +263,13 @@
 
 <div class="site-quickbar" id="site-quickbar" role="group" aria-label="全局显示控制 / Global display controls">
   <button class="sq-btn sq-home" id="sq-home" type="button" aria-label="返回首页封面 / Back to cover" title="返回首页封面 / Back to cover">
-    <span class="sq-label">HOME</span>
+    <svg class="sq-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10.4 12 4l8 6.4V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></svg>
   </button>
-  <button class="sq-btn sq-skin" id="sq-skin" type="button" aria-label="切换皮肤 / Cycle skin" title="皮肤 / SKIN">
-    <span class="sq-swatch" aria-hidden="true"></span><span class="sq-label">皮肤 / SKIN</span>
+  <button class="sq-btn sq-skin" id="sq-skin" type="button" aria-label="切换皮肤 / Cycle skin" title="切换皮肤 / Skin">
+    <svg class="sq-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5a2.2 2.2 0 0 1 2.2 2.2c0 1.2-.9 2.1-2.2 2.4"/><path d="M12 8.1v2.1L3.9 15.6a1.5 1.5 0 0 0 .8 2.7h14.6a1.5 1.5 0 0 0 .8-2.7L12 10.2"/></svg>
   </button>
   <button class="sq-btn sq-music" id="sq-music" type="button" aria-label="播放环境音 / Play ambience" aria-pressed="false" title="环境音 / Ambience">
-    <span class="sq-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="sq-label sq-music-label">AMBIENCE</span>
+    <svg class="sq-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5.4l10-2v12.2"/><circle cx="6.4" cy="18" r="2.6"/><circle cx="16.4" cy="15.6" r="2.6"/></svg>
   </button>
   <button class="sq-btn sq-lang" id="sq-lang" type="button" aria-label="切换语言 / Switch language">
     <span class="sq-opt" data-lang-opt="en">EN</span><span class="sq-sep" aria-hidden="true">/</span><span class="sq-opt" data-lang-opt="zh">中</span>
@@ -241,7 +286,6 @@
     <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__en" data-i18n="nav_projects">PROJECTS</span></a>
     <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__en" data-i18n="nav_archive">ARCHIVE</span></a>
     <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__en" data-i18n="nav_studio">STUDIO</span></a>
-    <a class="site-nav__link" data-nav="about" href="index.html#about"><span class="site-nav__en" data-i18n="nav_about">ABOUT</span></a>
   </div>
 </nav>
 
@@ -266,9 +310,29 @@
 
   <main class="works" id="works-grid" aria-label="作品列表"></main>
 
+  <section class="about-card" id="about" aria-labelledby="about-name">
+    <div class="about-avatar">
+      <img src="logo.svg" alt="WanMeng 品牌标记" width="132" height="132" loading="lazy">
+    </div>
+    <div class="about-body">
+      <p class="about-kicker">[ PROFILE ] <b>/</b> 关于 / ABOUT</p>
+      <h2 class="about-name" id="about-name">WAN<em>MENG</em></h2>
+      <span class="about-role">Design Technologist / 视觉设计师</span>
+      <p class="about-bio">
+        主理人 挽梦（WanMeng）。这里是每日气象海报实验室：用代码与气象数据生成独一无二的视觉海报，
+        关注生成式排版、空间图形与机能风界面。欢迎交流、合作，也欢迎支持独立开发者的持续创作。
+      </p>
+      <ul class="about-meta">
+        <li><span>EMAIL</span><a href="mailto:2035131832@qq.com">2035131832@qq.com</a></li>
+        <li><span>GITHUB</span><a href="https://github.com/WanMeng52" target="_blank" rel="noopener">github.com/WanMeng52</a></li>
+        <li><span>WECHAT</span><b>H-jh050706</b></li>
+      </ul>
+    </div>
+  </section>
+
   <footer>
     <span>HJ-POSTER · WORKS MODULE</span>
-    <span><a href="index.html">GALLERY</a> · <a href="mailto:hello@example.com">CONTACT</a></span>
+    <span><a href="index.html">GALLERY</a> · <a href="mailto:2035131832@qq.com">CONTACT</a></span>
   </footer>
 
 </div>

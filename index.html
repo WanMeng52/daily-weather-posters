@@ -79,9 +79,8 @@
 
   h1{
     font-family:var(--black);font-weight:900;text-transform:uppercase;
-    /* 视觉层级：主标题 = 原字号 ×1.8 */
+    /* 视觉层级：主标题 = 原字号 ×1.8；保持干净的字面，不再倾斜或叠加 */
     font-size:clamp(76px,14.8vw,187px);line-height:.82;letter-spacing:-.05em;
-    transform:skewX(-6deg);transform-origin:left center;
   }
   h1 em{font-style:normal;color:var(--accent)}
   .sub{
@@ -719,13 +718,13 @@
 <body data-scroll="1" class="has-site-nav has-quickbar">
 <div class="site-quickbar" id="site-quickbar" role="group" aria-label="全局显示控制 / Global display controls">
   <button class="sq-btn sq-home" id="sq-home" type="button" aria-label="返回首页封面 / Back to cover" title="返回首页封面 / Back to cover">
-    <span class="sq-label">HOME</span>
+    <svg class="sq-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10.4 12 4l8 6.4V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></svg>
   </button>
-  <button class="sq-btn sq-skin" id="sq-skin" type="button" aria-label="切换皮肤 / Cycle skin" title="皮肤 / SKIN">
-    <span class="sq-swatch" aria-hidden="true"></span><span class="sq-label">皮肤 / SKIN</span>
+  <button class="sq-btn sq-skin" id="sq-skin" type="button" aria-label="切换皮肤 / Cycle skin" title="切换皮肤 / Skin">
+    <svg class="sq-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5a2.2 2.2 0 0 1 2.2 2.2c0 1.2-.9 2.1-2.2 2.4"/><path d="M12 8.1v2.1L3.9 15.6a1.5 1.5 0 0 0 .8 2.7h14.6a1.5 1.5 0 0 0 .8-2.7L12 10.2"/></svg>
   </button>
   <button class="sq-btn sq-music" id="sq-music" type="button" aria-label="播放环境音 / Play ambience" aria-pressed="false" title="环境音 / Ambience">
-    <span class="sq-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="sq-label sq-music-label">AMBIENCE</span>
+    <svg class="sq-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5.4l10-2v12.2"/><circle cx="6.4" cy="18" r="2.6"/><circle cx="16.4" cy="15.6" r="2.6"/></svg>
   </button>
   <button class="sq-btn sq-lang" id="sq-lang" type="button" aria-label="切换语言 / Switch language">
     <span class="sq-opt" data-lang-opt="en">EN</span><span class="sq-sep" aria-hidden="true">/</span><span class="sq-opt" data-lang-opt="zh">中</span>
@@ -741,7 +740,6 @@
     <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__en" data-i18n="nav_projects">PROJECTS</span></a>
     <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__en" data-i18n="nav_archive">ARCHIVE</span></a>
     <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__en" data-i18n="nav_studio">STUDIO</span></a>
-    <a class="site-nav__link" data-nav="about" href="about.html"><span class="site-nav__en" data-i18n="nav_about">ABOUT</span></a>
   </div>
 </nav>
 
@@ -801,20 +799,18 @@
 
   <div class="module-head">
     <span>01 / WEATHER TIMELINE</span>
-    <span>DAILY ARCHIVE · 按天分组 · CLICK TO EXPAND</span>
+    <span>LATEST 5 DAYS · 点击展开当天全部</span>
   </div>
 
-  <!-- HUD · 流派筛选：数据来自 manifest.json 的 style 标签，纯前端过滤已加载节点 -->
-  <nav class="hud-filter" id="hud-filter" aria-label="按设计流派筛选 / Filter by genre">
-    <span class="hud-filter-k">STYLE <b>/ GENRE</b></span>
-    <div class="hud-filter-btns" role="group" aria-label="设计流派">
-      <button type="button" class="hud-fbtn is-on" data-genre="ALL" aria-pressed="true">[ ALL ]<b class="hud-fn" data-g="ALL">00</b></button>
-      <button type="button" class="hud-fbtn" data-genre="BAUHAUS" aria-pressed="false">[ BAUHAUS ]<b class="hud-fn" data-g="BAUHAUS">00</b></button>
-      <button type="button" class="hud-fbtn" data-genre="CYBERPUNK" aria-pressed="false">[ CYBERPUNK ]<b class="hud-fn" data-g="CYBERPUNK">00</b></button>
-      <button type="button" class="hud-fbtn" data-genre="MINIMAL" aria-pressed="false">[ MINIMAL ]<b class="hud-fn" data-g="MINIMAL">00</b></button>
-      <button type="button" class="hud-fbtn" data-genre="EDITORIAL" aria-pressed="false">[ EDITORIAL ]<b class="hud-fn" data-g="EDITORIAL">00</b></button>
+  <!-- HUD · 时间筛选：只切换已渲染档案盒的可见性，最新 5 天为首屏上限 -->
+  <nav class="hud-filter" id="hud-filter" aria-label="按时间筛选 / Filter by time range">
+    <span class="hud-filter-k">TIME <b>/ RANGE</b></span>
+    <div class="hud-filter-btns" role="group" aria-label="时间范围">
+      <button type="button" class="hud-fbtn is-on" data-range="7" aria-pressed="true">[ LAST 7 DAYS ]</button>
+      <button type="button" class="hud-fbtn" data-range="30" aria-pressed="false">[ LAST 30 DAYS ]</button>
+      <button type="button" class="hud-fbtn" data-range="ALL" aria-pressed="false">[ ALL TIME ]</button>
     </div>
-    <span class="hud-filter-state" id="hud-filter-state">00 / 00 FILES</span>
+    <span class="hud-filter-state" id="hud-filter-state">00 / 00 DAYS</span>
   </nav>
 
   <main class="day-archive" id="timeline" aria-label="按天分组的档案盒" aria-busy="true">
@@ -1580,23 +1576,6 @@
 })();
 </script>
 
-<!-- ABOUT 弹窗 -->
-<div class="modal" id="about-modal" hidden>
-  <div class="modal-box" role="dialog" aria-modal="true" aria-label="关于">
-    <button class="modal-x" id="about-close" aria-label="关闭">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
-    </button>
-    <div class="modal-title" data-i18n="about_title" data-i18n-html>ABOUT / <b>关于主理人</b></div>
-    <div class="modal-body">
-      <div class="row" data-i18n="about_name" data-i18n-html>主理人：<b>挽梦</b></div>
-      <div class="row" data-i18n="about_school">长沙学院 · 环境设计</div>
-      <div class="row" data-i18n="about_focus">专注空间与 IP 视觉设计</div>
-      <div class="row" data-i18n="about_wechat" data-i18n-html>合作 / 定制请联系微信：<b>H-jh050706</b></div>
-      <div class="row"><span data-i18n="about_email">联系邮箱：</span><a href="mailto:2035131832@qq.com">2035131832@qq.com</a></div>
-    </div>
-  </div>
-</div>
-
 <!-- 月度日历弹窗：12 个月份色块 → 节气/节日 + 当月海报 -->
 <div class="modal month-modal" id="month-modal" hidden>
   <div class="month-box" role="dialog" aria-modal="true" aria-labelledby="month-title">
@@ -1639,20 +1618,6 @@
   </ol>
   <div class="sys-foot"><span>SYS_LOG: ONLINE</span><span class="caret">▌</span></div>
 </aside>
-
-<script>
-(function () {
-  var modal = document.getElementById('about-modal');
-  var open = document.getElementById('about-open');
-  var close = document.getElementById('about-close');
-  function show() { if (modal) modal.hidden = false; }
-  function hide() { if (modal) modal.hidden = true; }
-  if (open) open.addEventListener('click', function (e) { e.preventDefault(); show(); });
-  if (close) close.addEventListener('click', hide);
-  if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) hide(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
-})();
-</script>
 
 <script>
 /* ===== 12 个月份日历：2026—2027 节日/节气字典 + manifest 海报筛选 ===== */
@@ -2004,32 +1969,6 @@
 <script src="scripts/ambience.js"></script>
 <script src="scripts/skin.js"></script>
 <script src="scripts/transition.js"></script>
-<script>
-/* GLITCH TITLE · 把主标题的纯文本同步给 data-text，伪元素才能精确叠字 */
-(function () {
-  var title = document.querySelector('.hero-title');
-  if (!title) return;
-
-  function sync() {
-    var text = (title.innerText || title.textContent || '')
-      .replace(/\u00a0/g, ' ')
-      .replace(/\s+$/g, '');
-    title.setAttribute('data-text', text);
-  }
-
-  sync();
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', sync);
-  }
-  window.addEventListener('hj:langchange', function () {
-    sync();
-    window.setTimeout(sync, 90);
-  });
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(sync);
-  }
-})();
-</script>
 
 <!-- SKIN · 动态准星鼠标（移动端自动禁用） -->
 <div id="cursor" aria-hidden="true">
@@ -2054,7 +1993,7 @@
   try { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
   var SOURCES = ['manifest.json', 'archive/manifest.json'];
-  var DAY_LIMIT = 90; /* 安全上限：每天一个盒，防止未来无限增长 */
+  var DAY_LIMIT = 5; /* 时间轴只渲染最新 5 天，控制首屏 DOM 与 iframe 数量 */
 
   function getJSON(url) {
     return fetch(url, { cache: 'no-cache' }).then(function (r) {
@@ -2087,39 +2026,6 @@
     if (s === 'SPATIAL') return 'spatial';
     if (s === 'UI' || s === 'IP & UI' || s === 'IPUI' || s === 'IP') return 'ipui';
     return 'typo';
-  }
-
-  /* ---------- 流派映射：manifest style → 画廊四大流派 ---------- */
-  var STYLE_GENRE = {
-    'bauhaus': 'BAUHAUS', 'bauhaus-min': 'BAUHAUS', 'constructivism': 'BAUHAUS',
-    'ru-construct': 'BAUHAUS', 'memphis': 'BAUHAUS', 'memphis-max': 'BAUHAUS',
-    'brutalism': 'BAUHAUS', 'deconstructivism': 'BAUHAUS', 'deconstruct': 'BAUHAUS',
-    'op-art': 'BAUHAUS', 'popdots': 'BAUHAUS',
-    'cyberpunk': 'CYBERPUNK', 'glitch': 'CYBERPUNK', 'glitch-art': 'CYBERPUNK',
-    'vaporwave': 'CYBERPUNK', 'vaporwave-vhs': 'CYBERPUNK', 'y2k': 'CYBERPUNK',
-    'y2k-chrome': 'CYBERPUNK', 'acid-pop': 'CYBERPUNK', 'terminal': 'CYBERPUNK',
-    'wasteland': 'CYBERPUNK', 'datatech': 'CYBERPUNK',
-    'minimalism': 'MINIMAL', 'minimalnature': 'MINIMAL', 'swiss': 'MINIMAL',
-    'wabi-sabi': 'MINIMAL', 'neo-chinese': 'MINIMAL', 'neumorphism': 'MINIMAL',
-    'glassmorphism': 'MINIMAL', 'ui': 'MINIMAL',
-    'editorial': 'EDITORIAL', 'magazine': 'EDITORIAL', 'art-deco': 'EDITORIAL',
-    'spatial': 'EDITORIAL', 'dataviz': 'EDITORIAL', 'isometric': 'EDITORIAL',
-    'risograph': 'EDITORIAL', 'maximalism': 'EDITORIAL'
-  };
-
-  function genreOf(e) {
-    if (!e) return 'EDITORIAL';
-    var raw = String(e.style || '').toLowerCase().replace(/[\s_]+/g, '-');
-    if (STYLE_GENRE[raw]) return STYLE_GENRE[raw];
-    var s = String((e.styleName || '') + ' ' + (e.style || '') + ' ' + (e.styleZh || '')).toLowerCase();
-    if (/bauhaus|包豪斯|construct|构成|memphis|孟菲斯|brutal|粗野|deconstruct|解构|op.?art|欧普|pop/.test(s)) return 'BAUHAUS';
-    if (/cyber|赛博|glitch|故障|vapor|蒸汽|y2k|千禧|acid|酸性|terminal|终端|wasteland|废土|tech|数据/.test(s)) return 'CYBERPUNK';
-    if (/minimal|极简|swiss|瑞士|wabi|侘寂|neo.?chinese|新中式|neumorph|新拟态|glass|玻璃|界面|\bui\b/.test(s)) return 'MINIMAL';
-    if (/editorial|杂志|art.?deco|装饰|spatial|空间|isometric|轴测|magazine|riso|孔版|maximal|极繁|dataviz|数据可视/.test(s)) return 'EDITORIAL';
-    var mod = String(e.module || '').toUpperCase();
-    if (mod === 'SPATIAL') return 'EDITORIAL';
-    if (mod === 'UI' || mod === 'IP') return 'MINIMAL';
-    return 'EDITORIAL';
   }
 
   /* ---------- 气象标注：优先读 manifest，缺数据时用确定性模拟兜底 ---------- */
@@ -2239,7 +2145,7 @@
       });
   }
 
-  var FIRST_VISIBLE = 6; /* 每个档案盒默认只露前 6 张，其余进入二级折叠 */
+  var FIRST_VISIBLE = 1; /* 每个档案盒默认只露 1 张封面，展开当天后再显示其余 */
 
   function buildThumb(e, i, date) {
     var file = e.file || '';
@@ -2257,9 +2163,6 @@
     a.className = 'day-thumb';
     a.href = href;
     a.title = title + ' · ' + date;
-    var genre = genreOf(e);
-    a.setAttribute('data-genre', genre);
-    if (activeGenre !== 'ALL' && genre !== activeGenre) a.hidden = true;
     a.innerHTML =
       '<span class="day-shot" data-src="' + esc(p) + '" data-title="' + esc(title) + '">' +
         '<span class="day-idx">' + pad2(i + 1) + '</span>' +
@@ -2319,7 +2222,7 @@
     var grid = document.createElement('div');
     grid.className = 'day-grid day-grid-main';
 
-    /* 首层最多渲染 6 张，其余按需放进“展开全部”二级折叠 */
+    /* 首层只渲染 1 张封面，其余按需放进“展开全部”二级折叠 */
     var firstCount = Math.min(FIRST_VISIBLE, entries.length);
     for (var fi = 0; fi < firstCount; fi++) {
       var ft = buildThumb(entries[fi], fi, date);
@@ -2581,6 +2484,31 @@
     var timer = window.setTimeout(fire, 760);
   }
 
+  /* 展开当天：其余海报从二级折叠一次性放出，无需再点一次“展开全部” */
+  function expandExtraNow(box) {
+    var extra = box.querySelector('.day-grid-extra');
+    var btn = box.querySelector('.day-expand');
+    var entries = box.__entries || [];
+    if (!extra || !btn || box.classList.contains('is-expanded')) return;
+
+    if (!extra.__built) {
+      var frag = document.createDocumentFragment();
+      for (var i = FIRST_VISIBLE; i < entries.length; i++) {
+        var t = buildThumb(entries[i], i, box.__date);
+        if (t) frag.appendChild(t);
+      }
+      extra.appendChild(frag);
+      extra.__built = true;
+    }
+
+    box.classList.add('is-expanded');
+    extra.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    btn.querySelector('.day-expand-t').textContent = '[ 收起 / COLLAPSE ]';
+    btn.querySelector('.day-expand-count').textContent =
+      '[ ' + pad2(entries.length) + ' / ' + pad2(entries.length) + ' ]';
+  }
+
   function resetExpand(box) {
     var extra = box.querySelector('.day-grid-extra');
     var btn = box.querySelector('.day-expand');
@@ -2650,8 +2578,8 @@
     if (!head || !panel) return;
 
     if (open) {
-      /* 触屏（hover:none）改为手风琴：展开一个就收起其它；批量过滤时豁免 */
-      if (isHandheld() && !filterBulkOpen) {
+      /* 触屏（hover:none）改为手风琴：展开一个就收起其它 */
+      if (isHandheld()) {
         var opened = root.querySelectorAll('.day-box.is-open');
         for (var i = 0; i < opened.length; i++) {
           if (opened[i] !== box) setOpen(opened[i], false);
@@ -2659,6 +2587,7 @@
       }
       box.classList.add('is-open');
       head.setAttribute('aria-expanded', 'true');
+      expandExtraNow(box);
       panel.style.maxHeight = panel.scrollHeight + 'px';
       var openToken = bumpMotion(panel);
       waitPanelMotion(panel, openToken, function () {
@@ -2718,9 +2647,9 @@
     });
   }, { passive: true });
 
-  /* ---------- 渲染：首屏只出最新 10 天，滚动到底部再由观察器追加 ---------- */
-  var FIRST_BATCH = 10; /* 初始化硬限制：只渲染最新 10 个档案盒（约 20+ 张海报） */
-  var BATCH = 10;       /* 每次滚动触底追加 10 天 */
+  /* ---------- 渲染：时间轴固定只渲染最新 5 天，不再无限追加 ---------- */
+  var FIRST_BATCH = 5;  /* 首屏 5 个档案盒，每天默认 1 张封面 */
+  var BATCH = 5;        /* 保留批量接口，天数上限已由 DAY_LIMIT 锁死 */
   var days = [];
   var rendered = 0;
   var moreBtn = null;
@@ -2799,81 +2728,63 @@
     });
   }
 
-  /* ---------- 流派筛选：直接切换已加载节点的可见性 ---------- */
-  var activeGenre = 'ALL';
-  var filterBulkOpen = false;
+  /* ---------- 时间范围筛选：切换已渲染档案盒的可见性 ---------- */
+  var activeRange = 7;      /* 7 / 30 / 'ALL'，默认最近 7 天 */
+  var rangeRef = '';        /* 清单中的最新日期，作为时间窗口锚点 */
   var filterBar = document.getElementById('hud-filter');
   var filterState = document.getElementById('hud-filter-state');
 
-  function genreMatch(e) {
-    return activeGenre === 'ALL' || genreOf(e) === activeGenre;
+  function dayStamp(date) {
+    var t = Date.parse(String(date) + 'T00:00:00Z');
+    return isFinite(t) ? t : NaN;
+  }
+
+  function diffDays(date) {
+    var ref = dayStamp(rangeRef);
+    var cur = dayStamp(date);
+    if (!isFinite(ref) || !isFinite(cur)) return 0;
+    return Math.round((ref - cur) / 86400000);
+  }
+
+  function dayInRange(date) {
+    if (activeRange === 'ALL' || !rangeRef) return true;
+    var diff = diffDays(date);
+    return diff >= 0 && diff < activeRange;
+  }
+
+  function visibleDayCount(range) {
+    if (range === 'ALL' || !rangeRef) return days.length;
+    var n = 0;
+    for (var i = 0; i < days.length; i++) {
+      var diff = diffDays(days[i].date);
+      if (diff >= 0 && diff < range) n++;
+    }
+    return n;
   }
 
   function syncFilterCounts() {
     if (!filterBar) return;
-    var counts = { ALL: 0, BAUHAUS: 0, CYBERPUNK: 0, MINIMAL: 0, EDITORIAL: 0 };
-    for (var i = 0; i < days.length; i++) {
-      var list = days[i].list || [];
-      for (var j = 0; j < list.length; j++) {
-        counts.ALL++;
-        var g = genreOf(list[j]);
-        if (counts[g] != null) counts[g]++;
-      }
-    }
-    var nums = filterBar.querySelectorAll('.hud-fn');
-    for (var k = 0; k < nums.length; k++) {
-      var key = nums[k].getAttribute('data-g');
-      nums[k].textContent = pad2(counts[key] || 0);
-    }
     if (filterState) {
-      filterState.textContent = pad2(counts[activeGenre] || 0) + ' / ' + pad2(counts.ALL) + ' FILES';
+      filterState.textContent = pad2(visibleDayCount(activeRange)) +
+        ' / ' + pad2(days.length) + ' DAYS';
     }
   }
 
   function applyFilterToBox(box) {
-    var entries = box.__entries || [];
-    var hit = 0;
-    for (var i = 0; i < entries.length; i++) {
-      if (genreMatch(entries[i])) hit++;
-    }
+    var hide = !dayInRange(box.__date);
     var stack = box.closest('.day-stack');
-    var hide = activeGenre !== 'ALL' && hit === 0;
     if (stack) stack.hidden = hide;
     else box.hidden = hide;
-
-    var thumbs = box.querySelectorAll('.day-thumb');
-    for (var t = 0; t < thumbs.length; t++) {
-      thumbs[t].hidden = activeGenre !== 'ALL' &&
-        thumbs[t].getAttribute('data-genre') !== activeGenre;
-    }
 
     if (hide) {
       if (box.classList.contains('is-open')) setOpen(box, false);
       unmountBox(box);
-      return;
-    }
-
-    /* 过滤命中时展开档案盒（以及二级“展开全部”），让匹配卡片立刻可见 */
-    if (activeGenre !== 'ALL' && hit > 0) {
-      if (!box.classList.contains('is-open')) setOpen(box, true);
-      var extraHit = 0;
-      for (var x = FIRST_VISIBLE; x < entries.length; x++) {
-        if (genreMatch(entries[x])) extraHit++;
-      }
-      var extra = box.querySelector('.day-grid-extra');
-      var btn = box.querySelector('.day-expand');
-      if (extraHit > 0 && extra && btn && !box.classList.contains('is-expanded')) {
-        toggleExtra(box, box.querySelector('.day-panel'), extra, btn, entries, box.__date);
-      }
     }
   }
 
   function applyFilter() {
     var boxes = root.querySelectorAll('.day-box');
-    /* 批量过滤展开时绕过移动端手风琴，否则只会剩最后一个命中盒 */
-    filterBulkOpen = true;
     for (var i = 0; i < boxes.length; i++) applyFilterToBox(boxes[i]);
-    filterBulkOpen = false;
     syncFilterCounts();
     scheduleRebalance();
   }
@@ -2882,9 +2793,10 @@
     filterBar.addEventListener('click', function (ev) {
       var btn = ev.target && ev.target.closest ? ev.target.closest('.hud-fbtn') : null;
       if (!btn) return;
-      var genre = btn.getAttribute('data-genre') || 'ALL';
-      if (genre === activeGenre) return;
-      activeGenre = genre;
+      var raw = btn.getAttribute('data-range') || '7';
+      var next = raw === 'ALL' ? 'ALL' : (parseInt(raw, 10) || 7);
+      if (next === activeRange) return;
+      activeRange = next;
       var all = filterBar.querySelectorAll('.hud-fbtn');
       for (var i = 0; i < all.length; i++) {
         var on = all[i] === btn;
@@ -2939,6 +2851,7 @@
     });
 
     order.sort(function (a, b) { return a < b ? 1 : a > b ? -1 : 0; });
+    rangeRef = order[0] || '';
     if (order.length > DAY_LIMIT) order = order.slice(0, DAY_LIMIT);
 
     days = order.map(function (date) {
@@ -3322,7 +3235,7 @@
       '    <a href="#" class="cover-btn" id="force-enter-btn"><span data-en="ENTER LAB" data-zh="进入实验室">进入实验室</span></a>',
       '    <a href="projects.html" class="cover-btn"><span data-en="PROJECTS" data-zh="作品">作品</span></a>',
       '    <a href="archive.html" class="cover-btn"><span data-en="ARCHIVE" data-zh="归档">归档</span></a>',
-      '    <a href="about.html" class="cover-btn"><span data-en="ABOUT" data-zh="关于">关于</span></a>',
+      '    <a href="projects.html#about" class="cover-btn"><span data-en="ABOUT" data-zh="关于">关于</span></a>',
       '    <a href="resources.html" class="cover-btn"><span data-en="STUDIO" data-zh="工作室">工作室</span></a>',
       '  </div>',
       '</div>'
