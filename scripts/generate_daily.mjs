@@ -1658,7 +1658,7 @@ font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",san
 .grid-bg{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.16;
 background-image:radial-gradient(circle,var(--ink) 0 .8px,transparent 1.1px);
 background-size:calc(100% / 12) 16px}
-.k{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);line-height:1.55}
+.k,.kicker{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);line-height:1.55}
 .title{font-size:80px;line-height:.82;letter-spacing:-.045em;font-weight:800;text-transform:uppercase;margin:14px 0 0}
 .zh{font-size:11px;letter-spacing:.22em;color:var(--acc);text-transform:uppercase;margin-top:10px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -1680,7 +1680,7 @@ ${NOISE_CSS}
 <!-- PIONEER-PROMPT: ${PIONEER_PROMPT} -->
 <!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace/type-scale=free · palette=${pal.id} · treatment=${treat} · viz=${viz.join('+')} -->
 <!-- MODULE: ${o.module} -->
-<div class="p">
+<div class="p${o.containerClass ? ' ' + o.containerClass : ''}">
 ${o.noPhoto ? '' : photoLayer(o.photo || '', { treatment: treat })}
 <div class="grid-bg" aria-hidden="true"></div>
 ${decorHTML(`${o.module}|${o.date}|${o.file}`)}
@@ -1980,8 +1980,8 @@ function renderGlitch(c) {
   const ch = 1 + (seed % 9);
   const src = photoDataURI(c.photo) || unsplashDirect(c.photo);
   const body = `
-<div class="top"><span class="k">MODULE / GLITCH</span><span class="k">${c.date} · NO.${c.idx}</span></div>
-<h1 class="gl-title" aria-label="GLITCH">
+<div class="top"><span class="kicker">MODULE / GLITCH</span><span class="kicker">${c.date} · NO.${c.idx}</span></div>
+<h1 class="title" aria-label="GLITCH">
   <span class="gl-r" aria-hidden="true">GLITCH</span>
   <span class="gl-c" aria-hidden="true">GLITCH</span>
   <span class="gl-k">GLITCH</span>
@@ -1990,10 +1990,10 @@ function renderGlitch(c) {
 <div class="gl-bar" style="--ph:url('${src}')"><i class="gl-slice s1"></i><i class="gl-slice s2"></i><i class="gl-slice s3"></i></div>
 <div class="gl-frag" aria-hidden="true"><span>FRAME_01 / LOST</span><span>FRAME_02 / SHIFT</span><span>FRAME_03 / REPEAT</span></div>
 <div class="gl-grid">
-  <div><span class="k">ERR</span><b>0x${hex}</b></div>
-  <div><span class="k">CH</span><b>${String(ch).padStart(2, '0')}</b></div>
-  <div><span class="k">DROP</span><b>${drop}%</b></div>
-  <div><span class="k">SYNC</span><b>LOST</b></div>
+  <div><span class="kicker">ERR</span><b>0x${hex}</b></div>
+  <div><span class="kicker">CH</span><b>${String(ch).padStart(2, '0')}</b></div>
+  <div><span class="kicker">DROP</span><b>${drop}%</b></div>
+  <div><span class="kicker">SYNC</span><b>LOST</b></div>
 </div>
 <div class="gl-quote">“信号在传输中被撕开，错位就是新的秩序。”</div>
 <div class="gl-ghost" aria-hidden="true">GL1TCH</div>
@@ -2002,12 +2002,12 @@ ${footerHTML(c, `GLITCH · RGB SPLIT · ${c.weather}`)}
   return shellPage({
     module: 'GLITCH', bg, ink, mute, accent: acc, date: c.date, file: c.file,
     pal, treat: c.treat, viz: c.viz, metrics: c.metrics, weather: c.weather,
-    photo: c.photo || '',
-    extraCss: `.gl-title{position:relative;margin:34px 0 0;font-size:108px;line-height:.82;letter-spacing:-.055em;font-weight:800;text-transform:uppercase;color:var(--ink)}
-.gl-title span{display:block}
-.gl-title .gl-r,.gl-title .gl-c{position:absolute;left:0;top:0;width:100%}
-.gl-title .gl-r{color:#ff2a6d;transform:translate(-4px,-1px);mix-blend-mode:screen;opacity:.85;clip-path:inset(0 0 58% 0)}
-.gl-title .gl-c{color:#00e5ff;transform:translate(4px,1px);mix-blend-mode:screen;opacity:.85;clip-path:inset(46% 0 0 0)}
+    photo: c.photo || '', containerClass: 'l-glitch',
+    extraCss: `.title{position:relative;margin:34px 0 0;font-size:108px;line-height:.82;letter-spacing:-.055em;font-weight:800;text-transform:uppercase;color:var(--ink)}
+.title span{display:block}
+.title .gl-r,.title .gl-c{position:absolute;left:0;top:0;width:100%}
+.title .gl-r{color:#ff2a6d;transform:translate(-4px,-1px);mix-blend-mode:screen;opacity:.85;clip-path:inset(0 0 58% 0)}
+.title .gl-c{color:#00e5ff;transform:translate(4px,1px);mix-blend-mode:screen;opacity:.85;clip-path:inset(46% 0 0 0)}
 .gl-zh{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.3em;color:var(--accent);margin-top:14px}
 .gl-bar{position:relative;height:268px;margin:22px -32px 0;overflow:hidden}
 .gl-slice{position:absolute;display:block;background-image:var(--ph);background-size:cover;background-position:center;filter:grayscale(1) contrast(1.2) brightness(.95)}

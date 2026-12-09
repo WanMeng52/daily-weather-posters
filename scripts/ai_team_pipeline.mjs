@@ -51,7 +51,7 @@ function staticQA(file) {
   const html = readFileSync(p, 'utf8');
   const bytes = statSync(p).size;
 
-  const isModule = /data-module="(SPATIAL|IP|UI)"/.test(html);
+  const isModule = /data-module="(SPATIAL|IP|UI|TYPOGRAPHY|COLLAGE|GLITCH|DATA)"/.test(html);
   const need = [
     ['<meta name="viewport"', '缺少 viewport'],
     ['class="p', '缺少版式容器'],
