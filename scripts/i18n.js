@@ -19,6 +19,14 @@
       zh: 'Daily Weather Posters — 每日气象与视觉排版研究',
       en: 'Daily Weather Posters — Daily Weather × Typography Lab'
     },
+    /* ---------- 独立首屏（boot screen） ---------- */
+    cover_title: { zh: '每日气象', en: 'DAILY WEATHER' },
+    cover_sub: { zh: '设计实验室 / 2026', en: 'DESIGN LAB / 2026' },
+    cover_enter: { zh: '进入实验室', en: 'ENTER LAB' },
+    cover_projects: { zh: '作品', en: 'PROJECTS' },
+    cover_archive: { zh: '归档', en: 'ARCHIVE' },
+    cover_about: { zh: '关于', en: 'ABOUT' },
+    cover_studio: { zh: '工作室', en: 'STUDIO' },
     /* ---------- 站点导航 ---------- */
     nav_lab: { zh: '实验室', en: 'LAB' },
     nav_projects: { zh: '作品集', en: 'PROJECTS' },

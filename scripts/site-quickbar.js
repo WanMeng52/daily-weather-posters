@@ -9,10 +9,21 @@
 
   var LAST_DARK_KEY = 'hj-last-dark';
   var DEFAULT_DARK = 'default';
+  /* 与 scripts/ambience.js 共用同一组曲目（Scott Buckley · CC-BY 4.0）。
+     首页由 ambience.js 接管；其它页面没有 ambience.js 时用这里的轻量兜底。 */
   var TRACKS = [
-    'https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3',
-    'https://cdn.pixabay.com/download/audio/2021/08/04/audio_0625c1539c.mp3',
-    'https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3'
+    {
+      title: 'The Long Dark',
+      url: 'https://www.scottbuckley.com.au/library/wp-content/uploads/2023/01/TheLongDark.mp3'
+    },
+    {
+      title: 'Eyes In The Void',
+      url: 'https://www.scottbuckley.com.au/library/wp-content/uploads/2025/06/EyesInTheVoid.mp3'
+    },
+    {
+      title: 'Penumbra',
+      url: 'https://www.scottbuckley.com.au/library/wp-content/uploads/2025/07/Penumbra.mp3'
+    }
   ];
 
   var bar = null;
@@ -163,7 +174,7 @@
     location.href = 'index.html';
   }
 
-  /* ---------- MUSIC：合并原 ambience 播放按钮 ---------- */
+  /* ---------- MUSIC：优先交给 ambience.js，其它页面使用同一组曲目兜底 ---------- */
   function findAudio() {
     if (audio) return audio;
     audio = document.getElementById('amb-audio');
@@ -183,14 +194,19 @@
     return audio;
   }
 
-  function paintMusic(playing) {
+  function paintMusic(playing, info) {
     if (!musicBtn) return;
+    var t = info ||
+      (window.HJ_AMBIENCE && window.HJ_AMBIENCE.track) ||
+      TRACKS[currentIndex >= 0 ? currentIndex : 0] || TRACKS[0];
     musicBtn.classList.toggle('is-on', !!playing);
     musicBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
     musicBtn.setAttribute('aria-label', playing
       ? '暂停环境音 / Pause ambience'
       : '播放环境音 / Play ambience');
-    musicBtn.setAttribute('title', playing ? '暂停环境音 / Pause' : '播放环境音 / Play');
+    musicBtn.setAttribute('title', (playing ? '暂停 / Pause · ' : '播放 / Play · ') +
+      t.title + ' · Scott Buckley / CC-BY 4.0');
+    musicBtn.setAttribute('data-track', t.title);
   }
 
   function pickTrack() {
@@ -201,6 +217,11 @@
   }
 
   function toggleMusic() {
+    /* 首页已经由 ambience.js 接管：直接转交，避免双 audio 状态打架 */
+    if (window.HJ_AMBIENCE && typeof window.HJ_AMBIENCE.toggle === 'function') {
+      window.HJ_AMBIENCE.toggle();
+      return;
+    }
     var el = findAudio();
     if (!el) return;
     if (!el.paused && !el.ended) {
@@ -209,16 +230,18 @@
       return;
     }
     if (!el.getAttribute('src') || el.error) {
-      el.src = pickTrack();
+      el.src = pickTrack().url;
       el.load();
     }
     var result = el.play();
     if (result && typeof result.then === 'function') {
-      result.then(function () { paintMusic(true); }).catch(function () {
+      result.then(function () {
+        paintMusic(true, TRACKS[currentIndex]);
+      }).catch(function () {
         paintMusic(false);
       });
     } else {
-      paintMusic(true);
+      paintMusic(true, TRACKS[currentIndex]);
     }
   }
 
@@ -237,7 +260,7 @@
     if (homeBtn) homeBtn.addEventListener('click', goHome);
     if (musicBtn) {
       musicBtn.addEventListener('click', toggleMusic);
-      // 预接线：确保 index/archive 上已有的 #amb-audio 状态联动
+      // 首页/归档页若已有 #amb-audio，提前接线，保证图标初始状态正确
       var existing = document.getElementById('amb-audio');
       if (existing) findAudio();
     }
@@ -255,13 +278,19 @@
       paintSkin();
     });
     document.addEventListener('hj:ambience', function (e) {
-      paintMusic(!!(e.detail && e.detail.playing));
+      var d = e.detail || {};
+      paintMusic(!!d.playing, d.title ? { title: d.title } : null);
     });
 
     paintLang();
     paintTheme();
     paintSkin();
-    if (audio) paintMusic(!audio.paused && !audio.ended);
+    if (window.HJ_AMBIENCE) {
+      paintMusic(window.HJ_AMBIENCE.playing, window.HJ_AMBIENCE.track);
+    } else if (audio) {
+      paintMusic(!audio.paused && !audio.ended);
+      console.log('[ AUDIO READY ]');
+    }
   }
 
   if (document.readyState === 'loading') {

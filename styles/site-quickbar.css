@@ -153,8 +153,9 @@ body.has-quickbar #ambience .amb-status {
   display: none !important;
 }
 
-/* 封面打开时，控制栏压在最上层（封面层见 cover.css） */
-body.cover-open .site-quickbar {
+/* 首屏 / 封面打开时，控制栏压在最上层（首屏层见 cover.css） */
+body.cover-open .site-quickbar,
+body.boot-open .site-quickbar {
   z-index: 2147483647;
 }
 

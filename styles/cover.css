@@ -1,15 +1,23 @@
 /* ==========================================================================
-   COVER · 封面层（index.html 专用）
-   纯明暗双模式：data-mode="light" / data-mode="dark"
-   自动天气粒子由 index.html 内联脚本驱动（rain / snow / clear）
-   质感：40px 工业网格 + SVG 噪点 + 毛玻璃 + 物理按压
+   BOOT · 独立首屏（index.html 专用）
+   1) 首屏固定 100vh，是画廊之前的独立 Section；进入后整屏上滑
+   2) 明暗配色跟随 skin.js：html/body[data-mode="light"|"dark"]
+   3) Canvas 天气粒子由 scripts/boot.js 驱动
+   4) 质感：40px 工业网格 + SVG 噪点 + 毛玻璃 + 物理按压
    ========================================================================== */
 
-/* 1) 全屏容器与入场 / 退场过渡 ------------------------------------------- */
-#force-cover-page {
+html { scrollbar-gutter: stable; }
+
+/* 首屏打开时锁定页面滚动，首屏滑出后解除 */
+body.is-booting { overflow: hidden; }
+
+/* 1) 全屏 Section 与上滑退场 ------------------------------------------------ */
+#boot-screen {
   position: fixed;
   inset: 0;
-  /* 低于全局悬浮控制栏一档，保证封面状态下语言 / 明暗仍可点击 */
+  height: 100vh;
+  height: 100dvh;
+  /* 低于全局悬浮控制栏一档，保证首屏状态下语言 / 明暗仍可点击 */
   z-index: 2147483646;
   display: flex;
   align-items: center;
@@ -18,39 +26,41 @@
   padding: 20px;
   box-sizing: border-box;
   isolation: isolate;
-  background: linear-gradient(135deg, #f0f2f5 0%, #e0e5ec 100%);
-  color: #1a202c;
+  background-color: var(--bg-color, #090a0f);
+  background-image:
+    radial-gradient(circle at 50% -10%, rgba(86, 140, 210, .16), transparent 58%),
+    radial-gradient(circle at 50% 118%, rgba(204, 255, 0, .06), transparent 60%);
+  color: var(--text-color, #f8fafc);
   user-select: none;
   -webkit-user-select: none;
-  transform: translateY(-100%);
-  transition: transform .8s cubic-bezier(.76, 0, .24, 1),
-              background .8s ease,
-              color .8s ease,
-              border-color .6s ease-in-out;
+  transform: translateY(0);
+  transition:
+    transform .82s cubic-bezier(.76, 0, .24, 1),
+    background-color .5s ease,
+    color .5s ease;
   will-change: transform;
 }
 
-/* 上滑入场 / 退场由 JS 切换 is-open 控制 */
-#force-cover-page.is-open { transform: translateY(0); }
-#force-cover-page:focus { outline: none; }
-#force-cover-page.is-closing { pointer-events: none; }
+/* ENTER LAB：整屏向上滑出，露出下方画廊 */
+#boot-screen.is-leaving { transform: translateY(-100%); }
+#boot-screen.is-hidden { visibility: hidden; pointer-events: none; }
+#boot-screen:focus { outline: none; }
 
-/* 封面层默认不继承全站自定义准星，保证鼠标永远可见；按钮恢复手型 */
-#force-cover-page,
-#force-cover-page * { cursor: default; }
-#force-cover-page a,
-#force-cover-page button,
-#force-cover-page [role="button"] { cursor: pointer; }
+/* 首屏不继承全站自定义准星，按钮恢复手型 */
+#boot-screen,
+#boot-screen * { cursor: default; }
+#boot-screen a,
+#boot-screen button,
+#boot-screen [role="button"] { cursor: pointer; }
 
-/* 已启用全站准星时，封面层同样使用准星（#cursor 已抬到封面之上） */
-html.has-cursor #force-cover-page,
-html.has-cursor #force-cover-page * { cursor: none !important; }
-html.has-cursor #force-cover-page a,
-html.has-cursor #force-cover-page button,
-html.has-cursor #force-cover-page [role="button"] { cursor: none !important; }
+html.has-cursor #boot-screen,
+html.has-cursor #boot-screen * { cursor: none !important; }
+html.has-cursor #boot-screen a,
+html.has-cursor #boot-screen button,
+html.has-cursor #boot-screen [role="button"] { cursor: none !important; }
 
 /* 2) 基础肌理：40px 网格 + 全屏噪点 --------------------------------------- */
-#force-cover-page::before {
+#boot-screen::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -64,7 +74,7 @@ html.has-cursor #force-cover-page [role="button"] { cursor: none !important; }
   opacity: .9;
 }
 
-#force-cover-page::after {
+#boot-screen::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -75,71 +85,7 @@ html.has-cursor #force-cover-page [role="button"] { cursor: none !important; }
   mix-blend-mode: overlay;
 }
 
-/* 2.1) 封面漂浮微尘：纯 CSS 动画，轻量不占主线程 ------------------------- */
-.cover-dust {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.cover-dust i {
-  position: absolute;
-  bottom: -12px;
-  display: block;
-  width: var(--d, 2px);
-  height: var(--d, 2px);
-  border-radius: 50%;
-  background: radial-gradient(circle,
-    rgba(255, 255, 255, .95) 0%,
-    rgba(255, 255, 255, .35) 45%,
-    rgba(255, 255, 255, 0) 72%);
-  opacity: 0;
-  animation: coverDustRise var(--dur, 20s) linear var(--delay, 0s) infinite;
-  will-change: transform, opacity;
-}
-
-.cover-dust i:nth-child(4n) {
-  background: radial-gradient(circle,
-    color-mix(in srgb, var(--accent-color, #CCFF00) 80%, #fff) 0%,
-    color-mix(in srgb, var(--accent-color, #CCFF00) 42%, transparent) 45%,
-    transparent 72%);
-}
-
-#force-cover-page[data-mode="light"] .cover-dust i {
-  background: radial-gradient(circle,
-    rgba(26, 32, 44, .62) 0%,
-    rgba(26, 32, 44, .22) 45%,
-    rgba(26, 32, 44, 0) 72%);
-}
-
-#force-cover-page[data-mode="light"] .cover-dust i:nth-child(4n) {
-  background: radial-gradient(circle,
-    color-mix(in srgb, var(--accent-color, #1D5BFF) 70%, #10131a) 0%,
-    color-mix(in srgb, var(--accent-color, #1D5BFF) 30%, transparent) 45%,
-    transparent 72%);
-}
-
-@keyframes coverDustRise {
-  0% {
-    transform: translate3d(0, 0, 0) scale(.6);
-    opacity: 0;
-  }
-  12% {
-    opacity: var(--o, .55);
-  }
-  72% {
-    opacity: var(--o, .55);
-  }
-  100% {
-    transform: translate3d(var(--dx, 0px), -108vh, 0) scale(.36);
-    opacity: 0;
-  }
-}
-
-/* 3) 粒子画布 -------------------------------------------------------------- */
-.cover-canvas,
+/* 3) 粒子画布：文字与按钮永远压在其上 -------------------------------------- */
 #weather-canvas {
   position: absolute;
   inset: 0;
@@ -150,23 +96,19 @@ html.has-cursor #force-cover-page [role="button"] { cursor: none !important; }
   pointer-events: none;
 }
 
-/* 四周暗角，让封面中心的标题更聚焦 */
-#force-cover-page[data-mode="dark"] {
+/* 四周暗角，让首屏中心的标题更聚焦 */
+html[data-mode="dark"] #boot-screen {
   box-shadow: inset 0 0 190px rgba(0, 0, 0, .55);
 }
 
-#force-cover-page[data-mode="light"] {
+html[data-mode="light"] #boot-screen {
   box-shadow: inset 0 0 160px rgba(26, 32, 44, .10);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cover-dust i {
-    animation: none;
-    opacity: .35;
-  }
-}
+/* 首屏打开时，换肤浮层需要浮在首屏之上，否则调色板被挡住 */
+body.boot-open .skin-panel { z-index: 2147483647; }
 
-/* 4) 内容层：所有文字按钮浮在肌理之上 -------------------------------------- */
+/* 4) 内容层 ---------------------------------------------------------------- */
 .cover-content {
   position: relative;
   z-index: 10;
@@ -179,7 +121,7 @@ html.has-cursor #force-cover-page [role="button"] { cursor: none !important; }
   margin: auto;
   text-align: center;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-  color: #1a202c;
+  color: inherit;
 }
 
 .cover-hero {
@@ -212,9 +154,9 @@ html.has-cursor #force-cover-page [role="button"] { cursor: none !important; }
   letter-spacing: -.03em;
   text-align: center;
   margin: 0 0 16px;
-  color: #1a202c;
+  color: var(--text-color, #f8fafc);
   font-family: inherit;
-  transition: color .8s ease, text-shadow .8s ease;
+  transition: color .5s ease, text-shadow .5s ease;
 }
 
 .main-title > span {
@@ -222,14 +164,26 @@ html.has-cursor #force-cover-page [role="button"] { cursor: none !important; }
   transition: all .4s cubic-bezier(.16, 1, .3, 1);
 }
 
+html[data-mode="dark"] .main-title {
+  text-shadow:
+    0 0 28px color-mix(in srgb, var(--accent-color, #CCFF00) 22%, transparent),
+    0 0 90px color-mix(in srgb, var(--accent-color, #CCFF00) 10%, transparent);
+}
+
+html[data-mode="light"] .main-title {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .8);
+}
+
 .sub-title {
-  margin: 0 0 60px;
+  margin: 0 0 56px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   letter-spacing: .3em;
   text-indent: .3em;
   opacity: .72;
   font-size: .8rem;
   text-transform: uppercase;
+  color: inherit;
+  transition: color .5s ease;
 }
 
 /* 7) 按钮容器 -------------------------------------------------------------- */
@@ -246,11 +200,13 @@ html.has-cursor #force-cover-page [role="button"] { cursor: none !important; }
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
-  margin-bottom: 30px;
+  margin-bottom: 26px;
 }
 
-/* 8) 入口按钮：透明底 + 1px 极细半透明边，hover 发光并轻微扩散字距 ---------- */
+/* 8) 入口按钮：透明底 + 1px 极细边，hover 发光并轻微扩散字距 ---------------- */
 .cover-btn {
+  -webkit-appearance: none;
+  appearance: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -267,17 +223,15 @@ html.has-cursor #force-cover-page [role="button"] { cursor: none !important; }
   white-space: nowrap;
   text-decoration: none;
   text-transform: uppercase;
-  border: 1px solid rgba(26, 32, 44, .18);
-  color: #1a202c;
-  background: transparent !important;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  color: var(--text-color, #f8fafc);
+  border: 1px solid color-mix(in srgb, var(--text-color, #f8fafc) 24%, transparent);
+  background: transparent;
   transition:
     transform .38s cubic-bezier(.16, 1, .3, 1),
     border-color .38s ease,
     box-shadow .38s ease,
     letter-spacing .38s ease,
-    color .3s ease !important;
+    color .5s ease;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   box-shadow: none;
@@ -292,140 +246,82 @@ html.has-cursor #force-cover-page [role="button"] { cursor: none !important; }
   text-indent: .16em;
   outline: none;
 }
-.cover-btn:focus-visible,
-.tool-btn:focus-visible {
+
+.cover-btn:focus-visible {
   outline: 1px solid currentColor;
   outline-offset: 4px;
 }
 
-/* 9) 底部工具栏 ------------------------------------------------------------ */
-.tool-group {
-  position: relative;
+/* 9) 底部提示 -------------------------------------------------------------- */
+.boot-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  margin: 0;
   z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.tool-btn {
-  padding: 9px 18px;
-  border-radius: 999px;
-  border: 1px solid rgba(26, 32, 44, .18);
-  background: transparent !important;
-  color: #1a202c;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: .82rem;
-  letter-spacing: .04em;
-  text-indent: .04em;
-  line-height: 1;
-  cursor: pointer;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  transition:
-    transform .38s cubic-bezier(.16, 1, .3, 1),
-    border-color .38s ease,
-    box-shadow .38s ease,
-    letter-spacing .38s ease,
-    color .3s ease !important;
-  -webkit-tap-highlight-color: transparent;
-  box-shadow: none;
-}
-
-.tool-btn:hover,
-.tool-btn:focus-visible {
-  transform: translateY(-1px);
-  border-color: currentColor;
-  box-shadow: 0 0 18px -6px currentColor, inset 0 0 14px -12px currentColor;
-  letter-spacing: .12em;
-  text-indent: .12em;
-  outline: none;
+  font-size: 9px;
+  letter-spacing: .24em;
+  text-indent: .24em;
+  white-space: nowrap;
+  opacity: .38;
+  color: inherit;
+  pointer-events: none;
 }
 
 /* 10) 终极物理按压 --------------------------------------------------------- */
-.cover-btn:active,
-.tool-btn:active {
+.cover-btn:active {
   transform: scale(.94) translateY(1px) !important;
   box-shadow: inset 0 4px 10px rgba(0, 0, 0, .2) !important;
   transition: transform .1s !important;
 }
 
-/* 11) 白天模式：高对比工业风 ----------------------------------------------- */
-#force-cover-page[data-mode="light"] {
-  background: linear-gradient(135deg, #f0f2f5 0%, #e0e5ec 100%) !important;
+/* 11) 明暗两套细微差异 ----------------------------------------------------- */
+html[data-mode="light"] .cover-btn {
+  border-color: color-mix(in srgb, var(--text-color, #1a202c) 20%, transparent);
 }
-
-#force-cover-page[data-mode="light"] .main-title,
-#force-cover-page[data-mode="light"] .sub-title,
-#force-cover-page[data-mode="light"] .cover-btn,
-#force-cover-page[data-mode="light"] .tool-btn {
-  color: #1a202c !important; /* 极深灰黑 */
-  border-color: rgba(26, 32, 44, .18) !important;
-  text-shadow: none !important;
+html[data-mode="light"] .cover-btn:hover,
+html[data-mode="light"] .cover-btn:focus-visible {
+  border-color: rgba(26, 32, 44, .62);
+  box-shadow: 0 0 22px -7px rgba(26, 32, 44, .42),
+              inset 0 0 16px -14px rgba(26, 32, 44, .6);
 }
-
-#force-cover-page[data-mode="light"] .cover-btn:hover,
-#force-cover-page[data-mode="light"] .cover-btn:focus-visible,
-#force-cover-page[data-mode="light"] .tool-btn:hover,
-#force-cover-page[data-mode="light"] .tool-btn:focus-visible {
-  background: transparent !important;
-  border-color: rgba(26, 32, 44, .62) !important;
-  box-shadow: 0 0 22px -7px rgba(26, 32, 44, .45), inset 0 0 16px -14px rgba(26, 32, 44, .6) !important;
-}
-
-#force-cover-page[data-mode="light"] .pure-logo {
+html[data-mode="light"] .pure-logo {
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .18));
 }
-
-/* 12) 黑夜模式：深海赛博风 ------------------------------------------------- */
-#force-cover-page[data-mode="dark"] {
-  background: radial-gradient(circle at 50% 0%, #1a2333 0%, #090a0f 70%) !important;
-}
-
-#force-cover-page[data-mode="dark"] .main-title,
-#force-cover-page[data-mode="dark"] .sub-title,
-#force-cover-page[data-mode="dark"] .cover-btn,
-#force-cover-page[data-mode="dark"] .tool-btn {
-  color: #f8fafc !important; /* 纯白 */
-  border-color: rgba(248, 250, 252, .24) !important;
-  text-shadow: 0 0 20px rgba(56, 189, 248, .2) !important; /* 鹰角冰蓝微光 */
-}
-
-#force-cover-page[data-mode="dark"] .cover-btn:hover,
-#force-cover-page[data-mode="dark"] .cover-btn:focus-visible,
-#force-cover-page[data-mode="dark"] .tool-btn:hover,
-#force-cover-page[data-mode="dark"] .tool-btn:focus-visible {
-  background: transparent !important;
-  border-color: rgba(248, 250, 252, .85) !important;
-  box-shadow: 0 0 26px -6px rgba(248, 250, 252, .45), inset 0 0 18px -14px rgba(248, 250, 252, .8) !important;
-}
-
-#force-cover-page[data-mode="dark"] .pure-logo {
+html[data-mode="dark"] .pure-logo {
   filter: drop-shadow(0 0 18px rgba(56, 189, 248, .28));
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent-color, #CCFF00) 26%, transparent));
 }
 
-/* 13) 手机端适配 ----------------------------------------------------------- */
+/* 12) 手机端适配 ----------------------------------------------------------- */
 @media (max-width: 768px) {
-  #force-cover-page { overflow-y: auto; }
+  #boot-screen { padding: 18px; }
   .cover-content { padding: 0 4px; }
   .main-title { font-size: clamp(2.4rem, 12vw, 4rem); }
-  .sub-title { margin-bottom: 42px; font-size: .7rem; letter-spacing: .24em; text-indent: .24em; }
+  .sub-title {
+    margin-bottom: 40px;
+    font-size: .7rem;
+    letter-spacing: .24em;
+    text-indent: .24em;
+  }
   .btn-group { gap: 10px; }
   .cover-btn { min-width: 0; padding: 12px 18px; font-size: .84rem; }
+  .boot-hint { bottom: 16px; font-size: 8px; letter-spacing: .16em; text-indent: .16em; }
 }
 
 @media (max-width: 480px) {
   .btn-group { width: 100%; max-width: 320px; flex-direction: column; }
   .cover-btn { width: 100%; }
-  .tool-group { gap: 8px; }
+  .boot-hint { display: none; }
 }
 
-/* 15) 减少动态 ------------------------------------------------------------- */
+/* 13) 减少动态 ------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  #force-cover-page { transition: none; }
+  #boot-screen { transition: transform 0s, background-color .5s ease, color .5s ease; }
   .pure-logo { animation: none; }
   .main-title > span,
-  .cover-btn,
-  .tool-btn { transition: none; }
+  .cover-btn { transition: color .5s ease, border-color .5s ease; }
+  .cover-btn:active { transform: none !important; }
 }

@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+/* 主题预置：在样式解析前先定下 html[data-mode]，避免独立首屏出现白闪 */
+(function () {
+  try {
+    var saved = window.localStorage && window.localStorage.getItem('hj-theme-v2');
+    var light = saved ? (saved === 'light' || saved === 'silver')
+                      : !window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-mode', light ? 'light' : 'dark');
+  } catch (e) { /* 隐私模式忽略 */ }
+})();
+</script>
 <meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块），1080×1920 竖版机能风排版，免费下载源文件。">
 <meta name="keywords" content="每日海报,气象海报,视觉排版,鹰角风,机能风,长沙天气,设计实验,瑞士风格,数据可视化,免费海报,Hypergryph">
 <meta name="author" content="HJ-POSTER">
@@ -715,7 +726,36 @@
 <script src="scripts/site-nav.js" defer></script>
 <script src="scripts/site-quickbar.js" defer></script>
 </head>
-<body data-scroll="1" class="has-site-nav has-quickbar">
+<body data-scroll="1" class="has-site-nav has-quickbar is-booting">
+
+<!-- ==========================================================================
+     BOOT · 独立首屏（100vh）
+     封面不再是动态注入的遮罩层，而是 DOM 中固定的第一屏 Section。
+     画廊 .wrap 位于其下方；[ ENTER LAB ] 触发首屏 translateY(-100%) 上滑。
+     ========================================================================== -->
+<section id="boot-screen" class="boot-screen" aria-label="DAILY WEATHER LAB / 每日气象实验室">
+  <canvas id="weather-canvas" class="boot-canvas" aria-hidden="true"></canvas>
+  <div class="cover-content">
+    <div class="cover-hero">
+      <img src="logo.svg" class="pure-logo" alt="HJ-POSTER">
+      <h1 class="main-title"><span data-i18n="cover_title">每日气象</span></h1>
+      <p class="sub-title" data-i18n="cover_sub">设计实验室 / 2026</p>
+    </div>
+    <div class="btn-container">
+      <div class="btn-group">
+        <button type="button" class="cover-btn" id="force-enter-btn">
+          <span data-i18n="cover_enter">进入实验室</span>
+        </button>
+        <a href="projects.html" class="cover-btn"><span data-i18n="cover_projects">作品</span></a>
+        <a href="archive.html" class="cover-btn"><span data-i18n="cover_archive">归档</span></a>
+        <a href="projects.html#about" class="cover-btn"><span data-i18n="cover_about">关于</span></a>
+        <a href="resources.html" class="cover-btn"><span data-i18n="cover_studio">工作室</span></a>
+      </div>
+    </div>
+    <p class="boot-hint" aria-hidden="true">[ CLICK ANYWHERE · AUDIO ON ]</p>
+  </div>
+</section>
+
 <div class="site-quickbar" id="site-quickbar" role="group" aria-label="全局显示控制 / Global display controls">
   <button class="sq-btn sq-home" id="sq-home" type="button" aria-label="返回首页封面 / Back to cover" title="返回首页封面 / Back to cover">
     <svg class="sq-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10.4 12 4l8 6.4V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></svg>
@@ -2903,464 +2943,8 @@
 
 </script>
 
-<!-- COVER · 封面层（样式见 styles/cover.css） -->
-<script>
-/* ==========================================================================
-   COVER · 封面层（样式见 styles/cover.css）
-   1) 实时天气粒子：Open-Meteo 抓取长沙天气，自动切换 rain / snow / clear
-   2) 纯净 Logo + 巨型极简标题
-   3) 入口按钮：透明底 + 1px 细边，hover 发光
-   4) 工具区：语言 / 白天黑夜（data-mode light|dark）
-   ========================================================================== */
-(function () {
-  'use strict';
-
-  var COVER_ID = 'force-cover-page';
-  var reduced = false;
-  try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-  // 与 cover.css 中 #force-cover-page 的 transition 时长保持一致
-  var SLIDE_MS = reduced ? 0 : 800;
-
-  var coverEl = null;       // 当前封面节点
-  var field = null;         // 当前粒子场实例
-  var savedOverflow = '';   // 打开封面前 body 的 overflow
-  var closeTimer = 0;
-  var coverLangSync = null; // 封面语言同步回调（关闭时解绑）
-
-  function currentMode() {
-    var docMode = document.documentElement.getAttribute('data-mode');
-    var bodyMode = document.body ? document.body.getAttribute('data-mode') : '';
-    return (bodyMode || docMode) === 'light' ? 'light' : 'dark';
-  }
-
-  /* skin.js 切换主题时同步封面明暗，粒子颜色当帧立即跟随 */
-  function onSkinChange() {
-    if (!coverEl) return;
-    var mode = currentMode();
-    coverEl.setAttribute('data-mode', mode);
-    if (field && typeof field.repaint === 'function') field.repaint();
-  }
-
-  /* ---------- 1. 实时天气粒子引擎（Open-Meteo · 长沙） ---------------------- */
-
-  function mountWeatherEngine() {
-    var canvas = document.getElementById('weather-canvas');
-    if (!canvas) {
-      canvas = document.createElement('canvas');
-      canvas.id = 'weather-canvas';
-      canvas.style.cssText = 'position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3;';
-      var coverPage = document.getElementById('force-cover-page');
-      if (coverPage) coverPage.insertBefore(canvas, coverPage.firstChild);
-    }
-    if (!canvas.parentNode) return null;
-
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-
-    var particles = [];
-    var currentWeather = 'clear';
-    var mouse = { x: null, y: null };
-    var rafId = 0;
-    var stopped = false;
-    var lastT = 0;
-    var clock = 0;
-    var TAU = Math.PI * 2;
-
-    function onMove(e) {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-    }
-    function onLeave() {
-      mouse.x = null;
-      mouse.y = null;
-    }
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseleave', onLeave);
-
-    var resizeTimer = 0;
-    function resizeCanvas() {
-      canvas.width = Math.max(1, window.innerWidth);
-      canvas.height = Math.max(1, window.innerHeight);
-    }
-    function onResize() {
-      clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(function () {
-        resizeCanvas();
-        initParticles(currentWeather);
-      }, 140);
-    }
-    window.addEventListener('resize', onResize);
-    resizeCanvas();
-
-    // 先铺一层常驻萤火尘，不等天气接口回来，首帧就有细腻粒子
-    initParticles('clear');
-
-    // 2. 实时请求长沙天气数据 (Open-Meteo)
-    fetch('https://api.open-meteo.com/v1/forecast?latitude=28.19&longitude=112.98&current_weather=true')
-      .then(res => res.json())
-      .then(data => {
-        const code = data.current_weather.weathercode;
-        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
-          currentWeather = 'rain';
-        } else if (code >= 71 && code <= 77) {
-          currentWeather = 'snow';
-        } else {
-          currentWeather = 'clear';
-        }
-        initParticles(currentWeather);
-      })
-      .catch(() => {
-        initParticles('clear');
-      });
-
-    // 3. 初始化粒子：晴/多云 = 萤火尘埃；雨 = 细斜线；雪 = 柔圆点
-    function initParticles(weather) {
-      currentWeather = weather;
-      particles = [];
-      var w = canvas.width;
-      var h = canvas.height;
-      var count = weather === 'rain' ? 96 : (weather === 'snow' ? 64 : (reduced ? 32 : 72));
-
-      for (var i = 0; i < count; i++) {
-        if (weather === 'rain') {
-          particles.push({
-            x: Math.random() * w,
-            y: Math.random() * h,
-            size: Math.random() * 1.1 + 0.45,
-            vx: Math.random() * 1.2 - 0.6,
-            vy: Math.random() * 8 + 8,
-            alpha: Math.random() * 0.3 + 0.14,
-            phase: Math.random() * TAU,
-            twinkle: 0,
-            sway: 0,
-            swaySpeed: 0,
-            warm: false
-          });
-        } else if (weather === 'snow') {
-          particles.push({
-            x: Math.random() * w,
-            y: Math.random() * h,
-            size: Math.random() * 1.5 + 0.6,
-            vx: Math.random() * 0.35 - 0.18,
-            vy: Math.random() * 0.55 + 0.28,
-            alpha: Math.random() * 0.34 + 0.16,
-            phase: Math.random() * TAU,
-            twinkle: Math.random() * 0.0008 + 0.0002,
-            sway: Math.random() * 0.28 + 0.1,
-            swaySpeed: Math.random() * 0.0007 + 0.0002,
-            warm: false
-          });
-        } else {
-          // 尘埃：极小、极慢、带呼吸式明灭，部分偏暖像萤火，部分偏冷像浮尘
-          particles.push({
-            x: Math.random() * w,
-            y: Math.random() * h,
-            size: Math.random() * 1.25 + 0.35,
-            vx: Math.random() * 0.1 - 0.05,
-            vy: -(Math.random() * 0.1 + 0.012),
-            alpha: Math.random() * 0.28 + 0.1,
-            phase: Math.random() * TAU,
-            twinkle: Math.random() * 0.0016 + 0.0004,
-            sway: Math.random() * 0.36 + 0.12,
-            swaySpeed: Math.random() * 0.0009 + 0.0002,
-            warm: Math.random() < 0.6
-          });
-        }
-      }
-    }
-
-    // 4. 渲染循环：单 rAF、按 16.67ms 归一化速度，切后台自动停
-    function draw(now) {
-      if (stopped || !canvas.parentNode) return;
-
-      if (!lastT) lastT = now || 0;
-      var dt = now ? (now - lastT) / 16.667 : 1;
-      if (!isFinite(dt) || dt <= 0) dt = 1;
-      dt = Math.min(dt, 2.5);
-      lastT = now || lastT;
-      clock += dt;
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      var light = currentMode() === 'light';
-      var warmTone = light ? 'rgba(24, 30, 42, 1)' : 'rgba(255, 226, 168, 1)';
-      var coolTone = light ? 'rgba(38, 50, 68, 1)' : 'rgba(206, 233, 255, 1)';
-      var rainTone = light ? 'rgba(30, 64, 120, 1)' : 'rgba(150, 200, 255, 1)';
-      var snowTone = light ? 'rgba(52, 62, 80, 1)' : 'rgba(255, 255, 255, 1)';
-      var touchR = currentWeather === 'clear' ? 82 : 120;
-
-      for (var i = 0; i < particles.length; i++) {
-        var p = particles[i];
-
-        // 鼠标轻推：萤火虫只是被气流拂开，不追随、不闪烁抖动
-        if (mouse.x !== null) {
-          var dx = p.x - mouse.x;
-          var dy = p.y - mouse.y;
-          var dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < touchR && dist > 0.01) {
-            var force = (1 - dist / touchR) * (currentWeather === 'clear' ? 0.6 : 2.4);
-            p.x += (dx / dist) * force;
-            p.y += (dy / dist) * force;
-          }
-        }
-
-        if (currentWeather === 'rain') {
-          ctx.globalAlpha = p.alpha;
-          ctx.strokeStyle = rainTone;
-          ctx.lineWidth = p.size;
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x + p.vx * 2.2, p.y + p.vy * 1.6);
-          ctx.stroke();
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-        } else if (currentWeather === 'snow') {
-          ctx.globalAlpha = p.alpha * (0.72 + 0.28 * Math.sin(clock * p.twinkle + p.phase));
-          ctx.fillStyle = snowTone;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, TAU);
-          ctx.fill();
-          p.x += (p.vx + Math.sin(clock * p.swaySpeed + p.phase) * p.sway) * dt;
-          p.y += p.vy * dt;
-        } else {
-          var breathe = 0.5 + 0.5 * Math.sin(clock * p.twinkle + p.phase);
-          var a = p.alpha * (0.45 + 0.55 * breathe);
-          ctx.fillStyle = p.warm ? warmTone : coolTone;
-          // 外晕：极淡，制造萤火般柔光，不糊住文字
-          ctx.globalAlpha = a * 0.1;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size * 3.6, 0, TAU);
-          ctx.fill();
-          // 核心
-          ctx.globalAlpha = a;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, TAU);
-          ctx.fill();
-          p.x += (p.vx + Math.sin(clock * p.swaySpeed + p.phase) * p.sway * 0.6) * dt;
-          p.y += p.vy * dt;
-        }
-
-        // 越界回收：上方飘出从底部回来，左右从另一侧回来，避免闪断
-        if (p.y < -12) {
-          p.y = canvas.height + 12;
-          p.x = Math.random() * canvas.width;
-        } else if (p.y > canvas.height + 12) {
-          p.y = -12;
-          p.x = Math.random() * canvas.width;
-        }
-        if (p.x < -12) p.x = canvas.width + 12;
-        else if (p.x > canvas.width + 12) p.x = -12;
-      }
-      ctx.globalAlpha = 1;
-
-      // 减少动态：只画一帧静态微光，不持续消耗 GPU
-      if (reduced) {
-        rafId = 0;
-        return;
-      }
-      rafId = requestAnimationFrame(draw);
-    }
-
-    function start() {
-      stopped = false;
-      if (!rafId) rafId = requestAnimationFrame(draw);
-    }
-
-    function pause() {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-
-    function resume() {
-      if (!stopped && !rafId) rafId = requestAnimationFrame(draw);
-    }
-
-    function stop() {
-      stopped = true;
-      pause();
-      clearTimeout(resizeTimer);
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseleave', onLeave);
-      window.removeEventListener('resize', onResize);
-    }
-
-    return { start: start, stop: stop, pause: pause, resume: resume, repaint: function () {} };
-  }
-  /* ---------- 2. 封面 DOM ------------------------------------------------- */
-
-  /* 纯 CSS 漂浮微尘：30 个 span，由 transform/opacity 驱动，不占用主线程 */
-  function buildDust() {
-    var dust = document.createElement('div');
-    dust.className = 'cover-dust';
-    dust.setAttribute('aria-hidden', 'true');
-    var reduced = window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var count = reduced ? 0 : 30;
-    var html = [];
-    for (var i = 0; i < count; i++) {
-      var size = (1 + Math.random() * 2.2).toFixed(1);
-      var left = (Math.random() * 100).toFixed(2);
-      var dur = (18 + Math.random() * 16).toFixed(1);
-      var delay = (-Math.random() * dur).toFixed(1);
-      var dx = (Math.random() * 90 - 45).toFixed(0);
-      var o = (0.22 + Math.random() * 0.45).toFixed(2);
-      html.push('<i style="--d:' + size + 'px;left:' + left + '%;--dur:' + dur +
-        's;--delay:' + delay + 's;--dx:' + dx + 'px;--o:' + o + '"></i>');
-    }
-    dust.innerHTML = html.join('');
-    return dust;
-  }
-
-  function buildCover() {
-    var layer = document.createElement('div');
-    layer.id = COVER_ID;
-    layer.tabIndex = -1;
-    layer.setAttribute('role', 'dialog');
-    layer.setAttribute('aria-modal', 'true');
-    layer.setAttribute('aria-label', 'DAILY WEATHER LAB 封面');
-    // 明暗先落到容器上，避免首帧闪一下默认配色
-    layer.setAttribute('data-mode', currentMode());
-
-    var inner = document.createElement('div');
-    inner.className = 'cover-content';
-    inner.innerHTML = [
-      '<div class="cover-hero">',
-      '  <img src="assets/logo.svg" class="pure-logo" alt="Logo">',
-      '  <h1 class="main-title">',
-      '    <span data-en="DAILY WEATHER" data-zh="每日气象">每日气象</span>',
-      '  </h1>',
-      '  <p class="sub-title" data-en="DESIGN LAB / 2026" data-zh="设计实验室 / 2026">设计实验室 / 2026</p>',
-      '</div>',
-      '<div class="btn-container">',
-      '  <div class="btn-group">',
-      '    <a href="#" class="cover-btn" id="force-enter-btn"><span data-en="ENTER LAB" data-zh="进入实验室">进入实验室</span></a>',
-      '    <a href="projects.html" class="cover-btn"><span data-en="PROJECTS" data-zh="作品">作品</span></a>',
-      '    <a href="archive.html" class="cover-btn"><span data-en="ARCHIVE" data-zh="归档">归档</span></a>',
-      '    <a href="projects.html#about" class="cover-btn"><span data-en="ABOUT" data-zh="关于">关于</span></a>',
-      '    <a href="resources.html" class="cover-btn"><span data-en="STUDIO" data-zh="工作室">工作室</span></a>',
-      '  </div>',
-      '</div>'
-    ].join('');
-    layer.appendChild(buildDust());
-    layer.appendChild(inner);
-    return layer;
-  }
-
-  /* ---------- 3. 打开 / 关闭 ---------------------------------------------- */
-
-  function openCover() {
-    if (coverEl) return;
-
-    // 清理上一次关闭动画可能残留的节点与计时器
-    clearTimeout(closeTimer);
-    var stale = document.getElementById(COVER_ID);
-    if (stale) stale.remove();
-
-    // 记录并锁定主站滚动
-    savedOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.body.classList.add('cover-open');
-
-    var layer = buildCover();
-    coverEl = layer;
-    document.body.appendChild(layer);
-
-    field = mountWeatherEngine();
-    if (field) field.start();
-    /* 暴露给全站 Lightbox：打开预览时暂停粒子，关闭时恢复，避免 Canvas 陪跑空转 */
-    window.__hjCoverParticles = field;
-
-    // 明暗切换：全站 skin.js 是唯一真相源，封面跟随 data-mode
-    document.addEventListener('hj:skinchange', onSkinChange);
-
-    // 先以 translateY(-100%) 完成首帧，再切到 0，确保上滑入场过渡生效
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        if (coverEl === layer) {
-          layer.classList.add('is-open');
-          layer.focus({ preventScroll: true });
-        }
-      });
-    });
-
-    var enter = layer.querySelector('#force-enter-btn');
-    if (enter) enter.addEventListener('click', function (e) {
-      e.preventDefault();
-      closeCover();
-    });
-
-    /* 封面语言切换：与全站 i18n 共用同一状态（localStorage 记忆），
-       标题、副标题与全部入口按钮一起切换，不再独立维护一份语言变量 */
-    function syncCoverLang() {
-      var active = document.documentElement.getAttribute('data-lang');
-      if (window.HJ_I18N && window.HJ_I18N.lang) active = window.HJ_I18N.lang;
-      var toZh = active !== 'en';
-      var els = layer.querySelectorAll('.cover-content [data-en]');
-      Array.prototype.forEach.call(els, function (el) {
-        var text = toZh ? el.getAttribute('data-zh') : el.getAttribute('data-en');
-        if (text !== null && el.textContent !== text) el.textContent = text;
-      });
-    }
-    coverLangSync = syncCoverLang;
-    window.addEventListener('hj:langchange', coverLangSync);
-    syncCoverLang();
-
-    document.addEventListener('keydown', onKeydown);
-  }
-
-  function closeCover() {
-    if (!coverEl) return;
-
-    var layer = coverEl;
-    coverEl = null;
-    document.removeEventListener('keydown', onKeydown);
-    document.removeEventListener('hj:skinchange', onSkinChange);
-    if (coverLangSync) {
-      window.removeEventListener('hj:langchange', coverLangSync);
-      coverLangSync = null;
-    }
-
-    // 封面开始隐藏即暂停粒子动画，节省性能
-    window.__hjCoverParticles = null;
-    if (field) {
-      field.stop();
-      field = null;
-    }
-
-    layer.classList.remove('is-open');
-    layer.classList.add('is-closing');
-
-    clearTimeout(closeTimer);
-    closeTimer = window.setTimeout(function () {
-      if (coverEl) return;   // 期间又重新打开了封面，交给新实例收尾
-      if (layer.parentNode) layer.remove();
-      // 恢复主站滚动
-      document.body.style.overflow = savedOverflow;
-      document.body.classList.remove('cover-open');
-    }, SLIDE_MS);
-  }
-
-  function onKeydown(e) {
-    if (e.key === 'Escape' && coverEl) closeCover();
-  }
-
-  /* ---------- 4. 启动 ------------------------------------------------------ */
-
-  function init() {
-    openCover();   // 首次进入：封面自上滑入并锁住滚动
-  }
-
-  /* 供全站悬浮控制条 [ HOME ] 调用：已在首页时直接重新打开封面 */
-  window.__hjOpenCover = openCover;
-
-  // 放到 DOMContentLoaded 之后执行，确保 skin.js 已应用主题
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
-
-</script>
+<!-- BOOT · 独立首屏：粒子场与上滑退场逻辑见 scripts/boot.js -->
+<script src="scripts/boot.js"></script>
 
 <!-- ==================================================================
      画廊沉浸式全屏阅览（Lightbox）—— 原生 JS，无第三方依赖

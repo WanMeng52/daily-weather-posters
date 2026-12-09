@@ -135,11 +135,13 @@ body{
   --panel:var(--panel-color);
   background:var(--bg-color);
   color:var(--text-color);
-  transition:background-color .6s ease-in-out,color .6s ease-in-out,border-color .6s ease-in-out;
+  /* 全局明暗切换：背景 / 文字 / 边框同步渐变，避免生硬闪烁 */
+  transition:background-color .5s ease,color .5s ease,border-color .5s ease;
 }
 
 /* ---------- 3a. 明暗切换：主要容器的色彩呼吸过渡 ---------- */
 /* 换肤时背景 / 文字 / 边框一起缓慢渐变，而不是瞬间闪变 */
+#boot-screen,
 #cover-page,
 #bg-environment,
 .top,
@@ -163,13 +165,13 @@ body{
 .site-footer,
 .enter-archive,
 .archive-link{
-  transition:background-color .6s ease-in-out,color .6s ease-in-out,border-color .6s ease-in-out;
+  transition:background-color .5s ease,color .5s ease,border-color .5s ease;
 }
 
 /* 画廊卡片保留原有上浮 / 发光过渡，仅并入选色过渡 */
 .grid .card{
   transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .32s ease,
-             background-color .6s ease-in-out,color .6s ease-in-out,border-color .6s ease-in-out;
+             background-color .5s ease,color .5s ease,border-color .5s ease;
 }
 
 
