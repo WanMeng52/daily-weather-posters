@@ -835,6 +835,19 @@
     <span>DAILY ARCHIVE · 按天分组 · CLICK TO EXPAND</span>
   </div>
 
+  <!-- HUD · 流派筛选：数据来自 manifest.json 的 style 标签，纯前端过滤已加载节点 -->
+  <nav class="hud-filter" id="hud-filter" aria-label="按设计流派筛选 / Filter by genre">
+    <span class="hud-filter-k">STYLE <b>/ GENRE</b></span>
+    <div class="hud-filter-btns" role="group" aria-label="设计流派">
+      <button type="button" class="hud-fbtn is-on" data-genre="ALL" aria-pressed="true">[ ALL ]<b class="hud-fn" data-g="ALL">00</b></button>
+      <button type="button" class="hud-fbtn" data-genre="BAUHAUS" aria-pressed="false">[ BAUHAUS ]<b class="hud-fn" data-g="BAUHAUS">00</b></button>
+      <button type="button" class="hud-fbtn" data-genre="CYBERPUNK" aria-pressed="false">[ CYBERPUNK ]<b class="hud-fn" data-g="CYBERPUNK">00</b></button>
+      <button type="button" class="hud-fbtn" data-genre="MINIMAL" aria-pressed="false">[ MINIMAL ]<b class="hud-fn" data-g="MINIMAL">00</b></button>
+      <button type="button" class="hud-fbtn" data-genre="EDITORIAL" aria-pressed="false">[ EDITORIAL ]<b class="hud-fn" data-g="EDITORIAL">00</b></button>
+    </div>
+    <span class="hud-filter-state" id="hud-filter-state">00 / 00 FILES</span>
+  </nav>
+
   <main class="day-archive" id="timeline" aria-label="按天分组的档案盒" aria-busy="true">
     <div class="day-state" id="day-state"><b>LOADING</b> /*/ MANIFEST.JSON</div>
   </main>
@@ -2107,6 +2120,39 @@
     return 'typo';
   }
 
+  /* ---------- 流派映射：manifest style → 画廊四大流派 ---------- */
+  var STYLE_GENRE = {
+    'bauhaus': 'BAUHAUS', 'bauhaus-min': 'BAUHAUS', 'constructivism': 'BAUHAUS',
+    'ru-construct': 'BAUHAUS', 'memphis': 'BAUHAUS', 'memphis-max': 'BAUHAUS',
+    'brutalism': 'BAUHAUS', 'deconstructivism': 'BAUHAUS', 'deconstruct': 'BAUHAUS',
+    'op-art': 'BAUHAUS', 'popdots': 'BAUHAUS',
+    'cyberpunk': 'CYBERPUNK', 'glitch': 'CYBERPUNK', 'glitch-art': 'CYBERPUNK',
+    'vaporwave': 'CYBERPUNK', 'vaporwave-vhs': 'CYBERPUNK', 'y2k': 'CYBERPUNK',
+    'y2k-chrome': 'CYBERPUNK', 'acid-pop': 'CYBERPUNK', 'terminal': 'CYBERPUNK',
+    'wasteland': 'CYBERPUNK', 'datatech': 'CYBERPUNK',
+    'minimalism': 'MINIMAL', 'minimalnature': 'MINIMAL', 'swiss': 'MINIMAL',
+    'wabi-sabi': 'MINIMAL', 'neo-chinese': 'MINIMAL', 'neumorphism': 'MINIMAL',
+    'glassmorphism': 'MINIMAL', 'ui': 'MINIMAL',
+    'editorial': 'EDITORIAL', 'magazine': 'EDITORIAL', 'art-deco': 'EDITORIAL',
+    'spatial': 'EDITORIAL', 'dataviz': 'EDITORIAL', 'isometric': 'EDITORIAL',
+    'risograph': 'EDITORIAL', 'maximalism': 'EDITORIAL'
+  };
+
+  function genreOf(e) {
+    if (!e) return 'EDITORIAL';
+    var raw = String(e.style || '').toLowerCase().replace(/[\s_]+/g, '-');
+    if (STYLE_GENRE[raw]) return STYLE_GENRE[raw];
+    var s = String((e.styleName || '') + ' ' + (e.style || '') + ' ' + (e.styleZh || '')).toLowerCase();
+    if (/bauhaus|包豪斯|construct|构成|memphis|孟菲斯|brutal|粗野|deconstruct|解构|op.?art|欧普|pop/.test(s)) return 'BAUHAUS';
+    if (/cyber|赛博|glitch|故障|vapor|蒸汽|y2k|千禧|acid|酸性|terminal|终端|wasteland|废土|tech|数据/.test(s)) return 'CYBERPUNK';
+    if (/minimal|极简|swiss|瑞士|wabi|侘寂|neo.?chinese|新中式|neumorph|新拟态|glass|玻璃|界面|\bui\b/.test(s)) return 'MINIMAL';
+    if (/editorial|杂志|art.?deco|装饰|spatial|空间|isometric|轴测|magazine|riso|孔版|maximal|极繁|dataviz|数据可视/.test(s)) return 'EDITORIAL';
+    var mod = String(e.module || '').toUpperCase();
+    if (mod === 'SPATIAL') return 'EDITORIAL';
+    if (mod === 'UI' || mod === 'IP') return 'MINIMAL';
+    return 'EDITORIAL';
+  }
+
   /* ---------- 气象标注：优先读 manifest，缺数据时用确定性模拟兜底 ---------- */
   /* 与 scripts/generate_history.mjs 同源的本地模拟：5–18℃ / 晴·多云·小雨 */
   function simWx(date) {
@@ -2242,6 +2288,9 @@
     a.className = 'day-thumb';
     a.href = href;
     a.title = title + ' · ' + date;
+    var genre = genreOf(e);
+    a.setAttribute('data-genre', genre);
+    if (activeGenre !== 'ALL' && genre !== activeGenre) a.hidden = true;
     a.innerHTML =
       '<span class="day-shot" data-src="' + esc(p) + '" data-title="' + esc(title) + '">' +
         '<span class="day-idx">' + pad2(i + 1) + '</span>' +
@@ -2255,6 +2304,9 @@
     var box = document.createElement('article');
     box.className = 'day-box';
     box.setAttribute('data-date', date);
+    /* 过滤/计数只依赖清单数据，不读取 DOM 文本 */
+    box.__entries = entries;
+    box.__date = date;
 
     var wx = weatherOf(entries, date);
     var shell = document.createElement('div');
@@ -2629,8 +2681,8 @@
     if (!head || !panel) return;
 
     if (open) {
-      /* 触屏（hover:none）改为手风琴：展开一个就收起其它 */
-      if (isHandheld()) {
+      /* 触屏（hover:none）改为手风琴：展开一个就收起其它；批量过滤时豁免 */
+      if (isHandheld() && !filterBulkOpen) {
         var opened = root.querySelectorAll('.day-box.is-open');
         for (var i = 0; i < opened.length; i++) {
           if (opened[i] !== box) setOpen(opened[i], false);
@@ -2697,13 +2749,16 @@
     });
   }, { passive: true });
 
-  /* ---------- 渲染：首屏只出最近 7 天，之后按批追加 ---------- */
-  var FIRST_BATCH = 7; /* 硬限制：初始只渲染最新 7 个档案盒，遏制 DOM 与内存飙升 */
-  var BATCH = 7;       /* 点“展开更多”后每次追加 7 天 */
+  /* ---------- 渲染：首屏只出最新 10 天，滚动到底部再由观察器追加 ---------- */
+  var FIRST_BATCH = 10; /* 初始化硬限制：只渲染最新 10 个档案盒（约 20+ 张海报） */
+  var BATCH = 10;       /* 每次滚动触底追加 10 天 */
   var days = [];
   var rendered = 0;
   var moreBtn = null;
   var revealIO = null;
+  var sentinel = null;
+  var sentinelIO = null;
+  var loadingBatch = false;
 
   function getRevealIO() {
     if (revealIO || reduced || !('IntersectionObserver' in window)) return revealIO;
@@ -2721,7 +2776,8 @@
   function syncMore() {
     if (!moreBtn) return;
     var left = days.length - rendered;
-    moreBtn.hidden = left <= 0;
+    /* 支持 IntersectionObserver 时隐藏按钮，改由不可见触发点自动加载 */
+    moreBtn.hidden = left <= 0 || ('IntersectionObserver' in window);
     moreBtn.innerHTML = '[ LOAD MORE ]' +
       (left > 0 ? '<em>' + pad2(left) + ' DAYS LEFT</em>' : '');
   }
@@ -2734,6 +2790,140 @@
     moreBtn.className = 'day-more';
     moreBtn.addEventListener('click', paintBatch);
     root.appendChild(moreBtn);
+    ensureSentinel();
+  }
+
+  /* ---------- 无限滚动：不可见触发点 + IntersectionObserver ----------
+     只监听一个底部哨兵，追加过程中用 loadingBatch 双帧节流，
+     days 耗尽后立即断开，绝不会形成滚动死循环。 */
+  function ensureSentinel() {
+    if (!sentinel) {
+      sentinel = document.createElement('div');
+      sentinel.id = 'day-sentinel';
+      sentinel.className = 'day-sentinel';
+      sentinel.setAttribute('aria-hidden', 'true');
+      root.appendChild(sentinel);
+    }
+    if (!('IntersectionObserver' in window) || sentinelIO) return;
+    sentinelIO = new IntersectionObserver(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].isIntersecting) { autoLoadBatch(); return; }
+      }
+    }, { rootMargin: '640px 0px 0px 0px', threshold: 0 });
+    sentinelIO.observe(sentinel);
+  }
+
+  function stopSentinel() {
+    if (sentinelIO && sentinel) sentinelIO.unobserve(sentinel);
+  }
+
+  function autoLoadBatch() {
+    if (loadingBatch) return;
+    if (rendered >= days.length) { stopSentinel(); return; }
+    loadingBatch = true;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        loadingBatch = false;
+        if (rendered < days.length) paintBatch();
+        else stopSentinel();
+      });
+    });
+  }
+
+  /* ---------- 流派筛选：直接切换已加载节点的可见性 ---------- */
+  var activeGenre = 'ALL';
+  var filterBulkOpen = false;
+  var filterBar = document.getElementById('hud-filter');
+  var filterState = document.getElementById('hud-filter-state');
+
+  function genreMatch(e) {
+    return activeGenre === 'ALL' || genreOf(e) === activeGenre;
+  }
+
+  function syncFilterCounts() {
+    if (!filterBar) return;
+    var counts = { ALL: 0, BAUHAUS: 0, CYBERPUNK: 0, MINIMAL: 0, EDITORIAL: 0 };
+    for (var i = 0; i < days.length; i++) {
+      var list = days[i].list || [];
+      for (var j = 0; j < list.length; j++) {
+        counts.ALL++;
+        var g = genreOf(list[j]);
+        if (counts[g] != null) counts[g]++;
+      }
+    }
+    var nums = filterBar.querySelectorAll('.hud-fn');
+    for (var k = 0; k < nums.length; k++) {
+      var key = nums[k].getAttribute('data-g');
+      nums[k].textContent = pad2(counts[key] || 0);
+    }
+    if (filterState) {
+      filterState.textContent = pad2(counts[activeGenre] || 0) + ' / ' + pad2(counts.ALL) + ' FILES';
+    }
+  }
+
+  function applyFilterToBox(box) {
+    var entries = box.__entries || [];
+    var hit = 0;
+    for (var i = 0; i < entries.length; i++) {
+      if (genreMatch(entries[i])) hit++;
+    }
+    var stack = box.closest('.day-stack');
+    var hide = activeGenre !== 'ALL' && hit === 0;
+    if (stack) stack.hidden = hide;
+    else box.hidden = hide;
+
+    var thumbs = box.querySelectorAll('.day-thumb');
+    for (var t = 0; t < thumbs.length; t++) {
+      thumbs[t].hidden = activeGenre !== 'ALL' &&
+        thumbs[t].getAttribute('data-genre') !== activeGenre;
+    }
+
+    if (hide) {
+      if (box.classList.contains('is-open')) setOpen(box, false);
+      unmountBox(box);
+      return;
+    }
+
+    /* 过滤命中时展开档案盒（以及二级“展开全部”），让匹配卡片立刻可见 */
+    if (activeGenre !== 'ALL' && hit > 0) {
+      if (!box.classList.contains('is-open')) setOpen(box, true);
+      var extraHit = 0;
+      for (var x = FIRST_VISIBLE; x < entries.length; x++) {
+        if (genreMatch(entries[x])) extraHit++;
+      }
+      var extra = box.querySelector('.day-grid-extra');
+      var btn = box.querySelector('.day-expand');
+      if (extraHit > 0 && extra && btn && !box.classList.contains('is-expanded')) {
+        toggleExtra(box, box.querySelector('.day-panel'), extra, btn, entries, box.__date);
+      }
+    }
+  }
+
+  function applyFilter() {
+    var boxes = root.querySelectorAll('.day-box');
+    /* 批量过滤展开时绕过移动端手风琴，否则只会剩最后一个命中盒 */
+    filterBulkOpen = true;
+    for (var i = 0; i < boxes.length; i++) applyFilterToBox(boxes[i]);
+    filterBulkOpen = false;
+    syncFilterCounts();
+    scheduleRebalance();
+  }
+
+  if (filterBar) {
+    filterBar.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('.hud-fbtn') : null;
+      if (!btn) return;
+      var genre = btn.getAttribute('data-genre') || 'ALL';
+      if (genre === activeGenre) return;
+      activeGenre = genre;
+      var all = filterBar.querySelectorAll('.hud-fbtn');
+      for (var i = 0; i < all.length; i++) {
+        var on = all[i] === btn;
+        all[i].classList.toggle('is-on', on);
+        all[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      applyFilter();
+    });
   }
 
   function paintBatch() {
@@ -2762,8 +2952,9 @@
       if (io) io.observe(fresh[i]);
       else fresh[i].classList.add('in');
     }
-    /* 新批次加入后立即校正一次封面/iframe 的装卸名额 */
-    scheduleRebalance();
+    /* 新批次按当前流派筛选状态同步可见性，并校正封面/iframe 装卸名额 */
+    applyFilter();
+    if (rendered >= days.length) stopSentinel();
   }
 
   function start(entries) {
@@ -2798,6 +2989,8 @@
       return { date: date, list: list };
     });
 
+    if (sentinelIO) { sentinelIO.disconnect(); sentinelIO = null; }
+    sentinel = null;
     root.innerHTML = '';
     moreBtn = null;
     root.classList.toggle('day-anim', !reduced);
@@ -2807,6 +3000,7 @@
       countEl.textContent = pad2(order.length) + ' DAYS · ' + pad2(total) + ' FILES';
     }
 
+    syncFilterCounts();
     paintBatch();
   }
 
