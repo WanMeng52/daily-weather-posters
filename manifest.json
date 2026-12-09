@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "dailyCount": 3,
   "constraint": "最高禁令：严禁纯线条图案与大面积斜纹；禁用任何由细线重复构成的底纹，只允许点阵、实心块面、微型 UI 组件（每张随机 2–3 枚）。唯一豁免：DATA 模块的条形码组件（不等宽条纹渐变，需用 BARCODE-ALLOW 标记包裹，见 V3 视觉引擎）。｜今天的设计必须与以往的排版结构不同，尝试使用你从未用过的 CSS 布局和动效｜请在流派基础上，加入极具破坏感或先锋性的微排版（如故意倾斜、错位、极窄边框），展现前瞻性",
   "bottomline": {
     "forbidOverlapOverflow": true,
@@ -35,6 +36,64 @@
       "viz": "gauge"
     },
     {
+      "date": "2026-12-09",
+      "file": "poster_20261209-2.html",
+      "module": "WEATHER",
+      "style": "y2k",
+      "styleName": "Y2K",
+      "styleZh": "千禧风",
+      "layout": "collage",
+      "motif": "chrome",
+      "idx": "047",
+      "slot": 2,
+      "dailyCount": 3,
+      "season": "WINTER",
+      "weather": {
+        "temp": 4.7,
+        "cond": "阴",
+        "hum": 79,
+        "wind": 10
+      },
+      "temp": 5,
+      "cond": "阴",
+      "term": "大雪",
+      "festival": "",
+      "photo": "assets/poster-photo-1444080748397-f442aa95c3e5-2026-12-09-daily3-2-y2k-0.webp",
+      "photoSource": "Unsplash / photo-1444080748397-f442aa95c3e5",
+      "palette": "sunset-waste",
+      "treatment": "halftone",
+      "viz": "line"
+    },
+    {
+      "date": "2026-12-09",
+      "file": "poster_20261209-3.html",
+      "module": "WEATHER",
+      "style": "glitch-art",
+      "styleName": "Glitch Art",
+      "styleZh": "故障艺术",
+      "layout": "frame",
+      "motif": "scan",
+      "idx": "048",
+      "slot": 3,
+      "dailyCount": 3,
+      "season": "WINTER",
+      "weather": {
+        "temp": 4.7,
+        "cond": "阴",
+        "hum": 79,
+        "wind": 10
+      },
+      "temp": 5,
+      "cond": "阴",
+      "term": "大雪",
+      "festival": "",
+      "photo": "assets/poster-photo-1486406146926-c627a92ad1ab-2026-12-09-daily3-3-glitch-art-0.webp",
+      "photoSource": "Unsplash / photo-1486406146926-c627a92ad1ab",
+      "palette": "morning-mist",
+      "treatment": "duotone",
+      "viz": "barcode+line"
+    },
+    {
       "date": "2026-12-08",
       "file": "poster_20261208.html",
       "module": "SPATIAL",
@@ -47,28 +106,6 @@
     },
     {
       "date": "2026-12-07",
-      "file": "poster_20261207-2.html",
-      "module": "WEATHER",
-      "style": "cyberpunk",
-      "styleName": "Cyberpunk",
-      "styleZh": "赛博朋克",
-      "layout": "split",
-      "motif": "hairlines",
-      "idx": "044"
-    },
-    {
-      "date": "2026-12-07",
-      "file": "poster_20261207-6.html",
-      "module": "WEATHER",
-      "style": "memphis",
-      "styleName": "Memphis",
-      "styleZh": "孟菲斯",
-      "layout": "collage",
-      "motif": "opart",
-      "idx": "043"
-    },
-    {
-      "date": "2026-12-07",
       "file": "poster_20261207.html",
       "module": "WEATHER",
       "style": "editorial",
@@ -77,6 +114,17 @@
       "layout": "split",
       "motif": "hairlines",
       "idx": "042"
+    },
+    {
+      "date": "2026-12-07",
+      "file": "poster_20261207-2.html",
+      "module": "WEATHER",
+      "style": "cyberpunk",
+      "styleName": "Cyberpunk",
+      "styleZh": "赛博朋克",
+      "layout": "split",
+      "motif": "hairlines",
+      "idx": "044"
     },
     {
       "date": "2026-12-07",
@@ -110,6 +158,17 @@
       "layout": "tiles",
       "motif": "stars",
       "idx": "039"
+    },
+    {
+      "date": "2026-12-07",
+      "file": "poster_20261207-6.html",
+      "module": "WEATHER",
+      "style": "memphis",
+      "styleName": "Memphis",
+      "styleZh": "孟菲斯",
+      "layout": "collage",
+      "motif": "opart",
+      "idx": "043"
     },
     {
       "date": "2026-12-06",
@@ -267,17 +326,6 @@
     },
     {
       "date": "2026-12-05",
-      "file": "poster_20261205-6.html",
-      "module": "WEATHER",
-      "style": "glitch-art",
-      "styleName": "Glitch Art",
-      "styleZh": "故障艺术",
-      "layout": "split",
-      "motif": "ticker",
-      "idx": "024"
-    },
-    {
-      "date": "2026-12-05",
       "file": "poster_20261205-3.html",
       "module": "SPATIAL",
       "style": "neumorphism",
@@ -310,6 +358,17 @@
       "idx": "021"
     },
     {
+      "date": "2026-12-05",
+      "file": "poster_20261205-6.html",
+      "module": "WEATHER",
+      "style": "glitch-art",
+      "styleName": "Glitch Art",
+      "styleZh": "故障艺术",
+      "layout": "split",
+      "motif": "ticker",
+      "idx": "024"
+    },
+    {
       "date": "2026-12-04",
       "file": "poster_20261204-2.html",
       "module": "WEATHER",
@@ -319,17 +378,6 @@
       "layout": "frame",
       "motif": "stars",
       "idx": "020"
-    },
-    {
-      "date": "2026-12-04",
-      "file": "poster_20261204-6.html",
-      "module": "WEATHER",
-      "style": "constructivism",
-      "styleName": "Constructivism",
-      "styleZh": "构成主义",
-      "layout": "diagonal",
-      "motif": "grain",
-      "idx": "019"
     },
     {
       "date": "2026-12-04",
@@ -365,6 +413,17 @@
       "idx": "016"
     },
     {
+      "date": "2026-12-04",
+      "file": "poster_20261204-6.html",
+      "module": "WEATHER",
+      "style": "constructivism",
+      "styleName": "Constructivism",
+      "styleZh": "构成主义",
+      "layout": "diagonal",
+      "motif": "grain",
+      "idx": "019"
+    },
+    {
       "date": "2026-12-03",
       "file": "poster_20261203-2.html",
       "module": "WEATHER",
@@ -374,17 +433,6 @@
       "layout": "frame",
       "motif": "deco",
       "idx": "015"
-    },
-    {
-      "date": "2026-12-03",
-      "file": "poster_20261203-6.html",
-      "module": "WEATHER",
-      "style": "wabi-sabi",
-      "styleName": "Wabi-Sabi",
-      "styleZh": "侘寂",
-      "layout": "baseline",
-      "motif": "perspective",
-      "idx": "014"
     },
     {
       "date": "2026-12-03",
@@ -420,6 +468,17 @@
       "idx": "011"
     },
     {
+      "date": "2026-12-03",
+      "file": "poster_20261203-6.html",
+      "module": "WEATHER",
+      "style": "wabi-sabi",
+      "styleName": "Wabi-Sabi",
+      "styleZh": "侘寂",
+      "layout": "baseline",
+      "motif": "perspective",
+      "idx": "014"
+    },
+    {
       "date": "2026-12-02",
       "file": "poster_20261202-2.html",
       "module": "WEATHER",
@@ -429,17 +488,6 @@
       "layout": "split",
       "motif": "ticker",
       "idx": "010"
-    },
-    {
-      "date": "2026-12-02",
-      "file": "poster_20261202-6.html",
-      "module": "WEATHER",
-      "style": "neo-chinese",
-      "styleName": "Neo Chinese",
-      "styleZh": "新中式留白",
-      "layout": "wall",
-      "motif": "stars",
-      "idx": "009"
     },
     {
       "date": "2026-12-02",
@@ -475,6 +523,17 @@
       "idx": "006"
     },
     {
+      "date": "2026-12-02",
+      "file": "poster_20261202-6.html",
+      "module": "WEATHER",
+      "style": "neo-chinese",
+      "styleName": "Neo Chinese",
+      "styleZh": "新中式留白",
+      "layout": "wall",
+      "motif": "stars",
+      "idx": "009"
+    },
+    {
       "date": "2026-12-01",
       "file": "poster_20261201-2.html",
       "module": "WEATHER",
@@ -484,17 +543,6 @@
       "layout": "collage",
       "motif": "grain",
       "idx": "005"
-    },
-    {
-      "date": "2026-12-01",
-      "file": "poster_20261201-6.html",
-      "module": "WEATHER",
-      "style": "glassmorphism",
-      "styleName": "Glassmorphism",
-      "styleZh": "玻璃拟态",
-      "layout": "split",
-      "motif": "riso",
-      "idx": "004"
     },
     {
       "date": "2026-12-01",
@@ -528,6 +576,17 @@
       "layout": "baseline",
       "motif": "ascii",
       "idx": "001"
+    },
+    {
+      "date": "2026-12-01",
+      "file": "poster_20261201-6.html",
+      "module": "WEATHER",
+      "style": "glassmorphism",
+      "styleName": "Glassmorphism",
+      "styleZh": "玻璃拟态",
+      "layout": "split",
+      "motif": "riso",
+      "idx": "004"
     }
   ]
 }

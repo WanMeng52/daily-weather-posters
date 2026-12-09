@@ -2,8 +2,8 @@
 /**
  * HJ-POSTER · EVOLUTION ENGINE
  * ---------------------------------------------------------------
- * 设计演化系统：每天从 styles.json 随机抽取 1 种流派，强制更换版式结构，
- * 生成一张全新的自包含海报写入 archive/poster_YYYYMMDD.html。
+ * 设计演化系统：每天从 styles.json 抽取 3 种不同流派，强制更换版式结构，
+ * 生成 3 张全新的自包含海报写入 archive/poster_YYYYMMDD[-2|-3].html。
  *
  * 铁律：
  *  1. 绝不覆盖旧作（同名文件存在则跳过）。
@@ -15,7 +15,8 @@
  *     · 创新轨 PIONEER_PROMPT —— 每日强制注入先锋微排版提示词，
  *         在流派基础上故意倾斜 / 错位 / 极窄边框，展现前瞻性。
  *
- * 用法: node scripts/generate_daily.mjs [--date=YYYY-MM-DD] [--dry]
+ * 用法: node scripts/generate_daily.mjs [--date=YYYY-MM-DD] [--dry] [--preview=path]
+ *       node scripts/generate_daily.mjs --suffix=自定义后缀   # 保留单张补档能力
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
@@ -512,6 +513,8 @@ const LAYOUTS = {
 /* 每日随机排版池：至少 4 种基础结构（居中 / 左图右字 / 全屏巨幅 / 极简网格），
    再混入墙报与画框，按日期种子抽取 —— 打破连续多天线条与图案重复。 */
 const DAILY_LAYOUTS = ['center', 'split', 'collage', 'tiles', 'wall', 'frame'];
+/* 每日固定产出 3 张：同一天内 style / layout / motif 三者都必须互异。 */
+const DAILY_POSTER_COUNT = 3;
 /* 每日母题池：只用静态几何纹理，排除旋转类装饰 */
 const DAILY_MOTIFS = ['grain', 'scan', 'halftone', 'iso', 'ascii', 'blueprint', 'rings', 'dots', 'hairlines', 'perspective', 'blobs', 'riso'];
 
@@ -818,8 +821,8 @@ function mixHex(a, b, t) {
 function dateKeyOf(c) {
   return (c && (c.dateStr || String(c.date || '').replace(/\./g, '-'))) || todayCN();
 }
-function paletteFor(dateKey) {
-  const rng = mulberry32(hashSeed(`${dateKey}|HJ-PALETTE-V3`));
+function paletteFor(dateKey, salt = '') {
+  const rng = mulberry32(hashSeed(`${dateKey}${salt}|HJ-PALETTE-V3`));
   const p = PALETTES[Math.floor(rng() * PALETTES.length)];
   /* mute 由 ink→bg 混合得出，保证副文本在任何色板上都有层级与对比（≤4.5:1 不达标时偏暗） */
   return { ...p, mute: mixHex(p.ink, p.bg, 0.25) };
@@ -830,15 +833,15 @@ const IMAGE_TREATMENTS = [
   { id: 'halftone', zh: '半调网点' },
   { id: 'mask', zh: '局部遮罩' },
 ];
-function treatmentFor(dateKey) {
-  const rng = mulberry32(hashSeed(`${dateKey}|HJ-TREAT-V3`));
+function treatmentFor(dateKey, salt = '') {
+  const rng = mulberry32(hashSeed(`${dateKey}${salt}|HJ-TREAT-V3`));
   return IMAGE_TREATMENTS[Math.floor(rng() * IMAGE_TREATMENTS.length)].id;
 }
 /* ---- 数据可视化组件 ---- */
 const VIZ_KINDS = ['barcode', 'line', 'gauge'];
 const VIZ_LABEL = { barcode: 'SIGNAL / BARCODE', line: 'TEMP / 24H', gauge: 'HUM / %' };
-function vizFor(dateKey) {
-  const rng = mulberry32(hashSeed(`${dateKey}|HJ-VIZ-V3`));
+function vizFor(dateKey, salt = '') {
+  const rng = mulberry32(hashSeed(`${dateKey}${salt}|HJ-VIZ-V3`));
   const pool = VIZ_KINDS.slice();
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -1019,6 +1022,119 @@ function pick(pastEntries, dateStr) {
   return { style: st, layout, motif };
 }
 
+/* 每天 3 张的确定性排期：同一天内 style / layout / motif 三重互异。
+ * 近 14 天 style、近 3 天 layout、近 2 天 motif 只作“弱偏好”，
+ * 只有当天内唯一才是硬约束，避免近期池耗尽时生成重复版式。 */
+function dailySlots(entries, dateStr, count = DAILY_POSTER_COUNT) {
+  const past = entries.filter(e => e.date < dateStr)
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+  const today = entries.filter(e => e.date === dateStr);
+  const recentStyles = new Set(past.slice(0, 14).map(e => e.style));
+  const recentLayouts = new Set(past.slice(0, 3).map(e => e.layout));
+  const recentMotifs = new Set(past.slice(0, 2).map(e => e.motif));
+  const usedStyles = new Set(today.map(e => e.style));
+  const usedLayouts = new Set(today.map(e => e.layout));
+  const usedMotifs = new Set(today.map(e => e.motif));
+  const usedPals = new Set(today.map(e => e.palette).filter(Boolean));
+  const usedTreats = new Set(today.map(e => e.treatment).filter(Boolean));
+  const slots = [];
+  const allMotifs = Object.keys(MOTIFS);
+
+  for (let i = 0; i < count; i++) {
+    const slot = i + 1;
+    const rng = mulberry32(hashSeed(`${dateStr}|HJ-DAILY3|SLOT-${slot}`));
+
+    let stylePool = STYLES.filter(s => !usedStyles.has(s.id));
+    const freshStyles = stylePool.filter(s => !recentStyles.has(s.id));
+    if (freshStyles.length) stylePool = freshStyles;
+    if (!stylePool.length) stylePool = STYLES.slice();
+    const style = stylePool[Math.floor(rng() * stylePool.length)];
+    usedStyles.add(style.id);
+
+    let layoutPool = DAILY_LAYOUTS.filter(l => !usedLayouts.has(l));
+    const freshLayouts = layoutPool.filter(l => !recentLayouts.has(l));
+    if (freshLayouts.length) layoutPool = freshLayouts;
+    if (!layoutPool.length) layoutPool = DAILY_LAYOUTS.slice();
+    const layout = layoutPool[Math.floor(rng() * layoutPool.length)];
+    usedLayouts.add(layout);
+
+    let motifPool = allMotifs.filter(m => !usedMotifs.has(m));
+    const freshMotifs = motifPool.filter(m => !recentMotifs.has(m));
+    if (freshMotifs.length) motifPool = freshMotifs;
+    if (!motifPool.length) motifPool = allMotifs.slice();
+    const motif = style.motif && motifPool.includes(style.motif)
+      ? style.motif
+      : motifPool[Math.floor(rng() * motifPool.length)];
+    usedMotifs.add(motif);
+
+    let pal = paletteFor(dateStr, `|DAILY3-S${slot}`);
+    if (usedPals.has(pal.id)) {
+      const alt = PALETTES.find(p => !usedPals.has(p.id));
+      if (alt) pal = { ...alt, mute: mixHex(alt.ink, alt.bg, 0.25) };
+    }
+    usedPals.add(pal.id);
+
+    let treat = treatmentFor(dateStr, `|DAILY3-S${slot}`);
+    if (usedTreats.has(treat)) {
+      const alt = IMAGE_TREATMENTS.find(t => !usedTreats.has(t.id));
+      if (alt) treat = alt.id;
+    }
+    usedTreats.add(treat);
+
+    const viz = vizFor(dateStr, `|DAILY3-S${slot}`);
+    slots.push({ slot, style, layout, motif, pal, treat, viz });
+  }
+  return slots;
+}
+
+function dailyPosterFile(dateStr, slot) {
+  const ymd = dateStr.replace(/-/g, '');
+  return slot <= 1 ? `poster_${ymd}.html` : `poster_${ymd}-${slot}.html`;
+}
+
+function slotOf(entry) {
+  const m = /-(\d+)\.html$/i.exec(String(entry && entry.file || ''));
+  return m ? Number(m[1]) : 1;
+}
+
+function photoIdOf(rel) {
+  const m = /(photo-[0-9]{10,}-[0-9a-z]+)/i.exec(String(rel || ''));
+  return m ? m[1] : '';
+}
+
+function usablePhoto(rel) {
+  if (!rel) return '';
+  const abs = join(ROOT, rel);
+  try {
+    if (existsSync(abs) && statSync(abs).size > 5000) return rel;
+  } catch (e) { /* 忽略不可读文件 */ }
+  return '';
+}
+
+/* 每日底图：强制真实 Unsplash 图片，尽量三张互不重复；失败时回落到本地 Unsplash
+ * 图池，仍拿不到就抛错，绝不生成无照片的纯色海报。 */
+async function dailyPhoto(dateStr, slot, styleId, usedPhotos) {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const rel = usablePhoto(await fetchPhoto(
+      `${dateStr}|DAILY3|${slot}|${styleId}|${attempt}`,
+    ));
+    if (rel && !usedPhotos.has(rel)) {
+      usedPhotos.add(rel);
+      return rel;
+    }
+  }
+  const local = localPhotos().map(f => `assets/${f}`).find(rel => !usedPhotos.has(rel));
+  if (local && usablePhoto(local)) {
+    usedPhotos.add(local);
+    return local;
+  }
+  for (const f of localPhotos()) {
+    const rel = `assets/${f}`;
+    if (usablePhoto(rel)) return rel;
+  }
+  throw new Error(`[PHOTO] ${dateStr} 第 ${slot} 张无法取得 Unsplash 底图`);
+}
+
 /* ---------------------------- 渲染 ---------------------------- */
 
 const esc = s => String(s)
@@ -1134,13 +1250,16 @@ ${vizStyle(`${dateKey}|${c.layout}|${c.motif}`)}
 ${NOISE_CSS}
 @media (prefers-reduced-motion:reduce){.motif::before,.motif::after,.p *{animation:none!important}}
 `;
+  const photoId = photoIdOf(c.photo);
   return `<!doctype html>
-<html lang="zh-CN" data-style="${st.id}" data-layout="${c.layout}" data-motif="${c.motif}" data-palette="${pal.id}" data-treatment="${treat}" data-viz="${viz.join('+')}">
+<html lang="zh-CN" data-style="${st.id}" data-layout="${c.layout}" data-motif="${c.motif}" data-palette="${pal.id}" data-treatment="${treat}" data-viz="${viz.join('+')}" data-slot="${c.slot || 1}" data-photo-source="Unsplash" data-photo-id="${photoId}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${c.date} · ${st.name} — HJ-POSTER / EVOLUTION</title>
 ${seoMeta(`${c.date} · ${st.name} — HJ-POSTER`, `archive/${c.file}`)}
+<meta name="photo-source" content="Unsplash${photoId ? ` · ${photoId}` : ''}">
+<meta name="design-style" content="${esc(`${st.id} / ${c.layout} / ${c.motif} / ${pal.id} / ${treat}`)}">
 <link rel="stylesheet" href="../styles/style.css">
 <link rel="stylesheet" href="../styles/hud.css">
 <link rel="stylesheet" href="../styles/photo.css">
@@ -1151,6 +1270,7 @@ ${seoMeta(`${c.date} · ${st.name} — HJ-POSTER`, `archive/${c.file}`)}
 <!-- SELF-CONSTRAINT: ${PROMPT} -->
 <!-- PIONEER-PROMPT: ${PIONEER_PROMPT} -->
 <!-- BOTTOMLINE: overlap/overflow=${BOTTOMLINE.forbidOverlapOverflow ? 'forbid' : 'free'} · saturated-colors<=${BOTTOMLINE.maxSaturatedColors} · whitespace=${BOTTOMLINE.constrainWhitespace ? 'constrained' : 'free'} · type-scale=${BOTTOMLINE.constrainTypeScale ? `clamp ${RULES.titleMinPx}-${RULES.titleMaxPx || 200}px` : 'free'} · palette=${pal.id} · treatment=${treat} · viz=${viz.join('+')} · ink=${ink} (bg=${pal.bg}) -->
+<!-- DESIGN: slot=${c.slot || 1}/3 · style=${st.id} · layout=${c.layout} · motif=${c.motif} · photo=Unsplash${photoId ? `/${photoId}` : ''} -->
 <div class="p l-${LAYOUTS[c.layout].cls || c.layout}">
 ${photoLayer(c.photo || '', { treatment: treat })}
 <div class="motif m-${c.motif}" aria-hidden="true"></div>
@@ -1442,185 +1562,257 @@ async function regenerate(listArg) {
 }
 
 async function main() {
-  const dateStr = todayCN();
+  const dateStr = arg('date') || todayCN();
   console.log(`[RULES] ${rulesDoc ? 'design_rules.md' : 'builtin'} · hero>=${RULES.titleMinPx}px · note=${RULES.notePx}px · whitespace>=${Math.round(RULES.whitespaceMin * 100)}% · accent<=${RULES.accentMax} · grid=${RULES.gridColumns}col/${RULES.gridBaselinePx}px`);
   console.log(`[STYLES] ${STYLES.length} 流派（styles.json ${MAP.styles.length} + master ${MASTER_STYLES.length}）`);
+  console.log(`[DAILY] 每天 ${DAILY_POSTER_COUNT} 张 · 同日 style / layout / motif 强制互异`);
+
   const [y, m, d] = dateStr.split('-').map(Number);
   const dom = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   const term = nearestTerm(y, m, d);
   const holiday = holidayFor(dateStr);
-
-  let entries = scanArchive();
-  const module = moduleFor(entries, dateStr);
-  const suffix = arg('suffix') || '';
-  const ymd = dateStr.replace(/-/g, '');
-  const file = `poster_${ymd}${suffix ? `-${suffix}` : ''}.html`;
-  const target = join(ARCDIR, file);
-
-  // 同一日期 + 同一模块视为同一件作品：已存在则跳过，绝不覆盖
-  const existing = entries.find(e => e.date === dateStr && e.file === file)
-    || (suffix ? null : entries.find(e => e.date === dateStr && (e.module || 'WEATHER') === module));
-
   const node = holiday ? `${holiday} · HOLIDAY` : term ? termLabel(term) : 'NO NODE';
+  const ymd = dateStr.replace(/-/g, '');
+  const suffix = arg('suffix') || '';
+  const previewPath = arg('preview');
+
+  /* 扫描档案，并用旧 manifest 补齐天气 / 照片等 scanArchive 读不到的元数据 */
+  const prevManifest = readManifest();
+  const prevByFile = new Map((prevManifest.entries || []).map(e => [e.file, e]));
+  let entries = scanArchive().map(e => prevByFile.get(e.file) || e);
+  let maxIdx = entries.reduce((n, e) => Math.max(n, parseInt(e.idx, 10) || 0), 0);
+  const existingFiles = new Set([
+    ...archiveFilesForDate(dateStr),
+    ...entries.filter(e => e.date === dateStr).map(e => e.file),
+  ]);
+
   const sponsor = process.env.SPONSOR_LINK
     || (JSON.parse(existsSync(join(ROOT, 'scripts', 'slots.json'))
       ? readFileSync(join(ROOT, 'scripts', 'slots.json'), 'utf8') : '{}').sponsor)
     || 'https://ifdian.net/a/weatherposter';
 
-  // 天气照常抓取（失败不阻塞），并写入 environment.json 供全站背景/HUD 读取
+  /* 天气照常抓取（失败不阻塞）；历史日期或断网时沿用当日已存档的天气 */
   let w = null;
   try { w = await weather(); }
   catch (e) { console.error(`[warn] weather unavailable: ${e.message} — 继续无气象数据渲染`); }
-  const wx = WX_CLASS(w ? w.code : null);
-  if (!DRY && !arg('preview')) {
+  if (!w) {
+    const prev = (prevManifest.entries || []).find(e =>
+      e.date === dateStr && e.weather && e.weather.temp != null);
+    if (prev) {
+      w = {
+        temp: prev.weather.temp,
+        cond: prev.weather.cond || '',
+        hum: prev.weather.hum,
+        wind: prev.weather.wind,
+        code: null,
+      };
+    }
+  }
+  const wx = w ? {
+    temp: w.temp,
+    cond: w.cond || (w.code != null && WMO[w.code] ? WMO[w.code][0] : ''),
+    hum: w.hum,
+    wind: w.wind,
+    code: w.code == null ? null : w.code,
+  } : null;
+
+  if (!DRY && !previewPath) {
     writeFileSync(join(ROOT, 'environment.json'), JSON.stringify({
       date: dateStr,
-      wx,
+      wx: WX_CLASS(w ? w.code : null),
       temp: w ? w.temp : null,
-      cond: w ? (WMO[w.code]?.[0] ?? '') : '',
+      cond: w ? (w.cond || (w.code != null && WMO[w.code] ? WMO[w.code][0] : '')) : '',
       hum: w ? w.hum : null,
       wind: w ? w.wind : null,
       updated: new Date().toISOString(),
     }, null, 2), 'utf8');
   }
 
-  if (existing && !DRY && !arg('preview')) {
-    const skipped = {
-      date: dateStr, file: `archive/${existing.file}`, created: false,
-      reason: '档案已存在 — 跳过生成，不覆盖旧作',
-      module,
-      style: `${existing.styleName} / ${existing.styleZh}`,
-      styleId: existing.style,
-      layout: existing.layout, motif: existing.motif,
-    };
-    console.log(JSON.stringify(skipped, null, 2));
-    rebuildIndex(entries);
-    return skipped;
-  }
-
-  const chosen = module === 'WEATHER' ? pick(entries, dateStr) : null;
-
-  const weatherLine = w
-    ? `长沙 ${w.temp}°C ${WMO[w.code]?.[0] ?? ''} · HUM ${w.hum}% · WIND ${w.wind} KM/H`
-    : '长沙 · 气象数据待同步';
-  const idx = pad3(entries.length + 1);
-
-  const mod = MODULES[module];
-  const ctx = {
-    module,
-    moduleZh: mod.zh,
-    accent: mod.accent,
-    dateStr,
-    file,
-    style: chosen ? chosen.style : {
-      id: module.toLowerCase(), name: mod.en, zh: mod.zh, era: '',
-      note: '', palette: { bg: '#0B0B0C', ink: '#EDEDE8', mute: '#7A817B', accent: mod.accent, accent2: '#EDEDE8' },
-    },
-    layout: chosen ? chosen.layout : 'module',
-    motif: chosen ? chosen.motif : 'none',
-    kicker: `HJ-POSTER / ${module}`,
-    date: `${y}.${pad2(m)}.${pad2(d)}`,
-    day: pad2(d),
-    title: chosen ? chosen.style.name.toUpperCase() : mod.en,
-    sub: chosen ? `${chosen.style.zh} · ${chosen.style.era} · ${WEEK_ZH[dom]}` : `${mod.zh} · ${WEEK_ZH[dom]}`,
-    note: chosen ? chosen.style.note : '',
-    node,
-    weather: weatherLine,
-    idx,
-    foot: `NO.${idx} · ${WEEK_EN[dom].slice(0, 3)} · ${MONTH_EN[m - 1]}`,
-    sponsor,
-    festival: festivalFor(dateStr),
-    y, m, d, dom,
-  };
-  /* V3：色彩 / 底图处理 / 数据组件全部按日期种子抽取，并写入 manifest */
-  ctx.pal = paletteFor(dateStr);
-  ctx.treat = treatmentFor(dateStr);
-  ctx.viz = vizFor(dateStr);
-  ctx.metrics = metricsOf(w, dateStr);
+  /* 每日 3 张；--suffix 保留单张定向生成能力，便于手工补档 */
+  const plans = suffix
+    ? (() => {
+      const chosen = pick(entries, dateStr);
+      return [{
+        slot: 1,
+        style: chosen.style,
+        layout: chosen.layout,
+        motif: chosen.motif,
+        pal: paletteFor(dateStr),
+        treat: treatmentFor(dateStr),
+        viz: vizFor(dateStr),
+        file: `poster_${ymd}-${suffix}.html`,
+      }];
+    })()
+    : dailySlots(entries, dateStr);
 
   if (DRY) {
-    const dryRes = { dry: true, module, ...ctx, style: ctx.style.id };
-    console.log(JSON.stringify(dryRes, null, 2));
-    return dryRes;
+    const dry = {
+      dry: true,
+      date: dateStr,
+      count: plans.length,
+      node,
+      weather: wx,
+      plans: plans.map(p => ({
+        slot: p.slot,
+        file: p.file || dailyPosterFile(dateStr, p.slot),
+        style: p.style.id,
+        styleName: p.style.name,
+        layout: p.layout,
+        motif: p.motif,
+        palette: p.pal.id,
+        treatment: p.treat,
+        viz: p.viz,
+        exists: existingFiles.has(p.file || dailyPosterFile(dateStr, p.slot)),
+      })),
+    };
+    console.log(JSON.stringify(dry, null, 2));
+    return dry;
   }
 
-  /* 强制底图：本地图片池随机取一张（内联进 CSS），保证每日海报一定有照片；
-     TYPOGRAPHY / DATA 按设计不铺满幅底图，跳过抓图 */
-  ctx.photo = NO_PHOTO_MODULES.has(module)
-    ? ''
-    : (await fetchPhoto(`${dateStr}|${module}|${chosen ? chosen.style.id : module.toLowerCase()}`)) || pickPhoto();
+  const usedPhotos = new Set(
+    (prevManifest.entries || [])
+      .filter(e => e.date === dateStr && e.photo)
+      .map(e => e.photo),
+  );
 
-  // 预览模式（仅供版式校验，不写档案、不改首页）
-  const previewPath = arg('preview');
+  /* --preview：只输出指定文件，不写档案、不改 manifest / 首页 */
   if (previewPath) {
+    const plan = plans[0];
+    const photo = await dailyPhoto(dateStr, plan.slot, plan.style.id, usedPhotos);
+    const ctx = fillCtx({
+      dateStr, file: plan.file || dailyPosterFile(dateStr, plan.slot),
+      module: 'WEATHER', style: plan.style, layout: plan.layout, motif: plan.motif,
+      idx: pad3(maxIdx + 1), wx, photo, sponsor,
+      pal: plan.pal, treat: plan.treat, viz: plan.viz, slot: plan.slot,
+    });
     const full = join(ROOT, previewPath);
     mkdirSync(dirname(full), { recursive: true });
     writeFileSync(full, checked(renderModule(ctx), previewPath), 'utf8');
-    const pv = { preview: previewPath, module, style: ctx.style.id, layout: ctx.layout, motif: ctx.motif };
+    const pv = {
+      preview: previewPath, date: dateStr, slot: plan.slot,
+      style: plan.style.id, layout: plan.layout, motif: plan.motif,
+    };
     console.log(JSON.stringify(pv));
     return pv;
   }
 
-  mkdirSync(ARCDIR, { recursive: true });
-  /* 新作把共享样式内联，锁定生成当天的渲染效果（旧作不回写，遵守 RULES.md） */
-  writeFileSync(target, inlineSharedCss(checked(renderModule(ctx), target)), 'utf8');
+  const created = [];
+  const skipped = [];
 
-  const rec = {
-    date: dateStr,
-    file,
-    module,
-    style: ctx.style.id,
-    styleName: ctx.style.name,
-    styleZh: ctx.style.zh,
-    layout: ctx.layout,
-    motif: ctx.motif,
-    idx,
-    season: SEASONS[seasonOfMonth(m)].en,
-    /* 存档天气：详情页读取这里的值，不再显示「今天」的实时天气 */
-    weather: w ? { temp: w.temp, cond: WMO[w.code]?.[0] ?? '', hum: w.hum, wind: w.wind } : null,
-    temp: w ? Math.round(w.temp) : null,
-    cond: w ? (WMO[w.code]?.[0] ?? '') : '',
-    term: term ? term.name : '',
-    festival: holiday || '',
-    photo: ctx.photo || '',
-    palette: ctx.pal.id,
-    treatment: ctx.treat,
-    viz: ctx.viz.join('+'),
-  };
-  entries = entries.filter(e => e.file !== file);
-  entries.push(rec);
-  entries.sort((a, b) => {
-    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
-    return MODULE_ORDER.indexOf(a.module) - MODULE_ORDER.indexOf(b.module);
-  });
-  const manifest = { version: 1, constraint: PROMPT, bottomline: BOTTOMLINE, entries };
-  writeFileSync(join(ARCDIR, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
-  /* 首页月度日历通过根目录 manifest.json 读取，保持与归档清单同步 */
-  writeFileSync(join(ROOT, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+  for (const plan of plans) {
+    const file = plan.file || dailyPosterFile(dateStr, plan.slot);
+    if (existingFiles.has(file)) {
+      skipped.push({ file, slot: plan.slot, reason: '档案已存在 — 跳过生成，不覆盖旧作' });
+      console.log(`[SKIP] archive/${file} 已存在，跳过`);
+      continue;
+    }
 
-  rebuildIndex(entries);
+    const idx = pad3(++maxIdx);
+    const photo = await dailyPhoto(dateStr, plan.slot, plan.style.id, usedPhotos);
+    const ctx = fillCtx({
+      dateStr,
+      file,
+      module: 'WEATHER',
+      style: plan.style,
+      layout: plan.layout,
+      motif: plan.motif,
+      idx,
+      wx,
+      photo,
+      sponsor,
+      pal: plan.pal,
+      treat: plan.treat,
+      viz: plan.viz,
+      slot: plan.slot,
+    });
 
-  // products/YYYY-MM-DD —— 只写新建日，不覆盖既有
-  const pdir = join(ROOT, 'products', dateStr);
-  const pfile = suffix ? `poster-${module.toLowerCase()}.html` : 'poster.html';
-  if (!existsSync(join(pdir, pfile))) {
-    mkdirSync(pdir, { recursive: true });
-    writeFileSync(join(pdir, pfile), toStandalone(checked(renderModule(ctx), pfile)), 'utf8');
+    mkdirSync(ARCDIR, { recursive: true });
+    writeFileSync(join(ARCDIR, file), inlineSharedCss(checked(renderModule(ctx), file)), 'utf8');
+
+    const photoId = photoIdOf(photo);
+    const rec = {
+      date: dateStr,
+      file,
+      module: 'WEATHER',
+      style: ctx.style.id,
+      styleName: ctx.style.name,
+      styleZh: ctx.style.zh,
+      layout: ctx.layout,
+      motif: ctx.motif,
+      idx,
+      slot: plan.slot,
+      dailyCount: DAILY_POSTER_COUNT,
+      season: SEASONS[seasonOfMonth(m)].en,
+      /* 存档天气：详情页读取这里的值，不再显示「今天」的实时天气 */
+      weather: wx ? { temp: wx.temp, cond: wx.cond, hum: wx.hum, wind: wx.wind } : null,
+      temp: wx ? Math.round(wx.temp) : null,
+      cond: wx ? wx.cond : '',
+      term: term ? term.name : '',
+      festival: holiday || '',
+      photo,
+      photoSource: `Unsplash${photoId ? ` / ${photoId}` : ''}`,
+      palette: ctx.pal.id,
+      treatment: ctx.treat,
+      viz: ctx.viz.join('+'),
+    };
+    entries.push(rec);
+    existingFiles.add(file);
+    created.push({
+      slot: plan.slot,
+      file: `archive/${file}`,
+      style: `${ctx.style.name} / ${ctx.style.zh}`,
+      styleId: ctx.style.id,
+      layout: ctx.layout,
+      motif: ctx.motif,
+      palette: ctx.pal.id,
+      treatment: ctx.treat,
+      viz: ctx.viz.join('+'),
+      photo,
+      idx,
+    });
+
+    /* products/YYYY-MM-DD —— 每个 slot 一份自包含副本，不覆盖既有 */
+    const pdir = join(ROOT, 'products', dateStr);
+    const pfile = plan.slot === 1 ? 'poster.html' : `poster-${plan.slot}.html`;
+    if (!existsSync(join(pdir, pfile))) {
+      mkdirSync(pdir, { recursive: true });
+      writeFileSync(join(pdir, pfile), toStandalone(checked(renderModule(ctx), pfile)), 'utf8');
+    }
+    console.log(`[POSTER] ${dateStr} ${plan.slot}/${DAILY_POSTER_COUNT} · archive/${file} · ${ctx.style.name} / ${ctx.style.zh} · ${ctx.layout}/${ctx.motif} · ${ctx.pal.id}/${ctx.treat}`);
   }
-  const bundle = collectProducts(join(ROOT, 'products'));
-  writeFileSync(join(ROOT, 'products', 'all_posters_bundle.zip'), zipStore(bundle));
+
+  if (created.length) {
+    entries.sort((a, b) => {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return slotOf(a) - slotOf(b)
+        || MODULE_ORDER.indexOf(a.module) - MODULE_ORDER.indexOf(b.module);
+    });
+    const manifest = {
+      version: prevManifest.version || 1,
+      dailyCount: DAILY_POSTER_COUNT,
+      constraint: PROMPT,
+      bottomline: BOTTOMLINE,
+      entries,
+    };
+    writeFileSync(join(ARCDIR, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+    /* 首页月度日历通过根目录 manifest.json 读取，保持与归档清单同步 */
+    writeFileSync(join(ROOT, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+
+    rebuildIndex(entries);
+
+    const bundle = collectProducts(join(ROOT, 'products'));
+    writeFileSync(join(ROOT, 'products', 'all_posters_bundle.zip'), zipStore(bundle));
+  }
 
   const out = {
     date: dateStr,
-    module,
-    style: `${ctx.style.name} / ${ctx.style.zh}`,
-    styleId: ctx.style.id,
-    layout: ctx.layout,
-    motif: ctx.motif,
-    file: `archive/${file}`,
-    created: true,
+    cadence: `每天 ${DAILY_POSTER_COUNT} 张`,
+    created: created.length,
+    skipped: skipped.length,
+    files: created,
+    skippedFiles: skipped,
     archives: entries.length,
-    weather: w ? `${w.temp}°C` : null,
+    weather: wx ? `${wx.temp}°C` : null,
     node,
   };
   console.log(JSON.stringify(out, null, 2));
@@ -2348,9 +2540,10 @@ function fillCtx(o) {
     festival: festivalFor(o.dateStr),
     y, m, d, dom,
     photo: o.photo,
-    pal: paletteFor(o.dateStr),
-    treat: treatmentFor(o.dateStr),
-    viz: vizFor(o.dateStr),
+    slot: o.slot || 1,
+    pal: o.pal || paletteFor(o.dateStr),
+    treat: o.treat || treatmentFor(o.dateStr),
+    viz: o.viz || vizFor(o.dateStr),
     metrics: metricsOf(o.wx, o.dateStr),
   };
 }
