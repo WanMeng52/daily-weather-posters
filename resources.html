@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,follow">
-<title>RESOURCES / 设计资源库 — HJ-POSTER</title>
+<title>STUDIO / 资源与互动实验室 — HJ-POSTER</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="styles/style.css">
 <style>
@@ -70,6 +70,35 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .rs-facts li:last-child b{color:var(--accent-color)}
+
+  /* ---------------- Tab · 资源库 / 互动实验室 ---------------- */
+  .rs-tabs{
+    display:flex;gap:6px;margin:32px 0 0;padding-top:14px;
+    border-top:1px solid var(--line-color);
+  }
+  .rs-tab{
+    appearance:none;-webkit-appearance:none;border:1px solid var(--line-color);
+    background:transparent;color:var(--mute-color);
+    font-family:var(--rs-mono);font-size:10px;letter-spacing:.16em;
+    line-height:1;text-transform:uppercase;padding:10px 14px;cursor:pointer;
+    transition:color .22s ease,border-color .22s ease,background-color .22s ease;
+  }
+  .rs-tab:hover,.rs-tab:focus-visible{
+    color:var(--text-color);border-color:color-mix(in srgb,var(--accent-color) 62%,transparent);
+    outline:none;
+  }
+  .rs-tab.is-on{
+    color:var(--bg-color);background:var(--accent-color);border-color:var(--accent-color);
+    font-weight:700;
+  }
+  .rs-panel{display:flow-root}
+  .rs-panel[hidden]{display:none}
+  .rs-panel.is-enter{animation:rs-panel-in .26s cubic-bezier(.2,.8,.2,1)}
+  @keyframes rs-panel-in{
+    from{opacity:0;transform:translateY(8px)}
+    to{opacity:1;transform:none}
+  }
+  .rs-panel > .rs-sec:first-child{margin-top:40px}
 
   /* ---------------- 区块骨架 ---------------- */
   .rs-sec{margin-top:66px}
@@ -386,6 +415,30 @@
     box-shadow:0 0 0 1px var(--accent-color),0 0 26px -14px var(--accent-color);
   }
 
+  .studio-accent{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:8px 10px;border:1px solid color-mix(in srgb,var(--text-color) 14%,transparent);
+  }
+  .studio-accent-label{
+    font-family:var(--rs-mono);font-size:8px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--mute-color);
+  }
+  .studio-accent-label em{font-style:normal;color:var(--accent-color)}
+  .studio-accent-ctl{display:inline-flex;align-items:center;gap:8px}
+  .studio-accent-ctl code{
+    font-family:var(--rs-mono);font-size:9px;letter-spacing:.1em;color:var(--mute-color);
+    text-transform:uppercase;
+  }
+  .studio-color{
+    appearance:none;-webkit-appearance:none;width:36px;height:22px;padding:0;
+    border:1px solid color-mix(in srgb,var(--text-color) 26%,transparent);
+    background:transparent;cursor:pointer;
+  }
+  .studio-color::-webkit-color-swatch-wrapper{padding:0}
+  .studio-color::-webkit-color-swatch{border:0}
+  .studio-color::-moz-color-swatch{border:0}
+  .studio-color:focus-visible{outline:1px solid var(--accent-color);outline-offset:2px}
+
   .studio-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
   .studio-btn{
     display:inline-flex;align-items:center;justify-content:center;gap:7px;
@@ -583,8 +636,8 @@
     --sp-title-size:15cqw;--sp-sub-size:2.15cqw;
     color:var(--sp-ink);
     background:
-      radial-gradient(75% 52% at 84% 6%,rgba(0,240,255,.16),transparent 68%),
-      radial-gradient(60% 45% at 4% 100%,rgba(255,43,214,.10),transparent 70%),
+      radial-gradient(75% 52% at 84% 6%,color-mix(in srgb,var(--sp-accent) 16%,transparent),transparent 68%),
+      radial-gradient(60% 45% at 4% 100%,color-mix(in srgb,var(--sp-alt) 10%,transparent),transparent 70%),
       linear-gradient(180deg,#060A0F 0%,#030507 100%);
   }
   .style-cyber::before{
@@ -594,11 +647,11 @@
   .style-cyber::after{
     content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
     background-image:
-      linear-gradient(rgba(0,240,255,.05) 1px,transparent 1px),
-      linear-gradient(90deg,rgba(0,240,255,.05) 1px,transparent 1px);
+      linear-gradient(color-mix(in srgb,var(--sp-accent) 5%,transparent) 1px,transparent 1px),
+      linear-gradient(90deg,color-mix(in srgb,var(--sp-accent) 5%,transparent) 1px,transparent 1px);
     background-size:8cqw 8cqw;
   }
-  .style-cyber .sp-frame{inset:3.4cqw;border:1px solid var(--sp-line)}
+  .style-cyber .sp-frame{inset:3.4cqw;border:1px solid color-mix(in srgb,var(--sp-accent) 26%,transparent)}
   .style-cyber .sp-frame i{
     width:5.2cqw;height:5.2cqw;border:0 solid var(--sp-accent);opacity:.85;
   }
@@ -610,7 +663,7 @@
     left:7cqw;right:7cqw;top:7.5cqw;
     font-family:var(--rs-mono);font-size:1.6cqw;letter-spacing:.14em;
     text-transform:uppercase;color:var(--sp-accent);
-    text-shadow:0 0 1.4cqw rgba(0,240,255,.45);
+    text-shadow:0 0 1.4cqw color-mix(in srgb,var(--sp-accent) 45%,transparent);
   }
   .style-cyber .sp-index{color:color-mix(in srgb,var(--sp-ink) 58%,transparent);text-shadow:none}
   .style-cyber .sp-weather{right:7cqw;top:14cqw;gap:.35cqw}
@@ -620,7 +673,7 @@
   .style-cyber .sp-temp{
     font-family:var(--rs-mono);font-weight:800;font-size:9.6cqw;line-height:.95;
     letter-spacing:-.05em;color:var(--sp-accent);
-    text-shadow:0 0 2.6cqw rgba(0,240,255,.5),0 0 7cqw rgba(0,240,255,.18);
+    text-shadow:0 0 2.6cqw color-mix(in srgb,var(--sp-accent) 50%,transparent),0 0 7cqw color-mix(in srgb,var(--sp-accent) 18%,transparent);
   }
   .style-cyber .sp-cond{
     max-width:26cqw;font-family:var(--rs-mono);font-size:1.65cqw;font-weight:700;
@@ -635,7 +688,7 @@
     font-family:var(--rs-mono);font-weight:800;
     font-size:calc(var(--sp-title-size)*var(--sp-title-scale,1));
     line-height:.95;letter-spacing:-.05em;text-transform:uppercase;color:#F4FEFF;
-    text-shadow:.26cqw 0 rgba(255,43,214,.6),-.26cqw 0 rgba(0,240,255,.6);
+    text-shadow:.26cqw 0 color-mix(in srgb,var(--sp-alt) 60%,transparent),-.26cqw 0 color-mix(in srgb,var(--sp-accent) 60%,transparent);
   }
   .style-cyber .sp-sub{
     margin-top:2.2cqw;font-family:var(--rs-mono);
@@ -724,7 +777,7 @@
   @media(max-width:980px){
     .studio-shell{grid-template-columns:1fr}
     .studio-console{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-    .studio-console-head,.studio-fields,.studio-actions,.studio-presets,.studio-hint{grid-column:1/-1}
+    .studio-console-head,.studio-fields,.studio-accent,.studio-actions,.studio-presets,.studio-hint{grid-column:1/-1}
     .studio-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
     .studio-hint{margin:0}
     .studio-stage{min-height:520px}
@@ -778,18 +831,18 @@
 <nav class="site-nav" aria-label="站点导航 / Site navigation">
   <a class="site-nav__brand" href="index.html" aria-label="HJ-POSTER 首页"><i aria-hidden="true"></i>HJ<em>—</em>POSTER</a>
   <div class="site-nav__links">
-    <a class="site-nav__link" data-nav="lab" href="index.html"><span class="site-nav__br">[</span><span class="site-nav__en">LAB</span><span class="site-nav__sep">/</span><span class="site-nav__zh">实验室</span><span class="site-nav__br">]</span></a>
-    <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__br">[</span><span class="site-nav__en">PROJECTS</span><span class="site-nav__sep">/</span><span class="site-nav__zh">作品集</span><span class="site-nav__br">]</span></a>
-    <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__br">[</span><span class="site-nav__en">ARCHIVE</span><span class="site-nav__sep">/</span><span class="site-nav__zh">归档</span><span class="site-nav__br">]</span></a>
-    <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__br">[</span><span class="site-nav__en">RESOURCES</span><span class="site-nav__sep">/</span><span class="site-nav__zh">资源</span><span class="site-nav__br">]</span></a>
-    <a class="site-nav__link" data-nav="about" href="index.html#about"><span class="site-nav__br">[</span><span class="site-nav__en">ABOUT</span><span class="site-nav__sep">/</span><span class="site-nav__zh">关于</span><span class="site-nav__br">]</span></a>
+    <a class="site-nav__link" data-nav="lab" href="index.html"><span class="site-nav__br">[</span><span class="site-nav__en">LAB</span><span class="site-nav__br">]</span></a>
+    <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__br">[</span><span class="site-nav__en">PROJECTS</span><span class="site-nav__br">]</span></a>
+    <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__br">[</span><span class="site-nav__en">ARCHIVE</span><span class="site-nav__br">]</span></a>
+    <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__br">[</span><span class="site-nav__en">STUDIO</span><span class="site-nav__br">]</span></a>
+    <a class="site-nav__link" data-nav="about" href="index.html#about"><span class="site-nav__br">[</span><span class="site-nav__en">ABOUT</span><span class="site-nav__br">]</span></a>
   </div>
 </nav>
 
 <main class="wrap">
   <header class="rs-head">
     <div class="rs-top">
-      <span class="rs-mode"><i aria-hidden="true"></i>HJ-POSTER · RESOURCES MODE</span>
+      <span class="rs-mode"><i aria-hidden="true"></i>HJ-POSTER · STUDIO MODE</span>
       <div class="skin-switch" id="skin-switch" role="group" aria-label="主题明暗 / Theme mode">
         <button class="skin-btn skin-sun" id="skin-sun" type="button" aria-label="浅色模式 / Light mode" title="浅色模式" aria-pressed="false" data-mode="light">
           <svg class="skin-glyph" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -812,11 +865,11 @@
       </div>
     </div>
 
-    <p class="rs-kicker">OPEN DESIGN ASSETS <span>/ 开源设计资产与灵感库</span></p>
-    <h1>Resources <em>/ 资源库</em></h1>
+    <p class="rs-kicker">DESIGN ASSETS <span>/ 资源库与互动实验室</span></p>
+    <h1>Studio <em>/ 资源 &amp; 实验室</em></h1>
     <p class="rs-lede">
       四枚可直接复制的内联 SVG 组件、三套免费商用的字体标本，以及三条被反复验证过的学习路径。
-      新增的互动实验室会在浏览器里实时合成天气海报；其余资源全部离线可用：没有 iframe，没有第三方库。
+      互动实验室在浏览器里实时合成天气海报，可自定义强调色与排版；其余资源全部离线可用：没有 iframe，没有第三方库。
     </p>
     <ul class="rs-facts">
       <li><b>04</b><span>UI Components</span></li>
@@ -825,6 +878,13 @@
       <li><b>00</b><span>Iframe / 第三方库</span></li>
     </ul>
   </header>
+
+  <div class="rs-tabs" role="tablist" aria-label="资源库与互动实验室切换">
+    <button class="rs-tab is-on" id="tab-assets" type="button" role="tab" aria-selected="true" aria-controls="panel-assets" data-panel="assets">[ ASSETS / 资源库 ]</button>
+    <button class="rs-tab" id="tab-studio" type="button" role="tab" aria-selected="false" aria-controls="panel-studio" data-panel="studio">[ STUDIO / 互动实验室 ]</button>
+  </div>
+
+  <div class="rs-panel" id="panel-studio" role="tabpanel" aria-labelledby="tab-studio" hidden>
 
   <!-- ==================== 00 · 互动实验室 ==================== -->
   <section class="rs-sec rs-studio" id="studio" aria-labelledby="sec-studio">
@@ -854,6 +914,14 @@
             <span class="studio-field-label"><span>副标题 <em>/ SUBTITLE</em></span><span id="studio-count-sub">20 / 40</span></span>
             <input class="studio-input" id="studio-sub" name="studio-sub" type="text" value="DESIGN IS EVERYWHERE" maxlength="40" autocomplete="off" spellcheck="false" placeholder="DESIGN IS EVERYWHERE">
           </label>
+        </div>
+
+        <div class="studio-accent">
+          <span class="studio-accent-label">强调色 <em>/ ACCENT</em></span>
+          <span class="studio-accent-ctl">
+            <input class="studio-color" id="studio-accent" type="color" value="#E23A2E" aria-label="海报强调色">
+            <code id="studio-accent-val">#E23A2E</code>
+          </span>
         </div>
 
         <div class="studio-actions">
@@ -918,7 +986,9 @@
       </div>
     </div>
   </section>
+  </div>
 
+  <div class="rs-panel" id="panel-assets" role="tabpanel" aria-labelledby="tab-assets">
   <!-- ==================== 01 · UI 组件库 ==================== -->
   <section class="rs-sec" id="components" aria-labelledby="sec-components">
     <div class="rs-sec-head">
@@ -1134,9 +1204,11 @@
 
   </section>
 
+  </div><!-- /panel-assets -->
+
   <footer class="rs-foot">
     <span>STATIC RESOURCE SHELF · NO IFRAME · OPTIONAL LIVE WEATHER</span>
-    <span>HJ-POSTER © <b>RESOURCES</b> / 2026</span>
+    <span>HJ-POSTER © <b>STUDIO</b> / 2026</span>
   </footer>
 </main>
 
@@ -1251,19 +1323,22 @@
   var weatherBtn = $('studio-weather');
   var styleBtn = $('studio-style');
   var downloadBtn = $('studio-download');
+  var accentInput = $('studio-accent');
+  var accentVal = $('studio-accent-val');
   var styleName = $('studio-style-name');
   var countTitle = $('studio-count-title');
   var countSub = $('studio-count-sub');
 
   var STYLES = [
-    { key: 'bauhaus', cls: 'style-bauhaus', label: 'STYLE 01 / BAUHAUS', foot: 'BAUHAUS / 001' },
-    { key: 'cyber', cls: 'style-cyber', label: 'STYLE 02 / CYBER', foot: 'CYBER / 002' },
-    { key: 'minimal', cls: 'style-minimal', label: 'STYLE 03 / MINIMAL', foot: 'MINIMAL / 003' }
+    { key: 'bauhaus', cls: 'style-bauhaus', label: 'STYLE 01 / BAUHAUS', foot: 'BAUHAUS / 001', accent: '#E23A2E' },
+    { key: 'cyber', cls: 'style-cyber', label: 'STYLE 02 / CYBER', foot: 'CYBER / 002', accent: '#00F0FF' },
+    { key: 'minimal', cls: 'style-minimal', label: 'STYLE 03 / MINIMAL', foot: 'MINIMAL / 003', accent: '#9A6B3F' }
   ];
 
   var styleIndex = 0;
   var weather = null;
   var inflight = null;
+  var accentTouched = false;
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
 
@@ -1288,6 +1363,20 @@
       statusEl.textContent = label || state.toUpperCase();
     }
     if (weatherBlock) weatherBlock.dataset.state = state;
+  }
+
+  function setAccent(hex, touched) {
+    accentTouched = touched !== false;
+    if (accentInput) accentInput.value = hex;
+    if (accentVal) accentVal.textContent = hex.toUpperCase();
+    poster.style.setProperty('--sp-accent', hex);
+  }
+
+  function resetAccent(hex) {
+    accentTouched = false;
+    if (accentInput) accentInput.value = hex;
+    if (accentVal) accentVal.textContent = hex.toUpperCase();
+    poster.style.removeProperty('--sp-accent');
   }
 
   function weatherText(code) {
@@ -1350,6 +1439,8 @@
       presets[i].classList.toggle('is-on', on);
       presets[i].setAttribute('aria-pressed', on ? 'true' : 'false');
     }
+
+    if (!accentTouched) resetAccent(st.accent);
   }
 
   poster.addEventListener('animationend', function (e) {
@@ -1472,6 +1563,32 @@
     };
   }
 
+  /* 颜色工具：把 CSS 变量（可能被颜色选择器改写）换算成 Canvas 可用的 rgba */
+  function hexToRgb(hex) {
+    var h = String(hex || '').trim().replace(/^#/, '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+    return [
+      parseInt(h.slice(0, 2), 16),
+      parseInt(h.slice(2, 4), 16),
+      parseInt(h.slice(4, 6), 16)
+    ];
+  }
+
+  function rgbaOf(color, alpha, fallback) {
+    var c = hexToRgb(color) || fallback || [255, 255, 255];
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + alpha + ')';
+  }
+
+  function shade(color, factor) {
+    var c = hexToRgb(color);
+    if (!c) return color;
+    for (var i = 0; i < 3; i++) {
+      c[i] = Math.max(0, Math.min(255, Math.round(c[i] * factor)));
+    }
+    return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+  }
+
   function circle(ctx, cx, cy, r) {
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -1510,20 +1627,20 @@
     }
 
     if (key === 'cyber') {
-      ctx.fillStyle = '#05070A';
+      ctx.fillStyle = p.bg || '#05070A';
       ctx.fillRect(0, 0, W, H);
       var g = ctx.createRadialGradient(W * 0.84, H * 0.06, 0, W * 0.84, H * 0.06, W * 0.8);
-      g.addColorStop(0, 'rgba(0,240,255,.16)');
-      g.addColorStop(1, 'rgba(0,240,255,0)');
+      g.addColorStop(0, rgbaOf(p.accent, .16, [0, 240, 255]));
+      g.addColorStop(1, rgbaOf(p.accent, 0, [0, 240, 255]));
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
       var g2 = ctx.createRadialGradient(W * 0.04, H, 0, W * 0.04, H, W * 0.68);
-      g2.addColorStop(0, 'rgba(255,43,214,.1)');
-      g2.addColorStop(1, 'rgba(255,43,214,0)');
+      g2.addColorStop(0, rgbaOf(p.alt, .1, [255, 43, 214]));
+      g2.addColorStop(1, rgbaOf(p.alt, 0, [255, 43, 214]));
       ctx.fillStyle = g2;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.strokeStyle = 'rgba(0,240,255,.05)';
+      ctx.strokeStyle = rgbaOf(p.accent, .05, [0, 240, 255]);
       ctx.lineWidth = 1;
       var x, y;
       for (x = 0; x <= W; x += 8 * u) {
@@ -1536,7 +1653,7 @@
       ctx.fillStyle = 'rgba(255,255,255,.035)';
       for (y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
 
-      ctx.strokeStyle = p.line;
+      ctx.strokeStyle = rgbaOf(p.accent, .26, [0, 240, 255]);
       ctx.lineWidth = 1.5;
       ctx.strokeRect(3.4 * u, 3.4 * u, W - 6.8 * u, H - 6.8 * u);
       ctx.strokeStyle = p.accent;
@@ -1563,8 +1680,8 @@
 
     // minimal: warm paper, fine frame, a single vertical rule
     var bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#F7F4ED');
-    bg.addColorStop(1, '#F1EDE4');
+    bg.addColorStop(0, p.bg || '#F7F4ED');
+    bg.addColorStop(1, shade(p.bg || '#F7F4ED', .972));
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(67,59,47,.6)';
@@ -1763,12 +1880,15 @@
     drawTextBox(ctx, rect, $('sp-weather-label'), scale, { nowrap: true });
     drawTextBox(ctx, rect, tempEl, scale, {
       nowrap: true,
-      glow: key === 'cyber' ? 'rgba(0,240,255,.55)' : null
+      glow: key === 'cyber' ? rgbaOf(palette.accent, .55, [0, 240, 255]) : null
     });
     drawTextBox(ctx, rect, condEl, scale, {});
     drawTextBox(ctx, rect, metaEl, scale, {});
     drawTextBox(ctx, rect, titleEl, scale, key === 'cyber' ? {
-      glitchColors: ['rgba(255,43,214,.65)', 'rgba(0,240,255,.65)'],
+      glitchColors: [
+        rgbaOf(palette.alt, .65, [255, 43, 214]),
+        rgbaOf(palette.accent, .65, [0, 240, 255])
+      ],
       glitchOffset: W * 0.0026
     } : {});
     drawTextBox(ctx, rect, subEl, scale, {
@@ -1831,6 +1951,12 @@
   styleBtn.addEventListener('click', function () { applyStyle(styleIndex + 1); });
   downloadBtn.addEventListener('click', downloadPoster);
 
+  if (accentInput) {
+    accentInput.addEventListener('input', function () {
+      setAccent(accentInput.value, true);
+    });
+  }
+
   Array.prototype.forEach.call(document.querySelectorAll('.studio-preset[data-set-style]'), function (btn) {
     btn.addEventListener('click', function () {
       applyStyle(Number(btn.getAttribute('data-set-style')));
@@ -1840,6 +1966,57 @@
   applyStyle(0, false);
   refreshPreview();
   setStatus('idle', 'IDLE');
+})();
+</script>
+<script>
+/* Tabs · 资源库 / 互动实验室：极简 display 切换 */
+(function () {
+  'use strict';
+
+  var tabs = document.querySelectorAll('.rs-tab[data-panel]');
+  var panels = {
+    assets: document.getElementById('panel-assets'),
+    studio: document.getElementById('panel-studio')
+  };
+  if (!tabs.length || !panels.assets || !panels.studio) return;
+
+  function activate(name, focusTab) {
+    for (var i = 0; i < tabs.length; i++) {
+      var tab = tabs[i];
+      var on = tab.getAttribute('data-panel') === name;
+      tab.classList.toggle('is-on', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+      if (on && focusTab) tab.focus();
+    }
+    for (var key in panels) {
+      if (!Object.prototype.hasOwnProperty.call(panels, key)) continue;
+      var panel = panels[key];
+      var show = key === name;
+      panel.hidden = !show;
+      if (show) {
+        panel.classList.remove('is-enter');
+        void panel.offsetWidth;
+        panel.classList.add('is-enter');
+      }
+    }
+  }
+
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].addEventListener('click', function (event) {
+      var name = event.currentTarget.getAttribute('data-panel');
+      activate(name, false);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(
+          null,
+          '',
+          name === 'studio' ? '#studio' : window.location.pathname + window.location.search
+        );
+      }
+    });
+  }
+
+  if (window.location.hash === '#studio') activate('studio', false);
 })();
 </script>
 </body>
