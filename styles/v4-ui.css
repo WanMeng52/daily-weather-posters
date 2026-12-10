@@ -1,34 +1,283 @@
 /* ==========================================================================
-   HJ-POSTER V4 · GLOBAL UI PRIMITIVES
-   Tokens + reusable controls for the immersive layer.
-   Scoped with v4-* names; safe to load on every page.
+   HJ-POSTER V4.1 · GLOBAL DESIGN SYSTEM
+   --------------------------------------------------------------------------
+   One instrument, many pages.
+   Swiss grid · industrial micro-type · cinematic black · single lime accent.
+
+   Layer order: tokens → grid → type → primitives → motion.
+   Loaded on every page; page-level composition lives in v41.css.
    ========================================================================== */
 
 :root {
-  --v4-bg: #050607;
-  --v4-bg-2: #0a0c0e;
-  --v4-ink: #f2f4f1;
-  --v4-mute: #8b9298;
-  --v4-dim: #5b6268;
-  --v4-lime: #ccff00;
-  --v4-lime-soft: #e4ff7a;
-  --v4-ice: #8fdcff;
-  --v4-line: rgba(242, 244, 241, .16);
-  --v4-line-soft: rgba(242, 244, 241, .08);
-  --v4-panel: rgba(10, 12, 14, .82);
+  color-scheme: dark;
+
+  /* ---------- palette ---------- */
+  --v4-bg: #08090A;
+  --v4-bg-2: #0B0D0F;
+  --v4-panel: #111315;
+  --v4-panel-2: #16191C;
+  --v4-ink: #F5F5F5;
+  --v4-mute: #A5A5A5;
+  --v4-dim: #6B7075;
+  --v4-faint: #3B3F43;
+  --v4-lime: #CCFF00;
+  --v4-lime-soft: #E2FF70;
+  --v4-lime-deep: #7F9E00;
+  --v4-line: rgba(245, 245, 245, .14);
+  --v4-line-soft: rgba(245, 245, 245, .07);
+  --v4-panel-glass: rgba(17, 19, 21, .76);
+
+  /* ---------- type ---------- */
   --v4-sans: "Inter", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Noto Sans SC", sans-serif;
   --v4-mono: "JetBrains Mono", "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --v4-display: "Helvetica Neue", "Arial Black", "Inter", Arial, "PingFang SC", sans-serif;
+
+  --v4-fs-display: clamp(3rem, 7.6vw, 7rem);
+  --v4-fs-h1: clamp(2.4rem, 5.2vw, 4.6rem);
+  --v4-fs-h2: clamp(1.5rem, 2.4vw, 2.15rem);
+  --v4-fs-h3: clamp(1.05rem, 1.5vw, 1.3rem);
+  --v4-fs-body: clamp(.9375rem, 1.05vw, 1.0625rem);
+  --v4-fs-sm: .8125rem;
+  --v4-fs-xs: .6875rem;
+  --v4-fs-micro: .625rem;
+
+  --v4-lh-tight: .86;
+  --v4-lh-title: 1.02;
+  --v4-lh-body: 1.75;
+  --v4-track-tight: -.045em;
+  --v4-track-wide: .16em;
+  --v4-track-mono: .22em;
+
+  /* ---------- spacing ---------- */
+  --v4-s-1: 4px;
+  --v4-s-2: 8px;
+  --v4-s-3: 12px;
+  --v4-s-4: 16px;
+  --v4-s-5: 24px;
+  --v4-s-6: 32px;
+  --v4-s-7: 40px;
+  --v4-s-8: 48px;
+  --v4-s-9: 56px;
+  --v4-s-10: 64px;
+  --v4-s-11: 80px;
+  --v4-s-12: 96px;
+  --v4-s-13: 128px;
+  --v4-s-14: 160px;
+
+  --v4-max: 1440px;
+  --v4-gutter: clamp(20px, 4.2vw, 64px);
+  --v4-gap: clamp(16px, 1.4vw, 24px);
+  --v4-section: clamp(64px, 8vw, 128px);
+
+  /* ---------- motion ---------- */
   --v4-ease: cubic-bezier(.22, 1, .36, 1);
   --v4-ease-io: cubic-bezier(.76, 0, .24, 1);
+  --v4-dur-1: .18s;
+  --v4-dur-2: .32s;
+  --v4-dur-3: .6s;
+  --v4-dur-4: 1.1s;
+
+  /* legacy alias used by the V4 cover */
   --v4-pad: clamp(20px, 2.6vw, 44px);
 }
 
 html[data-mode="light"] {
-  --v4-line: rgba(10, 12, 14, .18);
-  --v4-line-soft: rgba(10, 12, 14, .08);
-  --v4-panel: rgba(246, 246, 240, .9);
+  color-scheme: light;
+  --v4-bg: #ECEBE4;
+  --v4-bg-2: #F4F3EC;
+  --v4-panel: #E4E2DA;
+  --v4-panel-2: #D9D8CF;
+  --v4-ink: #0A0B09;
+  --v4-mute: #5C625D;
+  --v4-dim: #8B908A;
+  --v4-faint: #C4C1B7;
+  --v4-line: rgba(10, 12, 10, .2);
+  --v4-line-soft: rgba(10, 12, 10, .09);
+  --v4-panel-glass: rgba(236, 235, 228, .78);
 }
+
+/* ==========================================================================
+   1 · GRID
+   ========================================================================== */
+
+.v4-container {
+  width: min(calc(100% - var(--v4-gutter) * 2), var(--v4-max));
+  margin-inline: auto;
+}
+
+.v4-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--v4-gap);
+  row-gap: var(--v4-s-5);
+}
+
+.v4-col-1 { grid-column: span 1; }
+.v4-col-2 { grid-column: span 2; }
+.v4-col-3 { grid-column: span 3; }
+.v4-col-4 { grid-column: span 4; }
+.v4-col-5 { grid-column: span 5; }
+.v4-col-6 { grid-column: span 6; }
+.v4-col-7 { grid-column: span 7; }
+.v4-col-8 { grid-column: span 8; }
+.v4-col-9 { grid-column: span 9; }
+.v4-col-10 { grid-column: span 10; }
+.v4-col-11 { grid-column: span 11; }
+.v4-col-12 { grid-column: span 12; }
+
+.v4-start-1 { grid-column-start: 1; }
+.v4-start-2 { grid-column-start: 2; }
+.v4-start-3 { grid-column-start: 3; }
+.v4-start-4 { grid-column-start: 4; }
+.v4-start-5 { grid-column-start: 5; }
+.v4-start-6 { grid-column-start: 6; }
+.v4-start-7 { grid-column-start: 7; }
+.v4-start-8 { grid-column-start: 8; }
+.v4-start-9 { grid-column-start: 9; }
+.v4-start-10 { grid-column-start: 10; }
+.v4-start-11 { grid-column-start: 11; }
+.v4-start-12 { grid-column-start: 12; }
+
+@media (max-width: 900px) {
+  .v4-col-1, .v4-col-2, .v4-col-3, .v4-col-4, .v4-col-5,
+  .v4-col-6, .v4-col-7, .v4-col-8, .v4-col-9, .v4-col-10,
+  .v4-col-11 { grid-column: span 12; }
+  .v4-start-1, .v4-start-2, .v4-start-3, .v4-start-4,
+  .v4-start-5, .v4-start-6, .v4-start-7, .v4-start-8,
+  .v4-start-9, .v4-start-10, .v4-start-11 { grid-column-start: auto; }
+}
+
+/* ==========================================================================
+   2 · TYPOGRAPHY
+   ========================================================================== */
+
+.v4-display,
+.v4-h1,
+.v4-h2,
+.v4-h3 {
+  margin: 0;
+  font-family: var(--v4-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--v4-ink);
+}
+
+.v4-display {
+  font-size: var(--v4-fs-display);
+  line-height: var(--v4-lh-tight);
+  letter-spacing: var(--v4-track-tight);
+  text-wrap: balance;
+}
+
+.v4-h1 {
+  font-size: var(--v4-fs-h1);
+  line-height: .92;
+  letter-spacing: -.04em;
+}
+
+.v4-h2 {
+  font-size: var(--v4-fs-h2);
+  line-height: 1.04;
+  letter-spacing: -.025em;
+}
+
+.v4-h3 {
+  font-size: var(--v4-fs-h3);
+  line-height: 1.25;
+  letter-spacing: -.01em;
+}
+
+.v4-lede {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--v4-mute);
+  font-family: var(--v4-sans);
+  font-size: var(--v4-fs-body);
+  line-height: var(--v4-lh-body);
+  letter-spacing: .01em;
+}
+
+.v4-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--v4-lime);
+  font-family: var(--v4-mono);
+  font-size: var(--v4-fs-micro);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: var(--v4-track-mono);
+  text-transform: uppercase;
+}
+
+.v4-kicker::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+}
+
+.v4-meta {
+  margin: 0;
+  color: var(--v4-dim);
+  font-family: var(--v4-mono);
+  font-size: var(--v4-fs-micro);
+  line-height: 1.6;
+  letter-spacing: var(--v4-track-mono);
+  text-transform: uppercase;
+}
+
+.v4-num {
+  font-family: var(--v4-mono);
+  font-size: var(--v4-fs-xs);
+  font-weight: 500;
+  letter-spacing: .12em;
+  color: var(--v4-lime);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   3 · RULES, PANELS, CONTROLS
+   ========================================================================== */
+
+.v4-rule {
+  width: 100%;
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--v4-line);
+}
+
+.v4-rule--tick {
+  position: relative;
+}
+
+.v4-rule--tick::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 48px;
+  height: 2px;
+  background: var(--v4-lime);
+}
+
+.v4-panel {
+  position: relative;
+  border: 1px solid var(--v4-line);
+  background: var(--v4-panel-glass);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+.v4-panel--solid {
+  background: var(--v4-panel);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* corner ticks are composed per-surface in v41.css / cover.css */
 
 /* ---------- buttons ---------- */
 .v4-btn {
@@ -41,7 +290,7 @@ html[data-mode="light"] {
   height: 54px;
   padding: 0 22px;
   border: 1px solid var(--v4-line);
-  border-radius: 2px;
+  border-radius: 0;
   background: transparent;
   color: var(--v4-ink);
   font-family: var(--v4-mono);
@@ -61,10 +310,10 @@ html[data-mode="light"] {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 0;
   background: var(--v4-lime);
   transform: translateY(101%);
   transition: transform .42s var(--v4-ease-io);
-  z-index: 0;
 }
 
 .v4-btn > * { position: relative; z-index: 1; }
@@ -76,6 +325,7 @@ html[data-mode="light"] {
 .v4-btn:focus-visible {
   color: #070804;
   border-color: var(--v4-lime);
+  outline: none;
 }
 
 .v4-btn--primary {
@@ -84,10 +334,10 @@ html[data-mode="light"] {
   color: #070804;
 }
 
-.v4-btn--primary::before { background: #f4f6ec; }
+.v4-btn--primary::before { background: #F4F6EC; }
 
 .v4-btn--primary:hover,
-.v4-btn--primary:focus-visible { color: #070804; border-color: #fff; }
+.v4-btn--primary:focus-visible { color: #070804; border-color: #FFFFFF; }
 
 .v4-btn__idx {
   font-size: 9px;
@@ -114,21 +364,22 @@ html[data-mode="light"] {
   opacity: .55;
 }
 
-/* ---------- micro typography ---------- */
+/* ---------- micro typography (cover compatibility) ---------- */
 .v4-k {
   display: block;
+  color: var(--v4-mute);
   font-family: var(--v4-mono);
   font-size: 8px;
   font-weight: 500;
   line-height: 1.2;
   letter-spacing: .22em;
   text-transform: uppercase;
-  color: var(--v4-mute);
 }
 
 .v4-v {
   display: block;
   overflow: hidden;
+  color: var(--v4-ink);
   font-family: var(--v4-mono);
   font-size: 9px;
   line-height: 1.4;
@@ -136,18 +387,22 @@ html[data-mode="light"] {
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--v4-ink);
 }
 
-/* ---------- panels ---------- */
-.v4-panel {
-  border: 1px solid var(--v4-line);
-  background: var(--v4-panel);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
+/* ==========================================================================
+   4 · FOCUS / SELECTION / MOTION
+   ========================================================================== */
+
+::selection {
+  background: var(--v4-lime);
+  color: var(--v4-bg);
 }
 
-/* ---------- focus / motion ---------- */
+:focus-visible {
+  outline: 1px solid var(--v4-lime);
+  outline-offset: 4px;
+}
+
 #boot-screen :focus-visible {
   outline: 1px solid var(--v4-lime);
   outline-offset: 4px;

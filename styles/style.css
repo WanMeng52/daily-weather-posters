@@ -13,12 +13,12 @@
   --mono: "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
 
   /* 颜色令牌（默认暗色机能风；各页面可用内联 :root 覆盖） */
-  --bg: #0B0B0C;
-  --ink: #F5F6F4;
-  --mute: #7E8489;
+  --bg: #08090A;
+  --ink: #F5F5F5;
+  --mute: #A5A5A5;
   --accent: #CCFF00;
-  --line: rgba(245, 246, 244, .18);
-  --panel: #111214;
+  --line: rgba(245, 245, 245, .14);
+  --panel: #111315;
 
   /* 间距 */
   --pad: 34px;

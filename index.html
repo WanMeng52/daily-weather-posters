@@ -31,8 +31,8 @@
 <link rel="stylesheet" href="styles/style.css">
 <style>
   :root{
-    --bg:#0B0B0C; --ink:#F5F5F5; --mute:#A5A5A5; --accent:#CCFF00;
-    --line:rgba(245,245,245,.18); --panel:#111214;
+    --bg:#08090A; --ink:#F5F5F5; --mute:#A5A5A5; --accent:#CCFF00;
+    --line:rgba(245,245,245,.14); --panel:#111315;
     --content-max:1120px;
     --sans:"Inter","Helvetica Neue",Helvetica,Arial,"PingFang SC","Noto Sans SC",sans-serif;
     --black:"Arial Black","Inter","Helvetica Neue",Arial,"PingFang SC",sans-serif;
@@ -40,10 +40,10 @@
   }
 
   /* 天气 → 背景色温（晴偏暖 / 阴中性 / 雨偏冷 / 雷暴更深冷） */
-  html[data-wx="clear"]{--bg:#0D0C09}
-  html[data-wx="cloudy"]{--bg:#0A0B0E}
-  html[data-wx="rain"]{--bg:#070A11}
-  html[data-wx="storm"]{--bg:#05070C}
+  html[data-wx="clear"]{--bg:#0B0A08}
+  html[data-wx="cloudy"]{--bg:#08090C}
+  html[data-wx="rain"]{--bg:#06090F}
+  html[data-wx="storm"]{--bg:#04060A}
   
   html{scroll-behavior:smooth;overflow-x:hidden;max-width:100vw}
   body{
@@ -727,6 +727,7 @@
 <!-- COVER · 封面层：实时三维气象装置 / 电影级排版 / 系统索引 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="styles/v4-ui.css">
+<link rel="stylesheet" href="styles/v41.css">
 <link rel="stylesheet" href="styles/cover.css">
 <!-- QUICK BAR · 全局固定悬浮控制栏（语言 / 明暗） -->
 <link rel="stylesheet" href="styles/site-quickbar.css">
@@ -3460,5 +3461,6 @@
   }
 })();
 </script>
+<script src="scripts/v41.js" defer></script>
 </body>
 </html>
