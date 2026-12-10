@@ -709,11 +709,13 @@
 <link rel="stylesheet" href="styles/hud.css">
 <link rel="stylesheet" href="styles/scroll.css">
 <link rel="stylesheet" href="styles/gacha.css">
+<link rel="stylesheet" href="styles/tarot.css">
 <link rel="stylesheet" href="styles/i18n.css">
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/day-archive.css">
 <script src="scripts/i18n.js" defer></script>
+<script src="scripts/tarot.js" defer></script>
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
 <link rel="stylesheet" href="styles/ambience.css">
 <!-- UI KIT · 启动台 / 故障标题 / 全站图标按钮（最后加载以覆盖旧按钮语言） -->
@@ -825,6 +827,18 @@
     <h1><img src="logo.svg" alt="logo" style="height: 36px; width: 36px; vertical-align: middle; margin-right: 8px;"><span class="hero-title" data-i18n="hero_title" data-i18n-html>DAILY WEATHER<br><em>POSTERS</em></span></h1>
     <p class="sub" data-i18n="sub" data-i18n-html>每日视觉实验 · 30 种流派随机演化 · <b>结构强制不重复</b></p>
   </header>
+
+  <!-- DAILY CYBER TAROT · 每日赛博塔罗：3D 翻牌 + localStorage 每日一次 -->
+  <section class="tarot-sec" id="tarot-sec" aria-labelledby="tarot-title">
+    <div class="tarot-head">
+      <span class="tarot-kicker">[ MODULE 00 / INTERACTIVE ]</span>
+      <h2 class="tarot-title" id="tarot-title">[ 🔮 DAILY CYBER TAROT / 每日赛博塔罗 ]</h2>
+      <p class="tarot-hint">[ 每天仅限一次数据占卜 ]</p>
+    </div>
+    <div class="tarot-stage" id="tarot-stage" aria-busy="true"></div>
+    <p class="tarot-status" id="tarot-status" role="status" aria-live="polite"></p>
+    <noscript><p class="tarot-noscript">[ SYS_OFFLINE ] 启用 JavaScript 后开启今日占卜。</p></noscript>
+  </section>
 
   <!-- TODAY'S DRAW · 今日海报：由 scripts/gacha.js 取画廊中日期最新的一张置顶 -->
   <section class="daily-gacha" id="daily-gacha" aria-label="TODAY'S DRAW">
