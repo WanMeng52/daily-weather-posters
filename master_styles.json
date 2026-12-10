@@ -141,6 +141,62 @@
       "features": ["金属高光只走单色相蓝白渐变", "胶囊标签 + 细描边 UI 边角", "冰蓝点缀仅用于边光"],
       "css": ".p{--pad:34px} .title{background:linear-gradient(180deg,#FFF 0%,#BFD2FF 46%,#6E8BC4 54%,#FFF 100%);-webkit-background-clip:text;background-clip:text;color:transparent}",
       "note": "千禧年的未来感：镀铬、冷光、界面化边框。"
+    },
+    {
+      "id": "futurism",
+      "name": "Futurism",
+      "zh": "未来主义",
+      "era": "1909",
+      "layout": "diagonal",
+      "motif": "perspective",
+      "palette": { "bg": "#0B0C0E", "ink": "#F2E9DA", "mute": "#8A7E6C", "accent": "#FF4D1C", "accent2": "#E8C547" },
+      "type": { "display": "Impact, \"Arial Black\", sans-serif", "body": "Arial, sans-serif", "mono": "\"Courier New\", monospace", "weight": 900, "tracking": "-.035em", "transform": "uppercase" },
+      "titleSize": 54, "borderW": 0, "radius": 0,
+      "features": ["速度线只沿单一透视消失点", "橙红与旧金双色，黑底压住噪声", "标题斜切、字距递进，像运动中的机器"],
+      "css": ".p{--pad:30px} .title{transform:skewX(-8deg)}",
+      "note": "Marinetti 的速度美学：构图必须有方向，不是随机倾斜。"
+    },
+    {
+      "id": "arch-space",
+      "name": "Architectural Space",
+      "zh": "建筑空间",
+      "era": "1925",
+      "layout": "wall",
+      "motif": "blueprint",
+      "palette": { "bg": "#E9E7E1", "ink": "#15181B", "mute": "#7B807F", "accent": "#C24B2A", "accent2": "#2D4A57" },
+      "type": { "display": "Futura, \"Century Gothic\", Arial, sans-serif", "body": "Arial, sans-serif", "mono": "\"Courier New\", monospace", "weight": 700, "tracking": "-.015em", "transform": "uppercase" },
+      "titleSize": 46, "borderW": 1, "radius": 0,
+      "features": ["一条地平线与一个消失点定义空间", "轴线、标高、细线像建筑图纸", "砖红只标记入口，深青只标记深度"],
+      "css": ".p{--pad:42px} .title{letter-spacing:-.02em}",
+      "note": "空间不是背景：标题、数据与轴线共用同一透视。"
+    },
+    {
+      "id": "oriental-min",
+      "name": "Oriental Minimal",
+      "zh": "东方极简",
+      "era": "1100",
+      "layout": "baseline",
+      "motif": "rings",
+      "palette": { "bg": "#F1EDE4", "ink": "#1A1A17", "mute": "#8B8578", "accent": "#9E3B2B", "accent2": "#3E4A3A" },
+      "type": { "display": "\"Songti SC\", \"Noto Serif SC\", Georgia, serif", "body": "\"PingFang SC\", \"Microsoft YaHei\", sans-serif", "mono": "\"Courier New\", monospace", "weight": 700, "tracking": ".08em", "transform": "none" },
+      "titleSize": 42, "borderW": 0, "radius": 0,
+      "features": ["大面积留白先于图形，墨色只分五阶", "标题靠下、信息靠边，像卷轴收尾", "朱砂只做一枚小印，不铺色"],
+      "css": ".p{--pad:44px} .title{letter-spacing:.08em}",
+      "note": "留白是内容：少一笔比多一笔更难。"
+    },
+    {
+      "id": "parametric",
+      "name": "Parametric",
+      "zh": "参数化生成",
+      "era": "2010",
+      "layout": "center",
+      "motif": "matrix",
+      "palette": { "bg": "#0D1013", "ink": "#E8EDF0", "mute": "#7C8992", "accent": "#36E0B0", "accent2": "#5B8CFF" },
+      "type": { "display": "\"Courier New\", monospace", "body": "Arial, sans-serif", "mono": "\"Courier New\", monospace", "weight": 700, "tracking": "-.01em", "transform": "uppercase" },
+      "titleSize": 48, "borderW": 1, "radius": 0,
+      "features": ["场由温度、湿度、风速三参数共同定义", "点阵 / 等距 / 轨道只选一种生成语法", "青绿与冷蓝各只出现一次，像仪表读数"],
+      "css": ".p{--pad:36px} .title{font-variant-numeric:tabular-nums}",
+      "note": "参数不是装饰：每个形态都能回溯到一个天气数值。"
     }
   ]
 }

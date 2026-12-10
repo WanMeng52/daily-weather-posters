@@ -19,3 +19,6 @@ node_modules/
 
 # 仅本地视觉参考，禁止提交 / local visual references only
 references/
+
+# V5 离线预览产物（固定种子测试，不写正式档案）
+preview/

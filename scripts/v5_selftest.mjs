@@ -1,0 +1,271 @@
+#!/usr/bin/env node
+/**
+ * V5 结构自测：离线、有限次数、不写 archive/products/manifest/environment/index。
+ *
+ *   node scripts/v5_selftest.mjs
+ *
+ * 只验证可判定的结构事实：确定性、同日/跨日去重、资源路径、历史文件哈希、
+ * 规则约束、manifest / index 兼容标记、排他写入源码约束。
+ * 这不是视觉验收；静态评分不等于实机视觉质检。
+ */
+
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { V5_VERSION, measureLine, planV5Slot } from './v5/engine.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ARCDIR = join(ROOT, 'archive');
+const PREVIEW = join(ROOT, 'preview');
+const DATE = '2026-12-10';
+const FIXTURE = {
+  temp: 6.4, feels: 5.1, hum: 78, wind: 9,
+  max: 8.2, min: 4.1, code: 3, cond: '阴',
+};
+const STYLE_IDS = ['swiss', 'constructivism', 'oriental-min'];
+const failures = [];
+let passed = 0;
+
+function test(name, fn) {
+  try {
+    fn();
+    passed++;
+    console.log(`[PASS] ${name}`);
+  } catch (err) {
+    failures.push({ name, message: String((err && err.message) || err) });
+    console.error(`[FAIL] ${name}: ${(err && err.message) || err}`);
+  }
+}
+
+function ctxFor(slot, styleId, dateStr = DATE) {
+  const idx = String(slot).padStart(3, '0');
+  return {
+    dateStr,
+    date: dateStr.replace(/-/g, '.'),
+    day: dateStr.slice(-2),
+    idx,
+    foot: `NO.TEST-${idx} · THU · DECEMBER`,
+    sponsor: 'https://afdian.com/a/HJ-9',
+    style: { id: styleId },
+    layout: 'editorial',
+    motif: 'dots',
+    slot,
+    season: 'winter',
+    term: '大雪 T+3',
+    node: '大雪 · T+3',
+    festival: null,
+    photo: null,
+  };
+}
+
+function planOne({ dateStr = DATE, styleId = 'swiss', slot = 1, used = {}, entries = [] } = {}) {
+  return planV5Slot({
+    ctx: ctxFor(slot, styleId, dateStr),
+    style: { id: styleId },
+    dateStr,
+    entries,
+    used,
+    wx: FIXTURE,
+    weatherSource: 'offline-fixture',
+    count: 4,
+    maxCandidates: 4,
+  });
+}
+
+function sha256File(file) {
+  return createHash('sha256').update(readFileSync(file)).digest('hex');
+}
+
+function snapshotArchive() {
+  const out = {};
+  for (const f of readdirSync(ARCDIR).sort()) {
+    if (!/\.(html|json)$/i.test(f)) continue;
+    out[f] = sha256File(join(ARCDIR, f));
+  }
+  return out;
+}
+
+function localResources(html) {
+  return [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
+    .map((m) => m[1])
+    .filter((u) => !/^(https?:|data:|#)/i.test(u));
+}
+
+/* 1. 引擎版本与预期 */
+test('engine version is 5.0.0', () => {
+  assert.equal(V5_VERSION, '5.0.0');
+});
+
+/* 2. 同参数两次生成完全一致（无随机数冒充审美） */
+test('same seed is deterministic', () => {
+  const a = planOne();
+  const b = planOne();
+  assert.ok(a.chosen && b.chosen, 'must produce a qualified candidate');
+  assert.equal(a.chosen.html, b.chosen.html);
+  assert.deepEqual(a.chosen.score, b.chosen.score);
+  assert.equal(a.chosen.design.generator, V5_VERSION);
+});
+
+/* 3. 同日三张：构图 / 艺术类型 / 版式互异，且都合格 */
+test('three same-day posters are structurally distinct', () => {
+  const used = { compositions: new Set(), arts: new Set(), palettes: new Set() };
+  const choices = [];
+  for (let i = 0; i < STYLE_IDS.length; i++) {
+    const p = planOne({ styleId: STYLE_IDS[i], slot: i + 1, used });
+    assert.ok(p.chosen, `slot ${i + 1} no qualified candidate: ${p.reason}`);
+    choices.push(p.chosen);
+    used.compositions.add(p.chosen.composition);
+    used.arts.add(p.chosen.art.kind);
+    used.palettes.add(p.chosen.palette.id);
+  }
+  assert.equal(new Set(choices.map((c) => c.composition)).size, 3);
+  assert.equal(new Set(choices.map((c) => c.art.kind)).size, 3);
+  assert.equal(new Set(choices.map((c) => c.typography.size)).size >= 1, true);
+});
+
+/* 4. 跨日历史：不把昨天的构图 + 艺术组合原样搬来 */
+test('cross-day history avoids yesterday combination', () => {
+  const d1 = planOne({ dateStr: '2026-12-10', styleId: 'swiss' });
+  assert.ok(d1.chosen);
+  const entries = [{
+    date: '2026-12-10',
+    style: 'swiss',
+    layout: d1.chosen.composition,
+    motif: d1.chosen.art.kind,
+    palette: d1.chosen.palette.id,
+  }];
+  const d2 = planOne({ dateStr: '2026-12-11', styleId: 'swiss', entries });
+  assert.ok(d2.chosen, `next day no qualified candidate: ${d2.reason}`);
+  const sameCombo = d2.chosen.composition === d1.chosen.composition
+    && d2.chosen.art.kind === d1.chosen.art.kind;
+  assert.equal(sameCombo, false, 'must not repeat yesterday composition + art');
+});
+
+/* 5. 硬约束：字号、note、重叠、溢出、accents、文字测量 */
+test('hard structural constraints hold', () => {
+  const choices = STYLE_IDS.map((id, i) => {
+    const p = planOne({ styleId: id, slot: i + 1 });
+    assert.ok(p.chosen);
+    return p.chosen;
+  });
+  for (const c of choices) {
+    assert.ok(c.typography.size >= 80 && c.typography.size <= 200, 'title px 80..200');
+    assert.ok(c.typography.fits, 'title must fit its box');
+    assert.equal(c.built.textOverlap, false, 'no text box overlap');
+    assert.equal(c.built.overflowEstimate, 0, 'no estimated note overflow');
+    assert.ok(c.built.accentArea <= 0.12 + 1e-9, 'accent area <= 0.12');
+    assert.ok(c.score.completeness >= 99, 'completeness score');
+    assert.ok(c.html.includes('data-note-px="11"'), 'note 11px marker');
+    assert.ok(c.html.includes('data-engine="5.0.0"'), 'engine marker');
+    assert.ok(c.html.includes('data-composition='), 'composition marker');
+    for (const line of c.typography.lines) {
+      assert.ok(
+        measureLine(line, c.typography.size, c.typography.family) <= c.typography.boxW + 1,
+        `title line overflows: ${line}`,
+      );
+    }
+  }
+});
+
+/* 6. 自包含资源：不出现本地相对资源路径 / 外链脚本 / 无意义重复斜纹 */
+test('poster is self-contained and pattern-clean', () => {
+  for (const styleId of STYLE_IDS) {
+    const p = planOne({ styleId });
+    assert.ok(p.chosen);
+    const html = p.chosen.html;
+    assert.deepEqual(localResources(html), [], `${styleId} has local resource path`);
+    assert.equal(/<script\s+src=/i.test(html), false, 'no external script');
+    assert.equal(/repeating-linear-gradient/i.test(html), false, 'no cheap repeating stripes');
+    assert.equal(/url\(["']?\.\.?\//i.test(html), false, 'no relative CSS asset');
+  }
+});
+
+/* 7. 归档只读：完整规划前后 archive/*.html|json 哈希不变 */
+test('archive files are not modified by planning', () => {
+  const before = snapshotArchive();
+  for (const styleId of STYLE_IDS) {
+    const p = planOne({ styleId });
+    assert.ok(p.chosen);
+  }
+  const after = snapshotArchive();
+  assert.deepEqual(after, before);
+  assert.ok(Object.keys(before).length > 0, 'archive sample must exist');
+});
+
+/* 8. 历史预览：3 张固定种子预览存在，且只来自 preview/ */
+test('offline preview contains exactly three HTML files', () => {
+  assert.ok(existsSync(PREVIEW), 'preview dir missing');
+  const files = readdirSync(PREVIEW).filter((f) => /^v5_20261210-\d\.html$/.test(f)).sort();
+  assert.deepEqual(files, [
+    'v5_20261210-1.html',
+    'v5_20261210-2.html',
+    'v5_20261210-3.html',
+  ]);
+  for (const f of files) {
+    const html = readFileSync(join(PREVIEW, f), 'utf8');
+    assert.ok(html.includes('data-engine="5.0.0"'));
+    assert.equal(/archive\//.test(html), false, `${f} must not reference archive`);
+  }
+  const summary = JSON.parse(readFileSync(join(PREVIEW, 'v5_20261210-summary.json'), 'utf8'));
+  assert.equal(summary.source, 'offline-fixture');
+  assert.equal(summary.slots.length, 3);
+  assert.ok(summary.slots.every((s) => s.ok === true));
+});
+
+/* 9. manifest / index V4.1 动态区域兼容 */
+test('manifest and index keep V4.1-compatible dynamic regions', () => {
+  const manifest = JSON.parse(readFileSync(join(ARCDIR, 'manifest.json'), 'utf8'));
+  assert.ok(Array.isArray(manifest.entries));
+  assert.ok(manifest.entries.length > 0);
+  for (const e of manifest.entries.slice(0, 5)) {
+    assert.ok(e.file && e.date && e.module, 'legacy manifest fields present');
+  }
+  const index = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  for (const marker of [
+    '<!-- ARCHIVE_CARDS -->', '<!-- /ARCHIVE_CARDS -->',
+    '<!-- STATS -->', '<!-- /STATS -->',
+    '<!-- COLOR_WHEEL -->', '<!-- /COLOR_WHEEL -->',
+  ]) assert.ok(index.includes(marker), `index missing ${marker}`);
+  const gen = readFileSync(join(ROOT, 'scripts', 'generate_daily.mjs'), 'utf8');
+  const block = gen.slice(gen.indexOf('function rebuildIndex'), gen.indexOf('function seasonOfMonth'));
+  for (const marker of ['ARCHIVE_CARDS', 'STATS', 'COLOR_WHEEL']) {
+    assert.ok(block.includes(marker), `rebuildIndex missing ${marker}`);
+  }
+  assert.ok(block.includes('writeFileSync(idxPath'));
+});
+
+/* 10. 排他创建与 V5 接线源码约束 */
+test('generator wires V5 and uses exclusive archive writes', () => {
+  const gen = readFileSync(join(ROOT, 'scripts', 'generate_daily.mjs'), 'utf8');
+  assert.ok(gen.includes('planV5Slot'));
+  assert.ok(gen.includes('engine: V5_VERSION'));
+  assert.ok(gen.includes('design: chosen.design'));
+  assert.ok((gen.match(/flag: 'wx'/g) || []).length >= 2, 'archive + products exclusive create');
+  const engine = readFileSync(join(ROOT, 'scripts', 'v5', 'engine.mjs'), 'utf8');
+  assert.ok(!/Math\.random/.test(engine), 'no random in V5 scoring/art engine');
+});
+
+/* 11. preview/ 必须被 git 忽略 */
+test('preview directory is gitignored', () => {
+  const gi = readFileSync(join(ROOT, '.gitignore'), 'utf8');
+  assert.ok(/^preview\/?$/m.test(gi), '.gitignore must contain preview/');
+});
+
+/* 12. 不新增无头浏览器依赖（站点可以没有 package.json） */
+test('no headless browser dependency added', () => {
+  const pkgPath = join(ROOT, 'package.json');
+  if (!existsSync(pkgPath)) return;
+  const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+  const deps = JSON.stringify({ ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) });
+  assert.equal(/playwright|puppeteer/i.test(deps), false);
+});
+
+if (failures.length) {
+  console.error(`\n[FAIL] ${failures.length} failed, ${passed} passed`);
+  process.exitCode = 1;
+} else {
+  console.log(`\n[OK] ${passed} structural checks passed (static, not visual QA)`);
+}

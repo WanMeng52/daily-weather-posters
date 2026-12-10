@@ -22,6 +22,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSy
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WHEEL, SEASONS } from './season.mjs';
+import { planV5Slot, V5_VERSION } from './v5/engine.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ARCDIR = join(ROOT, 'archive');
@@ -1114,6 +1115,7 @@ function usablePhoto(rel) {
 /* 每日底图：强制真实 Unsplash 图片，尽量三张互不重复；失败时回落到本地 Unsplash
  * 图池，仍拿不到就抛错，绝不生成无照片的纯色海报。 */
 async function dailyPhoto(dateStr, slot, styleId, usedPhotos) {
+  if (process.env.HJ_OFFLINE === '1') return null;
   for (let attempt = 0; attempt < 12; attempt++) {
     const rel = usablePhoto(await fetchPhoto(
       `${dateStr}|DAILY3|${slot}|${styleId}|${attempt}`,
@@ -1593,8 +1595,13 @@ async function main() {
 
   /* 天气照常抓取（失败不阻塞）；历史日期或断网时沿用当日已存档的天气 */
   let w = null;
-  try { w = await weather(); }
-  catch (e) { console.error(`[warn] weather unavailable: ${e.message} — 继续无气象数据渲染`); }
+  let weatherSource = 'missing';
+  if (process.env.HJ_OFFLINE === '1') {
+    console.error('[offline] HJ_OFFLINE=1，跳过天气请求');
+  } else {
+    try { w = await weather(); weatherSource = 'open-meteo'; }
+    catch (e) { console.error(`[warn] weather unavailable: ${e.message} — 继续无气象数据渲染`); }
+  }
   if (!w) {
     const prev = (prevManifest.entries || []).find(e =>
       e.date === dateStr && e.weather && e.weather.temp != null);
@@ -1606,6 +1613,7 @@ async function main() {
         wind: prev.weather.wind,
         code: null,
       };
+      weatherSource = 'archive-fallback';
     }
   }
   const wx = w ? {
@@ -1678,19 +1686,31 @@ async function main() {
   /* --preview：只输出指定文件，不写档案、不改 manifest / 首页 */
   if (previewPath) {
     const plan = plans[0];
+    const idx = pad3(maxIdx + 1);
     const photo = await dailyPhoto(dateStr, plan.slot, plan.style.id, usedPhotos);
     const ctx = fillCtx({
       dateStr, file: plan.file || dailyPosterFile(dateStr, plan.slot),
       module: 'WEATHER', style: plan.style, layout: plan.layout, motif: plan.motif,
-      idx: pad3(maxIdx + 1), wx, photo, sponsor,
+      idx, wx, photo, sponsor,
       pal: plan.pal, treat: plan.treat, viz: plan.viz, slot: plan.slot,
     });
+    const v5 = planV5Slot({
+      ctx, style: plan.style, dateStr, entries, used: {},
+      wx, weatherSource, maxCandidates: 4,
+    });
+    if (!v5.chosen) {
+      const reason = `no-qualified-candidate: ${v5.reason}`;
+      console.error(`[V5] ${dateStr} slot ${plan.slot} ${reason}`);
+      return { preview: previewPath, date: dateStr, slot: plan.slot, error: reason };
+    }
     const full = join(ROOT, previewPath);
     mkdirSync(dirname(full), { recursive: true });
-    writeFileSync(full, checked(renderModule(ctx), previewPath), 'utf8');
+    writeFileSync(full, checked(v5.chosen.html, previewPath), 'utf8');
     const pv = {
       preview: previewPath, date: dateStr, slot: plan.slot,
-      style: plan.style.id, layout: plan.layout, motif: plan.motif,
+      style: plan.style.id, layout: v5.chosen.composition, motif: v5.chosen.art.kind,
+      school: v5.chosen.school.id, score: v5.chosen.score.total,
+      engine: V5_VERSION,
     };
     console.log(JSON.stringify(pv));
     return pv;
@@ -1698,6 +1718,7 @@ async function main() {
 
   const created = [];
   const skipped = [];
+  const usedV5 = { compositions: new Set(), arts: new Set(), palettes: new Set() };
 
   for (const plan of plans) {
     const file = plan.file || dailyPosterFile(dateStr, plan.slot);
@@ -1707,7 +1728,8 @@ async function main() {
       continue;
     }
 
-    const idx = pad3(++maxIdx);
+    const idxNum = maxIdx + 1;
+    const idx = pad3(idxNum);
     const photo = await dailyPhoto(dateStr, plan.slot, plan.style.id, usedPhotos);
     const ctx = fillCtx({
       dateStr,
@@ -1726,8 +1748,33 @@ async function main() {
       slot: plan.slot,
     });
 
+    const v5 = planV5Slot({
+      ctx, style: plan.style, dateStr, entries, used: usedV5,
+      wx, weatherSource, maxCandidates: 4,
+    });
+    if (!v5.chosen) {
+      const reason = `no-qualified-candidate: ${v5.reason}`;
+      skipped.push({ file, slot: plan.slot, reason });
+      console.error(`[V5-SKIP] ${dateStr} slot ${plan.slot} ${reason}`);
+      continue;
+    }
+    const chosen = v5.chosen;
+
     mkdirSync(ARCDIR, { recursive: true });
-    writeFileSync(join(ARCDIR, file), inlineSharedCss(checked(renderModule(ctx), file)), 'utf8');
+    try {
+      writeFileSync(join(ARCDIR, file), checked(chosen.html, file), { encoding: 'utf8', flag: 'wx' });
+    } catch (err) {
+      if (err && err.code === 'EEXIST') {
+        skipped.push({ file, slot: plan.slot, reason: '排他创建发现同名档案 — 跳过，不覆盖旧作' });
+        console.error(`[SKIP] archive/${file} 已存在，排他创建拒绝覆盖`);
+        continue;
+      }
+      throw err;
+    }
+    maxIdx = idxNum;
+    usedV5.compositions.add(chosen.composition);
+    usedV5.arts.add(chosen.art.kind);
+    usedV5.palettes.add(chosen.palette.id);
 
     const photoId = photoIdOf(photo);
     const rec = {
@@ -1742,6 +1789,11 @@ async function main() {
       idx,
       slot: plan.slot,
       dailyCount: DAILY_POSTER_COUNT,
+      engine: V5_VERSION,
+      school: chosen.school.id,
+      composition: chosen.composition,
+      artKind: chosen.art.kind,
+      design: chosen.design,
       season: SEASONS[seasonOfMonth(m)].en,
       /* 存档天气：详情页读取这里的值，不再显示「今天」的实时天气 */
       weather: wx ? { temp: wx.temp, cond: wx.cond, hum: wx.hum, wind: wx.wind } : null,
@@ -1762,23 +1814,32 @@ async function main() {
       file: `archive/${file}`,
       style: `${ctx.style.name} / ${ctx.style.zh}`,
       styleId: ctx.style.id,
-      layout: ctx.layout,
-      motif: ctx.motif,
-      palette: ctx.pal.id,
-      treatment: ctx.treat,
-      viz: ctx.viz.join('+'),
+      school: chosen.school.id,
+      composition: chosen.composition,
+      layout: chosen.composition,
+      motif: chosen.art.kind,
+      artKind: chosen.art.kind,
+      palette: chosen.palette.id,
+      treatment: chosen.art.kind,
+      viz: chosen.art.kind,
+      score: chosen.score,
+      engine: V5_VERSION,
       photo,
       idx,
     });
 
-    /* products/YYYY-MM-DD —— 每个 slot 一份自包含副本，不覆盖既有 */
+    /* products/YYYY-MM-DD —— 每个 slot 一份自包含副本；排他创建，不覆盖既有 */
     const pdir = join(ROOT, 'products', dateStr);
     const pfile = plan.slot === 1 ? 'poster.html' : `poster-${plan.slot}.html`;
     if (!existsSync(join(pdir, pfile))) {
       mkdirSync(pdir, { recursive: true });
-      writeFileSync(join(pdir, pfile), toStandalone(checked(renderModule(ctx), pfile)), 'utf8');
+      try {
+        writeFileSync(join(pdir, pfile), checked(chosen.html, pfile), { encoding: 'utf8', flag: 'wx' });
+      } catch (err) {
+        if (!(err && err.code === 'EEXIST')) throw err;
+      }
     }
-    console.log(`[POSTER] ${dateStr} ${plan.slot}/${DAILY_POSTER_COUNT} · archive/${file} · ${ctx.style.name} / ${ctx.style.zh} · ${ctx.layout}/${ctx.motif} · ${ctx.pal.id}/${ctx.treat}`);
+    console.log(`[POSTER] ${dateStr} ${plan.slot}/${DAILY_POSTER_COUNT} · archive/${file} · ${ctx.style.name} / ${ctx.style.zh} · ${chosen.composition}/${chosen.art.kind} · score ${chosen.score.total} · ${chosen.palette.id}`);
   }
 
   if (created.length) {
@@ -1789,6 +1850,7 @@ async function main() {
     });
     const manifest = {
       version: prevManifest.version || 1,
+      engine: V5_VERSION,
       dailyCount: DAILY_POSTER_COUNT,
       constraint: PROMPT,
       bottomline: BOTTOMLINE,
@@ -2533,6 +2595,7 @@ function fillCtx(o) {
     sub: st.era ? `${st.zh} · ${st.era} · ${WEEK_ZH[dom]}` : `${st.zh} · ${WEEK_ZH[dom]}`,
     note: st.note || '',
     node,
+    term: term ? termLabel(term) : null,
     weather: weatherLineOf(o.wx),
     idx: o.idx,
     foot: `NO.${o.idx} · ${WEEK_EN[dom].slice(0, 3)} · ${MONTH_EN[m - 1]}`,
