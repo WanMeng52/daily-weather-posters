@@ -1,0 +1,162 @@
+/* ==========================================================================
+   HJ-POSTER V4 · GLOBAL UI PRIMITIVES
+   Tokens + reusable controls for the immersive layer.
+   Scoped with v4-* names; safe to load on every page.
+   ========================================================================== */
+
+:root {
+  --v4-bg: #050607;
+  --v4-bg-2: #0a0c0e;
+  --v4-ink: #f2f4f1;
+  --v4-mute: #8b9298;
+  --v4-dim: #5b6268;
+  --v4-lime: #ccff00;
+  --v4-lime-soft: #e4ff7a;
+  --v4-ice: #8fdcff;
+  --v4-line: rgba(242, 244, 241, .16);
+  --v4-line-soft: rgba(242, 244, 241, .08);
+  --v4-panel: rgba(10, 12, 14, .82);
+  --v4-sans: "Inter", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Noto Sans SC", sans-serif;
+  --v4-mono: "JetBrains Mono", "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --v4-display: "Helvetica Neue", "Arial Black", "Inter", Arial, "PingFang SC", sans-serif;
+  --v4-ease: cubic-bezier(.22, 1, .36, 1);
+  --v4-ease-io: cubic-bezier(.76, 0, .24, 1);
+  --v4-pad: clamp(20px, 2.6vw, 44px);
+}
+
+html[data-mode="light"] {
+  --v4-line: rgba(10, 12, 14, .18);
+  --v4-line-soft: rgba(10, 12, 14, .08);
+  --v4-panel: rgba(246, 246, 240, .9);
+}
+
+/* ---------- buttons ---------- */
+.v4-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  padding: 0 22px;
+  border: 1px solid var(--v4-line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--v4-ink);
+  font-family: var(--v4-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .18em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color .35s var(--v4-ease), background-color .35s var(--v4-ease), color .35s var(--v4-ease), transform .35s var(--v4-ease);
+  will-change: transform;
+}
+
+.v4-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--v4-lime);
+  transform: translateY(101%);
+  transition: transform .42s var(--v4-ease-io);
+  z-index: 0;
+}
+
+.v4-btn > * { position: relative; z-index: 1; }
+
+.v4-btn:hover::before,
+.v4-btn:focus-visible::before { transform: translateY(0); }
+
+.v4-btn:hover,
+.v4-btn:focus-visible {
+  color: #070804;
+  border-color: var(--v4-lime);
+}
+
+.v4-btn--primary {
+  border-color: var(--v4-lime);
+  background: var(--v4-lime);
+  color: #070804;
+}
+
+.v4-btn--primary::before { background: #f4f6ec; }
+
+.v4-btn--primary:hover,
+.v4-btn--primary:focus-visible { color: #070804; border-color: #fff; }
+
+.v4-btn__idx {
+  font-size: 9px;
+  letter-spacing: .1em;
+  opacity: .55;
+}
+
+.v4-btn__arrow {
+  width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: square;
+  transition: transform .35s var(--v4-ease);
+}
+
+.v4-btn:hover .v4-btn__arrow { transform: translateX(4px); }
+
+.v4-btn__count {
+  font-size: 9px;
+  letter-spacing: .08em;
+  opacity: .55;
+}
+
+/* ---------- micro typography ---------- */
+.v4-k {
+  display: block;
+  font-family: var(--v4-mono);
+  font-size: 8px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--v4-mute);
+}
+
+.v4-v {
+  display: block;
+  overflow: hidden;
+  font-family: var(--v4-mono);
+  font-size: 9px;
+  line-height: 1.4;
+  letter-spacing: .12em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--v4-ink);
+}
+
+/* ---------- panels ---------- */
+.v4-panel {
+  border: 1px solid var(--v4-line);
+  background: var(--v4-panel);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+/* ---------- focus / motion ---------- */
+#boot-screen :focus-visible {
+  outline: 1px solid var(--v4-lime);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v4-btn,
+  .v4-btn::before,
+  .v4-btn__arrow {
+    transition-duration: .01ms !important;
+  }
+}

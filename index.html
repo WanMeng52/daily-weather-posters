@@ -724,42 +724,185 @@
 <!-- UI KIT · 启动台 / 故障标题 / 全站图标按钮（最后加载以覆盖旧按钮语言） -->
 <link rel="stylesheet" href="styles/ui-kit.css">
 <link rel="stylesheet" href="styles/site-nav.css">
-<!-- COVER · 封面层：canvas 粒子背景 / 多入口按钮 / 返回封面 -->
+<!-- COVER · 封面层：实时三维气象装置 / 电影级排版 / 系统索引 -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="styles/v4-ui.css">
 <link rel="stylesheet" href="styles/cover.css">
 <!-- QUICK BAR · 全局固定悬浮控制栏（语言 / 明暗） -->
 <link rel="stylesheet" href="styles/site-quickbar.css">
 <script src="scripts/site-nav.js" defer></script>
 <script src="scripts/site-quickbar.js" defer></script>
 </head>
-<body data-scroll="1" class="has-site-nav has-quickbar is-booting">
+<body data-scroll="1" class="has-site-nav has-quickbar is-booting boot-open">
 
 <!-- ==========================================================================
      BOOT · 独立首屏（100vh）
      封面不再是动态注入的遮罩层，而是 DOM 中固定的第一屏 Section。
      画廊 .wrap 位于其下方；[ ENTER LAB ] 触发首屏 translateY(-100%) 上滑。
      ========================================================================== -->
-<section id="boot-screen" class="boot-screen" aria-label="DAILY WEATHER LAB / 每日气象实验室">
-  <canvas id="weather-canvas" class="boot-canvas" aria-hidden="true"></canvas>
-  <div class="cover-content">
-    <div class="cover-hero">
-      <img src="logo.svg" class="pure-logo" alt="HJ-POSTER">
-      <h1 class="main-title"><span data-i18n="cover_title">每日气象</span></h1>
-      <p class="sub-title" data-i18n="cover_sub">设计实验室 / 2026</p>
+<section id="boot-screen" class="boot-screen" data-engine="pending" aria-label="DAILY WEATHER LAB / 每日气象实验室">
+  <div class="v4-grain" aria-hidden="true"></div>
+  <div class="v4-vignette" aria-hidden="true"></div>
+  <div class="v4-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <header class="v4-nav">
+    <a class="v4-brand" href="index.html" aria-label="HJ-POSTER 首页 / Home">
+      <span class="v4-brand__mark" aria-hidden="true">HJ</span>
+      <span class="v4-brand__txt">POSTER<em>®</em></span>
+      <span class="v4-brand__sub">WEATHER ART LAB</span>
+    </a>
+    <nav class="v4-nav__links" aria-label="首屏导航 / Primary">
+      <a href="index.html" data-nav="lab" class="is-active"><i>01</i><span data-i18n="nav_lab">实验室</span></a>
+      <a href="projects.html" data-nav="projects"><i>02</i><span data-i18n="nav_projects">作品集</span></a>
+      <a href="archive.html" data-nav="archive"><i>03</i><span data-i18n="nav_archive">归档</span></a>
+      <a href="resources.html" data-nav="studio"><i>04</i><span data-i18n="nav_studio">工作室</span></a>
+      <a href="projects.html#about" data-nav="about"><i>05</i><span data-i18n="nav_about">关于</span></a>
+    </nav>
+    <div class="v4-nav__meta">
+      <span class="v4-clock" id="v4-clock" aria-label="本地时间 / Local time">--:--:--</span>
+      <span class="v4-clock__tz">CST</span>
+      <span class="v4-live" id="v4-live" role="status">
+        <i class="v4-live__dot" aria-hidden="true"></i>
+        <span id="v4-live-label" data-i18n="v4_live_default">默认视觉</span>
+      </span>
+      <span class="v4-nav__ctrls">
+        <button class="v4-nav__ctrl" id="v4-lang-toggle" type="button" aria-label="切换语言 / Switch language"><span id="v4-lang-label">EN</span></button>
+        <button class="v4-nav__ctrl" id="v4-theme-toggle" type="button" aria-label="切换明暗 / Toggle theme"><span id="v4-theme-glyph">☾</span></button>
+      </span>
     </div>
-    <div class="btn-container">
-      <div class="btn-group">
-        <button type="button" class="cover-btn" id="force-enter-btn">
-          <span data-i18n="cover_enter">进入实验室</span>
+  </header>
+
+  <div class="v4-main">
+    <div class="v4-copy">
+      <p class="v4-eyebrow">
+        <span>METEOROLOGICAL ART LAB</span>
+        <span>EST. 2024 — 2026</span>
+      </p>
+
+      <h1 class="v4-title" aria-label="Daily Weather Posters">
+        <span class="v4-title__line l1"><i aria-hidden="true">01</i><b>DAILY</b></span>
+        <span class="v4-title__line l2"><i aria-hidden="true">02</i><b>WEATHER</b></span>
+        <span class="v4-title__line l3"><i aria-hidden="true">03</i><b>POSTERS</b></span>
+      </h1>
+
+      <div class="v4-rule" aria-hidden="true">
+        <span></span><em>DAILY WEATHER × TYPOGRAPHY × SPACE</em>
+      </div>
+
+      <p class="v4-lede">
+        <span data-i18n="v4_lede_a">每日一件气象作品：把温度、湿度与风，转译为排版、材质与光。</span>
+        <span data-i18n="v4_lede_b">实时天气驱动的沉浸式数字艺术实验。</span>
+      </p>
+
+      <div class="v4-actions">
+        <button type="button" class="v4-btn v4-btn--primary v4-magnetic" id="force-enter-btn">
+          <span class="v4-btn__idx" aria-hidden="true">01</span>
+          <span class="v4-btn__label" data-i18n="cover_enter">进入实验室</span>
+          <svg class="v4-btn__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
         </button>
-        <a href="projects.html" class="cover-btn"><span data-i18n="cover_projects">作品</span></a>
-        <a href="archive.html" class="cover-btn"><span data-i18n="cover_archive">归档</span></a>
-        <a href="projects.html#about" class="cover-btn"><span data-i18n="cover_about">关于</span></a>
-        <a href="resources.html" class="cover-btn"><span data-i18n="cover_studio">工作室</span></a>
+        <a href="archive.html" class="v4-btn v4-btn--ghost v4-magnetic">
+          <span class="v4-btn__label" data-i18n="cover_archive">归档</span>
+          <span class="v4-btn__count" id="v4-archive-count">/ —</span>
+        </a>
+      </div>
+
+      <div class="v4-ticker" aria-hidden="true">
+        <span class="v4-ticker__tag">SYS.LIVE</span>
+        <div class="v4-ticker__win"><div class="v4-ticker__run" id="v4-ticker-run">CHANGSHA · WEATHER DATA STANDBY · 28.19°N / 112.98°E ·</div></div>
       </div>
     </div>
-    <p class="boot-hint" aria-hidden="true">[ CLICK ANYWHERE · AUDIO ON ]</p>
+
+    <div class="v4-stage" id="v4-stage" aria-label="实时三维气象能量装置 / Realtime 3D weather installation">
+      <canvas id="wx3d-canvas" class="v4-canvas" aria-hidden="true"></canvas>
+      <div class="v4-fallback" aria-hidden="true">
+        <div class="v4-fallback__glow"></div>
+        <div class="v4-fallback__orb"></div>
+        <div class="v4-fallback__ring r1"></div>
+        <div class="v4-fallback__ring r2"></div>
+        <div class="v4-fallback__ring r3"></div>
+      </div>
+      <div class="v4-stage__meta" aria-hidden="true">
+        <span class="v4-k">SCENE</span><span class="v4-v" id="v4-stage-scene">DEFAULT / CALIBRATING</span>
+        <span class="v4-k">ENGINE</span><span class="v4-v" id="v4-engine">WEBGL2 · —</span>
+      </div>
+      <div class="v4-stage__hud" aria-hidden="true">
+        <span class="v4-stage__coord" id="v4-coord">28.19°N / 112.98°E</span>
+        <span class="v4-stage__fig">FIG. 01 — ENERGY FIELD</span>
+      </div>
+      <div class="v4-stage__status" id="v4-stage-status" role="status">
+        <span class="v4-dot" aria-hidden="true"></span>
+        <span id="v4-stage-note">INITIALISING 3D FIELD</span>
+      </div>
+      <button class="v4-perf-toggle v4-magnetic" id="v4-perf-toggle" type="button" aria-expanded="false" aria-controls="v4-perf">
+        <span class="v4-perf-toggle__glyph" aria-hidden="true">◇</span>
+        <span>PERF</span>
+      </button>
+    </div>
   </div>
+
+  <div class="v4-index" role="group" aria-label="系统索引 / System index">
+    <div class="v4-index__cell">
+      <span class="v4-k" data-i18n="v4_i_loc">位置</span>
+      <b id="v4-city">CHANGSHA</b>
+      <small id="v4-coords">28.19°N / 112.98°E</small>
+    </div>
+    <div class="v4-index__cell">
+      <span class="v4-k" data-i18n="v4_i_temp">温度</span>
+      <b><span id="v4-temp">—</span><em>°C</em></b>
+      <small id="v4-temp-note" data-i18n="v4_await">等待数据</small>
+    </div>
+    <div class="v4-index__cell">
+      <span class="v4-k" data-i18n="v4_i_wind">风</span>
+      <b><span id="v4-wind">—</span><em>km/h</em></b>
+      <small id="v4-wind-dir" data-i18n="v4_dir_na">方向 —</small>
+    </div>
+    <div class="v4-index__cell">
+      <span class="v4-k" data-i18n="v4_i_hum">湿度</span>
+      <b><span id="v4-hum">—</span><em>%</em></b>
+      <small id="v4-hum-note" data-i18n="v4_fog">雾化密度</small>
+    </div>
+    <div class="v4-index__cell">
+      <span class="v4-k" data-i18n="v4_i_scene">场景</span>
+      <b class="is-small" id="v4-scene">DEFAULT / CALIBRATING</b>
+      <small data-i18n="v4_form">天气 → 形态</small>
+    </div>
+    <div class="v4-index__cell">
+      <span class="v4-k" data-i18n="v4_i_render">渲染</span>
+      <b><span id="v4-fps">—</span><em>FPS</em></b>
+      <small><span id="v4-res">— × —</span> · <span id="v4-tier-tag">AUTO</span></small>
+    </div>
+  </div>
+
+  <p class="v4-hint" aria-hidden="true">[ SCROLL TO SHIFT CAMERA · CLICK TO RELEASE ENERGY ]</p>
+
+  <aside class="v4-perf" id="v4-perf" aria-label="性能监视器 / Performance monitor" hidden>
+    <header class="v4-perf__head">
+      <span data-i18n="v4_perf">性能</span>
+      <span class="v4-perf__tier" id="v4-perf-tier">AUTO · —</span>
+      <button class="v4-perf__close" id="v4-perf-close" type="button" aria-label="关闭性能面板 / Close">×</button>
+    </header>
+    <div class="v4-perf__grid">
+      <div><span>FPS</span><b id="v4-p-fps">—</b></div>
+      <div><span>FRAME</span><b id="v4-p-frame">—</b></div>
+      <div><span>DRAW CALLS</span><b id="v4-p-calls">—</b></div>
+      <div><span>PARTICLES</span><b id="v4-p-particles">—</b></div>
+      <div><span>RESOLUTION</span><b id="v4-p-res">—</b></div>
+      <div><span>PIXEL RATIO</span><b id="v4-p-dpr">—</b></div>
+      <div><span>MODE</span><b id="v4-p-mode">AUTO</b></div>
+      <div><span>GOVERNOR</span><b id="v4-p-gov">ON</b></div>
+    </div>
+    <div class="v4-perf__modes" role="group" aria-label="画质模式 / Quality mode">
+      <button type="button" data-quality="AUTO" class="is-on">AUTO</button>
+      <button type="button" data-quality="ULTRA">ULTRA</button>
+      <button type="button" data-quality="HIGH">HIGH</button>
+      <button type="button" data-quality="BALANCED">BALANCED</button>
+      <button type="button" data-quality="ECO">ECO</button>
+    </div>
+    <p class="v4-perf__note" id="v4-perf-note" data-i18n="v4_gov_note">自适应调节：开启 · 依据真实帧耗时</p>
+  </aside>
 </section>
+
+<noscript><style>body.is-booting{overflow:auto}#boot-screen{display:none}body.boot-open .site-quickbar{opacity:1;visibility:visible;pointer-events:auto}</style></noscript>
 
 <div class="site-quickbar" id="site-quickbar" role="group" aria-label="全局显示控制 / Global display controls">
   <button class="sq-btn sq-home" id="sq-home" type="button" aria-label="返回首页封面 / Back to cover" title="返回首页封面 / Back to cover">

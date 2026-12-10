@@ -1,0 +1,186 @@
+/* ==========================================================================
+   V4 · QUALITY / PERFORMANCE GOVERNOR
+   Five modes. AUTO measures real frame time and walks the tier ladder with
+   hysteresis, a warm-up window and a hard device ceiling.
+   ========================================================================== */
+
+export const TIER_ORDER = ['ECO', 'BALANCED', 'HIGH', 'ULTRA'];
+
+export const PRESETS = {
+  ULTRA: {
+    key: 'ULTRA', particles: 100000, maxDpr: 2, dprScale: 1,
+    dof: true, bloomMips: 2, fog: 1, shock: 3, label: 'ULTRA'
+  },
+  HIGH: {
+    key: 'HIGH', particles: 70000, maxDpr: 1.75, dprScale: 1,
+    dof: true, bloomMips: 2, fog: .85, shock: 3, label: 'HIGH'
+  },
+  BALANCED: {
+    key: 'BALANCED', particles: 42000, maxDpr: 1.5, dprScale: .92,
+    dof: false, bloomMips: 2, fog: .7, shock: 2, label: 'BALANCED'
+  },
+  ECO: {
+    key: 'ECO', particles: 15000, maxDpr: 1.25, dprScale: .78,
+    dof: false, bloomMips: 1, fog: .5, shock: 1, label: 'ECO'
+  }
+};
+
+export function isMobileLike() {
+  try {
+    if (matchMedia('(pointer: coarse)').matches) return true;
+  } catch (e) {}
+  return Math.min(screen.width, screen.height) < 760;
+}
+
+export function deviceCapTier() {
+  if (isMobileLike()) return 'BALANCED';
+  const cores = (navigator.hardwareConcurrency || 8);
+  if (cores <= 4) return 'HIGH';
+  return 'ULTRA';
+}
+
+export function startTier() {
+  return isMobileLike() ? 'BALANCED' : 'HIGH';
+}
+
+export function effectiveDpr(preset, scale, devicePixelRatio) {
+  const dpr = Math.min(devicePixelRatio || 1, preset.maxDpr) * preset.dprScale * scale;
+  return Math.max(.65, Math.min(2, Math.round(dpr * 100) / 100));
+}
+
+const tierIndex = (t) => Math.max(0, TIER_ORDER.indexOf(t));
+
+/**
+ * Owns the resolved tier + scale, and (in AUTO) adapts from measured ms.
+ * onApply({tier, preset, scale, mode, auto}) fires only on real changes.
+ */
+export class QualityController {
+  constructor(options = {}) {
+    this.onApply = options.onApply || function () {};
+    this.mode = 'AUTO';
+    this.auto = true;
+    this.capIndex = tierIndex(options.cap || deviceCapTier());
+    this.tier = options.start || startTier();
+    if (tierIndex(this.tier) > this.capIndex) this.tier = TIER_ORDER[this.capIndex];
+    this.scale = 1;
+    this.ema = 16.7;
+    this.samples = 0;
+    this.lastEval = 0;
+    this.lastChange = 0;
+    this.cooldown = 0;
+    this.stable = 0;
+    this.warmupUntil = performance.now() + 2600;
+    this.reduced = !!options.reduced;
+  }
+
+  get preset() { return PRESETS[this.tier]; }
+
+  get state() {
+    return {
+      mode: this.mode,
+      auto: this.auto,
+      tier: this.tier,
+      index: tierIndex(this.tier),
+      scale: this.scale,
+      preset: this.preset,
+      fps: this.ema > 0 ? 1000 / this.ema : 0,
+      frameMs: this.ema
+    };
+  }
+
+  apply(force) {
+    if (!force) this.lastChange = performance.now();
+    this.onApply({
+      tier: this.tier,
+      preset: this.preset,
+      scale: this.scale,
+      mode: this.mode,
+      auto: this.auto
+    });
+  }
+
+  setMode(mode) {
+    const next = String(mode || 'AUTO').toUpperCase();
+    if (next === 'AUTO') {
+      this.mode = 'AUTO';
+      this.auto = !this.reduced;
+      this.tier = startTier();
+      if (tierIndex(this.tier) > this.capIndex) this.tier = TIER_ORDER[this.capIndex];
+      this.scale = 1;
+      this.ema = 16.7;
+      this.stable = 0;
+      this.warmupUntil = performance.now() + 2200;
+    } else if (PRESETS[next]) {
+      this.mode = next;
+      this.auto = false;
+      this.tier = next;
+      this.scale = 1;
+    } else {
+      return this.state;
+    }
+    this.apply(true);
+    return this.state;
+  }
+
+  /** Called once per rendered frame with the measured frame delta in ms. */
+  update(ms, now) {
+    if (!Number.isFinite(ms) || ms <= 0) return;
+    this.ema += (Math.min(ms, 120) - this.ema) * .075;
+    if (!this.auto || this.reduced) return;
+    const t = now || performance.now();
+    if (t < this.warmupUntil) return;
+    if (t - this.lastEval < 900) return;
+    this.lastEval = t;
+    if (t - this.lastChange < 3400) return;
+
+    if (this.ema > 27) {
+      this.stable = 0;
+      if (this.scale > .8) {
+        this.scale = Math.max(.74, this.scale - .12);
+      } else if (tierIndex(this.tier) > 0) {
+        this.tier = TIER_ORDER[tierIndex(this.tier) - 1];
+        this.scale = 1;
+      } else {
+        return;
+      }
+      this.ema = 17;
+      this.apply(false);
+      return;
+    }
+
+    if (this.ema < 13.2) {
+      this.stable++;
+      if (this.stable < 3) return;
+      this.stable = 0;
+      if (this.scale < .999) {
+        this.scale = Math.min(1, this.scale + .08);
+      } else if (tierIndex(this.tier) < this.capIndex) {
+        this.tier = TIER_ORDER[tierIndex(this.tier) + 1];
+        this.scale = 1;
+      } else {
+        return;
+      }
+      this.ema = 15;
+      this.apply(false);
+    } else {
+      this.stable = 0;
+    }
+  }
+
+  /** Static quality snapshot for the panel. */
+  snapshot(renderer, buffer, particles) {
+    return {
+      mode: this.mode,
+      auto: this.auto,
+      tier: this.tier,
+      scale: this.scale,
+      fps: this.ema > 0 ? 1000 / this.ema : 0,
+      frameMs: this.ema,
+      calls: renderer ? renderer.info.render.calls : 0,
+      bufferW: buffer ? buffer.x : 0,
+      bufferH: buffer ? buffer.y : 0,
+      dpr: renderer ? renderer.getPixelRatio() : 0,
+      particles: particles
+    };
+  }
+}

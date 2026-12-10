@@ -16,3 +16,6 @@ _tmp_*.py
 # 临时文件与依赖目录
 *.tmp
 node_modules/
+
+# 仅本地视觉参考，禁止提交 / local visual references only
+references/

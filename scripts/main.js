@@ -75,6 +75,10 @@
     html.dataset.night = (h >= 18 || h < 6) ? '1' : '0';
     window.HJ_ENV = env || null;
     renderHud();
+    /* V4 首屏：三维气象装置订阅同一份真实环境数据 */
+    try {
+      document.dispatchEvent(new CustomEvent('hj:environment', { detail: window.HJ_ENV }));
+    } catch (e) {}
   }
 
   function fallbackEnvironment() {
@@ -467,7 +471,7 @@
         if (!loc) return null;
         var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat +
           '&longitude=' + loc.lon +
-          '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code' +
+          '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code' +
           '&hourly=temperature_2m&forecast_days=2&timezone=auto';
         return fetch(url, { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
@@ -488,6 +492,7 @@
               temp: Math.round(c.temperature_2m * 10) / 10,
               hum: c.relative_humidity_2m != null ? Math.round(c.relative_humidity_2m) : null,
               wind: c.wind_speed_10m != null ? Math.round(c.wind_speed_10m) : null,
+              dir: c.wind_direction_10m != null ? Math.round(c.wind_direction_10m) : null,
               cond: condOf(c.weather_code),
               city: cityOf({ city: loc.city, region: loc.region }),
               cityRaw: String(loc.city || loc.region || '').trim(),

@@ -1,409 +1,323 @@
-/* ==========================================================================
-   BOOT · 独立首屏（100vh）+ 高级星链粒子场
-   1) 首屏是 DOM 中的固定 Section，不再动态创建 / 移除遮罩节点
-   2) [ ENTER LAB ] → translateY(-100%) 上滑，露出下方画廊
-   3) 粒子系统：约 50 颗大小不一的漂浮粒子，按 z 深度分层（近大远小、
-      近亮远暗、近快远慢）；粒子靠近时以极细、半透明的线连成数据网。
-   4) 实时天气只调制漂浮方向与速度：雨 / 风暴加速下落，雪缓慢下沉，
-      风横向掠过，雾几乎静止，晴夜缓慢上升。
-   5) requestAnimationFrame 驱动，DPR 上限 2，离屏 / 切后台自动暂停；
-      指针移动产生视差与近距离排斥。
-   ========================================================================== */
+/* ============================================================
+   HJ-POSTER V4 — cover controller
+   One owner for: cover lifecycle, weather readout, quality UI,
+   performance panel, magnetic buttons, legacy compatibility.
+   The 3D engine is loaded on demand and is the only renderer.
+   ============================================================ */
 (function () {
   'use strict';
 
   var boot = document.getElementById('boot-screen');
   if (!boot) return;
 
-  var canvas = document.getElementById('weather-canvas');
-  var enterBtn = document.getElementById('force-enter-btn');
+  var body = document.body;
   var main = document.querySelector('.wrap');
+  var enterBtn = document.getElementById('force-enter-btn');
+  var canvas = document.getElementById('wx3d-canvas');
+  var perf = document.getElementById('v4-perf');
+  var perfToggle = document.getElementById('v4-perf-toggle');
+  var perfClose = document.getElementById('v4-perf-close');
+  var perfNote = document.getElementById('v4-perf-note');
 
-  var reduced = false;
-  try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-  var SLIDE_MS = reduced ? 0 : 820;
-  var TAU = Math.PI * 2;
+  var el = {
+    clock: document.getElementById('v4-clock'),
+    liveLabel: document.getElementById('v4-live-label'),
+    ticker: document.getElementById('v4-ticker-run'),
+    archive: document.getElementById('v4-archive-count'),
+    stageScene: document.getElementById('v4-stage-scene'),
+    stageNote: document.getElementById('v4-stage-note'),
+    engine: document.getElementById('v4-engine'),
+    coord: document.getElementById('v4-coord'),
+    city: document.getElementById('v4-city'),
+    coords: document.getElementById('v4-coords'),
+    temp: document.getElementById('v4-temp'),
+    tempNote: document.getElementById('v4-temp-note'),
+    wind: document.getElementById('v4-wind'),
+    windDir: document.getElementById('v4-wind-dir'),
+    hum: document.getElementById('v4-hum'),
+    humNote: document.getElementById('v4-hum-note'),
+    scene: document.getElementById('v4-scene'),
+    langToggle: document.getElementById('v4-lang-toggle'),
+    langLabel: document.getElementById('v4-lang-label'),
+    themeToggle: document.getElementById('v4-theme-toggle'),
+    themeGlyph: document.getElementById('v4-theme-glyph'),
+    fps: document.getElementById('v4-fps'),
+    res: document.getElementById('v4-res'),
+    tierTag: document.getElementById('v4-tier-tag'),
+    pFps: document.getElementById('v4-p-fps'),
+    pFrame: document.getElementById('v4-p-frame'),
+    pCalls: document.getElementById('v4-p-calls'),
+    pParticles: document.getElementById('v4-p-particles'),
+    pRes: document.getElementById('v4-p-res'),
+    pDpr: document.getElementById('v4-p-dpr'),
+    pMode: document.getElementById('v4-p-mode'),
+    pGov: document.getElementById('v4-p-gov'),
+    pTier: document.getElementById('v4-perf-tier')
+  };
 
+  var reducedMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var reduce = reducedMQ.matches;
+  var engine = null;
+  var engineReady = false;
+  var desiredMode = null;
+  var envState = null;
+  var activeTier = null;
+  var statsState = null;
+  var statusState = 'loading';
+  var statusReason = '';
   var visible = true;
-  var field = null;
+  var entering = false;
   var hideTimer = 0;
 
-  function rand(n) { return Math.random() * n; }
+  var SLIDE_MS = 900;
+  var DEFAULT_COORD = '28.19°N / 112.98°E';
+  var DEFAULT_CITY = 'CHANGSHA';
 
-  function currentMode() {
-    var bodyMode = document.body ? document.body.getAttribute('data-mode') : '';
-    var rootMode = document.documentElement.getAttribute('data-mode');
-    return (bodyMode || rootMode) === 'light' ? 'light' : 'dark';
+  var SCENES = {
+    clear: { zh: '晴 / CLEAR', en: 'CLEAR' },
+    clouds: { zh: '云 / CLOUD', en: 'CLOUD' },
+    cloudy: { zh: '阴 / OVERCAST', en: 'OVERCAST' },
+    rain: { zh: '雨 / RAIN', en: 'RAIN' },
+    snow: { zh: '雪 / SNOW', en: 'SNOW' },
+    storm: { zh: '风暴 / STORM', en: 'STORM' },
+    fog: { zh: '雾 / FOG', en: 'FOG' },
+    default: { zh: '默认 / 校准中', en: 'DEFAULT / CALIBRATING' }
+  };
+
+  function lang() {
+    return window.HJ_I18N && window.HJ_I18N.lang === 'en' ? 'en' : 'zh';
   }
 
-  /* ======================================================================
-     1. 粒子引擎
-     ====================================================================== */
-  function mountWeatherEngine() {
-    if (!canvas) return null;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return null;
+  function t(key) {
+    var out = window.HJ_I18N && window.HJ_I18N.t ? window.HJ_I18N.t(key) : key;
+    return out == null ? key : out;
+  }
 
-    var W = 0;
-    var H = 0;
-    var DPR = 1;
-    var particles = [];
-    var weather = 'clear';
-    var windKmh = 0;
-    var mode = currentMode();
-    var tone = { core: '190,255,74', spark: '238,255,214', line: '120,255,90' };
-    var raf = 0;
-    var stopped = false;
-    var bound = false;
-    var lastT = 0;
-    var clock = 0;
-    var resizeTimer = 0;
-    var pointer = { x: 0, y: 0, active: false };
-    var parallax = { x: 0, y: 0 };
-    var sprites = { dust: null, spark: null };
+  function num(v) {
+    if (v == null || v === '') return null;
+    var n = Number(v);
+    return isFinite(n) ? n : null;
+  }
 
-    /* 目标粒子数：桌面约 50 颗，窄屏与低动态偏好适当减少 */
-    var BASE_COUNT = 52;
+  function setText(node, text) {
+    if (node && node.textContent !== text) node.textContent = text;
+  }
 
-    function toneForMode() {
-      mode = currentMode();
-      if (mode === 'light') {
-        /* 亮色：灰黑尘埃，低透明，不抢文字 */
-        tone.core = '22,28,36';
-        tone.spark = '30,34,40';
-        tone.line = '22,28,36';
-      } else {
-        /* 暗色：荧光绿星尘 */
-        tone.core = '190,255,74';
-        tone.spark = '238,255,214';
-        tone.line = '120,255,90';
+  function formatK(n) {
+    n = Math.max(0, Math.round(Number(n) || 0));
+    return n >= 1000 ? Math.round(n / 1000) + 'K' : String(n);
+  }
+
+  function formatInt(n) {
+    n = Math.max(0, Math.round(Number(n) || 0));
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function sceneKey(env) {
+    if (!env || num(env.temp) == null) return 'default';
+    var key = String(env.wx || '').toLowerCase();
+    return SCENES[key] ? key : 'default';
+  }
+
+  function sceneLabel(env) {
+    var item = SCENES[sceneKey(env)] || SCENES.default;
+    return lang() === 'en' ? item.en : item.zh;
+  }
+
+  function coordText(env) {
+    var lat = env && num(env.lat);
+    var lon = env && num(env.lon);
+    if (lat == null || lon == null) return DEFAULT_COORD;
+    return Math.abs(lat).toFixed(2) + '°' + (lat >= 0 ? 'N' : 'S') +
+      ' / ' + Math.abs(lon).toFixed(2) + '°' + (lon >= 0 ? 'E' : 'W');
+  }
+
+  function compass(dir) {
+    var names = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
+      'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+    return names[Math.round(dir / 22.5) % 16];
+  }
+
+  function thermalKey(temp) {
+    if (temp < 0) return 'v4_cool';
+    if (temp < 13) return 'v4_cool';
+    if (temp < 22) return 'v4_neutral';
+    if (temp < 29) return 'v4_warm';
+    return 'v4_hot';
+  }
+
+  function hasWeather(env) {
+    return !!env && (num(env.temp) != null || num(env.hum) != null || num(env.wind) != null);
+  }
+
+  /* ---------------- weather readout ---------------- */
+
+  function renderWeather(env) {
+    envState = env || null;
+    var data = envState || {};
+    var temp = num(data.temp);
+    var hum = num(data.hum);
+    var wind = num(data.wind);
+    var dir = num(data.dir);
+    var live = hasWeather(envState);
+    var city = data.city ? String(data.city).toUpperCase() : DEFAULT_CITY;
+    var coords = coordText(envState);
+    var label = sceneLabel(envState);
+
+    setText(el.city, city);
+    setText(el.coords, coords);
+    setText(el.coord, coords);
+    setText(el.temp, temp == null ? '—' : String(Math.round(temp)));
+    setText(el.wind, wind == null ? '—' : String(Math.round(wind)));
+    setText(el.hum, hum == null ? '—' : String(Math.round(hum)));
+    setText(el.scene, label);
+    setText(el.stageScene, label);
+
+    if (temp != null) {
+      setText(el.tempNote, t('v4_thermal') + ' · ' + t(thermalKey(temp)));
+      if (el.tempNote) el.tempNote.removeAttribute('data-i18n');
+    } else {
+      setText(el.tempNote, t('v4_await'));
+      if (el.tempNote) el.tempNote.setAttribute('data-i18n', 'v4_await');
+    }
+
+    if (dir != null) {
+      setText(el.windDir, compass(dir) + ' ' + String(Math.round(dir)) + '°');
+      if (el.windDir) el.windDir.removeAttribute('data-i18n');
+    } else {
+      setText(el.windDir, t('v4_dir_na'));
+      if (el.windDir) el.windDir.setAttribute('data-i18n', 'v4_dir_na');
+    }
+
+    if (hum != null) {
+      setText(el.humNote, t('v4_fog') + ' ' + String(Math.round(hum)) + '%');
+      if (el.humNote) el.humNote.removeAttribute('data-i18n');
+    } else {
+      setText(el.humNote, t('v4_fog'));
+      if (el.humNote) el.humNote.setAttribute('data-i18n', 'v4_fog');
+    }
+
+    var liveKey = live ? 'v4_live_live' : 'v4_live_default';
+    boot.setAttribute('data-live', live ? '1' : '0');
+    if (el.liveLabel) {
+      el.liveLabel.setAttribute('data-i18n', liveKey);
+      setText(el.liveLabel, t(liveKey));
+    }
+
+    var bits = [city];
+    if (temp != null) bits.push(String(Math.round(temp)) + '°C');
+    if (data.cond && data.cond !== 'N/A') bits.push(String(data.cond));
+    if (wind != null) bits.push('WIND ' + Math.round(wind) + ' KM/H');
+    if (hum != null) bits.push('RH ' + Math.round(hum) + '%');
+    bits.push(sceneLabel(envState));
+
+    var chunk = bits.join(' · ') + ' · ';
+    var half = '';
+    while (half.length < 120) half += chunk;
+    setText(el.ticker, half + half);
+
+    if (engine) engine.setWeather(envState);
+  }
+
+  /* ---------------- engine / quality status ---------------- */
+
+  function engineLabel() {
+    if (statusState === 'live') {
+      var n = activeTier && activeTier.particles;
+      if (!n && statsState) n = statsState.particles;
+      return 'WEBGL2' + (n ? ' · ' + formatK(n) : ' · LIVE');
+    }
+    if (statusState === 'reduced') return 'WEBGL2 · STILL';
+    if (statusState === 'static') return 'WEBGL2 · OFF';
+    return 'WEBGL2 · BOOT';
+  }
+
+  function renderStatus() {
+    var note;
+    if (statusState === 'live') note = t('v4_stage_live');
+    else if (statusState === 'reduced') note = t('v4_stage_reduced');
+    else if (statusState === 'static') {
+      note = t('v4_stage_static');
+      if (/context/i.test(String(statusReason))) {
+        note = lang() === 'en' ? 'STATIC VISUAL · CONTEXT LOST' : '静态视觉 · 上下文丢失';
       }
-      buildSprites();
-    }
+    } else note = t('v4_stage_loading');
 
-    /* 预渲染径向渐变贴图：每帧只做 drawImage，避免反复 createRadialGradient */
-    function makeSprite(rgb, hard) {
-      var s = document.createElement('canvas');
-      s.width = 64;
-      s.height = 64;
-      var c = s.getContext('2d');
-      var g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-      g.addColorStop(0, 'rgba(' + rgb + ',1)');
-      g.addColorStop(hard ? 0.16 : 0.08, 'rgba(' + rgb + ',0.92)');
-      g.addColorStop(hard ? 0.36 : 0.28, 'rgba(' + rgb + ',0.24)');
-      g.addColorStop(0.72, 'rgba(' + rgb + ',0.05)');
-      g.addColorStop(1, 'rgba(' + rgb + ',0)');
-      c.fillStyle = g;
-      c.fillRect(0, 0, 64, 64);
-      return s;
-    }
+    boot.setAttribute('data-engine',
+      statusState === 'live' || statusState === 'reduced' ? 'live' :
+        statusState === 'static' ? 'static' : 'pending');
+    setText(el.stageNote, note);
+    setText(el.engine, engineLabel());
+    if (statusState === 'reduced') boot.classList.add('is-reduced');
+    else boot.classList.remove('is-reduced');
+  }
 
-    function buildSprites() {
-      sprites.dust = makeSprite(tone.core, true);
-      sprites.spark = makeSprite(tone.spark, true);
-    }
+  function renderTier(tier) {
+    if (!tier) return;
+    activeTier = tier;
+    setText(el.tierTag, tier.auto ? 'AUTO' : tier.mode);
+    setText(el.pTier, (tier.auto ? 'AUTO · ' : '') + tier.tier +
+      ' · x' + Number(tier.scale || 1).toFixed(2));
+    setText(el.engine, engineLabel());
 
-    function particleCount() {
-      var n = BASE_COUNT;
-      if (W && W < 760) n = 36;
-      if (reduced) n = 20;
-      return n;
-    }
-
-    /* 天气只改变纵向漂移基调，横向由单颗粒子的 vx 控制 */
-    function baseDrift(z) {
-      if (weather === 'rain') return 0.28 + z * 1.05;
-      if (weather === 'storm') return 0.55 + z * 1.6;
-      if (weather === 'snow') return 0.07 + z * 0.22;
-      if (weather === 'wind') return (rand(1) - 0.5) * 0.12;
-      if (weather === 'haze') return (rand(1) - 0.5) * 0.06;
-      return -(0.04 + z * 0.16);
-    }
-
-    function buildParticles() {
-      particles = [];
-      var n = particleCount();
-      for (var i = 0; i < n; i++) {
-        /* 深度：0 远 → 1 近；幂次让远处更密，形成景深 */
-        var z = Math.pow(Math.random(), 1.6);
-        var hot = Math.random() < 0.16;
-        particles.push({
-          z: z,
-          x: rand(W),
-          y: rand(H),
-          r: (0.75 + z * 2.55) * (hot ? 1.2 : 1),
-          vx: (rand(1) - 0.5) * (0.08 + z * 0.28),
-          vy: baseDrift(z),
-          a: 0.2 + z * 0.58,
-          ph: rand(TAU),
-          tw: 0.0006 + rand(0.0022),
-          sw: 0.1 + z * 0.5,
-          ss: 0.0004 + rand(0.0011),
-          hot: hot,
-          ox: 0,
-          oy: 0,
-          sx: 0,
-          sy: 0
-        });
-      }
-    }
-
-    function resize() {
-      DPR = Math.min(window.devicePixelRatio || 1, 2);
-      W = Math.max(1, boot.clientWidth || window.innerWidth);
-      H = Math.max(1, boot.clientHeight || window.innerHeight);
-      canvas.width = Math.round(W * DPR);
-      canvas.height = Math.round(H * DPR);
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-      buildParticles();
-      if (stopped || reduced) draw(0);
-    }
-
-    function onResize() {
-      clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(resize, 140);
-    }
-
-    function onMove(e) {
-      var rect = boot.getBoundingClientRect();
-      pointer.x = e.clientX - rect.left;
-      pointer.y = e.clientY - rect.top;
-      pointer.active = true;
-    }
-
-    function onLeave() {
-      pointer.active = false;
-    }
-
-    /* 指针排斥 + 指针视差（近处位移大、远处位移小） */
-    function place(p, dt) {
-      if (pointer.active && weather !== 'haze') {
-        var dx = p.x + p.ox - pointer.x;
-        var dy = p.y + p.oy - pointer.y;
-        var d2 = dx * dx + dy * dy;
-        var reach = 88 + p.z * 54;
-        if (d2 < reach * reach && d2 > 1) {
-          var d = Math.sqrt(d2);
-          var force = 1 - d / reach;
-          force = force * force * (1.4 + p.z * 2.4);
-          p.ox += (dx / d) * force * dt;
-          p.oy += (dy / d) * force * dt;
-        }
-      }
-      /* 弹簧式回位，避免粒子被推走不回来 */
-      var damp = Math.pow(0.9, dt);
-      p.ox *= damp;
-      p.oy *= damp;
-
-      p.sx = p.x + p.ox + parallax.x * (0.3 + p.z * 1.35);
-      p.sy = p.y + p.oy + parallax.y * (0.3 + p.z * 1.35);
-    }
-
-    function wrap(p) {
-      if (p.y < -90) {
-        p.y = H + 90;
-        p.x = rand(W);
-      } else if (p.y > H + 90) {
-        p.y = -90;
-        p.x = rand(W);
-      }
-      if (p.x < -120) p.x = W + 120;
-      else if (p.x > W + 120) p.x = -120;
-    }
-
-    /* 数据网：邻近粒子用极细、半透明的线相连，按远近与深度分三档透明度 */
-    function drawLinks() {
-      var base = Math.min(W, H);
-      var linkR = Math.max(96, Math.min(184, base * 0.22));
-      var max2 = linkR * linkR;
-      var n = particles.length;
-      var buckets = [[], [], []];
-
-      for (var i = 0; i < n; i++) {
-        var a = particles[i];
-        for (var j = i + 1; j < n; j++) {
-          var b = particles[j];
-          var dx = a.sx - b.sx;
-          if (dx > linkR || dx < -linkR) continue;
-          var dy = a.sy - b.sy;
-          if (dy > linkR || dy < -linkR) continue;
-          var d2 = dx * dx + dy * dy;
-          if (d2 > max2 || d2 < 1) continue;
-
-          var d = Math.sqrt(d2);
-          var near = 1 - d / linkR;
-          var depth = 0.45 + 0.55 * Math.min(a.z, b.z);
-          var strength = near * near * depth;
-          if (strength < 0.06) continue;
-          var bkt = strength > 0.55 ? 2 : (strength > 0.26 ? 1 : 0);
-          buckets[bkt].push(a.sx, a.sy, b.sx, b.sy);
-        }
-      }
-
-      var alphas = mode === 'light' ? [0.05, 0.08, 0.11] : [0.06, 0.1, 0.15];
-      ctx.strokeStyle = 'rgb(' + tone.line + ')';
-      ctx.lineWidth = 0.55;
-      for (var k = 0; k < 3; k++) {
-        var list = buckets[k];
-        if (!list.length) continue;
-        ctx.globalAlpha = alphas[k];
-        ctx.beginPath();
-        for (var m = 0; m < list.length; m += 4) {
-          ctx.moveTo(list[m], list[m + 1]);
-          ctx.lineTo(list[m + 2], list[m + 3]);
-        }
-        ctx.stroke();
-      }
-    }
-
-    function draw(now) {
-      var t = now || 0;
-      if (!lastT) lastT = t;
-      var dt = t ? (t - lastT) / 16.667 : 1;
-      if (!isFinite(dt) || dt <= 0) dt = 1;
-      dt = Math.min(dt, 2.2);
-      lastT = t || lastT;
-      clock += dt;
-
-      /* 指针视差平滑：鼠标离开后缓回中位 */
-      var targetX = pointer.active ? (pointer.x - W / 2) * -0.024 : 0;
-      var targetY = pointer.active ? (pointer.y - H / 2) * -0.024 : 0;
-      parallax.x += (targetX - parallax.x) * Math.min(1, 0.07 * dt);
-      parallax.y += (targetY - parallax.y) * Math.min(1, 0.07 * dt);
-
-      ctx.clearRect(0, 0, W, H);
-      var light = mode === 'light';
-      ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
-      ctx.lineCap = 'round';
-
-      var windPush = weather === 'wind' ? 1 : 0;
-      for (var i = 0; i < particles.length; i++) {
-        var p = particles[i];
-        var wobble = Math.sin(clock * p.ss + p.ph) * p.sw * 0.6;
-        p.x += (p.vx + wobble + windPush * (0.22 + p.z * 0.78)) * dt;
-        p.y += p.vy * dt;
-        wrap(p);
-        place(p, dt);
-      }
-
-      /* 先画线，再画粒子，让光点压在网格之上 */
-      drawLinks();
-
-      for (var j = 0; j < particles.length; j++) {
-        var q = particles[j];
-        var breathe = 0.5 + 0.5 * Math.sin(clock * q.tw + q.ph);
-        var alpha = q.a * (0.55 + 0.45 * breathe);
-        var size = q.r * 9.5;
-        ctx.globalAlpha = Math.min(0.96, alpha);
-        ctx.drawImage(q.hot ? sprites.spark : sprites.dust, q.sx - size / 2, q.sy - size / 2, size, size);
-      }
-
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-    }
-
-    function tick(now) {
-      raf = 0;
-      if (stopped) return;
-      draw(now);
-      if (!stopped && !reduced) raf = requestAnimationFrame(tick);
-    }
-
-    function onVisibility() {
-      if (document.hidden) pause();
-      else resume();
-    }
-
-    function bind() {
-      if (bound) return;
-      bound = true;
-      window.addEventListener('resize', onResize, { passive: true });
-      window.addEventListener('pointermove', onMove, { passive: true });
-      window.addEventListener('pointerdown', onMove, { passive: true });
-      window.addEventListener('pointerleave', onLeave, { passive: true });
-      document.addEventListener('visibilitychange', onVisibility);
-    }
-
-    function start() {
-      stopped = false;
-      bind();
-      toneForMode();
-      if (!raf) raf = requestAnimationFrame(tick);
-    }
-
-    function pause() {
-      if (raf) cancelAnimationFrame(raf);
-      raf = 0;
-    }
-
-    function resume() {
-      if (!stopped && !raf && !document.hidden) {
-        lastT = 0;
-        raf = requestAnimationFrame(tick);
-      }
-    }
-
-    function stop() {
-      stopped = true;
-      pause();
-    }
-
-    function setWeather(next, kmh) {
-      weather = next || 'clear';
-      windKmh = kmh || 0;
-      buildParticles();
-      if (stopped || reduced) draw(0);
-      try {
-        console.log('[ PARTICLE FIELD ] ' + weather + ' · ' + Math.round(windKmh) + ' km/h');
-      } catch (e) { /* 忽略控制台限制 */ }
-    }
-
-    function classify(code, kmh) {
-      if (code >= 95) return 'storm';
-      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
-        return kmh >= 28 ? 'storm' : 'rain';
-      }
-      if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
-      if (code === 45 || code === 48) return 'haze';
-      if ((code >= 30 && code <= 35) || kmh >= 26) return 'wind';
-      return 'clear';
-    }
-
-    toneForMode();
-    resize();
-
-    /* 先铺一层晴夜星尘，天气接口回来后再调制漂浮方向 */
-    fetch('https://api.open-meteo.com/v1/forecast?latitude=28.19&longitude=112.98&current_weather=true&windspeed_unit=kmh&timezone=auto', { cache: 'no-store' })
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        if (!data || !data.current_weather) return;
-        var code = Number(data.current_weather.weathercode);
-        var kmh = Number(data.current_weather.windspeed) || 0;
-        setWeather(classify(code, kmh), kmh);
-      })
-      .catch(function () {
-        setWeather('clear', 0);
+    if (perf) {
+      Array.prototype.forEach.call(perf.querySelectorAll('[data-quality]'), function (btn) {
+        var on = btn.getAttribute('data-quality') === tier.mode;
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
-
-    return {
-      start: start,
-      stop: stop,
-      pause: pause,
-      resume: resume,
-      setWeather: setWeather,
-      repaint: function () {
-        toneForMode();
-        if (stopped || reduced) draw(0);
-      }
-    };
+    }
   }
 
-  /* ======================================================================
-     2. 首屏生命周期：上滑退出 / 返回封面
-     ====================================================================== */
-  function lockMain(locked) {
+  function renderStats(stats) {
+    if (!stats) return;
+    statsState = stats;
+    var fps = stats.reduced ? 0 : (Number(stats.fps) || 0);
+    setText(el.fps, fps > 0 ? String(Math.round(fps)) : '—');
+    setText(el.res, (stats.bufferW || 0) + '×' + (stats.bufferH || 0));
+
+    if (perf && !perf.hidden) {
+      setText(el.pFps, fps > 0 ? String(Math.round(fps)) : '—');
+      setText(el.pFrame, (Number(stats.frameMs) || 0) > 0 ?
+        Number(stats.frameMs).toFixed(1) + ' ms' : '—');
+      setText(el.pCalls, formatInt(stats.calls));
+      setText(el.pParticles, formatInt(stats.particles));
+      setText(el.pRes, (stats.bufferW || 0) + '×' + (stats.bufferH || 0));
+      setText(el.pDpr, '×' + Number(stats.dpr || 0).toFixed(2));
+      setText(el.pMode, stats.auto ? 'AUTO' : stats.mode);
+      setText(el.pGov, stats.auto ? 'ON' : 'OFF');
+      setText(perfNote, stats.auto ? t('v4_gov_note') :
+        (lang() === 'en' ? 'MANUAL LOCK · ADAPTIVE PAUSED' : '手动锁定 · 自适应暂停'));
+      if (perfNote) perfNote.removeAttribute('data-i18n');
+    }
+    setText(el.engine, engineLabel());
+  }
+
+  function setPerf(open) {
+    if (!perf || !perfToggle) return;
+    perf.hidden = !open;
+    perfToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && statsState) renderStats(statsState);
+    if (open && activeTier) renderTier(activeTier);
+  }
+
+  function setQuality(mode) {
+    desiredMode = mode;
+    if (perf) {
+      Array.prototype.forEach.call(perf.querySelectorAll('[data-quality]'), function (btn) {
+        var on = btn.getAttribute('data-quality') === mode;
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    if (engine && engineReady) engine.setMode(mode);
+  }
+
+  /* ---------------- lifecycle ---------------- */
+
+  function lockMain(lock) {
     if (!main) return;
-    if (locked) {
+    if (lock) {
       main.setAttribute('inert', '');
       main.setAttribute('aria-hidden', 'true');
     } else {
@@ -412,83 +326,297 @@
     }
   }
 
-  function setVisible(next) {
-    if (next === visible) return;
+  function enterSite() {
+    if (entering) return;
+    entering = true;
+    if (engine && engineReady) engine.exit();
+    if (enterBtn && typeof enterBtn.blur === 'function') enterBtn.blur();
+    boot.classList.add('is-leaving');
     clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () {
+      visible = false;
+      entering = false;
+      boot.classList.add('is-hidden');
+      boot.setAttribute('aria-hidden', 'true');
+      body.classList.remove('is-booting');
+      body.classList.remove('boot-open');
+      lockMain(false);
+      if (engine) engine.setActive(false);
+    }, reduce ? 0 : SLIDE_MS);
+  }
 
-    if (next) {
-      visible = true;
-      if (field) field.start();
-      window.scrollTo(0, 0);
-      boot.classList.remove('is-hidden');
-      boot.removeAttribute('aria-hidden');
-      document.body.classList.add('is-booting');
-      document.body.classList.add('boot-open');
-      lockMain(true);
+  function setVisible(next) {
+    if (next === visible && !(next && boot.classList.contains('is-leaving'))) return;
+    clearTimeout(hideTimer);
+    entering = false;
+    visible = next;
 
-      /* 先确认首屏仍在屏幕外，再移除 is-leaving，让下滑入场重新生效 */
-      void boot.offsetHeight;
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-          if (!visible) return;
-          boot.classList.remove('is-leaving');
-          if (enterBtn) enterBtn.focus({ preventScroll: true });
-        });
-      });
+    if (!next) {
+      enterSite();
       return;
     }
 
-    visible = false;
-    boot.classList.add('is-leaving');
-    if (field) field.stop();
-
-    hideTimer = window.setTimeout(function () {
-      if (visible) return;
-      boot.classList.add('is-hidden');
-      boot.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('is-booting');
-      document.body.classList.remove('boot-open');
-      lockMain(false);
-    }, SLIDE_MS);
-  }
-
-  function onKeydown(e) {
-    if (e.key === 'Escape' && visible) {
-      e.preventDefault();
-      setVisible(false);
-    }
-  }
-
-  function init() {
-    field = mountWeatherEngine();
-    if (field) {
-      field.start();
-      /* Lightbox 打开预览时可暂停粒子，关闭后恢复 */
-      window.__hjCoverParticles = field;
-    }
-
+    window.scrollTo(0, 0);
+    boot.classList.remove('is-hidden');
+    boot.removeAttribute('aria-hidden');
+    body.classList.add('is-booting');
+    body.classList.add('boot-open');
     lockMain(true);
-    document.body.classList.add('boot-open');
+    if (engine) engine.setActive(true);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        boot.classList.remove('is-leaving');
+        if (enterBtn) enterBtn.focus({ preventScroll: true });
+      });
+    });
+  }
 
-    if (enterBtn) {
-      enterBtn.addEventListener('click', function (e) {
-        e.preventDefault();
-        setVisible(false);
+  window.__hjOpenCover = function () { setVisible(true); };
+
+  function markStatic(reason) {
+    statusState = 'static';
+    statusReason = reason || '';
+    renderStatus();
+    window.__hjCoverParticles = {
+      start: function () {}, stop: function () {}, pause: function () {},
+      resume: function () {}, setWeather: function () {}, repaint: function () {}
+    };
+  }
+
+  function bootEngine() {
+    if (!canvas) {
+      markStatic('NO_CANVAS');
+      return;
+    }
+
+    import(new URL('scripts/v4/engine.js', document.baseURI).href).then(function (mod) {
+      var Engine = mod.WeatherEngine || mod.default;
+      if (typeof Engine !== 'function') throw new Error('ENGINE_EXPORT_MISSING');
+
+      engine = new Engine(canvas, {
+        reduced: reduce,
+        weather: envState,
+        onStatus: function (s) {
+          statusState = s && s.state ? s.state : 'loading';
+          statusReason = s && s.reason ? String(s.reason) : '';
+          renderStatus();
+        },
+        onTier: function (tier) {
+          renderTier(tier);
+        },
+        onStats: renderStats
+      });
+
+      window.__hjWeatherEngine = engine;
+      if (!visible || document.hidden) engine.setActive(false);
+      window.__hjCoverParticles = {
+        start: function () { if (engine && visible && !document.hidden) engine.start(); },
+        stop: function () { if (engine) engine.stop(); },
+        pause: function () { if (engine) engine.setActive(false); },
+        resume: function () { if (engine && visible && !document.hidden) engine.setActive(true); },
+        setWeather: function (env) { if (engine) engine.setWeather(env); },
+        repaint: function () { if (engine) engine.resize(); }
+      };
+
+      return engine.init().then(function () {
+        engineReady = true;
+        if (envState) engine.setWeather(envState);
+        if (desiredMode) engine.setMode(desiredMode);
+        if (document.hidden) engine.setActive(false);
+      });
+    }).catch(function (err) {
+      try { if (engine && engine.dispose) engine.dispose(); } catch (e) { /* ignore */ }
+      engine = null;
+      engineReady = false;
+      window.__hjWeatherEngine = null;
+      markStatic(err && err.message ? err.message : 'ENGINE_INIT_FAILED');
+      /* Diagnostics only — the CSS installation is the user-facing fallback. */
+      if (window.console && console.warn) {
+        console.warn('[V4] 3D engine unavailable, using static visual:', err);
+      }
+    });
+  }
+
+  /* ---------------- magnetic buttons ---------------- */
+
+  function initMagnetic() {
+    if (!window.matchMedia || !window.matchMedia('(pointer: fine)').matches) return;
+    var nodes = boot.querySelectorAll('.v4-magnetic');
+    Array.prototype.forEach.call(nodes, function (node) {
+      var frame = 0;
+      var tx = 0;
+      var ty = 0;
+      function apply() {
+        frame = 0;
+        if (reduce) { node.style.transform = ''; return; }
+        node.style.transform = 'translate3d(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px,0)';
+      }
+      node.addEventListener('pointermove', function (ev) {
+        if (reduce) return;
+        var r = node.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        tx = ((ev.clientX - r.left) / r.width - 0.5) * 9;
+        ty = ((ev.clientY - r.top) / r.height - 0.5) * 7;
+        if (!frame) frame = requestAnimationFrame(apply);
+      });
+      node.addEventListener('pointerleave', function () {
+        tx = 0;
+        ty = 0;
+        if (!frame) frame = requestAnimationFrame(apply);
+      });
+    });
+  }
+
+  /* ---------------- clock ---------------- */
+
+  function startClock() {
+    if (!el.clock) return;
+    var fmt = null;
+    try {
+      fmt = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit',
+        second: '2-digit', hour12: false
+      });
+    } catch (e) { fmt = null; }
+
+    function tick() {
+      var d = new Date();
+      var text;
+      try {
+        text = fmt ? fmt.format(d) : d.toTimeString().slice(0, 8);
+      } catch (e) {
+        text = d.toTimeString().slice(0, 8);
+      }
+      setText(el.clock, text);
+    }
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  /* ---------------- archive counter ---------------- */
+
+  function loadArchiveCount() {
+    if (!el.archive) return;
+    fetch(new URL('archive/manifest.json', document.baseURI).href, { cache: 'no-cache' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !Array.isArray(data.entries)) return;
+        var n = data.entries.length;
+        setText(el.archive, '/ ' + String(n).padStart(3, '0'));
+      })
+      .catch(function () { /* counter stays as an em dash */ });
+  }
+
+  /* ---------------- wiring ---------------- */
+
+  function syncChrome() {
+    setText(el.langLabel, lang() === 'en' ? '中' : 'EN');
+    if (el.langToggle) {
+      el.langToggle.setAttribute('aria-label',
+        lang() === 'en' ? '切换至中文 / Switch to Chinese' : '切换至英文 / Switch to English');
+    }
+    var mode = document.body.getAttribute('data-mode') ||
+      document.documentElement.getAttribute('data-mode') || 'dark';
+    setText(el.themeGlyph, mode === 'light' ? '☀' : '☾');
+    if (el.themeToggle) {
+      el.themeToggle.setAttribute('aria-label',
+        mode === 'light' ? '切换至暗色 / Switch to dark' : '切换至亮色 / Switch to light');
+    }
+  }
+
+  function bind() {
+    if (enterBtn) enterBtn.addEventListener('click', enterSite);
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      if (perf && !perf.hidden) {
+        setPerf(false);
+        return;
+      }
+      if (visible) enterSite();
+    });
+
+    if (perfToggle) {
+      perfToggle.addEventListener('click', function () {
+        setPerf(!!(perf && perf.hidden));
+      });
+    }
+    if (perfClose) perfClose.addEventListener('click', function () { setPerf(false); });
+
+    if (perf) {
+      perf.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-quality]');
+        if (!btn) return;
+        setQuality(btn.getAttribute('data-quality'));
       });
     }
 
-    document.addEventListener('hj:skinchange', function () {
-      if (field) field.repaint();
+    document.addEventListener('click', function (ev) {
+      if (!perf || perf.hidden || !perfToggle) return;
+      var tgt = ev.target;
+      if (perf.contains(tgt) || perfToggle.contains(tgt)) return;
+      setPerf(false);
     });
-    document.addEventListener('keydown', onKeydown);
 
-    try { window.sessionStorage.removeItem('hj-open-cover'); } catch (e) { /* 忽略 */ }
+    document.addEventListener('hj:environment', function (ev) {
+      renderWeather(ev.detail || null);
+    });
 
-    if (reduced && enterBtn) enterBtn.focus({ preventScroll: true });
+    document.addEventListener('hj:langchange', function () {
+      renderWeather(envState);
+      renderStatus();
+      if (activeTier) renderTier(activeTier);
+      if (statsState) renderStats(statsState);
+      syncChrome();
+    });
+
+    if (el.langToggle) {
+      el.langToggle.addEventListener('click', function () {
+        var sq = document.getElementById('sq-lang');
+        if (sq) sq.click();
+      });
+    }
+    if (el.themeToggle) {
+      el.themeToggle.addEventListener('click', function () {
+        var sq = document.getElementById('sq-theme');
+        if (sq) sq.click();
+        setTimeout(syncChrome, 60);
+      });
+    }
+    document.addEventListener('hj:skinchange', syncChrome);
+
+    document.addEventListener('visibilitychange', function () {
+      if (!engine) return;
+      engine.setActive(!document.hidden && visible);
+    });
+
+    window.addEventListener('pagehide', function () {
+      if (engine) engine.stop();
+    });
+
+    if (reducedMQ.addEventListener) {
+      reducedMQ.addEventListener('change', function (ev) {
+        reduce = ev.matches;
+        if (engine) engine.setReduced(reduce);
+        boot.classList.toggle('is-reduced', reduce);
+      });
+    }
+
+    initMagnetic();
   }
 
-  /* 供全站悬浮控制条 [ HOME ] 调用 */
-  window.__hjOpenCover = function () { setVisible(true); };
+  function init() {
+    lockMain(true);
+    body.classList.add('boot-open');
+    renderWeather(window.HJ_ENV || null);
+    renderStatus();
+    syncChrome();
+    startClock();
+    loadArchiveCount();
+    bind();
+    bootEngine();
+    if (reduce) boot.classList.add('is-reduced');
+  }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
