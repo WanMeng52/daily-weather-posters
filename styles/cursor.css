@@ -1,0 +1,115 @@
+/* ==========================================================================
+   HJ-POSTER · cursor.css —— CYBER CROSSHAIR / 全局赛博准星光标
+   1) 由 scripts/cursor.js 在桌面（hover:hover + pointer:fine）下启用；
+      未启用时保留系统光标，避免触屏与无 JS 环境不可用。
+   2) 结构：外圈 1px 白色细线 + 四向短刻度（十字准星）+ 中心小圆点。
+   3) 悬停可点击元素（链接 / 按钮 / 卡牌 / 表单）时放大 1.5 倍并转为主题荧光色。
+   ========================================================================== */
+
+/* 启用标记由 JS 打在 <html> 上：只有光标元素挂载成功才隐藏原生指针 */
+html.hj-cursor-on,
+html.hj-cursor-on body,
+html.hj-cursor-on body * {
+  cursor: none !important;
+}
+
+/* ---------- 光标宿主：fixed 定位 + 跟随鼠标的位移层 ---------- */
+.hj-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .16s ease;
+  will-change: transform;
+  contain: layout style;
+}
+
+.hj-cursor.is-on {
+  opacity: 1;
+}
+
+/* ---------- 外圈：1px 白线 + 四向短刻度 ---------- */
+.hj-cursor__ring {
+  --hj-cursor-ink: #fff;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 1px solid var(--hj-cursor-ink);
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--hj-cursor-ink), var(--hj-cursor-ink)) center top / 1px 6px no-repeat,
+    linear-gradient(var(--hj-cursor-ink), var(--hj-cursor-ink)) center bottom / 1px 6px no-repeat,
+    linear-gradient(var(--hj-cursor-ink), var(--hj-cursor-ink)) left center / 6px 1px no-repeat,
+    linear-gradient(var(--hj-cursor-ink), var(--hj-cursor-ink)) right center / 6px 1px no-repeat;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, .85));
+  transition:
+    transform .18s cubic-bezier(.2, .8, .2, 1),
+    border-color .18s ease,
+    background-image .18s ease;
+  will-change: transform;
+}
+
+/* ---------- 中心圆点 ---------- */
+.hj-cursor__dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(0, 0, 0, .55);
+  transition: background-color .18s ease, transform .18s ease;
+}
+
+/* ---------- 悬停可点击元素：放大 1.5 倍 + 主题荧光色 ---------- */
+.hj-cursor.is-hot .hj-cursor__ring {
+  --hj-cursor-ink: var(--accent-color, #CCFF00);
+  border-color: var(--hj-cursor-ink);
+  transform: scale(1.5);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hj-cursor-ink) 65%, transparent));
+}
+
+.hj-cursor.is-hot .hj-cursor__dot {
+  background: var(--accent-color, #CCFF00);
+  transform: scale(1.35);
+}
+
+/* ---------- 按下：轻微内收，给出触觉反馈 ---------- */
+.hj-cursor.is-down .hj-cursor__ring {
+  transform: scale(.82);
+}
+
+.hj-cursor.is-down.is-hot .hj-cursor__ring {
+  transform: scale(1.18);
+}
+
+/* ---------- 触屏 / 无悬停能力：不渲染自定义光标 ---------- */
+@media (hover: none), (pointer: coarse) {
+  .hj-cursor {
+    display: none !important;
+  }
+
+  html.hj-cursor-on,
+  html.hj-cursor-on body,
+  html.hj-cursor-on body * {
+    cursor: auto !important;
+  }
+}
+
+/* ---------- 降低动态偏好：只保留位置跟随，去掉缩放过渡 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hj-cursor,
+  .hj-cursor__ring,
+  .hj-cursor__dot {
+    transition: none;
+  }
+}

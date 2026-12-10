@@ -1,43 +1,50 @@
 /* ==========================================================================
-   HJ-POSTER · tarot.js —— DAILY CYBER TAROT / 每日赛博塔罗
-   1) 三张赛博塔罗文案写死在前端，运行时渲染成 200×300 的 3D 卡牌
-   2) 纯 CSS 负责 perspective / rotateY 翻转，本文件只切换 is-flipped
-   3) localStorage('taro_date') 记录当天是否已抽；抽中后整组锁定
-   4) 卡牌 A 的天气读取站点 environment.json，失败时退化为 --°C
+   HJ-POSTER · tarot.js —— DAILY CYBER TAROT / 三重奏赛博塔罗
+   1) 数据源：manifest.json 中日期最新的 3 张海报（不足 3 张则取最近 3 张）
+      —— 每张海报的 HTML 以同源 iframe 静态渲染，作为对应牌面背景
+   2) 三张牌固定对应 爱情 / 事业 / 财运，取消“一天只翻一张”的限制，
+      但每张牌各自每天只能翻一次
+   3) localStorage 独立记录：taro_love_date / taro_career_date / taro_wealth_date
+   4) 三张全部翻开后，底部提示切换为 ALL DATA REVEALED
    ========================================================================== */
 (function () {
   'use strict';
 
-  var DATE_KEY = 'taro_date';
-  var PICK_KEY = 'taro_pick';
   var stage = document.getElementById('tarot-stage');
   var statusEl = document.getElementById('tarot-status');
   if (!stage) return;
 
-  /* 文案写死在前端 JS 中；A 的天气在渲染后由 environment.json 补真实气温 */
+  /* ---------- 三张牌的固定设定（文案写死在前端） ---------- */
   var CARDS = [
     {
-      code: '[ DATA_SUN ]',
-      label: '今日数据运势：',
-      text: '宜重构代码，忌过度设计。',
-      weather: true
+      id: 'love',
+      key: 'taro_love_date',
+      en: 'LOVE',
+      zh: '爱情',
+      copy: '宜：数据共振。忌：逻辑死锁。今日气象微凉，愿你在算法的洪流中遇到同频的变量。'
     },
     {
-      code: '[ SYS_MOON ]',
-      label: '今日灵感运势：',
-      text: '直觉敏锐，适合探索暗黑美学。'
+      id: 'career',
+      key: 'taro_career_date',
+      en: 'CAREER',
+      zh: '事业',
+      copy: '宜：重构架构。忌：原地循环。今日气象多云，适合打破常规网格，建立新的坐标系。'
     },
     {
-      code: '[ GRID_FOOL ]',
-      label: '今日行动运势：',
-      text: '大胆突破网格束缚，尝试新排版。'
+      id: 'wealth',
+      key: 'taro_wealth_date',
+      en: 'WEALTH',
+      zh: '财运',
+      copy: '宜：资源回收。忌：盲目堆叠。今日风向东，暗示着底层数据的流动，保持观望。'
     }
   ];
 
   var cards = [];
-  var drawn = false;
   var today = todayKey();
+  var settled = false;
+  var fallbackTimer = 0;
 
+  /* ---------- 基础工具 ---------- */
   function pad2(n) {
     return (n < 10 ? '0' : '') + n;
   }
@@ -59,13 +66,13 @@
   function write(key, value) {
     try {
       if (window.localStorage) window.localStorage.setItem(key, value);
-    } catch (e) { /* 隐私模式忽略，本次会话内仍由 drawn 兜底 */ }
+    } catch (e) { /* 隐私模式忽略，本次会话内仍由 DOM 状态兜底 */ }
   }
 
-  function remove(key) {
-    try {
-      if (window.localStorage) window.localStorage.removeItem(key);
-    } catch (e) { /* 忽略 */ }
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
   }
 
   function setStatus(text, state) {
@@ -75,42 +82,84 @@
     else statusEl.removeAttribute('data-state');
   }
 
-  function buildCard(data, i) {
-    var card = document.createElement('button');
-    card.type = 'button';
+  /* ---------- manifest.json → 最近 3 张海报 ---------- */
+  function posterUrlOf(entry) {
+    try {
+      return new URL('archive/' + entry.file, document.baseURI).href;
+    } catch (e) {
+      return 'archive/' + entry.file;
+    }
+  }
+
+  function pickPosters(manifest) {
+    var list = manifest && Array.isArray(manifest.entries) ? manifest.entries.slice() : [];
+
+    list = list.filter(function (entry) {
+      return entry && typeof entry.file === 'string' && entry.file;
+    });
+
+    /* 日期倒序；同日期保持 manifest 原始顺序（Array#sort 稳定） */
+    list.sort(function (a, b) {
+      var da = a.date || '';
+      var db = b.date || '';
+      if (da === db) return 0;
+      return da < db ? 1 : -1;
+    });
+
+    return list.slice(0, 3);
+  }
+
+  /* ---------- 渲染 ---------- */
+  function buildCard(def, index, poster) {
+    var card = document.createElement('div');
     card.className = 'tarot-card';
-    card.setAttribute('aria-label', '翻开第 ' + (i + 1) + ' 张赛博塔罗 · ' + data.label);
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
     card.setAttribute('aria-pressed', 'false');
-    card.setAttribute('data-index', String(i));
+    card.setAttribute('aria-label', def.zh + ' / ' + def.en + ' 赛博塔罗，点击翻开');
+    card.setAttribute('data-id', def.id);
+
+    var styleName = poster ? (poster.styleName || poster.style || 'UNKNOWN') : 'NO DATA';
+    var styleText = String(styleName).toUpperCase();
+    var posterUrl = poster ? posterUrlOf(poster) : '';
+    var label = '[ ' + def.en + ' / ' + def.zh + ' ]';
 
     card.innerHTML =
       '<span class="tarot-inner">' +
         '<span class="tarot-face tarot-back" aria-hidden="true">' +
-          '<span class="tarot-back-k">HJ—TAROT / ' + pad2(i + 1) + '</span>' +
+          '<span class="tarot-back-k">HJ—TAROT / ' + pad2(index + 1) + '</span>' +
           '<span class="tarot-sigil"><i></i></span>' +
-          '<span class="tarot-back-n">ARCANA ' + pad2(i + 1) + ' / 03</span>' +
+          '<span class="tarot-back-n">' + esc(label) + '</span>' +
         '</span>' +
         '<span class="tarot-face tarot-front" aria-hidden="true">' +
-          '<span class="tarot-front-top">' +
-            '<b class="tarot-code">' + data.code + '</b>' +
-            '<span class="tarot-idx">NO.' + pad2(i + 1) + '</span>' +
+          (posterUrl
+            ? '<span class="tarot-art"><iframe src="' + esc(posterUrl) + '" scrolling="no" sandbox="" tabindex="-1" title="今日海报 · ' + esc(styleText) + '"></iframe></span>'
+            : '<span class="tarot-art is-empty"></span>') +
+          '<span class="tarot-scrim"></span>' +
+          '<span class="tarot-body">' +
+            '<span class="tarot-front-top">' +
+              '<b class="tarot-code">' + esc(label) + '</b>' +
+              '<span class="tarot-idx">' + pad2(index + 1) + ' / 03</span>' +
+            '</span>' +
+            '<span class="tarot-divider"></span>' +
+            '<span class="tarot-copy">' +
+              '<span class="tarot-label">宜 / 忌 · 今日数据</span>' +
+              '<span class="tarot-text">' + esc(def.copy) + '</span>' +
+            '</span>' +
+            '<span class="tarot-foot">STYLE: <b class="tarot-style">' + esc(styleText) + '</b></span>' +
           '</span>' +
-          '<span class="tarot-divider"></span>' +
-          '<span class="tarot-copy">' +
-            '<span class="tarot-label">' + data.label + '</span>' +
-            '<span class="tarot-text">' + data.text + '</span>' +
-            (data.weather ? '<span class="tarot-wx" data-tarot-wx>天气：--°C</span>' : '') +
-          '</span>' +
-          '<span class="tarot-foot">DAILY DRAW · 00:00 RESET</span>' +
         '</span>' +
       '</span>';
 
     card.addEventListener('click', function () {
-      if (drawn) return;
-      drawn = true;
-      reveal(i);
-      write(DATE_KEY, today);
-      write(PICK_KEY, String(i));
+      flipCard(card, def, true);
+    });
+
+    card.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+        event.preventDefault();
+        card.click();
+      }
     });
 
     return card;
@@ -123,71 +172,86 @@
     if (front) front.setAttribute('aria-hidden', flipped ? 'false' : 'true');
   }
 
-  function reveal(i) {
-    var card = cards[i];
-    if (!card) return;
+  function flipCard(card, def, persist) {
+    if (!card || card.classList.contains('is-flipped')) return;
 
-    drawn = true;
     card.classList.add('is-flipped');
+    card.setAttribute('aria-pressed', 'true');
+    card.setAttribute('aria-label', def.zh + ' / ' + def.en + ' 赛博塔罗，已翻开');
     setFaceAccessibility(card, true);
 
-    cards.forEach(function (c, idx) {
-      c.classList.add('is-locked');
-      c.disabled = true;
-      c.setAttribute('aria-pressed', idx === i ? 'true' : 'false');
-    });
-    stage.classList.add('is-locked');
-
-    setStatus('TODAY LOCKED · 明日 00:00 重置', 'locked');
+    if (persist) write(def.key, today);
+    updateStatus();
   }
 
-  function restore(i) {
-    var idx = (i >= 0 && i < cards.length) ? i : 0;
-    drawn = true;
-    cards[idx].classList.add('is-flipped');
-    setFaceAccessibility(cards[idx], true);
-    cards.forEach(function (c, n) {
-      c.classList.add('is-locked');
-      c.disabled = true;
-      c.setAttribute('aria-pressed', n === idx ? 'true' : 'false');
+  function updateStatus() {
+    var revealed = 0;
+    cards.forEach(function (card) {
+      if (card.classList.contains('is-flipped')) revealed += 1;
     });
-    stage.classList.add('is-locked');
-    setStatus("TODAY'S READING ALREADY DRAWN · 明日再来", 'locked');
+
+    if (revealed >= 3) {
+      setStatus('ALL DATA REVEALED / 今日数据已全部解析', 'done');
+    } else if (revealed === 0) {
+      setStatus('AWAITING DRAW · 爱情 / 事业 / 财运 各一次', '');
+    } else {
+      setStatus('DATA ' + pad2(revealed) + ' / 03 REVEALED · 继续翻开剩余卡牌', 'partial');
+    }
   }
 
-  function bootWeather() {
-    var el = stage.querySelector('[data-tarot-wx]');
-    if (!el || typeof window.fetch !== 'function') return;
+  function restoreSaved() {
+    cards.forEach(function (card, index) {
+      var def = CARDS[index];
+      if (!def) return;
+      if (read(def.key) === today) flipCard(card, def, false);
+    });
+    updateStatus();
+  }
 
-    fetch(new URL('environment.json', document.baseURI).href, { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (env) {
-        if (!env || env.temp == null || isNaN(Number(env.temp))) return;
-        var temp = Math.round(Number(env.temp) * 10) / 10;
-        var cond = env.cond ? String(env.cond) : '';
-        el.textContent = '天气：' + (cond ? cond + ' ' : '') + temp + '°C';
-      })
-      .catch(function () { /* 保留 --°C 占位，不影响占卜 */ });
+  function render(posters) {
+    stage.innerHTML = '';
+    cards = CARDS.map(function (def, index) {
+      return buildCard(def, index, posters[index] || null);
+    });
+    cards.forEach(function (card) { stage.appendChild(card); });
+    stage.setAttribute('aria-busy', 'false');
+    restoreSaved();
+  }
+
+  /* ---------- 启动：先渲染骨架，再同步 manifest ---------- */
+  function settle(posters) {
+    if (settled) return;
+    settled = true;
+    if (fallbackTimer) {
+      window.clearTimeout(fallbackTimer);
+      fallbackTimer = 0;
+    }
+    render(posters);
   }
 
   function boot() {
-    stage.innerHTML = '';
-    cards = CARDS.map(buildCard);
-    cards.forEach(function (c) { stage.appendChild(c); });
-    stage.setAttribute('aria-busy', 'false');
+    stage.innerHTML = '<span class="tarot-loading">SYNCING MANIFEST /*/</span>';
+    stage.setAttribute('aria-busy', 'true');
+    setStatus('SYNCING MANIFEST · 读取今日海报', '');
 
-    var savedDate = read(DATE_KEY);
-    var savedPick = parseInt(read(PICK_KEY), 10);
-    var already = savedDate === today;
+    /* 网络异常或长时间无响应时，仍允许用空牌面完成占卜 */
+    fallbackTimer = window.setTimeout(function () { settle([]); }, 6000);
 
-    if (already) {
-      restore(savedPick);
-    } else {
-      if (savedDate) remove(PICK_KEY);
-      setStatus('AWAITING DRAW · 选择一张牌', '');
+    if (typeof window.fetch !== 'function') {
+      settle([]);
+      return;
     }
 
-    bootWeather();
+    fetch(new URL('manifest.json', document.baseURI).href, { cache: 'no-store' })
+      .then(function (response) {
+        return response.ok ? response.json() : null;
+      })
+      .then(function (manifest) {
+        settle(pickPosters(manifest));
+      })
+      .catch(function () {
+        settle([]);
+      });
   }
 
   boot();

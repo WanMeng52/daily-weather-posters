@@ -304,100 +304,10 @@
     }, { passive: true });
   }
 
-  /* ---------------- 4. 动态准星 ---------------- */
-  function bootCursor() {
-    var el = document.getElementById('cursor');
-    if (!el) return;
-    var fine = window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
-    if (!fine || window.innerWidth < 760 || 'ontouchstart' in window) return;
-
-    /* 部分页面只保留了空的 #cursor 容器（如 projects.html），这里补全准星结构 */
-    if (!el.firstElementChild) {
-      el.innerHTML = '<i class="cursor-ring"></i><i class="cursor-line h"></i>' +
-        '<i class="cursor-line v"></i><i class="cursor-dot"></i>';
-    }
-
-    root.classList.add('has-cursor');
-    el.classList.add('on');
-
-    var tx = window.innerWidth / 2, ty = window.innerHeight / 2;
-    var x = tx, y = ty;
-    var raf = 0;
-    var shown = false;
-    var EASE = 0.22, EPS = 0.1;
-    var lastPx = null, lastPy = null;
-    var hotTarget = null, hotRaf = 0;
-
-    /* 只在「有位移」时逐帧渲染：指针静止后自动停帧，避免常驻 rAF 占用主线程 */
-    function render() {
-      raf = 0;
-      if (document.hidden) return;
-      x += (tx - x) * EASE;
-      y += (ty - y) * EASE;
-      var px = x.toFixed(2), py = y.toFixed(2);
-      if (px !== lastPx || py !== lastPy) {
-        lastPx = px; lastPy = py;
-        el.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0)';
-      }
-      if (Math.abs(tx - x) > EPS || Math.abs(ty - y) > EPS) {
-        raf = requestAnimationFrame(render);
-      } else {
-        x = tx; y = ty;
-      }
-    }
-    function kick() {
-      if (!raf && !document.hidden) raf = requestAnimationFrame(render);
-    }
-    function stop() {
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    }
-
-    window.addEventListener('mousemove', function (ev) {
-      window.mouseX = ev.clientX;
-      window.mouseY = ev.clientY;
-      tx = ev.clientX;
-      ty = ev.clientY;
-      if (!shown) {
-        shown = true;
-        x = tx; y = ty;
-        el.classList.add('on');
-      }
-      kick();
-    }, { passive: true });
-
-    window.addEventListener('mouseover', function (ev) {
-      hotTarget = ev.target;
-      if (!hotRaf && !document.hidden) hotRaf = requestAnimationFrame(paintHot);
-    }, { passive: true });
-    function paintHot() {
-      hotRaf = 0;
-      var t = hotTarget;
-      if (!t || !t.closest) return;
-      el.classList.toggle('is-hot', !!t.closest('a,button,select,input,label,.card,.gacha-card,[role="button"],summary,.cover-btn,.sq-btn'));
-    }
-
-    window.addEventListener('mousedown', function () { el.classList.add('is-down'); }, { passive: true });
-    window.addEventListener('mouseup', function () { el.classList.remove('is-down'); }, { passive: true });
-    document.addEventListener('mouseleave', function () { stop(); el.classList.remove('on'); });
-    document.addEventListener('mouseenter', function () { el.classList.add('on'); kick(); });
-
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { stop(); if (hotRaf) { cancelAnimationFrame(hotRaf); hotRaf = 0; } }
-    });
-    window.addEventListener('resize', function () {
-      tx = Math.min(tx, window.innerWidth);
-      ty = Math.min(ty, window.innerHeight);
-      kick();
-    }, { passive: true });
-
-    kick();
-  }
-
-  /* ---------------- 5. 启动 ---------------- */
+  /* ---------------- 4. 启动 ---------------- */
   function init() {
     bootTheme();
     bindSwitch();
-    bootCursor();
     window.addEventListener('load', function () {
       styleName = detectStyle();
       if (styleName) body.setAttribute('data-style', styleName);

@@ -1,9 +1,9 @@
 /* ==========================================================================
-   HJ-POSTER · tarot.css —— DAILY CYBER TAROT / 每日赛博塔罗
-   1) 首页「今日盲盒」上方的三张 3D 翻牌
-   2) 纯 CSS 透视 + rotateY；背面黑底 / 1px 荧光描边 / 几何十字准星
-   3) 颜色统一绑定当前皮肤的 --accent-color（含明暗与配色切换）
-   4) 每日一次由 scripts/tarot.js 控制，不参与画廊瀑布流
+   HJ-POSTER · tarot.css —— DAILY CYBER TAROT / 三重奏赛博塔罗
+   1) 三张 3D 翻牌：爱情 / 事业 / 财运，各自独立、每天各限一次
+   2) 背面：统一黑底 + 1px 荧光描边 + 几何十字准星
+   3) 正面：当日海报（同源 iframe 静态渲染）作背景 + 深色遮罩 + 等宽文案
+   4) 颜色统一绑定当前皮肤的 --accent-color（含明暗与配色切换）
    ========================================================================== */
 
 .tarot-sec {
@@ -58,11 +58,25 @@
   perspective: 1400px;
 }
 
-/* ---------- 卡牌外壳（button 复位） ---------- */
+.tarot-loading {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .24em;
+  color: var(--mute);
+  animation: tarot-loading-blink 1.6s steps(2, end) infinite;
+}
+
+@keyframes tarot-loading-blink {
+  0%, 49% { opacity: .35; }
+  50%, 100% { opacity: 1; }
+}
+
+/* ---------- 卡牌外壳（div[role=button] 复位） ---------- */
 .tarot-card {
   --card-w: 200px;
   --card-h: 300px;
   position: relative;
+  display: block;
   flex: 0 0 var(--card-w);
   width: var(--card-w);
   height: var(--card-h);
@@ -75,15 +89,16 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
   perspective: 900px;
-  transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .3s ease, filter .3s ease;
+  outline: none;
+  transition: transform .26s cubic-bezier(.2, .8, .2, 1), filter .3s ease;
 }
 
-/* 悬停轻微上浮（仅未锁定状态） */
-.tarot-card:not(.is-locked):hover {
+/* 悬停轻微上浮（仅未翻开状态） */
+.tarot-card:not(.is-flipped):hover {
   transform: translateY(-8px);
 }
 
@@ -92,12 +107,9 @@
   outline-offset: 8px;
 }
 
-.tarot-card.is-locked {
-  cursor: default;
-}
-
 .tarot-card.is-flipped {
-  filter: drop-shadow(0 0 38px color-mix(in srgb, var(--accent-color, #CCFF00) 20%, transparent));
+  cursor: default;
+  filter: drop-shadow(0 0 38px color-mix(in srgb, var(--accent-color, #CCFF00) 22%, transparent));
 }
 
 /* ---------- 3D 翻转 ---------- */
@@ -107,6 +119,7 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
   transition: transform .78s cubic-bezier(.2, .72, .2, 1);
 }
 
@@ -124,7 +137,9 @@
   -webkit-backface-visibility: hidden;
 }
 
-/* ---------- 背面：统一黑底 + 荧光描边 + 十字准星 ---------- */
+/* ==========================================================================
+   背面：统一黑底 + 荧光描边 + 十字准星
+   ========================================================================== */
 .tarot-back {
   justify-content: space-between;
   align-items: center;
@@ -153,12 +168,13 @@
   position: relative;
   z-index: 1;
   font-size: 8px;
-  letter-spacing: .26em;
+  letter-spacing: .24em;
   line-height: 1.4;
+  white-space: nowrap;
 }
 
 .tarot-back-n {
-  opacity: .55;
+  opacity: .6;
 }
 
 /* 几何十字准星：圆环 + 纵横线 + 中心点，全部由 CSS 绘制 */
@@ -205,20 +221,79 @@
   box-shadow: 0 0 12px currentColor;
 }
 
-/* ---------- 正面：等宽极简排版 ---------- */
+/* ==========================================================================
+   正面：当日海报作背景 + 深色遮罩 + 等宽极简排版
+   ========================================================================== */
 .tarot-front {
   transform: rotateY(180deg);
-  justify-content: flex-start;
-  padding: 16px 15px 14px;
+  background: #05070a;
+  border: 1px solid var(--accent-color, #CCFF00);
+  color: #F5F6F4;
+  font-family: var(--mono);
+}
+
+/* 海报层：同源 iframe 以 9:16 比例铺满，超出部分按 2:3 卡面居中裁切 */
+.tarot-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 18%,
+      color-mix(in srgb, var(--accent-color, #CCFF00) 22%, transparent),
+      transparent 62%),
+    #05070a;
+}
+
+.tarot-art.is-empty::after {
+  content: "NO POSTER SIGNAL /*/";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 7px;
+  letter-spacing: .2em;
+  white-space: nowrap;
+  color: var(--mute);
+}
+
+.tarot-art iframe {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 118.52%; /* 9:16 海报铺满 2:3 卡面（宽 = 卡宽，高 = 卡宽 × 16/9） */
+  border: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: #05070a;
+}
+
+/* 深色遮罩：保证文案在海报上依然清晰 */
+.tarot-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
   background:
     linear-gradient(180deg,
-      color-mix(in srgb, var(--accent-color, #CCFF00) 6%, transparent),
-      transparent 46%),
-    var(--panel-color, #111214);
-  border: 1px solid var(--accent-color, #CCFF00);
-  color: var(--accent-color, #CCFF00);
-  font-family: var(--mono);
-  text-transform: uppercase;
+      rgba(3, 5, 8, .82) 0%,
+      rgba(3, 5, 8, .62) 34%,
+      rgba(3, 5, 8, .78) 72%,
+      rgba(3, 5, 8, .9) 100%),
+    repeating-linear-gradient(0deg,
+      rgba(255, 255, 255, .035) 0 1px,
+      transparent 1px 4px);
+}
+
+/* 正面内容层 */
+.tarot-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 14px 13px 12px;
 }
 
 .tarot-front-top {
@@ -227,28 +302,31 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 9px;
-  letter-spacing: .08em;
+  letter-spacing: .06em;
 }
 
 .tarot-code {
   font-weight: 700;
   letter-spacing: .04em;
+  color: var(--accent-color, #CCFF00);
   white-space: nowrap;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--accent-color, #CCFF00) 55%, transparent);
 }
 
 .tarot-idx {
   font-size: 7px;
-  letter-spacing: .18em;
-  opacity: .55;
+  letter-spacing: .16em;
+  opacity: .6;
+  white-space: nowrap;
 }
 
 .tarot-divider {
   display: block;
   width: 100%;
   height: 1px;
-  margin: 12px 0 16px;
+  margin: 10px 0 13px;
   background: currentColor;
-  opacity: .4;
+  opacity: .35;
 }
 
 .tarot-copy {
@@ -260,49 +338,44 @@
 
 .tarot-label {
   display: block;
-  margin-bottom: 9px;
-  font-size: 8px;
-  letter-spacing: .18em;
-  opacity: .7;
+  margin-bottom: 8px;
+  font-size: 7px;
+  letter-spacing: .2em;
+  color: var(--accent-color, #CCFF00);
+  opacity: .8;
 }
 
 .tarot-text {
   display: block;
-  font-size: 11px;
+  font-size: 10.5px;
   line-height: 1.9;
   letter-spacing: .02em;
-  text-transform: none;
+  color: rgba(245, 246, 244, .94);
   word-break: break-word;
-}
-
-.tarot-wx {
-  display: block;
-  margin-top: auto;
-  padding-top: 12px;
-  font-size: 9px;
-  line-height: 1.6;
-  letter-spacing: .06em;
-  text-transform: none;
-  border-top: 1px dashed color-mix(in srgb, currentColor 45%, transparent);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
 }
 
 .tarot-foot {
-  display: block;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
   font-size: 7px;
-  letter-spacing: .2em;
-  opacity: .45;
+  letter-spacing: .16em;
+  color: rgba(245, 246, 244, .7);
   white-space: nowrap;
 }
 
-/* ---------- 抽中一张后：另外两张退场 ---------- */
-.tarot-stage.is-locked .tarot-card:not(.is-flipped) {
-  opacity: .2;
-  filter: grayscale(1);
-}
-
-.tarot-stage.is-locked .tarot-card {
-  transform: none;
+.tarot-style {
+  overflow: hidden;
+  min-width: 0;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: var(--accent-color, #CCFF00);
+  text-overflow: ellipsis;
 }
 
 /* ---------- 状态行 ---------- */
@@ -317,17 +390,23 @@
   color: var(--mute);
 }
 
-.tarot-status[data-state="locked"] {
+.tarot-status[data-state="partial"] {
+  color: var(--accent-color, #CCFF00);
+  opacity: .8;
+}
+
+.tarot-status[data-state="done"] {
   color: var(--accent-color, #CCFF00);
 }
 
-.tarot-status[data-state="locked"]::before {
+.tarot-status[data-state="done"]::before {
   content: "";
   display: inline-block;
   width: 5px;
   height: 5px;
   margin-right: 8px;
   background: currentColor;
+  box-shadow: 0 0 10px currentColor;
   vertical-align: 1px;
   animation: tarot-lock-blink 3s steps(1, end) infinite;
 }
@@ -382,14 +461,14 @@
   }
 
   .tarot-card {
-    --card-w: 160px;
-    --card-h: 240px;
+    --card-w: 168px;
+    --card-h: 252px;
     flex: 0 0 var(--card-w);
     scroll-snap-align: center;
   }
 
-  .tarot-front {
-    padding: 13px 12px 11px;
+  .tarot-body {
+    padding: 12px 11px 10px;
   }
 
   .tarot-code {
@@ -397,27 +476,23 @@
   }
 
   .tarot-divider {
-    margin: 10px 0 12px;
+    margin: 9px 0 11px;
   }
 
   .tarot-label {
-    margin-bottom: 7px;
-    font-size: 7px;
+    margin-bottom: 6px;
+    font-size: 6.5px;
   }
 
   .tarot-text {
     font-size: 9.5px;
-    line-height: 1.8;
-  }
-
-  .tarot-wx {
-    padding-top: 9px;
-    font-size: 8px;
+    line-height: 1.82;
   }
 
   .tarot-foot {
-    font-size: 6px;
-    letter-spacing: .16em;
+    margin-top: 8px;
+    padding-top: 7px;
+    font-size: 6.5px;
   }
 
   .tarot-status {
@@ -435,11 +510,11 @@
     transition: none;
   }
 
-  .tarot-card:not(.is-locked):hover {
+  .tarot-card:not(.is-flipped):hover {
     transform: none;
   }
 
-  .tarot-status[data-state="locked"]::before {
+  .tarot-status[data-state="done"]::before {
     animation: none;
   }
 }

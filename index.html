@@ -708,14 +708,15 @@
 <link rel="stylesheet" href="styles/effects.css">
 <link rel="stylesheet" href="styles/hud.css">
 <link rel="stylesheet" href="styles/scroll.css">
-<link rel="stylesheet" href="styles/gacha.css">
 <link rel="stylesheet" href="styles/tarot.css">
+<link rel="stylesheet" href="styles/cursor.css">
 <link rel="stylesheet" href="styles/i18n.css">
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/day-archive.css">
 <script src="scripts/i18n.js" defer></script>
 <script src="scripts/tarot.js" defer></script>
+<script src="scripts/cursor.js" defer></script>
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
 <link rel="stylesheet" href="styles/ambience.css">
 <!-- UI KIT · 启动台 / 故障标题 / 全站图标按钮（最后加载以覆盖旧按钮语言） -->
@@ -828,27 +829,16 @@
     <p class="sub" data-i18n="sub" data-i18n-html>每日视觉实验 · 30 种流派随机演化 · <b>结构强制不重复</b></p>
   </header>
 
-  <!-- DAILY CYBER TAROT · 每日赛博塔罗：3D 翻牌 + localStorage 每日一次 -->
+  <!-- DAILY CYBER TAROT · 三重奏赛博塔罗：爱情/事业/财运 3D 翻牌 + 每张各自每日一次 -->
   <section class="tarot-sec" id="tarot-sec" aria-labelledby="tarot-title">
     <div class="tarot-head">
       <span class="tarot-kicker">[ MODULE 00 / INTERACTIVE ]</span>
-      <h2 class="tarot-title" id="tarot-title">[ 🔮 DAILY CYBER TAROT / 每日赛博塔罗 ]</h2>
-      <p class="tarot-hint">[ 每天仅限一次数据占卜 ]</p>
+      <h2 class="tarot-title" id="tarot-title">[ 🔮 DAILY CYBER TAROT / 三重奏赛博塔罗 ]</h2>
+      <p class="tarot-hint">[ LOVE / CAREER / WEALTH · 各限一次 ]</p>
     </div>
     <div class="tarot-stage" id="tarot-stage" aria-busy="true"></div>
-    <p class="tarot-status" id="tarot-status" role="status" aria-live="polite"></p>
+    <p class="tarot-status" id="tarot-status" role="status" aria-live="polite">[ SYNCING MANIFEST · 读取今日海报 ]</p>
     <noscript><p class="tarot-noscript">[ SYS_OFFLINE ] 启用 JavaScript 后开启今日占卜。</p></noscript>
-  </section>
-
-  <!-- TODAY'S DRAW · 今日海报：由 scripts/gacha.js 取画廊中日期最新的一张置顶 -->
-  <section class="daily-gacha" id="daily-gacha" aria-label="TODAY'S DRAW">
-    <div class="gacha-head">
-      <span class="gacha-title" data-i18n="gacha_title">[ 📅 TODAY'S DRAW / 今日盲盒 ]</span>
-      <span class="gacha-sub" data-i18n="gacha_sub">最新归档 · 每日更新 · 点击查看</span>
-    </div>
-    <div class="gacha-stage" id="gacha-stage">
-      <span class="gacha-loading">LOADING /*/</span>
-    </div>
   </section>
 
   <div class="module-head">
@@ -1149,9 +1139,8 @@
       仅作混合模式处理，不与原图构成再分发。
     </p>
   </footer>
-<!-- STATIC-MODE · 静态为主，动态为辅：最近 3 天 + 今日盲盒之外全部静态化 -->
+<!-- STATIC-MODE · 静态为主，动态为辅：最近 3 天之外全部静态化（今日盲盒已并入赛博塔罗） -->
 <script src="scripts/static-mode.js"></script>
-<script src="scripts/gacha.js"></script>
 
 </div>
 
@@ -2023,11 +2012,6 @@
 <script src="scripts/ambience.js"></script>
 <script src="scripts/skin.js"></script>
 <script src="scripts/transition.js"></script>
-
-<!-- SKIN · 动态准星鼠标（移动端自动禁用） -->
-<div id="cursor" aria-hidden="true">
-  <i class="cursor-ring"></i><i class="cursor-line h"></i><i class="cursor-line v"></i><i class="cursor-dot"></i>
-</div>
 
 <script>
 /* ==========================================================================
