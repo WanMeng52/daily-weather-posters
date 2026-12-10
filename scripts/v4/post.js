@@ -13,6 +13,7 @@ export class PostPipeline {
     this.width = 1;
     this.height = 1;
     this.dof = options.dof !== false;
+    this.bloomMips = options.bloomMips != null ? options.bloomMips : 2;
     this.bloomStrength = options.bloomStrength != null ? options.bloomStrength : 0.9;
     this.intro = 1;
 
@@ -60,6 +61,7 @@ export class PostPipeline {
         uFar: { value: 100 },
         uFocus: { value: 7.4 },
         uBloom: { value: this.bloomStrength },
+        uBloomMips: { value: this.bloomMips >= 2 ? 1 : 0 },
         uDof: { value: this.dof ? 1 : 0 },
         uChroma: { value: .32 },
         uGrain: { value: .035 },
@@ -130,9 +132,15 @@ export class PostPipeline {
   }
 
   setQuality(preset) {
-    this.dof = !!preset.dof;
-    this.compositeMat.uniforms.uDof.value = this.dof ? 1 : 0;
-    this.compositeMat.uniforms.uBloom.value = preset.key === 'ECO' ? .72 : this.bloomStrength;
+    const u = this.compositeMat.uniforms;
+    this.dof = !!preset.dof;                       // ULTRA only
+    this.bloomMips = Math.max(1, Math.min(2, preset.bloomMips || 1));
+    u.uDof.value = this.dof ? 1 : 0;
+    u.uBloomMips.value = this.bloomMips >= 2 ? 1 : 0;
+    u.uBloom.value = preset.key === 'ECO' ? .56 : (preset.key === 'BALANCED' ? .74 : this.bloomStrength);
+    // Lighter colour work on the small tiers; ULTRA keeps the full look.
+    u.uChroma.value = preset.key === 'ULTRA' ? .32 : (preset.key === 'HIGH' ? .22 : .14);
+    u.uGrain.value = preset.key === 'ECO' ? .022 : .03;
   }
 
   _pass(material, target) {
@@ -163,18 +171,23 @@ export class PostPipeline {
     this.blurMat.uniforms.uDir.value.set(0, 1 / this.rtA.height);
     this._pass(this.blurMat, this.rtB);
 
-    // mip 2: downsample + blur
-    this.blurMat.uniforms.tDiffuse.value = this.rtB.texture;
-    this.blurMat.uniforms.uDir.value.set(1.6 / this.rtC.width, 0);
-    this._pass(this.blurMat, this.rtC);
-    this.blurMat.uniforms.tDiffuse.value = this.rtC.texture;
-    this.blurMat.uniforms.uDir.value.set(0, 1.6 / this.rtC.height);
-    this._pass(this.blurMat, this.rtD);
+    // mip 2 is optional: HIGH/BALANCED/ECO skip both downsample passes.
+    const useMip2 = this.bloomMips >= 2;
+    if (useMip2) {
+      this.blurMat.uniforms.tDiffuse.value = this.rtB.texture;
+      this.blurMat.uniforms.uDir.value.set(1.6 / this.rtC.width, 0);
+      this._pass(this.blurMat, this.rtC);
+      this.blurMat.uniforms.tDiffuse.value = this.rtC.texture;
+      this.blurMat.uniforms.uDir.value.set(0, 1.6 / this.rtC.height);
+      this._pass(this.blurMat, this.rtD);
+    }
 
     const u = this.compositeMat.uniforms;
     u.tScene.value = this.rtScene.texture;
     u.tBloom1.value = this.rtB.texture;
-    u.tBloom2.value = this.rtD.texture;
+    // Never leave a dangling / uninitialised sampler bound when mip 2 is off.
+    u.tBloom2.value = useMip2 ? this.rtD.texture : this.rtB.texture;
+    u.uBloomMips.value = useMip2 ? 1 : 0;
     u.tDepth.value = this.rtScene.depthTexture;
     u.uTime.value = time;
     u.uNear.value = camera.near;

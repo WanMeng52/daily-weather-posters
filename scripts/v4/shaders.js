@@ -146,7 +146,8 @@ void main() {
   vec3 N = normalize(vNormalW);
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWorldPosition);
-  float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.2);
+  // clamp before pow: a normal/dot rounding error must never feed a negative base
+  float fres = pow(max(1.0 - clamp(dot(N, V), 0.0, 1.0), 0.0), 2.2);
   vec3 R = reflect(-V, N);
   float spec = pow(max(dot(R, normalize(uLight)), 0.0), 52.0);
   float band = smoothstep(0.55, 1.0, sin(vUv.y * 26.0 - uTime * 0.55) * 0.5 + 0.5);
@@ -154,7 +155,7 @@ void main() {
            + uLime * spec * 0.5
            + uIce * band * 0.05;
   float alpha = (0.035 + fres * 0.5 + spec * 0.42 + band * 0.03) * uOpacity;
-  gl_FragColor = vec4(col, alpha);
+  gl_FragColor = vec4(clamp(col, 0.0, 8.0), clamp(alpha, 0.0, 1.0));
 }
 `;
 
@@ -194,7 +195,9 @@ void main() {
   vec3 N = normalize(vNormalW);
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWorldPosition);
-  float fres = pow(1.0 - abs(dot(N, V)), 1.55);
+  // dot can exceed 1 by a few ULPs; clamp the absorbed value and the base.
+  float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+  float fres = pow(max(1.0 - ndv, 0.0), 1.55);
   float swirl = sin(vUv.y * 34.0 - uTime * 2.1 + sin(vUv.x * 9.0) * 1.1);
   float band = smoothstep(0.45, 1.0, swirl);
   float edge = smoothstep(0.0, 0.16, vUv.y) * (1.0 - smoothstep(0.82, 1.0, vUv.y));
@@ -202,7 +205,7 @@ void main() {
   vec3 col = mix(uIce, uLime, 0.22 + 0.55 * (sin(vUv.y * 2.6 + uTime * 0.35) * 0.5 + 0.5));
   col *= 0.65 + fres * 1.4;
   float alpha = (lines * 0.6 + fres * 0.22) * uOpacity;
-  gl_FragColor = vec4(col * (0.9 + lines * 1.4), alpha);
+  gl_FragColor = vec4(clamp(col * (0.9 + lines * 1.4), 0.0, 8.0), clamp(alpha, 0.0, 1.0));
 }
 `;
 
@@ -234,10 +237,11 @@ uniform vec3 uLime;
 void main() {
   vec3 N = normalize(vNormalW);
   vec3 V = normalize(cameraPosition - vWorldPosition);
-  float f = pow(1.0 - abs(dot(N, V)), 1.3);
+  float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+  float f = pow(max(1.0 - ndv, 0.0), 1.3);
   float pulse = 0.62 + 0.38 * sin(uTime * 1.9);
   vec3 col = mix(uIce, uLime, 0.55) * (0.45 + f * 1.9) * pulse;
-  gl_FragColor = vec4(col, (0.5 + f * 0.5) * uOpacity);
+  gl_FragColor = vec4(clamp(col, 0.0, 8.0), clamp((0.5 + f * 0.5) * uOpacity, 0.0, 1.0));
 }
 `;
 
@@ -277,14 +281,14 @@ void main() {
 
   vec3 d = uPointer - p;
   float dl = length(d) + 0.0001;
-  p += (d / dl) * (1.0 - smoothstep(0.1, 1.8, dl)) * 0.36;
+  p += (d / dl) * (1.0 - smoothstep(0.1, 1.8, dl)) * 0.26;
 
   float age = uShock.w;
   if (age > 0.0 && age < 1.0) {
     vec3 sd = p - uShock.xyz;
     float sl = length(sd) + 0.0001;
     float w = 1.0 - smoothstep(0.0, 0.24, abs(sl - age * 2.7));
-    p += (sd / sl) * w * (1.0 - age) * 0.95;
+    p += (sd / sl) * w * (1.0 - age) * 0.62;
   }
 
   p.y += (1.0 - uIntro) * -1.35;
@@ -309,8 +313,8 @@ void main() {
   float d = length(c);
   if (d > 0.5) discard;
   float core = 1.0 - smoothstep(0.0, 0.5, d);
-  float alpha = core * core * vAlpha * 0.55;
-  gl_FragColor = vec4(vColor * (1.2 + core * 1.5), alpha);
+  float alpha = clamp(core * core * vAlpha * 0.55, 0.0, 1.0);
+  gl_FragColor = vec4(clamp(vColor * (1.2 + core * 1.5), 0.0, 8.0), alpha);
 }
 `;
 
@@ -329,7 +333,7 @@ void main() {
   p.z += sin(uTime * 0.019 + aSeed.x * 8.7) * 0.8;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(uSize * aSeed.y * (9.0 / max(-mv.z, 0.5)) * uPixelRatio, 8.0, 430.0);
+  gl_PointSize = clamp(uSize * aSeed.y * (9.0 / max(-mv.z, 0.5)) * uPixelRatio, 8.0, 300.0);
   vAlpha = (1.0 - smoothstep(4.0, 18.0, -mv.z)) * (0.35 + 0.65 * fract(aSeed.x * 7.3));
   vRot = aSeed.x * 6.283;
 }
@@ -352,7 +356,7 @@ void main() {
   float a = texture2D(uMap, c).a;
   a *= smoothstep(0.0, 0.22, c.x) * (1.0 - smoothstep(0.78, 1.0, c.x));
   a *= smoothstep(0.0, 0.22, c.y) * (1.0 - smoothstep(0.78, 1.0, c.y));
-  gl_FragColor = vec4(uColor, a * vAlpha * uOpacity * uIntro);
+  gl_FragColor = vec4(clamp(uColor, 0.0, 8.0), clamp(a * vAlpha * uOpacity * uIntro, 0.0, 1.0));
 }
 `;
 
@@ -373,8 +377,8 @@ void main() {
   float d = length(vUv - 0.5) * 2.0;
   float ring = smoothstep(0.68, 0.9, d) * (1.0 - smoothstep(0.9, 1.0, d));
   float core = (1.0 - smoothstep(0.0, 0.32, d)) * 0.22;
-  float alpha = (ring * 0.85 + core) * uOpacity;
-  gl_FragColor = vec4(uColor * (1.2 + ring * 1.6), alpha);
+  float alpha = clamp((ring * 0.85 + core) * uOpacity, 0.0, 1.0);
+  gl_FragColor = vec4(clamp(uColor * (1.2 + ring * 1.6), 0.0, 8.0), alpha);
 }
 `;
 
@@ -394,10 +398,12 @@ varying vec2 vUv;
 uniform sampler2D tDiffuse;
 uniform float uThreshold;
 void main() {
-  vec3 c = texture2D(tDiffuse, vUv).rgb;
+  // Cap HDR before computing the threshold ratio: Inf/Inf becomes NaN and
+  // blooms into black rectangles on some drivers.
+  vec3 c = clamp(texture2D(tDiffuse, vUv).rgb, 0.0, 16.0);
   float l = max(c.r, max(c.g, c.b));
   float k = max(l - uThreshold, 0.0) / max(l, 0.0001);
-  gl_FragColor = vec4(c * k, 1.0);
+  gl_FragColor = vec4(clamp(c * k, 0.0, 16.0), 1.0);
 }
 `;
 
@@ -429,6 +435,7 @@ uniform float uNear;
 uniform float uFar;
 uniform float uFocus;
 uniform float uBloom;
+uniform float uBloomMips;
 uniform float uDof;
 uniform float uChroma;
 uniform float uGrain;
@@ -448,9 +455,18 @@ float hash(vec2 p) {
   return fract(p.x * p.y);
 }
 
+// A NaN or negative sample turns into black/bloom rectangles on some drivers.
+// Do not let a bad pixel poison the whole composite.
+vec3 finite3(vec3 c) {
+  if (!(c.r >= 0.0)) c.r = 0.0;
+  if (!(c.g >= 0.0)) c.g = 0.0;
+  if (!(c.b >= 0.0)) c.b = 0.0;
+  return c;
+}
+
 void main() {
   vec2 uv = vUv;
-  vec3 base = texture2D(tScene, uv).rgb;
+  vec3 base = finite3(clamp(texture2D(tScene, uv).rgb, 0.0, 16.0));
 
   if (uDof > 0.5) {
     float dz = linearDepth(uv);
@@ -461,7 +477,7 @@ void main() {
       for (int i = 0; i < 8; i++) {
         float a = float(i) * 0.785398 + 0.35;
         vec2 off = vec2(cos(a), sin(a)) * coc * 6.5 / uRes;
-        blur += texture2D(tScene, uv + off).rgb;
+        blur += clamp(texture2D(tScene, uv + off).rgb, 0.0, 16.0);
         total += 1.0;
       }
       base = mix(base, blur / total, smoothstep(0.015, 0.65, coc) * 0.9);
@@ -471,17 +487,19 @@ void main() {
   vec2 dir = uv - 0.5;
   float ca = uChroma * dot(dir, dir);
   vec3 shifted;
-  shifted.r = texture2D(tScene, uv + dir * ca * 0.004).r;
+  shifted.r = clamp(texture2D(tScene, uv + dir * ca * 0.004).r, 0.0, 16.0);
   shifted.g = base.g;
-  shifted.b = texture2D(tScene, uv - dir * ca * 0.004).b;
-  base = mix(base, shifted, 0.8);
+  shifted.b = clamp(texture2D(tScene, uv - dir * ca * 0.004).b, 0.0, 16.0);
+  base = clamp(mix(base, shifted, 0.8), 0.0, 16.0);
 
-  vec3 bloom = texture2D(tBloom1, uv).rgb * 0.72 + texture2D(tBloom2, uv).rgb * 0.95;
-  base += bloom * uBloom;
+  vec3 bloom = texture2D(tBloom1, uv).rgb * 0.72;
+  if (uBloomMips > 0.5) bloom += texture2D(tBloom2, uv).rgb * 0.95;
+  base += clamp(finite3(bloom), 0.0, 8.0) * uBloom;
 
-  base *= uExposure;
-  base = (base * (2.51 * base + 0.03)) / (base * (2.43 * base + 0.59) + 0.14);
-  base = pow(max(base, 0.0), vec3(1.0 / 2.2));
+  base = finite3(clamp(base * uExposure, 0.0, 12.0));
+  // Stable ACES: denominator is bounded away from zero, inputs are finite.
+  base = (base * (2.51 * base + 0.03)) / max(base * (2.43 * base + 0.59) + 0.14, 0.14);
+  base = clamp(pow(max(base, 0.0), vec3(1.0 / 2.2)), 0.0, 1.0);
 
   float vig = 1.0 - smoothstep(0.28, 0.95, length(dir) * 1.18);
   base *= mix(1.0, vig, uVignette);
@@ -490,6 +508,6 @@ void main() {
   base += g * uGrain;
 
   base *= uIntro;
-  gl_FragColor = vec4(base, 1.0);
+  gl_FragColor = vec4(clamp(base, 0.0, 1.0), 1.0);
 }
 `;

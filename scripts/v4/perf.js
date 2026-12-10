@@ -9,19 +9,19 @@ export const TIER_ORDER = ['ECO', 'BALANCED', 'HIGH', 'ULTRA'];
 export const PRESETS = {
   ULTRA: {
     key: 'ULTRA', particles: 100000, maxDpr: 2, dprScale: 1,
-    dof: true, bloomMips: 2, fog: 1, shock: 3, label: 'ULTRA'
+    dof: true, bloomMips: 2, fog: 1, fogParticles: 44, shock: 3, label: 'ULTRA'
   },
   HIGH: {
-    key: 'HIGH', particles: 70000, maxDpr: 1.75, dprScale: 1,
-    dof: true, bloomMips: 2, fog: .85, shock: 3, label: 'HIGH'
+    key: 'HIGH', particles: 40000, maxDpr: 1.6, dprScale: 1,
+    dof: false, bloomMips: 1, fog: .82, fogParticles: 28, shock: 3, label: 'HIGH'
   },
   BALANCED: {
-    key: 'BALANCED', particles: 42000, maxDpr: 1.5, dprScale: .92,
-    dof: false, bloomMips: 2, fog: .7, shock: 2, label: 'BALANCED'
+    key: 'BALANCED', particles: 15000, maxDpr: 1.4, dprScale: 1,
+    dof: false, bloomMips: 1, fog: .66, fogParticles: 14, shock: 2, label: 'BALANCED'
   },
   ECO: {
-    key: 'ECO', particles: 15000, maxDpr: 1.25, dprScale: .78,
-    dof: false, bloomMips: 1, fog: .5, shock: 1, label: 'ECO'
+    key: 'ECO', particles: 3000, maxDpr: 1.2, dprScale: .9,
+    dof: false, bloomMips: 1, fog: .46, fogParticles: 8, shock: 1, label: 'ECO'
   }
 };
 
@@ -39,8 +39,9 @@ export function deviceCapTier() {
   return 'ULTRA';
 }
 
+/** AUTO always starts here; the governor can climb afterwards. */
 export function startTier() {
-  return isMobileLike() ? 'BALANCED' : 'HIGH';
+  return 'BALANCED';
 }
 
 export function effectiveDpr(preset, scale, devicePixelRatio) {
@@ -60,6 +61,9 @@ export class QualityController {
     this.mode = 'AUTO';
     this.auto = true;
     this.capIndex = tierIndex(options.cap || deviceCapTier());
+    // AUTO remembers a tier that proved too slow, so it cannot climb back into
+    // the same oscillation after one good window.
+    this.ceilingIndex = this.capIndex;
     this.tier = options.start || startTier();
     if (tierIndex(this.tier) > this.capIndex) this.tier = TIER_ORDER[this.capIndex];
     this.scale = 1;
@@ -69,7 +73,8 @@ export class QualityController {
     this.lastChange = 0;
     this.cooldown = 0;
     this.stable = 0;
-    this.warmupUntil = performance.now() + 2600;
+    this.over = 0;
+    this.warmupUntil = performance.now() + 3000;
     this.reduced = !!options.reduced;
   }
 
@@ -104,12 +109,14 @@ export class QualityController {
     if (next === 'AUTO') {
       this.mode = 'AUTO';
       this.auto = !this.reduced;
+      this.ceilingIndex = this.capIndex;
       this.tier = startTier();
       if (tierIndex(this.tier) > this.capIndex) this.tier = TIER_ORDER[this.capIndex];
       this.scale = 1;
       this.ema = 16.7;
       this.stable = 0;
-      this.warmupUntil = performance.now() + 2200;
+      this.over = 0;
+      this.warmupUntil = performance.now() + 3000;
     } else if (PRESETS[next]) {
       this.mode = next;
       this.auto = false;
@@ -129,42 +136,42 @@ export class QualityController {
     if (!this.auto || this.reduced) return;
     const t = now || performance.now();
     if (t < this.warmupUntil) return;
-    if (t - this.lastEval < 900) return;
+    if (t - this.lastEval < 1000) return;
     this.lastEval = t;
-    if (t - this.lastChange < 3400) return;
+    // A long cooldown avoids repeated DPR / bloom-target rebuilds while the
+    // user keeps interacting. Tier changes are deliberate, not twitchy.
+    if (t - this.lastChange < 6000) return;
 
-    if (this.ema > 27) {
+    const idx = tierIndex(this.tier);
+
+    if (this.ema > 19.8) {
       this.stable = 0;
-      if (this.scale > .8) {
-        this.scale = Math.max(.74, this.scale - .12);
-      } else if (tierIndex(this.tier) > 0) {
-        this.tier = TIER_ORDER[tierIndex(this.tier) - 1];
-        this.scale = 1;
-      } else {
-        return;
+      this.over++;
+      if (this.over < 2) return;   // must stay slow for two evaluation windows
+      this.over = 0;
+      if (idx > 0) {
+        this.tier = TIER_ORDER[idx - 1];
+        this.ceilingIndex = Math.min(this.ceilingIndex, tierIndex(this.tier));
+        this.ema = 18;
+        this.apply(false);
       }
-      this.ema = 17;
-      this.apply(false);
       return;
     }
 
-    if (this.ema < 13.2) {
+    this.over = 0;
+    if (this.ema < 14.8) {
       this.stable++;
-      if (this.stable < 3) return;
+      if (this.stable < 4) return;
       this.stable = 0;
-      if (this.scale < .999) {
-        this.scale = Math.min(1, this.scale + .08);
-      } else if (tierIndex(this.tier) < this.capIndex) {
-        this.tier = TIER_ORDER[tierIndex(this.tier) + 1];
-        this.scale = 1;
-      } else {
-        return;
+      if (idx < this.ceilingIndex) {
+        this.tier = TIER_ORDER[idx + 1];
+        this.ema = 15.5;
+        this.apply(false);
       }
-      this.ema = 15;
-      this.apply(false);
-    } else {
-      this.stable = 0;
+      return;
     }
+
+    this.stable = 0;
   }
 
   /** Static quality snapshot for the panel. */

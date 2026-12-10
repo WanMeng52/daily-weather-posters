@@ -125,6 +125,7 @@ export class WeatherEngine {
     this._contextLost = false;
     this._w = 0;
     this._h = 0;
+    this._stageRect = null;
 
     this.pt = { x: 0, y: 0 };
     this.ptTarget = { x: 0, y: 0 };
@@ -629,6 +630,8 @@ export class WeatherEngine {
     this._shockLimit = preset.shock || 1;
 
     if (this.particles) this.particles.geometry.setDrawRange(0, this._particleCount);
+    // Fewer large additive fog sprites = less overdraw on the small tiers.
+    if (this.fog) this.fog.geometry.setDrawRange(0, preset.fogParticles || 44);
     this.post.setQuality(preset);
     this._applyWeather(this.weather);
     this._resize(true);
@@ -766,6 +769,7 @@ export class WeatherEngine {
   _resize(force) {
     if (!this.renderer || !this.post) return false;
     const rect = this.stage.getBoundingClientRect();
+    this._stageRect = rect;
     const w = Math.max(1, Math.round(rect.width));
     const h = Math.max(1, Math.round(rect.height));
     const dpr = this._dpr || 1;
@@ -913,8 +917,8 @@ export class WeatherEngine {
     this.camera.lookAt(0, 0.06 + this.pt.y * 0.08, 0);
     this.camera.rotation.z = this.pt.x * 0.012;
     if (this.kick > 0.001) {
-      this.camera.position.x += Math.sin(this.time * 83) * this.kick * 0.05;
-      this.camera.position.y += Math.cos(this.time * 71) * this.kick * 0.035;
+      this.camera.position.x += Math.sin(this.time * 83) * this.kick * 0.03;
+      this.camera.position.y += Math.cos(this.time * 71) * this.kick * 0.02;
     }
   }
 
@@ -931,9 +935,9 @@ export class WeatherEngine {
         continue;
       }
       s.mesh.quaternion.copy(this.camera.quaternion);
-      const scale = 0.8 + k * 6.8;
+      const scale = 0.8 + k * 5.8;
       s.mesh.scale.set(scale, scale, scale);
-      s.mat.uniforms.uOpacity.value = Math.pow(1 - k, 1.55) * 0.95;
+      s.mat.uniforms.uOpacity.value = clamp(Math.pow(1 - k, 1.55) * 0.82, 0, 1);
       recent = s;
     }
     this._shockRecent = recent;
@@ -1060,16 +1064,16 @@ export class WeatherEngine {
 
   _pointerMove(e) {
     if (!this._ready || this.reduced) return;
-    const r = this.stage.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return;
+    const r = this._stageRect || this.stage.getBoundingClientRect();
+    if (!r || r.width < 2 || r.height < 2) return;
     this.ptTarget.x = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
     this.ptTarget.y = clamp(-(((e.clientY - r.top) / r.height) * 2 - 1), -1, 1);
     this._trackWorld(e.clientX, e.clientY, r);
   }
 
   _trackWorld(clientX, clientY, r) {
-    const rect = r || this.stage.getBoundingClientRect();
-    if (rect.width < 2 || rect.height < 2) return;
+    const rect = r || this._stageRect || this.stage.getBoundingClientRect();
+    if (!rect || rect.width < 2 || rect.height < 2) return;
     this._ndc.set(
       ((clientX - rect.left) / rect.width) * 2 - 1,
       -(((clientY - rect.top) / rect.height) * 2 - 1),
@@ -1081,7 +1085,7 @@ export class WeatherEngine {
     const t = -this.camera.position.z / this._ray.z;
     if (t <= 0 || t > 60) return;
     this._worldTmp.copy(this.camera.position).addScaledVector(this._ray, t);
-    this.worldTarget.set(clamp(this._worldTmp.x, -4.5, 4.5), clamp(this._worldTmp.y, -3.4, 3.4), 0);
+    this.worldTarget.set(clamp(this._worldTmp.x, -3.6, 3.6), clamp(this._worldTmp.y, -2.8, 2.8), 0);
   }
 
   _pointerLeave() {
@@ -1103,11 +1107,11 @@ export class WeatherEngine {
     const now = performance.now();
     if (now - this._lastShockAt < 260) return;
     this._lastShockAt = now;
-    const r = this.stage.getBoundingClientRect();
+    const r = this._stageRect || this.stage.getBoundingClientRect();
     this._trackWorld(e.clientX, e.clientY, r);
     this._triggerShock(this.worldTarget);
     this.worldPointer.copy(this.worldTarget);
-    this.kick = Math.min(0.16, this.kick + 0.1);
+    this.kick = Math.min(0.1, this.kick + 0.06);
   }
 
   _triggerShock(pos) {
@@ -1117,7 +1121,11 @@ export class WeatherEngine {
     this._shockCursor++;
     s.age = 0;
     s.mesh.visible = true;
-    s.mesh.position.set(pos.x, pos.y, 0);
+    s.mesh.position.set(
+      clamp(Number.isFinite(pos.x) ? pos.x : 0, -5, 5),
+      clamp(Number.isFinite(pos.y) ? pos.y : 0, -4, 4),
+      0
+    );
     s.mesh.quaternion.copy(this.camera.quaternion);
     s.mesh.scale.setScalar(0.8);
     this._shockRecent = s;
@@ -1125,7 +1133,9 @@ export class WeatherEngine {
 
   exit() {
     this.exitBoost = 1;
-    this._triggerShock(new this.THREE.Vector3(0, 0.1, 0));
+    // Reuse the scratch vector: exit can fire during a scroll/animation frame.
+    this._worldTmp.set(0, 0.1, 0);
+    this._triggerShock(this._worldTmp);
   }
 
   /* -------------------------------------------------------------- events */
