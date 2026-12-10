@@ -1,6 +1,12 @@
 /* ==========================================================================
    V4 · GLSL LIBRARY
    Everything is authored for WebGL2 / GLSL ES 1.00 via three ShaderMaterial.
+
+   Art direction (docs: concept-02):
+   · deep black space, no full-frame grey veil — light lives only on the object
+   · a sculpted storm: asymmetric, organic, multi-layer fluid sheets (liquid metal)
+   · glass reduced to silhouettes: hard fresnel rim, almost clear face-on
+   · fluorescent lime filaments travel along fibre optics and metal edges
    ========================================================================== */
 
 export const NOISE = `
@@ -53,6 +59,8 @@ float snoise(vec3 v) {
 }
 `;
 
+/* ---------- backdrop ---------------------------------------------------- */
+
 export const bgVert = `
 varying vec2 vUv;
 void main() {
@@ -61,6 +69,8 @@ void main() {
 }
 `;
 
+/* Opaque deep-space plate. One noise octave, a faint core halo, sparse ice
+   dust. No large grey veil: the previous four-octave sheet was the haze. */
 export const bgFrag = `
 precision highp float;
 varying vec2 vUv;
@@ -69,22 +79,38 @@ uniform float uDensity;
 uniform float uIntro;
 uniform vec3 uColorA;
 uniform vec3 uColorB;
+uniform vec3 uColorC;
 ${NOISE}
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
 void main() {
-  vec2 p = vUv * vec2(2.4, 1.35);
-  float t = uTime * 0.028;
-  float n = 0.0;
-  float amp = 0.58;
-  for (int i = 0; i < 4; i++) {
-    n += amp * snoise(vec3(p * (1.0 + float(i) * 0.9), t + float(i) * 2.7));
-    amp *= 0.52;
-    p *= 1.03;
-  }
-  float mask = smoothstep(0.0, 0.32, vUv.y) * (1.0 - smoothstep(0.52, 1.0, vUv.y));
-  mask *= smoothstep(0.0, 0.16, vUv.x) * (1.0 - smoothstep(0.84, 1.0, vUv.x));
-  float veil = smoothstep(-0.25, 0.9, n) * 0.55 + 0.10;
-  vec3 col = mix(uColorA, uColorB, clamp(n * 0.5 + 0.5, 0.0, 1.0));
-  gl_FragColor = vec4(col, veil * mask * uDensity * uIntro);
+  vec2 uv = vUv;
+  vec2 p = (uv - vec2(0.5, 0.52)) * vec2(1.86, 1.06);
+  float r = length(p * vec2(1.0, 1.18));
+
+  // true black base, the faintest cool lift behind the sculpture
+  vec3 col = uColorA;
+  col += uColorB * exp(-r * 3.9) * 0.62 * uDensity;
+
+  // a single very low aurora band, wide and dim, kept near the horizon
+  float n = snoise(vec3(p.x * 1.15, p.y * 2.35 - uTime * 0.021, uTime * 0.017));
+  float band = smoothstep(0.16, 1.0, n) * exp(-r * 2.45);
+  band *= 1.0 - smoothstep(0.55, 1.25, abs(p.y));
+  col += mix(uColorB, uColorC, 0.28) * band * 0.13 * uDensity;
+
+  // sparse ice dust; 1px points, no bloom hit at this intensity
+  vec2 g = uv * vec2(168.0, 94.0);
+  vec2 gi = floor(g);
+  float h = hash21(gi);
+  float star = smoothstep(0.075, 0.0, length(fract(g) - 0.5)) * step(0.972, h);
+  col += vec3(0.42, 0.66, 0.92) * star * (0.22 + 0.55 * hash21(gi + 9.13));
+
+  gl_FragColor = vec4(col * uIntro, 1.0);
 }
 `;
 
@@ -109,15 +135,17 @@ void main() {
   float r = length(p);
   vec2 f = abs(fract(p * 0.62) - 0.5);
   float grid = 1.0 - smoothstep(0.0, 0.018, min(f.x, f.y));
-  float glow = exp(-r * 0.72);
-  float ring = 1.0 - smoothstep(0.0, 0.035, abs(r - 1.32 - sin(uTime * 0.32) * 0.07));
-  vec3 col = uColor * glow * 0.22;
-  col += uAccent * ring * 0.12;
-  col += uColor * grid * 0.06 * (1.0 - smoothstep(0.0, 9.0, r));
-  float alpha = (glow * 0.42 + grid * 0.055 + ring * 0.28) * (1.0 - smoothstep(4.0, 17.0, r));
+  float glow = exp(-r * 0.82);
+  float ring = 1.0 - smoothstep(0.0, 0.03, abs(r - 1.42 - sin(uTime * 0.32) * 0.06));
+  vec3 col = uColor * glow * 0.30;
+  col += uAccent * ring * 0.16;
+  col += uColor * grid * 0.05 * (1.0 - smoothstep(0.0, 9.0, r));
+  float alpha = (glow * 0.30 + grid * 0.045 + ring * 0.26) * (1.0 - smoothstep(3.4, 15.0, r));
   gl_FragColor = vec4(col, alpha * uIntro);
 }
 `;
+
+/* ---------- glass shell ------------------------------------------------ */
 
 export const glassVert = `
 varying vec3 vWorldPosition;
@@ -132,6 +160,8 @@ void main() {
 }
 `;
 
+/* Two-lobe fresnel: a wide cool sheen plus a hard thin rim, so the shell
+   reads as a glass silhouette instead of a milky bubble. */
 export const glassFrag = `
 precision highp float;
 varying vec3 vWorldPosition;
@@ -146,68 +176,167 @@ void main() {
   vec3 N = normalize(vNormalW);
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWorldPosition);
-  // clamp before pow: a normal/dot rounding error must never feed a negative base
-  float fres = pow(max(1.0 - clamp(dot(N, V), 0.0, 1.0), 0.0), 2.2);
+  float ndv = clamp(dot(N, V), 0.0, 1.0);
+  float graze = clamp(1.0 - ndv, 0.0, 1.0);
+
+  float rim = pow(graze, 5.0);          // hard silhouette line
+  float sheen = pow(graze, 1.6);        // broad cool falloff
+
   vec3 R = reflect(-V, N);
-  float spec = pow(max(dot(R, normalize(uLight)), 0.0), 52.0);
-  float band = smoothstep(0.55, 1.0, sin(vUv.y * 26.0 - uTime * 0.55) * 0.5 + 0.5);
-  vec3 col = uIce * fres * 1.05
-           + uLime * spec * 0.5
-           + uIce * band * 0.05;
-  float alpha = (0.035 + fres * 0.5 + spec * 0.42 + band * 0.03) * uOpacity;
+  float band = smoothstep(-0.55, 0.95, R.y);
+  vec3 refl = mix(vec3(0.012, 0.03, 0.045), vec3(0.42, 0.68, 0.88), band);
+  float key = pow(max(dot(R, normalize(uLight)), 0.0), 96.0);
+  float limeRefl = pow(max(dot(R, normalize(vec3(1.0, -0.25, 0.35))), 0.0), 14.0);
+
+  // thin equatorial contour lines: engraved glass, only where it curves away
+  float contour = sin(vUv.y * 44.0 - uTime * 0.5 + sin(vUv.x * 7.0) * 1.5);
+  float hair = smoothstep(0.94, 1.0, contour) * graze;
+
+  vec3 col = uIce * sheen * 0.42
+           + uIce * rim * 2.35
+           + refl * (0.18 + graze * 0.55)
+           + uIce * key * 1.15
+           + uLime * limeRefl * 0.14
+           + uIce * hair * 0.55;
+
+  float alpha = (0.014 + rim * 0.78 + sheen * 0.09 + hair * 0.30) * uOpacity;
   gl_FragColor = vec4(clamp(col, 0.0, 8.0), clamp(alpha, 0.0, 1.0));
 }
 `;
 
-export const vortexVert = `
+/* ---------- sculpted fluid sheets ------------------------------------- */
+
+export const fluidVert = `
 precision highp float;
-varying vec2 vUv;
+attribute float aEdge;
+attribute float aLayer;
+attribute float aU;
 varying vec3 vWorldPosition;
 varying vec3 vNormalW;
+varying float vEdge;
+varying float vLayer;
+varying float vU;
 uniform float uTime;
-uniform float uAmp;
-uniform float uFlow;
 void main() {
-  vUv = uv;
   vec3 p = position;
-  float a = atan(p.z, p.x);
-  float swirl = a + uTime * 0.6 * uFlow + uv.y * 9.0;
-  p.x += sin(swirl * 2.0 + uv.y * 12.0) * 0.042 * uAmp;
-  p.z += cos(swirl * 1.7 + uv.y * 9.0) * 0.042 * uAmp;
-  p.y += sin(swirl * 0.8) * 0.022 * uAmp;
+  // slow breathing: subtle, the silhouette must stay sculptural
+  float w = sin(p.y * 1.9 + uTime * 0.62 + aLayer * 6.2831);
+  p += normal * w * 0.014 * (0.35 + aEdge);
   vec4 wp = modelMatrix * vec4(p, 1.0);
   vWorldPosition = wp.xyz;
   vNormalW = normalize(mat3(modelMatrix) * normal);
+  vEdge = aEdge;
+  vLayer = aLayer;
+  vU = aU;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
 
-export const vortexFrag = `
+/* Liquid metal: an analytic studio environment (three strip lights) sampled
+   by the reflection vector, deep gunmetal body, lime filaments running with
+   the flow, and a lit cut edge along every ribbon. No textures, no PBR cost. */
+export const fluidFrag = `
 precision highp float;
-varying vec2 vUv;
 varying vec3 vWorldPosition;
 varying vec3 vNormalW;
+varying float vEdge;
+varying float vLayer;
+varying float vU;
+uniform float uTime;
+uniform float uOpacity;
+uniform float uFlow;
+uniform float uGlow;
+uniform vec3 uIce;
+uniform vec3 uLime;
+uniform vec3 uDeep;
+
+vec3 studio(vec3 R) {
+  vec3 c = mix(vec3(0.004, 0.007, 0.011), vec3(0.045, 0.075, 0.095),
+               smoothstep(-0.45, 0.85, R.y));
+  c += vec3(0.09, 0.15, 0.19) * pow(max(R.y, 0.0), 2.6);
+
+  // ice strip: high left, behind the axis
+  float a = pow(max(dot(R, normalize(vec3(-0.72, 0.42, -0.55))), 0.0), 30.0);
+  c += vec3(0.62, 1.02, 1.35) * a * 1.45;
+
+  // lime strip: low right, front
+  float b = pow(max(dot(R, normalize(vec3(0.88, -0.20, 0.42))), 0.0), 22.0);
+  c += vec3(0.92, 1.28, 0.02) * b * 0.95;
+
+  // cool backlight so every turn of the sheet keeps an edge
+  float d = pow(max(dot(R, normalize(vec3(0.14, 0.06, -0.99))), 0.0), 9.0);
+  c += vec3(0.20, 0.38, 0.50) * d * 0.55;
+  return c;
+}
+
+void main() {
+  vec3 N = normalize(vNormalW);
+  if (!gl_FrontFacing) N = -N;
+  vec3 V = normalize(cameraPosition - vWorldPosition);
+  float ndv = clamp(dot(N, V), 0.0, 1.0);
+  float graze = clamp(1.0 - ndv, 0.0, 1.0);
+  float fres = pow(graze, 3.0);
+
+  vec3 R = reflect(-V, N);
+  // micro-brushed surface: wobble the reflection along the ribbon direction
+  float brush = sin(vU * 210.0 + vLayer * 12.0 + vEdge * 4.0);
+  R = normalize(R + N * brush * 0.022);
+
+  vec3 env = studio(R);
+  vec3 col = uDeep * (0.30 + 0.70 * ndv)
+           + env * (0.50 + fres * 1.35);
+
+  // lime filaments climbing the sheet in a few lanes only
+  float lane = smoothstep(0.18, 0.98, vEdge);
+  float s = sin((vU * 20.0 - uTime * 0.52 * uFlow) * 6.2831 + vLayer * 9.7 + vEdge * 2.4);
+  float filament = pow(smoothstep(0.70, 1.0, s), 3.0) * lane;
+  col += uLime * filament * 1.55 * uGlow;
+
+  // hard rim + lit cut edge of the ribbon
+  col += uIce * pow(graze, 2.1) * 1.75;
+  float cut = pow(smoothstep(0.55, 1.0, vEdge), 7.0);
+  col += uIce * cut * (1.35 * uGlow);
+
+  gl_FragColor = vec4(clamp(col, 0.0, 8.0), uOpacity);
+}
+`;
+
+/* ---------- fibre optics ----------------------------------------------- */
+
+export const fiberVert = `
+precision highp float;
+attribute float aT;
+attribute float aSeed;
+varying float vT;
+varying float vSeed;
+void main() {
+  vT = aT;
+  vSeed = aSeed;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const fiberFrag = `
+precision highp float;
+varying float vT;
+varying float vSeed;
 uniform float uTime;
 uniform float uOpacity;
 uniform vec3 uIce;
 uniform vec3 uLime;
 void main() {
-  vec3 N = normalize(vNormalW);
-  if (!gl_FrontFacing) N = -N;
-  vec3 V = normalize(cameraPosition - vWorldPosition);
-  // dot can exceed 1 by a few ULPs; clamp the absorbed value and the base.
-  float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
-  float fres = pow(max(1.0 - ndv, 0.0), 1.55);
-  float swirl = sin(vUv.y * 34.0 - uTime * 2.1 + sin(vUv.x * 9.0) * 1.1);
-  float band = smoothstep(0.45, 1.0, swirl);
-  float edge = smoothstep(0.0, 0.16, vUv.y) * (1.0 - smoothstep(0.82, 1.0, vUv.y));
-  float lines = band * edge;
-  vec3 col = mix(uIce, uLime, 0.22 + 0.55 * (sin(vUv.y * 2.6 + uTime * 0.35) * 0.5 + 0.5));
-  col *= 0.65 + fres * 1.4;
-  float alpha = (lines * 0.6 + fres * 0.22) * uOpacity;
-  gl_FragColor = vec4(clamp(col * (0.9 + lines * 1.4), 0.0, 8.0), clamp(alpha, 0.0, 1.0));
+  // a bright packet travelling the strand, one per fibre, phase-shifted
+  float pulse = fract(vT * 1.15 - uTime * (0.16 + vSeed * 0.22) + vSeed);
+  float spark = pow(smoothstep(0.52, 1.0, pulse), 2.6);
+
+  vec3 col = mix(uIce * 0.55, uLime, smoothstep(0.25, 0.92, vT));
+  col = mix(col, vec3(1.4, 2.2, 1.9), spark * 0.55);
+  float alpha = (0.13 + spark * 0.92) * uOpacity;
+  gl_FragColor = vec4(clamp(col * (0.7 + spark * 1.9), 0.0, 8.0), clamp(alpha, 0.0, 1.0));
 }
 `;
+
+/* ---------- energy core ------------------------------------------------ */
 
 export const coreVert = `
 precision highp float;
@@ -238,12 +367,17 @@ void main() {
   vec3 N = normalize(vNormalW);
   vec3 V = normalize(cameraPosition - vWorldPosition);
   float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
-  float f = pow(max(1.0 - ndv, 0.0), 1.3);
-  float pulse = 0.62 + 0.38 * sin(uTime * 1.9);
-  vec3 col = mix(uIce, uLime, 0.55) * (0.45 + f * 1.9) * pulse;
-  gl_FragColor = vec4(clamp(col, 0.0, 8.0), clamp((0.5 + f * 0.5) * uOpacity, 0.0, 1.0));
+  float f = pow(max(1.0 - ndv, 0.0), 1.5);
+  float pulse = 0.58 + 0.42 * sin(uTime * 1.9);
+  // white-hot heart, cold shell, lime only at the outer fringe
+  vec3 col = mix(vec3(1.15, 1.9, 2.25), uIce, 0.35) * (0.55 + f * 1.2);
+  col += mix(uIce, uLime, 0.45) * f * 1.5;
+  gl_FragColor = vec4(clamp(col * pulse, 0.0, 8.0),
+                      clamp((0.34 + f * 0.58) * uOpacity, 0.0, 1.0));
 }
 `;
+
+/* ---------- particle field -------------------------------------------- */
 
 export const particleVert = `
 precision highp float;
@@ -268,20 +402,28 @@ void main() {
   float seed = aSeed.w;
   float r = length(p.xz);
   float angle = atan(p.z, p.x);
-  angle += uTime * uFlow * (0.28 + 1.25 / (r + 0.55));
-  float funnel = smoothstep(-1.75, 1.75, p.y);
-  float radius = mix(0.44, 1.86, funnel) + 0.11 * sin(uTime * 0.55 + seed * 6.283);
-  p.xz = vec2(cos(angle), sin(angle)) * mix(r, radius, 0.72);
-  p.y += sin(uTime * 0.5 + seed * 8.0 + r * 1.6) * 0.10;
 
-  p.xz += uWindDir * sin(uTime * 0.4 + seed * 6.283) * 0.18 * uWind;
+  // the field follows the sculpture: pinched at the poles, wide mid-body
+  float u = clamp(p.y * 0.48 + 0.5, 0.0, 1.0);
+  float flare = pow(max(sin(3.14159 * u), 0.0), 0.58);
+  float radius = 0.50 + 1.30 * flare + 0.12 * sin(uTime * 0.5 + seed * 6.283);
+
+  angle += uTime * uFlow * (0.26 + 1.2 / (r + 0.55));
+  // three spiral arms keep the lattice from reading as noise
+  radius += cos(angle * 3.0 - uTime * 0.42) * 0.085 * flare;
+
+  p.xz = vec2(cos(angle), sin(angle)) * mix(r, radius, 0.76);
+  p.y += sin(uTime * 0.5 + seed * 8.0 + r * 1.6) * 0.09;
+
+  p.xz += uWindDir * sin(uTime * 0.4 + seed * 6.283) * 0.17 * uWind;
 
   float n = snoise(vec3(p.xz * 0.55 + uWindDir * 0.35, p.y * 0.42 + uTime * 0.14));
-  p += vec3(cos(seed * 12.5 + n * 2.0), sin(seed * 7.3 + n * 1.4), sin(n * 2.6 + seed * 3.1)) * n * 0.20 * uTurb;
+  p += vec3(cos(seed * 12.5 + n * 2.0), sin(seed * 7.3 + n * 1.4),
+            sin(n * 2.6 + seed * 3.1)) * n * 0.18 * uTurb;
 
   vec3 d = uPointer - p;
   float dl = length(d) + 0.0001;
-  p += (d / dl) * (1.0 - smoothstep(0.1, 1.8, dl)) * 0.26;
+  p += (d / dl) * (1.0 - smoothstep(0.1, 1.8, dl)) * 0.24;
 
   float age = uShock.w;
   if (age > 0.0 && age < 1.0) {
@@ -295,12 +437,12 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
 
-  float depthFade = 1.0 - smoothstep(3.0, 11.0, -mv.z);
+  float depthFade = 1.0 - smoothstep(3.2, 12.0, -mv.z);
   gl_PointSize = uSize * uPixelRatio * (0.4 + seed * 0.95) * (3.0 / max(-mv.z, 0.25));
-  gl_PointSize = clamp(gl_PointSize, 0.6, 17.0 * uPixelRatio);
+  gl_PointSize = clamp(gl_PointSize, 0.6, 15.0 * uPixelRatio);
 
   vColor = mix(uColorA, uColorB, smoothstep(0.1, 0.95, fract(seed * 3.77)));
-  vAlpha = depthFade * (0.25 + 0.75 * fract(seed * 11.3));
+  vAlpha = depthFade * (0.22 + 0.72 * fract(seed * 11.3));
 }
 `;
 
@@ -313,10 +455,12 @@ void main() {
   float d = length(c);
   if (d > 0.5) discard;
   float core = 1.0 - smoothstep(0.0, 0.5, d);
-  float alpha = clamp(core * core * vAlpha * 0.55, 0.0, 1.0);
-  gl_FragColor = vec4(clamp(vColor * (1.2 + core * 1.5), 0.0, 8.0), alpha);
+  float alpha = clamp(core * core * vAlpha * 0.5, 0.0, 1.0);
+  gl_FragColor = vec4(clamp(vColor * (1.2 + core * 1.6), 0.0, 8.0), alpha);
 }
 `;
+
+/* ---------- drifting mist (low, thin, never a grey wall) ---------------- */
 
 export const fogVert = `
 precision highp float;
@@ -329,12 +473,12 @@ varying float vRot;
 void main() {
   vec3 p = position;
   p.x += sin(uTime * 0.026 + aSeed.x * 6.283) * 1.3;
-  p.y += cos(uTime * 0.021 + aSeed.x * 4.1) * 0.55;
+  p.y += cos(uTime * 0.021 + aSeed.x * 4.1) * 0.45;
   p.z += sin(uTime * 0.019 + aSeed.x * 8.7) * 0.8;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(uSize * aSeed.y * (9.0 / max(-mv.z, 0.5)) * uPixelRatio, 8.0, 300.0);
-  vAlpha = (1.0 - smoothstep(4.0, 18.0, -mv.z)) * (0.35 + 0.65 * fract(aSeed.x * 7.3));
+  gl_PointSize = clamp(uSize * aSeed.y * (9.0 / max(-mv.z, 0.5)) * uPixelRatio, 8.0, 260.0);
+  vAlpha = (1.0 - smoothstep(4.0, 18.0, -mv.z)) * (0.30 + 0.60 * fract(aSeed.x * 7.3));
   vRot = aSeed.x * 6.283;
 }
 `;
@@ -354,8 +498,8 @@ void main() {
   c = mat2(cs, -sn, sn, cs) * c + 0.5;
   if (c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0) discard;
   float a = texture2D(uMap, c).a;
-  a *= smoothstep(0.0, 0.22, c.x) * (1.0 - smoothstep(0.78, 1.0, c.x));
-  a *= smoothstep(0.0, 0.22, c.y) * (1.0 - smoothstep(0.78, 1.0, c.y));
+  a *= smoothstep(0.0, 0.24, c.x) * (1.0 - smoothstep(0.76, 1.0, c.x));
+  a *= smoothstep(0.0, 0.24, c.y) * (1.0 - smoothstep(0.76, 1.0, c.y));
   gl_FragColor = vec4(clamp(uColor, 0.0, 8.0), clamp(a * vAlpha * uOpacity * uIntro, 0.0, 1.0));
 }
 `;
@@ -375,14 +519,14 @@ uniform float uOpacity;
 uniform vec3 uColor;
 void main() {
   float d = length(vUv - 0.5) * 2.0;
-  float ring = smoothstep(0.68, 0.9, d) * (1.0 - smoothstep(0.9, 1.0, d));
-  float core = (1.0 - smoothstep(0.0, 0.32, d)) * 0.22;
-  float alpha = clamp((ring * 0.85 + core) * uOpacity, 0.0, 1.0);
-  gl_FragColor = vec4(clamp(uColor * (1.2 + ring * 1.6), 0.0, 8.0), alpha);
+  float ring = smoothstep(0.70, 0.90, d) * (1.0 - smoothstep(0.90, 1.0, d));
+  float core = (1.0 - smoothstep(0.0, 0.30, d)) * 0.12;
+  float alpha = clamp((ring * 0.80 + core) * uOpacity, 0.0, 1.0);
+  gl_FragColor = vec4(clamp(uColor * (1.1 + ring * 1.7), 0.0, 8.0), alpha);
 }
 `;
 
-/* ---------- post-processing ---------- */
+/* ---------- post-processing ------------------------------------------- */
 
 export const fsVert = `
 varying vec2 vUv;
@@ -441,6 +585,7 @@ uniform float uChroma;
 uniform float uGrain;
 uniform float uVignette;
 uniform float uExposure;
+uniform float uBlack;
 uniform float uIntro;
 
 float linearDepth(vec2 uv) {
@@ -484,13 +629,16 @@ void main() {
     }
   }
 
-  vec2 dir = uv - 0.5;
-  float ca = uChroma * dot(dir, dir);
-  vec3 shifted;
-  shifted.r = clamp(texture2D(tScene, uv + dir * ca * 0.004).r, 0.0, 16.0);
-  shifted.g = base.g;
-  shifted.b = clamp(texture2D(tScene, uv - dir * ca * 0.004).b, 0.0, 16.0);
-  base = clamp(mix(base, shifted, 0.8), 0.0, 16.0);
+  // chromatic aberration only where the lens would bend: the corners
+  if (uChroma > 0.001) {
+    vec2 dir = uv - 0.5;
+    float ca = uChroma * dot(dir, dir);
+    vec3 shifted;
+    shifted.r = clamp(texture2D(tScene, uv + dir * ca * 0.004).r, 0.0, 16.0);
+    shifted.g = base.g;
+    shifted.b = clamp(texture2D(tScene, uv - dir * ca * 0.004).b, 0.0, 16.0);
+    base = clamp(mix(base, shifted, 0.8), 0.0, 16.0);
+  }
 
   vec3 bloom = texture2D(tBloom1, uv).rgb * 0.72;
   if (uBloomMips > 0.5) bloom += texture2D(tBloom2, uv).rgb * 0.95;
@@ -499,13 +647,22 @@ void main() {
   base = finite3(clamp(base * uExposure, 0.0, 12.0));
   // Stable ACES: denominator is bounded away from zero, inputs are finite.
   base = (base * (2.51 * base + 0.03)) / max(base * (2.43 * base + 0.59) + 0.14, 0.14);
+
+  // Film black point: crush the toe so space stays true black, not lift-grey.
+  base = max(base - uBlack, 0.0) / max(1.0 - uBlack, 0.001);
+
+  // split tone: shadows lean deep ice-blue, highlights stay neutral-cool
+  float l = dot(base, vec3(0.2126, 0.7152, 0.0722));
+  base *= mix(vec3(0.88, 0.96, 1.08), vec3(0.99, 1.0, 1.02), smoothstep(0.03, 0.62, l));
+
   base = clamp(pow(max(base, 0.0), vec3(1.0 / 2.2)), 0.0, 1.0);
 
-  float vig = 1.0 - smoothstep(0.28, 0.95, length(dir) * 1.18);
+  float vig = 1.0 - smoothstep(0.26, 0.96, length(uv - 0.5) * 1.22);
   base *= mix(1.0, vig, uVignette);
 
+  // grain rides the image, never the void
   float g = hash(uv * uRes + fract(uTime) * 431.0) - 0.5;
-  base += g * uGrain;
+  base += g * uGrain * smoothstep(0.015, 0.22, dot(base, vec3(0.333)));
 
   base *= uIntro;
   gl_FragColor = vec4(clamp(base, 0.0, 1.0), 1.0);

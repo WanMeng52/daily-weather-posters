@@ -1,10 +1,11 @@
 /* ==========================================================================
    V4 · WEATHER ENGINE
    One controlled Three.js/WebGL2 renderer for the cover installation.
-   Layers: env IBL, volumetric-looking backdrop, weak-reflection floor,
-   chrome orbital rings, fresnel glass shards, fluid vortex, GPU particle
-   field (up to 100k), drifting fog, shockwaves, HDR post + bloom + DOF.
-   No external assets: every texture is procedural.
+   Layers: env IBL, deep-space backdrop, weak-reflection floor,
+   chrome orbital rings at distinct inclinations, a faint fresnel shell,
+   sculpted fluid sheets (liquid metal), fibre optics, GPU particle field
+   (up to 100k), drifting low mist, shockwaves, HDR post + bloom + DOF.
+   No external assets: every texture and every vertex is procedural.
    ========================================================================== */
 
 import { PRESETS, QualityController, effectiveDpr } from './perf.js';
@@ -74,6 +75,30 @@ function radialTexture(THREE) {
   tex.colorSpace = THREE.NoColorSpace;
   tex.needsUpdate = true;
   return tex;
+}
+
+/* ---------- procedural sculpture helpers (JS, one-time build) ---------- */
+
+/** Deterministic 0..1 hash; the sculpture must look identical every load. */
+function hash1(n) {
+  const s = Math.sin(n * 127.1) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+/** Smooth 3D value noise: enough organic warp, far cheaper than simplex. */
+function vnoise(x, y, z) {
+  const xi = Math.floor(x); const yi = Math.floor(y); const zi = Math.floor(z);
+  const xf = x - xi; const yf = y - yi; const zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const w = zf * zf * (3 - 2 * zf);
+  const at = (i, j, k) => hash1(i * 157.31 + j * 311.7 + k * 73.13);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const x00 = lerp(at(xi, yi, zi), at(xi + 1, yi, zi), u);
+  const x10 = lerp(at(xi, yi + 1, zi), at(xi + 1, yi + 1, zi), u);
+  const x01 = lerp(at(xi, yi, zi + 1), at(xi + 1, yi, zi + 1), u);
+  const x11 = lerp(at(xi, yi + 1, zi + 1), at(xi + 1, yi + 1, zi + 1), u);
+  return lerp(lerp(x00, x10, v), lerp(x01, x11, v), w);
 }
 
 function disposeMaterial(m) {
@@ -217,7 +242,8 @@ export class WeatherEngine {
     this._buildFloor();
     this._buildRings();
     this._buildGlass();
-    this._buildVortex();
+    this._buildSculpture();
+    this._buildFibers();
     this._buildCore();
     this._buildParticles();
     this._buildFog();
@@ -240,9 +266,9 @@ export class WeatherEngine {
         side: THREE.BackSide,
         depthWrite: false,
         uniforms: {
-          uTop: { value: new THREE.Color().setRGB(0.06, 0.12, 0.14) },
-          uBottom: { value: new THREE.Color().setRGB(0.004, 0.006, 0.009) },
-          uHorizon: { value: new THREE.Color().setRGB(0.02, 0.05, 0.065) }
+          uTop: { value: new THREE.Color().setRGB(0.016, 0.036, 0.048) },
+          uBottom: { value: new THREE.Color().setRGB(0.0015, 0.0022, 0.003) },
+          uHorizon: { value: new THREE.Color().setRGB(0.006, 0.016, 0.024) }
         },
         vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: [
@@ -268,10 +294,14 @@ export class WeatherEngine {
       m.lookAt(0, 0, 0);
       env.add(m);
     };
-    panel(11, 1.4, new THREE.Color().setRGB(3.4, 3.7, 3.2), new THREE.Vector3(-4, 6.5, -4));
-    panel(0.5, 11, new THREE.Color().setRGB(0.1, 1.5, 2.2), new THREE.Vector3(-8, 1, 2));
-    panel(0.5, 11, new THREE.Color().setRGB(2.1, 2.7, 0.12), new THREE.Vector3(8, 1, 3));
-    panel(8, 1, new THREE.Color().setRGB(0.35, 0.85, 1.05), new THREE.Vector3(0, -7, -3));
+    // Baked strip lights are what make the metal read as liquid, not plastic:
+    // one broad skylight, two ice edges, two lime slivers, one low bounce.
+    panel(11, 1.4, new THREE.Color().setRGB(3.8, 4.1, 3.6), new THREE.Vector3(-4, 6.5, -4));
+    panel(0.5, 11, new THREE.Color().setRGB(0.1, 1.7, 2.5), new THREE.Vector3(-8, 1, 2));
+    panel(0.22, 12, new THREE.Color().setRGB(0.5, 1.5, 2.3), new THREE.Vector3(-7.2, -0.6, 4.2));
+    panel(0.5, 11, new THREE.Color().setRGB(2.3, 3.0, 0.14), new THREE.Vector3(8, 1, 3));
+    panel(0.18, 9, new THREE.Color().setRGB(1.8, 2.4, 0.12), new THREE.Vector3(7.2, 3.2, -2));
+    panel(8, 1, new THREE.Color().setRGB(0.30, 0.78, 1.0), new THREE.Vector3(0, -7, -3));
 
     const rt = pmrem.fromScene(env, 0.02, 0.1, 100);
     this.envRT = rt;
@@ -313,10 +343,11 @@ export class WeatherEngine {
       transparent: false,
       uniforms: {
         uTime: { value: 0 },
-        uDensity: { value: 0.55 },
+        uDensity: { value: 0.42 },
         uIntro: { value: this.introEase },
-        uColorA: { value: new THREE.Color().setRGB(0.006, 0.012, 0.016) },
-        uColorB: { value: new THREE.Color().setRGB(0.05, 0.12, 0.15) }
+        uColorA: { value: new THREE.Color().setRGB(0.0016, 0.0024, 0.0034) },
+        uColorB: { value: new THREE.Color().setRGB(0.018, 0.042, 0.056) },
+        uColorC: { value: new THREE.Color().setRGB(0.09, 0.16, 0.20) }
       }
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(80, 42), this.bgMat);
@@ -368,14 +399,23 @@ export class WeatherEngine {
       this.ringGroup.add(m);
       return m;
     };
-    this.ringA = ring(1.92, 0.018, 1.16, 0.18, this.metalMat);
-    this.ringB = ring(2.24, 0.012, -0.52, 0.42, this.metalMat);
-    this.ringC = ring(2.56, 0.008, 1.44, -0.36, this.metalMat);
+    // Distinct inclinations: each orbit is seen near-edge-on or near-face-on,
+    // so the rings read as separate instruments instead of one spring.
+    this.ringA = ring(1.92, 0.018, 1.32, 0.24, this.metalMat);
+    this.ringB = ring(2.24, 0.012, -0.30, 1.12, this.metalMat);
+    this.ringC = ring(2.62, 0.008, 0.74, -0.92, this.metalMat);
+    this.ringD = ring(3.04, 0.006, -1.15, 0.30, this.metalMat);
 
     this.accentRingMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color().setRGB(0.85, 1.5, 0.02)
     });
-    this.accentRing = ring(1.62, 0.005, 1.32, -0.12, this.accentRingMat);
+    this.accentRing = ring(1.62, 0.005, 0.62, 1.35, this.accentRingMat);
+
+    // a second, ice-cool fibre ring for cross-colour
+    this.iceRingMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color().setRGB(0.35, 1.15, 1.45)
+    });
+    this.iceRing = ring(2.42, 0.004, -0.86, -1.24, this.iceRingMat);
 
     const sats = new THREE.InstancedMesh(
       new THREE.IcosahedronGeometry(0.036, 1),
@@ -416,17 +456,17 @@ export class WeatherEngine {
       }
     });
 
+    // One faint shell + one open shard. The sphere is deliberately weak: the
+    // sculpture and the metal should own the frame, glass only catches edges.
     const shellMat = base;
-    shellMat.uniforms.uOpacity.value = 0.55;
+    shellMat.uniforms.uOpacity.value = 0.40;
     this.glassMats.push(shellMat);
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(1.42, 64, 40), shellMat);
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(1.52, 56, 36), shellMat);
     shell.renderOrder = 25;
     this.world.add(shell);
 
     const shards = [
-      [1.58, 48, 32, 0.2, 1.45, 0.5, 1.05, 0.25, 1.1, 0.3, 0.82],
-      [1.62, 40, 28, 2.35, 0.95, 1.15, 0.9, -0.32, -0.7, 0.8, 0.72],
-      [1.52, 44, 30, 4.1, 1.65, 0.75, 0.7, 0.62, 0.2, -0.4, 0.66]
+      [1.66, 44, 30, 0.2, 1.45, 0.5, 1.05, 0.25, 1.1, 0.3, 0.50]
     ];
     shards.forEach((s) => {
       const mat = base.clone();
@@ -441,33 +481,187 @@ export class WeatherEngine {
     });
   }
 
-  _buildVortex() {
+  /* A storm sculpted as nested fluid ribbons — no helix, no spring. Every
+     sheet is a wide, tapered, scooped surface twisting around the axis, then
+     warped by value noise and tilted, so the silhouette never repeats.
+     All layers merge into ONE BufferGeometry → one draw call. */
+  _buildSculpture() {
     const THREE = this.THREE;
-    const mk = (top, bottom, height, opacity, flow) => {
-      const mat = new THREE.ShaderMaterial({
-        vertexShader: SH.vortexVert,
-        fragmentShader: SH.vortexFrag,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        uniforms: {
-          uTime: { value: 0 },
-          uAmp: { value: 0.85 },
-          uFlow: { value: flow },
-          uOpacity: { value: opacity },
-          uIce: { value: new THREE.Color(0x8fdcff) },
-          uLime: { value: new THREE.Color(0xccff00) }
+    const LAYERS = [
+      { r: 1.00, h: 3.70, twist: 1.35, spread: 1.30, tx: 0.05, tz: -0.09, ph: 0.00, curl: 1.0, y0: 0.10 },
+      { r: 0.88, h: 3.34, twist: -1.75, spread: 1.06, tx: -0.11, tz: 0.06, ph: 1.31, curl: -0.9, y0: -0.16 },
+      { r: 1.18, h: 3.86, twist: 1.05, spread: 0.94, tx: 0.13, tz: 0.11, ph: 2.62, curl: 1.2, y0: 0.24 },
+      { r: 0.72, h: 3.06, twist: -1.20, spread: 1.42, tx: -0.07, tz: -0.13, ph: 3.93, curl: -1.1, y0: -0.28 },
+      { r: 1.06, h: 3.52, twist: 1.85, spread: 0.74, tx: 0.09, tz: 0.04, ph: 5.24, curl: 0.8, y0: 0.05 },
+      { r: 0.62, h: 2.86, twist: -2.05, spread: 1.16, tx: -0.13, tz: 0.10, ph: 0.72, curl: -1.3, y0: -0.36 },
+      { r: 1.24, h: 3.20, twist: 0.78, spread: 0.62, tx: 0.03, tz: -0.05, ph: 4.60, curl: 0.7, y0: 0.30 }
+    ];
+    const NU = 40;
+    const NV = 8;
+    const perLayer = (NU + 1) * (NV + 1);
+    const total = perLayer * LAYERS.length;
+    const pos = new Float32Array(total * 3);
+    const edge = new Float32Array(total);
+    const layerA = new Float32Array(total);
+    const uA = new Float32Array(total);
+    const index = [];
+    let v = 0;
+
+    for (let k = 0; k < LAYERS.length; k++) {
+      const L = LAYERS[k];
+      const cosTz = Math.cos(L.tz);
+      const sinTz = Math.sin(L.tz);
+      const cosTx = Math.cos(L.tx);
+      const sinTx = Math.sin(L.tx);
+      const base = v;
+
+      for (let i = 0; i <= NU; i++) {
+        const u = i / NU;
+        const flare = Math.pow(Math.max(Math.sin(Math.PI * u), 0), 0.55);
+        const y = (u - 0.5) * L.h + L.y0;
+        const radius = L.r * (0.40 + 0.62 * flare) *
+          (1 + 0.11 * Math.sin(u * 6.1 + L.ph * 2.3));
+
+        for (let j = 0; j <= NV; j++) {
+          const w = -1 + (2 * j) / NV;   // -1 .. 1 across the ribbon
+          const angle = L.ph + L.twist * u +
+            w * (L.spread * (0.45 + 0.65 * flare)) +
+            0.5 * w * w * L.curl * 0.26;
+          const scoop = 1 + 0.24 * w * w * L.curl * 0.7;
+
+          let px = Math.cos(angle) * radius * scoop;
+          let pz = Math.sin(angle) * radius * scoop;
+          let py = y + w * w * 0.16 * Math.sin(u * 3.4 + L.ph);
+
+          // organic warp: two value-noise samples lift the sheet off the cone
+          const n1 = vnoise(px * 0.85 + L.ph, py * 0.75, pz * 0.85 + k * 1.7);
+          const n2 = vnoise(py * 1.7 + L.ph * 3.1, px * 1.1, pz * 1.1);
+          px += (n1 - 0.5) * 0.34;
+          pz += (n2 - 0.5) * 0.34;
+          py += (n2 - 0.5) * 0.24;
+
+          // per-layer tilt (X then Z): no two ribbons share an axis
+          const y1 = py * cosTx - pz * sinTx;
+          const z1 = py * sinTx + pz * cosTx;
+          const x2 = px * cosTz - y1 * sinTz;
+          const y2 = px * sinTz + y1 * cosTz;
+
+          const o = v * 3;
+          pos[o] = x2;
+          pos[o + 1] = y2;
+          pos[o + 2] = z1;
+          edge[v] = Math.abs(w);
+          layerA[v] = k / (LAYERS.length - 1);
+          uA[v] = u;
+          v++;
         }
-      });
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, 96, 24, true), mat);
-      mesh.position.y = 0.05;
-      mesh.renderOrder = 8;
-      this.world.add(mesh);
-      return mat;
-    };
-    this.vortexOuterMat = mk(1.02, 0.4, 3.4, 0.52, 1);
-    this.vortexInnerMat = mk(0.74, 0.26, 3.0, 0.34, -1.7);
+      }
+
+      for (let i = 0; i < NU; i++) {
+        for (let j = 0; j < NV; j++) {
+          const a = base + i * (NV + 1) + j;
+          const b = a + (NV + 1);
+          index.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aEdge', new THREE.BufferAttribute(edge, 1));
+    geo.setAttribute('aLayer', new THREE.BufferAttribute(layerA, 1));
+    geo.setAttribute('aU', new THREE.BufferAttribute(uA, 1));
+    geo.setIndex(index);
+    geo.computeVertexNormals();
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 4.6);
+
+    this.fluidMat = new THREE.ShaderMaterial({
+      vertexShader: SH.fluidVert,
+      fragmentShader: SH.fluidFrag,
+      side: THREE.DoubleSide,
+      transparent: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uOpacity: { value: 1 },
+        uFlow: { value: 1 },
+        uGlow: { value: 1 },
+        uIce: { value: new THREE.Color(0x8fdcff) },
+        uLime: { value: new THREE.Color(0xccff00) },
+        uDeep: { value: new THREE.Color().setRGB(0.010, 0.014, 0.019) }
+      }
+    });
+
+    const mesh = new THREE.Mesh(geo, this.fluidMat);
+    mesh.renderOrder = 6;
+    mesh.frustumCulled = false;
+    this.world.add(mesh);
+    this.sculpture = mesh;
+  }
+
+  /* Precision fibre optics: hair-thin strands spiralling around the sheets,
+     bright packets travelling outward. One LineSegments draw call. */
+  _buildFibers() {
+    const THREE = this.THREE;
+    const STRANDS = 26;
+    const STEPS = 40;
+    const segs = STRANDS * STEPS;
+    const pos = new Float32Array(segs * 2 * 3);
+    const tA = new Float32Array(segs * 2);
+    const seedA = new Float32Array(segs * 2);
+    let o = 0;
+
+    for (let s = 0; s < STRANDS; s++) {
+      const ph = s * 2.399 + 0.4;
+      const dir = s % 2 === 0 ? 1 : -1;
+      const rBase = 0.74 + (s % 5) * 0.115;
+      const height = 2.35 + (s % 4) * 0.40;
+      const turns = 0.9 + (s % 3) * 0.28;
+      const seed = hash1(s * 3.77 + 1.3);
+
+      for (let i = 0; i < STEPS; i++) {
+        for (let e = 0; e < 2; e++) {
+          const t = (i + e) / STEPS;
+          const flare = Math.pow(Math.max(Math.sin(Math.PI * t), 0), 0.5);
+          const rr = rBase * (0.52 + 0.80 * flare) * (1 + 0.06 * Math.sin(t * 11 + ph));
+          const a = ph + dir * turns * t * TAU;
+          const px = Math.cos(a) * rr;
+          const pz = Math.sin(a) * rr;
+          const py = (t - 0.5) * height + 0.10 * Math.sin(t * 8.0 + ph) + dir * 0.18;
+          pos[o] = px + (vnoise(px, py, pz) - 0.5) * 0.12;
+          pos[o + 1] = py;
+          pos[o + 2] = pz + (vnoise(pz, py, px) - 0.5) * 0.12;
+          tA[o / 3] = t;
+          seedA[o / 3] = seed;
+          o += 3;
+        }
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aT', new THREE.BufferAttribute(tA, 1));
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(seedA, 1));
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 4.2);
+
+    this.fiberMat = new THREE.ShaderMaterial({
+      vertexShader: SH.fiberVert,
+      fragmentShader: SH.fiberFrag,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uOpacity: { value: 0.9 },
+        uIce: { value: new THREE.Color(0x8fdcff) },
+        uLime: { value: new THREE.Color(0xccff00) }
+      }
+    });
+
+    this.fibers = new THREE.LineSegments(geo, this.fiberMat);
+    this.fibers.renderOrder = 11;
+    this.fibers.frustumCulled = false;
+    this.world.add(this.fibers);
   }
 
   _buildCore() {
@@ -485,7 +679,7 @@ export class WeatherEngine {
         uLime: { value: new THREE.Color(0xccff00) }
       }
     });
-    this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 4), this.coreMat);
+    this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26, 3), this.coreMat);
     this.core.position.y = 0.05;
     this.core.renderOrder = 12;
     this.world.add(this.core);
@@ -494,13 +688,13 @@ export class WeatherEngine {
       map: this.softTexture,
       color: new THREE.Color(0x8fdcff),
       transparent: true,
-      opacity: 0.4,
+      opacity: 0.34,
       depthWrite: false,
       blending: THREE.AdditiveBlending
     });
     this.glow = new THREE.Sprite(this.glowMat);
     this.glow.position.y = 0.05;
-    this.glow.scale.setScalar(3.2);
+    this.glow.scale.setScalar(2.1);
     this.glow.renderOrder = 9;
     this.world.add(this.glow);
   }
@@ -558,13 +752,15 @@ export class WeatherEngine {
 
   _buildFog() {
     const THREE = this.THREE;
-    const COUNT = 44;
+    // Fewer, smaller, closer to the floor: mist collects under the sculpture
+    // instead of veiling the whole frame in grey.
+    const COUNT = 36;
     const positions = new Float32Array(COUNT * 3);
     const seeds = new Float32Array(COUNT * 2);
     for (let i = 0; i < COUNT; i++) {
-      positions[i * 3] = (Math.random() * 2 - 1) * 5.4;
-      positions[i * 3 + 1] = -1.4 + Math.random() * 4.2;
-      positions[i * 3 + 2] = -4.6 + Math.random() * 5.2;
+      positions[i * 3] = (Math.random() * 2 - 1) * 4.8;
+      positions[i * 3 + 1] = -1.9 + Math.random() * 2.5;
+      positions[i * 3 + 2] = -5.2 + Math.random() * 4.4;
       seeds[i * 2] = Math.random();
       seeds[i * 2 + 1] = 0.4 + Math.random() * 0.8;
     }
@@ -579,11 +775,11 @@ export class WeatherEngine {
       depthWrite: false,
       uniforms: {
         uTime: { value: 0 },
-        uSize: { value: 108 },
+        uSize: { value: 92 },
         uPixelRatio: { value: 1 },
         uMap: { value: this.softTexture },
         uColor: { value: new THREE.Color(0x8fdcff) },
-        uOpacity: { value: 0.12 },
+        uOpacity: { value: 0.09 },
         uIntro: { value: this.introEase }
       }
     });
@@ -631,7 +827,7 @@ export class WeatherEngine {
 
     if (this.particles) this.particles.geometry.setDrawRange(0, this._particleCount);
     // Fewer large additive fog sprites = less overdraw on the small tiers.
-    if (this.fog) this.fog.geometry.setDrawRange(0, preset.fogParticles || 44);
+    if (this.fog) this.fog.geometry.setDrawRange(0, preset.fogParticles || 36);
     this.post.setQuality(preset);
     this._applyWeather(this.weather);
     this._resize(true);
@@ -690,13 +886,14 @@ export class WeatherEngine {
     const accent = LIME.clone().lerp(AMBER, clamp((temp - 24) / 14, 0, 1) * 0.75);
 
     const FORM = {
-      clear: { vortex: 0.52, turb: 0.62, fog: 0.6, core: 1.0, flow: 0.8, psize: 1.0 },
-      clouds: { vortex: 0.3, turb: 0.95, fog: 0.9, core: 0.65, flow: 0.65, psize: 1.15 },
-      rain: { vortex: 0.62, turb: 1.25, fog: 1.0, core: 0.8, flow: 1.65, psize: 0.92 },
-      snow: { vortex: 0.3, turb: 0.7, fog: 1.05, core: 0.9, flow: 0.42, psize: 1.55 },
-      storm: { vortex: 0.92, turb: 1.65, fog: 1.15, core: 1.18, flow: 1.95, psize: 1.1 },
-      fog: { vortex: 0.18, turb: 0.4, fog: 1.6, core: 0.45, flow: 0.28, psize: 1.3 },
-      default: { vortex: 0.5, turb: 0.75, fog: 0.75, core: 0.9, flow: 0.9, psize: 1.0 }
+      // fluid = how much the sheets twist and swell, fibre = optic brightness
+      clear: { fluid: 0.58, fibre: 0.60, turb: 0.62, fog: 0.5, core: 1.0, flow: 0.8, psize: 1.0 },
+      clouds: { fluid: 0.40, fibre: 0.45, turb: 0.95, fog: 0.8, core: 0.65, flow: 0.65, psize: 1.15 },
+      rain: { fluid: 0.70, fibre: 0.72, turb: 1.25, fog: 0.95, core: 0.8, flow: 1.65, psize: 0.92 },
+      snow: { fluid: 0.34, fibre: 0.50, turb: 0.7, fog: 1.0, core: 0.9, flow: 0.42, psize: 1.55 },
+      storm: { fluid: 0.95, fibre: 0.95, turb: 1.65, fog: 1.05, core: 1.18, flow: 1.95, psize: 1.1 },
+      fog: { fluid: 0.22, fibre: 0.30, turb: 0.4, fog: 1.45, core: 0.45, flow: 0.28, psize: 1.3 },
+      default: { fluid: 0.55, fibre: 0.58, turb: 0.75, fog: 0.7, core: 0.9, flow: 0.9, psize: 1.0 }
     };
     const form = FORM[w.wx] || FORM.default;
     const preset = this._currentPreset || PRESETS.HIGH;
@@ -719,17 +916,18 @@ export class WeatherEngine {
     pu.uColorA.value.copy(tint).lerp(new THREE.Color(0xbfefff), 0.3);
     pu.uColorB.value.copy(accent);
 
-    if (this.vortexOuterMat) {
-      this.vortexOuterMat.uniforms.uIce.value.copy(tint);
-      this.vortexOuterMat.uniforms.uLime.value.copy(accent);
-      this.vortexOuterMat.uniforms.uOpacity.value = 0.55 * form.vortex;
-      this.vortexOuterMat.uniforms.uFlow.value = 0.6 + windU * 1.6;
+    if (this.fluidMat) {
+      const fu = this.fluidMat.uniforms;
+      fu.uIce.value.copy(tint);
+      fu.uLime.value.copy(accent);
+      fu.uFlow.value = 0.55 + windU * 1.7;
+      fu.uGlow.value = 0.55 + form.fluid * 0.75;
     }
-    if (this.vortexInnerMat) {
-      this.vortexInnerMat.uniforms.uIce.value.copy(tint);
-      this.vortexInnerMat.uniforms.uLime.value.copy(accent);
-      this.vortexInnerMat.uniforms.uOpacity.value = 0.34 * form.vortex;
-      this.vortexInnerMat.uniforms.uFlow.value = -(0.7 + windU * 1.4);
+    if (this.fiberMat) {
+      const fb = this.fiberMat.uniforms;
+      fb.uIce.value.copy(tint);
+      fb.uLime.value.copy(accent);
+      fb.uOpacity.value = 0.35 + form.fibre * 0.62;
     }
     if (this.coreMat) {
       this.coreMat.uniforms.uIce.value.copy(tint);
@@ -738,7 +936,7 @@ export class WeatherEngine {
     }
     if (this.glowMat) {
       this.glowMat.color.copy(tint);
-      this.glowMat.opacity = 0.34 * form.core;
+      this.glowMat.opacity = 0.26 * form.core;
     }
     if (this.glassMats) {
       this.glassMats.forEach((m) => {
@@ -747,18 +945,24 @@ export class WeatherEngine {
       });
     }
     if (this.bgMat) {
-      this.bgMat.uniforms.uColorB.value.copy(tint).multiplyScalar(0.22);
-      this.bgMat.uniforms.uDensity.value = (0.32 + humN * 0.42) * form.fog;
+      // deep space: colour only in the core halo and the aurora sliver
+      const bu = this.bgMat.uniforms;
+      bu.uColorB.value.copy(tint).multiplyScalar(0.10);
+      bu.uColorC.value.copy(accent).multiplyScalar(0.10).add(
+        tint.clone().multiplyScalar(0.05)
+      );
+      bu.uDensity.value = (0.34 + humN * 0.26) * form.fog;
     }
     if (this.floorMat) {
       this.floorMat.uniforms.uAccent.value.copy(accent).multiplyScalar(0.8);
     }
     if (this.fogMat) {
-      this.fogMat.uniforms.uColor.value.copy(tint).lerp(new THREE.Color(0xffffff), 0.25);
-      this.fogMat.uniforms.uOpacity.value = (0.085 + humN * 0.075) * preset.fog * form.fog;
+      this.fogMat.uniforms.uColor.value.copy(tint).lerp(new THREE.Color(0xffffff), 0.18);
+      this.fogMat.uniforms.uOpacity.value = (0.05 + humN * 0.045) * preset.fog * form.fog;
     }
     if (this.limeLight) this.limeLight.color.copy(accent);
     if (this.accentRingMat) this.accentRingMat.color.copy(accent).multiplyScalar(1.6);
+    if (this.iceRingMat) this.iceRingMat.color.copy(tint).multiplyScalar(1.2);
     if (this.shocks) {
       this.shocks.forEach((s) => s.mat.uniforms.uColor.value.copy(accent));
     }
@@ -960,10 +1164,8 @@ export class WeatherEngine {
       pu.uShock.value.w = -1;
     }
 
-    if (this.vortexOuterMat) {
-      this.vortexOuterMat.uniforms.uTime.value = time;
-      this.vortexInnerMat.uniforms.uTime.value = time;
-    }
+    if (this.fluidMat) this.fluidMat.uniforms.uTime.value = time;
+    if (this.fiberMat) this.fiberMat.uniforms.uTime.value = time;
     if (this.coreMat) this.coreMat.uniforms.uTime.value = time;
     if (this.bgMat) {
       this.bgMat.uniforms.uTime.value = time;
@@ -980,10 +1182,15 @@ export class WeatherEngine {
     if (this.glassMats) this.glassMats.forEach((m) => { m.uniforms.uTime.value = time; });
 
     if (this.ringA) {
-      this.ringA.rotation.z = 0.18 + time * 0.05 * (1 + this.windU);
-      this.ringB.rotation.z = 0.42 - time * 0.032 * (1 + this.windU);
-      this.ringC.rotation.z = -0.36 + time * 0.018;
-      this.accentRing.rotation.z = -0.12 - time * 0.075;
+      // Each orbit keeps its own base inclination and its own rate: the rings
+      // never collapse into one plane, and the metal strikes new highlights.
+      const w = 1 + this.windU;
+      this.ringA.rotation.z = 0.24 + time * 0.045 * w;
+      this.ringB.rotation.z = 1.12 - time * 0.028 * w;
+      this.ringC.rotation.z = -0.92 + time * 0.016;
+      if (this.ringD) this.ringD.rotation.z = 0.30 - time * 0.010;
+      this.accentRing.rotation.z = 1.35 - time * 0.07;
+      if (this.iceRing) this.iceRing.rotation.z = -1.24 + time * 0.035;
       this.sats.rotation.y = time * 0.06;
       this.ringGroup.rotation.y = Math.sin(time * 0.13) * 0.14 + this.pt.x * 0.04;
       this.ringGroup.rotation.x = 0.06 + Math.sin(time * 0.09) * 0.02 - this.pt.y * 0.02;
@@ -991,7 +1198,7 @@ export class WeatherEngine {
     if (this.core) {
       const beat = 1 + Math.sin(time * 1.9) * 0.04;
       this.core.scale.setScalar(beat);
-      this.glow.scale.setScalar(3.15 + Math.sin(time * 1.15) * 0.16);
+      this.glow.scale.setScalar(2.05 + Math.sin(time * 1.15) * 0.12);
     }
     this.world.rotation.z = Math.sin(time * 0.1) * 0.012;
   }

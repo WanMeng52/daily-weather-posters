@@ -44,9 +44,9 @@ html.has-cursor #boot-screen * { cursor: none !important; }
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(900px 620px at 78% 46%, rgba(143, 220, 255, .075), transparent 64%),
-    radial-gradient(680px 520px at 22% 64%, rgba(204, 255, 0, .035), transparent 70%),
-    linear-gradient(180deg, #070809 0%, #050607 52%, #040505 100%);
+    radial-gradient(900px 620px at 78% 46%, rgba(143, 220, 255, .05), transparent 64%),
+    radial-gradient(680px 520px at 22% 64%, rgba(204, 255, 0, .025), transparent 70%),
+    linear-gradient(180deg, #050607 0%, #040506 52%, #030404 100%);
 }
 
 #boot-screen::after {
@@ -477,9 +477,9 @@ html[data-mode="light"] .v4-lede { color: #3d423c; }
   overflow: hidden;
   border-left: 1px solid var(--v4-line-soft);
   background:
-    radial-gradient(78% 62% at 52% 48%, rgba(143, 220, 255, .07), transparent 70%),
-    radial-gradient(58% 44% at 50% 56%, rgba(204, 255, 0, .05), transparent 72%),
-    #050607;
+    radial-gradient(72% 58% at 52% 48%, rgba(143, 220, 255, .035), transparent 72%),
+    radial-gradient(52% 40% at 50% 56%, rgba(204, 255, 0, .02), transparent 74%),
+    #030405;
   --v4-ink: #f2f4f1;
   --v4-mute: #8b9298;
   --v4-dim: #5b6268;
@@ -494,8 +494,8 @@ html[data-mode="light"] .v4-lede { color: #3d423c; }
   z-index: 3;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(5, 6, 7, .55), transparent 16%),
-    radial-gradient(90% 76% at 52% 48%, transparent 58%, rgba(5, 6, 7, .36) 100%);
+    linear-gradient(90deg, rgba(3, 4, 5, .42), transparent 15%),
+    radial-gradient(92% 78% at 52% 48%, transparent 62%, rgba(3, 4, 5, .30) 100%);
 }
 
 .v4-canvas {

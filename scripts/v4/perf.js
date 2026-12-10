@@ -9,19 +9,21 @@ export const TIER_ORDER = ['ECO', 'BALANCED', 'HIGH', 'ULTRA'];
 export const PRESETS = {
   ULTRA: {
     key: 'ULTRA', particles: 100000, maxDpr: 2, dprScale: 1,
-    dof: true, bloomMips: 2, fog: 1, fogParticles: 44, shock: 3, label: 'ULTRA'
+    dof: true, bloomMips: 2, bloom: .92, fog: 1, fogParticles: 36, shock: 3, label: 'ULTRA'
   },
   HIGH: {
     key: 'HIGH', particles: 40000, maxDpr: 1.6, dprScale: 1,
-    dof: false, bloomMips: 1, fog: .82, fogParticles: 28, shock: 3, label: 'HIGH'
+    dof: false, bloomMips: 1, bloom: .86, fog: .82, fogParticles: 26, shock: 3, label: 'HIGH'
   },
   BALANCED: {
-    key: 'BALANCED', particles: 15000, maxDpr: 1.4, dprScale: 1,
-    dof: false, bloomMips: 1, fog: .66, fogParticles: 14, shock: 2, label: 'BALANCED'
+    key: 'BALANCED', particles: 15000, maxDpr: 1.4, dprScale: .95,
+    dof: false, bloomMips: 1, bloom: .76, fog: .66, fogParticles: 14, shock: 2, label: 'BALANCED'
   },
   ECO: {
-    key: 'ECO', particles: 3000, maxDpr: 1.2, dprScale: .9,
-    dof: false, bloomMips: 1, fog: .46, fogParticles: 8, shock: 1, label: 'ECO'
+    // The sculpted scene is fill-rate bound, not particle bound: the cheapest
+    // real win is fewer shaded pixels, so ECO drops the render scale hard.
+    key: 'ECO', particles: 3000, maxDpr: 1, dprScale: .85,
+    dof: false, bloomMips: 1, bloom: .66, fog: .46, fogParticles: 8, shock: 1, label: 'ECO'
   }
 };
 
@@ -144,7 +146,11 @@ export class QualityController {
 
     const idx = tierIndex(this.tier);
 
-    if (this.ema > 19.8) {
+    // A single catastrophically slow window acts like two slow windows.
+    if (this.ema > 26) this.over = 2;
+
+    // 17.6 ms ≈ 57 fps: step down before the user feels the stutter.
+    if (this.ema > 17.6) {
       this.stable = 0;
       this.over++;
       if (this.over < 2) return;   // must stay slow for two evaluation windows
@@ -152,20 +158,29 @@ export class QualityController {
       if (idx > 0) {
         this.tier = TIER_ORDER[idx - 1];
         this.ceilingIndex = Math.min(this.ceilingIndex, tierIndex(this.tier));
-        this.ema = 18;
+        this.ema = 16;
+        this.apply(false);
+      } else if (this.scale > .85) {
+        // Floor tier and still slow: trim the render scale rather than stall.
+        this.scale = Math.max(.85, this.scale - .05);
+        this.ema = 16;
         this.apply(false);
       }
       return;
     }
 
     this.over = 0;
-    if (this.ema < 14.8) {
+    if (this.ema < 13) {
       this.stable++;
       if (this.stable < 4) return;
       this.stable = 0;
-      if (idx < this.ceilingIndex) {
+      if (this.scale < 1) {
+        // Reclaim sharpness first: a scale step is far cheaper than a tier step.
+        this.scale = Math.min(1, this.scale + .05);
+        this.apply(false);
+      } else if (idx < this.ceilingIndex) {
         this.tier = TIER_ORDER[idx + 1];
-        this.ema = 15.5;
+        this.ema = 14.6;
         this.apply(false);
       }
       return;

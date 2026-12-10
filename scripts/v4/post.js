@@ -67,6 +67,7 @@ export class PostPipeline {
         uGrain: { value: .035 },
         uVignette: { value: .9 },
         uExposure: { value: 1.08 },
+        uBlack: { value: .014 },
         uIntro: { value: 1 }
       },
       depthTest: false, depthWrite: false
@@ -137,10 +138,13 @@ export class PostPipeline {
     this.bloomMips = Math.max(1, Math.min(2, preset.bloomMips || 1));
     u.uDof.value = this.dof ? 1 : 0;
     u.uBloomMips.value = this.bloomMips >= 2 ? 1 : 0;
-    u.uBloom.value = preset.key === 'ECO' ? .56 : (preset.key === 'BALANCED' ? .74 : this.bloomStrength);
+    u.uBloom.value = preset.bloom != null ? preset.bloom : this.bloomStrength;
     // Lighter colour work on the small tiers; ULTRA keeps the full look.
-    u.uChroma.value = preset.key === 'ULTRA' ? .32 : (preset.key === 'HIGH' ? .22 : .14);
-    u.uGrain.value = preset.key === 'ECO' ? .022 : .03;
+    u.uChroma.value = preset.key === 'ULTRA' ? .32 : (preset.key === 'HIGH' ? .22 : .12);
+    u.uGrain.value = preset.key === 'ECO' ? .018 : .028;
+    // Keep the toe crushed on the cheaper tiers: without floating-point bloom
+    // the faint lift is what used to make deep space look grey.
+    u.uBlack.value = preset.key === 'ECO' ? .018 : .014;
   }
 
   _pass(material, target) {
