@@ -1,5 +1,5 @@
 {
-  "version": "5.0.0",
+  "version": "5.0.1",
   "note": "V5 设计流派知识库。每个流派独立声明构图、字体、色彩、图形、材质与信息层级；生成器只从这里取规则，不再用换色代替换设计。",
   "schools": [
     {
@@ -9,10 +9,10 @@
       "movement": "International Typographic Style",
       "era": "1957",
       "displayTitle": "SWISS",
-      "compositions": ["editorial-grid", "minimal-void", "asymmetric"],
-      "primaryComposition": "editorial-grid",
-      "artKinds": ["dot-field", "block-field"],
-      "primaryArt": "dot-field",
+      "compositions": ["swiss-grid", "editorial-grid", "minimal-void"],
+      "primaryComposition": "swiss-grid",
+      "artKinds": ["swiss-dots", "dot-field", "block-field"],
+      "primaryArt": "swiss-dots",
       "typography": {
         "display": "\"Helvetica Neue\", Helvetica, Arial, sans-serif",
         "body": "\"Helvetica Neue\", Helvetica, Arial, sans-serif",
@@ -93,10 +93,10 @@
       "movement": "Russian Constructivism",
       "era": "1920",
       "displayTitle": "USSR",
-      "compositions": ["asymmetric", "modular-collage", "editorial-grid"],
-      "primaryComposition": "asymmetric",
-      "artKinds": ["block-field", "noise-ridges"],
-      "primaryArt": "block-field",
+      "compositions": ["constructivist-axis", "asymmetric", "editorial-grid"],
+      "primaryComposition": "constructivist-axis",
+      "artKinds": ["constructivist-axis", "block-field", "noise-ridges"],
+      "primaryArt": "constructivist-axis",
       "typography": {
         "display": "\"Arial Black\", Impact, sans-serif",
         "body": "Arial, sans-serif",
@@ -345,10 +345,10 @@
       "movement": "Neo-Chinese Minimalism",
       "era": "2024",
       "displayTitle": "ZEN",
-      "compositions": ["minimal-void", "editorial-grid", "asymmetric"],
-      "primaryComposition": "minimal-void",
-      "artKinds": ["orbital", "noise-ridges", "dot-field"],
-      "primaryArt": "orbital",
+      "compositions": ["oriental-void", "minimal-void", "editorial-grid"],
+      "primaryComposition": "oriental-void",
+      "artKinds": ["ink-wash", "orbital", "noise-ridges"],
+      "primaryArt": "ink-wash",
       "typography": {
         "display": "\"Songti SC\", \"SimSun\", Georgia, serif",
         "body": "\"PingFang SC\", \"Microsoft YaHei\", sans-serif",

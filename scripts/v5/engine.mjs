@@ -18,7 +18,7 @@ import { join, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const V5_VERSION = '5.0.0';
+export const V5_VERSION = '5.0.1';
 export const ROOT = join(HERE, '..', '..');
 
 const SCHOOL_DOC = JSON.parse(readFileSync(join(HERE, 'schools.json'), 'utf8'));
@@ -537,6 +537,127 @@ function artHalftone(sig, pal) {
   };
 }
 
+function artSwissDots(sig, pal) {
+  const cols = 14;
+  const rows = 30;
+  const x0 = 330;
+  const y0 = 520;
+  const fieldW = 208;
+  const fieldH = 310;
+  const cw = fieldW / cols;
+  const ch = fieldH / rows;
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
+  const temp = clamp(((sig.temp ?? 12) + 8) / 40, 0, 1);
+  const shift = (wind - 0.15) * cw * 1.6;
+  const dots = [];
+  let accent = 0;
+
+  // 严格点阵：密度从右上向左下衰减，并在标题一侧留出明确空洞。
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const nx = col / (cols - 1);
+      const ny = row / (rows - 1);
+      const voidMask = Math.hypot(nx - 0.06, ny - 0.08);
+      if (voidMask < 0.28) continue;
+      const density = clamp(0.2 + 0.8 * (0.35 * (1 - nx) + 0.65 * (1 - ny)) + hum * 0.35, 0, 1);
+      if (((row * 13 + col * 7) % 11) / 11 > density * 0.92 + 0.08) continue;
+      const x = x0 + cw * (col + 0.5) + shift * Math.sin(ny * Math.PI * 2);
+      const y = y0 + ch * (row + 0.5);
+      const r = 0.55 + (0.65 + temp * 0.9) * density;
+      const isAccent = pal.accentBudget > 0 && col === cols - 2 && row % 9 === 0;
+      if (isAccent) accent++;
+      dots.push(`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${isAccent ? pal.accent : pal.ink}" opacity="${isAccent ? 0.92 : 0.42 + density * 0.32}"/>`);
+    }
+  }
+
+  return {
+    kind: 'swiss-dots',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      <rect x="${x0 - 8}" y="${y0 - 8}" width="${fieldW + 16}" height="${fieldH + 16}" fill="none" stroke="${pal.ink}" stroke-opacity=".08"/>
+      ${dots.join('')}`),
+    coverage: 0.33,
+    accentArea: accent / (cols * rows) * 0.33,
+    mapping: { temp: true, hum: true, wind: true, sky: false },
+    params: {
+      cols, rows, x0, y0, fieldW, fieldH,
+      shift: f1(shift), density: f1(hum * 0.7 + temp * 0.3),
+    },
+  };
+}
+
+function artConstructivist(sig, pal) {
+  const wind = clamp(sig.wind ?? 8, 0, 30);
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const angle = -30 - wind * 0.55;
+  const redH = 16 + temp * 18;
+  const mass = 150 + hum * 210;
+  const cut = 120 + (1 - hum) * 90;
+  const circleR = 58 + temp * 26;
+  const accentArea = (660 * redH + 86 * (34 + temp * 50) + Math.PI * circleR * circleR * 0.18) / (560 * 996);
+
+  return {
+    kind: 'constructivist-axis',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      <path d="M0 996 L560 330 L560 996 Z" fill="${pal.ink}" opacity=".9"/>
+      <path d="M0 996 L${f1(mass)} 996 L560 ${f1(996 - mass * 0.82)} L560 996 Z" fill="${pal.bg}" opacity=".96"/>
+      <g transform="rotate(${f1(angle)} 280 560)">
+        <rect x="-120" y="552" width="800" height="${f1(redH)}" fill="${pal.accent}" opacity=".94"/>
+        <rect x="-120" y="${f1(552 + redH + 12)}" width="800" height="6" fill="${pal.bg}" opacity=".8"/>
+      </g>
+      <rect x="474" y="210" width="86" height="${f1(220 + hum * 170)}" fill="${pal.ink}" opacity=".92"/>
+      <rect x="474" y="${f1(210 + 220 + hum * 170)}" width="86" height="${f1(34 + temp * 50)}" fill="${pal.accent}" opacity=".92"/>
+      <path d="M0 ${f1(880 - temp * 40)} L560 ${f1(120 + wind * 5)}" stroke="${pal.ink}" stroke-width="1.2" opacity=".28"/>
+      <circle cx="530" cy="${f1(300 + hum * 80)}" r="${f1(58 + temp * 22)}" fill="${pal.accent}" opacity=".18"/>
+    </svg>`),
+    coverage: 0.48,
+    accentArea,
+    mapping: { temp: true, hum: true, wind: true, sky: true },
+    params: { angle: f1(angle), redH: f1(redH), mass: f1(mass), cut: f1(cut) },
+  };
+}
+
+function artInkWash(sig, pal) {
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
+  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const cx = 394 + temp * 34;
+  const cy = 252 + wind * 30;
+  const r = 132 + hum * 58;
+  const drift = wind * 18;
+  const seal = 12 + temp * 4;
+
+  return {
+    kind: 'ink-wash',
+    svg: svgWrap(`<defs>
+      <radialGradient id="v5-ink-wash" cx="42%" cy="38%" r="64%">
+        <stop offset="0%" stop-color="${pal.ink}" stop-opacity=".5"/>
+        <stop offset="58%" stop-color="${pal.ink}" stop-opacity=".2"/>
+        <stop offset="100%" stop-color="${pal.ink}" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="v5-ink-seal" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="${pal.accent}" stop-opacity=".95"/>
+        <stop offset="100%" stop-color="${pal.accent}" stop-opacity=".62"/>
+      </radialGradient>
+    </defs>
+    <rect width="560" height="996" fill="${pal.bg}"/>
+    <circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="url(#v5-ink-wash)"/>
+    <circle cx="${f1(cx - 86 - drift)}" cy="${f1(cy + 78)}" r="${f1(r * 0.62)}" fill="${pal.ink}" opacity="${(0.1 + hum * 0.12).toFixed(2)}"/>
+    <path d="M${f1(286 + drift)} 118 C${f1(360 + drift)} 174, ${f1(430 + drift)} 208, ${f1(474)} 292"
+      fill="none" stroke="${pal.ink}" stroke-width="1" opacity=".24"/>
+    <path d="M${f1(330)} 430 C${f1(372)} 402, ${f1(424)} 408, ${f1(468)} 444"
+      fill="none" stroke="${pal.ink}" stroke-width=".8" opacity=".18"/>
+    <rect x="474" y="132" width="${f1(seal)}" height="${f1(seal)}" rx="2" fill="url(#v5-ink-seal)" opacity=".92"/>
+    <rect x="496" y="${f1(150 + seal)}" width="2" height="${f1(36 + hum * 24)}" fill="${pal.accent}" opacity=".5"/>
+    </svg>`),
+    coverage: 0.26,
+    accentArea: (seal * seal) / (560 * 996),
+    mapping: { temp: true, hum: true, wind: true, sky: true },
+    params: { cx: f1(cx), cy: f1(cy), r: f1(r), drift: f1(drift), seal: f1(seal) },
+  };
+}
+
 export const ART_KINDS = {
   'dot-field': artDotField,
   'block-field': artBlockField,
@@ -544,6 +665,9 @@ export const ART_KINDS = {
   'noise-ridges': artNoiseRidges,
   orbital: artOrbital,
   'halftone-gradient': artHalftone,
+  'swiss-dots': artSwissDots,
+  'constructivist-axis': artConstructivist,
+  'ink-wash': artInkWash,
 };
 
 const ART_CSS = '.v5-art{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}.v5-art .v5-svg{display:block;width:100%;height:100%}';
@@ -586,29 +710,14 @@ function wrapTitle(text, size, maxW, maxLines, family) {
   const push = (s) => { if (s) lines.push(s); };
 
   for (const word of words) {
-    if (measureLine(word, size, family) <= maxW) {
-      const cand = cur ? `${cur} ${word}` : word;
-      if (measureLine(cand, size, family) <= maxW) {
-        cur = cand;
-      } else {
-        push(cur);
-        cur = word;
-      }
+    // V5.0.1: 单词内部绝不切开；超宽时由 fitTitle 降低字号，而不是裁词。
+    if (measureLine(word, size, family) > maxW + 0.5) return null;
+    const cand = cur ? `${cur} ${word}` : word;
+    if (measureLine(cand, size, family) <= maxW + 0.5) {
+      cur = cand;
     } else {
-      if (cur) {
-        push(cur);
-        cur = '';
-      }
-      let chunk = '';
-      for (const ch of word) {
-        if (measureLine(chunk + ch, size, family) <= maxW) {
-          chunk += ch;
-        } else {
-          push(chunk);
-          chunk = ch;
-        }
-      }
-      cur = chunk;
+      push(cur);
+      cur = word;
     }
     if (lines.length > maxLines) return null;
   }
@@ -618,55 +727,52 @@ function wrapTitle(text, size, maxW, maxLines, family) {
   return lines;
 }
 
-function balanceLines(lines, size, maxW, family, text = '') {
+function balanceLines(lines, size, maxW, family) {
   if (lines.length !== 2) return lines;
-  const joined = lines.join('');
-  const hasSpace = /\s/.test(String(text || '').trim());
-  if (!hasSpace && joined.length > 3) {
-    let best = null;
-    for (let k = 1; k < joined.length; k++) {
-      const a = joined.slice(0, k);
-      const b = joined.slice(k);
-      const wa = measureLine(a, size, family);
-      const wb = measureLine(b, size, family);
-      if (wa > maxW || wb > maxW) continue;
-      if (Math.min(wa, wb) < maxW * 0.18) continue;
-      const diff = Math.abs(wa - wb);
-      if (!best || diff < best.diff - 0.5) best = { a, b, diff };
+  const a = lines[0].split(/\s+/).filter(Boolean);
+  const b = lines[1].split(/\s+/).filter(Boolean);
+  const candidates = [];
+  const add = (left, right) => {
+    if (!left.length || !right.length) return;
+    const la = left.join(' ');
+    const rb = right.join(' ');
+    const wa = measureLine(la, size, family);
+    const wb = measureLine(rb, size, family);
+    if (wa <= maxW + 0.5 && wb <= maxW + 0.5) {
+      candidates.push({ lines: [la, rb], diff: Math.abs(wa - wb) });
     }
-    if (best) return [best.a, best.b];
-  }
-  let [a, b] = lines;
-  if (measureLine(b, size, family) >= maxW * 0.45) return lines;
-  const chars = [...a];
-  while (chars.length > 2) {
-    const last = chars.pop();
-    const candidate = last + b;
-    if (measureLine(candidate, size, family) <= maxW
-      && measureLine(chars.join(''), size, family) <= maxW) {
-      b = candidate;
-      a = chars.join('');
-    } else {
-      break;
-    }
-  }
-  return [a, b];
+  };
+
+  // 只在词边界移动整词，禁止字符级平衡。
+  if (a.length > 1) add(a.slice(0, -1), [a[a.length - 1], ...b]);
+  if (b.length > 1) add([...a, b[0]], b.slice(1));
+
+  const current = Math.abs(
+    measureLine(lines[0], size, family) - measureLine(lines[1], size, family),
+  );
+  candidates.push({ lines, diff: current });
+  candidates.sort((x, y) => x.diff - y.diff);
+  return candidates[0].lines;
 }
 
 function forceWrap(text, size, maxW, maxLines, family) {
+  // 兜底同样遵守“整词不切开”；无法整词放下时返回 null，由安全构图接手。
+  const words = String(text).trim().split(/\s+/).filter(Boolean);
   const lines = [];
   let cur = '';
-  for (const ch of String(text)) {
-    if (measureLine(cur + ch, size, family) <= maxW) {
-      cur += ch;
+  for (const word of words) {
+    if (measureLine(word, size, family) > maxW + 0.5) return null;
+    const cand = cur ? `${cur} ${word}` : word;
+    if (measureLine(cand, size, family) <= maxW + 0.5) {
+      cur = cand;
     } else {
       if (cur) lines.push(cur);
-      cur = ch;
+      cur = word;
     }
-    if (lines.length > maxLines) break;
+    if (lines.length > maxLines) return null;
   }
-  if (cur && lines.length <= maxLines) lines.push(cur);
-  return lines.slice(0, maxLines);
+  if (cur) lines.push(cur);
+  return lines.length && lines.length <= maxLines ? lines : null;
 }
 
 export function fitTitle(text, boxW, boxH, maxLines, family, min = 80, max = 200) {
@@ -677,7 +783,7 @@ export function fitTitle(text, boxW, boxH, maxLines, family, min = 80, max = 200
   for (let size = start; size >= min; size--) {
     const lines = wrapTitle(text, size, boxW, maxLines, family);
     if (!lines || !lines.length) continue;
-    const balanced = balanceLines(lines, size, boxW, family, text);
+    const balanced = balanceLines(lines, size, boxW, family);
     const height = balanced.length * size * 0.84;
     if (height <= boxH + 2 && balanced.every((l) => measureLine(l, size, family) <= boxW + 1)) {
       return { size, lines: balanced, height, fits: true };
@@ -685,11 +791,14 @@ export function fitTitle(text, boxW, boxH, maxLines, family, min = 80, max = 200
   }
 
   const fallback = forceWrap(text, min, boxW, maxLines, family);
+  if (!fallback) {
+    return { size: min, lines: [], height: 0, fits: false, reason: 'word-too-wide' };
+  }
   return {
     size: min,
     lines: fallback,
     height: fallback.length * min * 0.84,
-    fits: fallback.length <= maxLines && fallback.every((l) => measureLine(l, min, family) <= boxW + 2),
+    fits: fallback.every((l) => measureLine(l, min, family) <= boxW + 2),
   };
 }
 
@@ -752,6 +861,12 @@ function finishBuilt(html, boxes, extras) {
   const overlapCount = decor.filter((d) => textBoxes.some((t) => boxesOverlap(d, t))).length;
   const textArea = textBoxes.reduce((a, b) => a + b.w * b.h, 0) / (560 * 996);
   const noteOverflow = estimateNoteOverflow(extras.noteText, extras.noteW, extras.noteH);
+  const contentPad = extras.contentPad ?? 24;
+  const safeArea = extras.safeArea || { x: 20, y: 26, w: 520, h: 950 };
+  const textBoundary = textBoxes.every((b) => b.x >= safeArea.x - 0.01
+    && b.y >= safeArea.y - 0.01
+    && b.x + b.w <= safeArea.x + safeArea.w + 0.01
+    && b.y + b.h <= safeArea.y + safeArea.h + 0.01);
   const whitespace = clamp(
     (extras.whitespaceBase ?? 0.4) + (0.5 - (extras.artCoverage ?? 0.5)) * 0.16 - textArea * 0.35,
     0.1,
@@ -770,6 +885,9 @@ function finishBuilt(html, boxes, extras) {
     gridSnap: extras.gridSnap ?? 0.5,
     accentArea: extras.accentArea ?? 0,
     overflowEstimate: (!extras.typoFits ? 1 : noteOverflow),
+    contentPad,
+    safeArea,
+    textBoundary,
   };
 }
 
@@ -862,7 +980,7 @@ const COMP_DEFS = {
     densityDelta: 0.04,
     gridSnap: 0.55,
     balance: 0.82,
-    css: `.as-title{position:absolute;left:-3%;top:19%;width:86%;transform:rotate(-4deg);transform-origin:left top;z-index:5}
+    css: `.as-title{position:absolute;left:-3%;top:19%;width:86%;z-index:5}
     .as-meta{position:absolute;right:var(--pad);top:6%;width:24%;text-align:right;border-right:2px solid var(--accent);padding-right:10px;z-index:5}
     .as-bar{position:absolute;left:0;top:59%;width:74%;height:12px;background:var(--accent);z-index:2}
     .as-note{position:absolute;left:var(--pad);bottom:13%;width:50%;z-index:4}`,
@@ -905,10 +1023,10 @@ const COMP_DEFS = {
     gridSnap: 0.35,
     balance: 0.75,
     css: `.slab{position:absolute;background:var(--bg);border:1px solid var(--ink);padding:10px;z-index:4}
-    .slab-title{left:6%;top:20%;width:78%;transform:rotate(-2.5deg);z-index:6}
-    .slab-meta{right:4%;top:7%;width:30%;transform:rotate(3deg);border-top:2px solid var(--accent);z-index:5}
-    .slab-node{right:5%;bottom:24%;width:30%;min-height:112px;transform:rotate(-4deg);padding:12px;z-index:5}
-    .slab-note{left:7%;bottom:13%;width:58%;transform:rotate(1.5deg);z-index:5}
+    .slab-title{left:6%;top:20%;width:78%;z-index:6}
+    .slab-meta{right:4%;top:7%;width:30%;border-top:2px solid var(--accent);z-index:5}
+    .slab-node{right:5%;bottom:24%;width:30%;min-height:112px;padding:12px;z-index:5}
+    .slab-note{left:7%;bottom:13%;width:58%;z-index:5}
     .node-day{display:block;font-family:var(--display);font-size:42px;line-height:0.9;font-weight:var(--fw)}
     .node-node{display:block;font-family:var(--body);font-size:11px;line-height:1.45;letter-spacing:.1em;margin-top:6px;text-transform:uppercase}`,
     build({ content, typo, school, pal }) {
@@ -1035,6 +1153,172 @@ const COMP_DEFS = {
     },
   },
 
+  'swiss-grid': {
+    titleBox: { x: 50, y: 170, w: 344, h: 330 },
+    maxLines: 2,
+    whitespaceDelta: 0.02,
+    densityDelta: -0.02,
+    gridSnap: 0.99,
+    balance: 0.3,
+    css: `.sw-title{position:absolute;left:var(--pad);top:17%;width:344px;z-index:6}
+    .sw-meta{position:absolute;right:var(--pad);top:17%;width:106px;text-align:left;border-top:2px solid var(--accent);padding-top:9px;z-index:6}
+    .sw-meta .meta-temp{font-size:34px}
+    .sw-note{position:absolute;left:var(--pad);bottom:13%;width:270px;z-index:5}
+    .sw-rule{position:absolute;left:var(--pad);top:64%;width:calc(100% - 2 * var(--pad));height:1px;background:var(--ink);opacity:.22;z-index:2}`,
+    build({ content, typo, school }) {
+      const pad = content.pad;
+      const html = `${topBar(content)}
+      <div class="sw-rule" aria-hidden="true"></div>
+      <div class="sw-title">${titleHTML(typo)}</div>
+      <aside class="sw-meta meta">${metaHTML(content)}</aside>
+      <div class="sw-note"><p class="note" data-note-px="11">${esc(content.note)}</p></div>
+      ${footHTML(content)}`;
+      const boxes = [
+        box(pad, 34, 488, 24),
+        box(50, 170, 344, 330),
+        box(404, 170, 106, 240),
+        box(50, 790, 270, 80),
+        box(pad, 952, 488, 24),
+      ];
+      return finishBuilt(html, boxes, {
+        whitespaceBase: school.color.whitespace + this.whitespaceDelta,
+        densityBase: school.color.density + this.densityDelta,
+        artCoverage: 0.33,
+        balance: this.balance,
+        gridSnap: this.gridSnap,
+        noteText: content.note,
+        noteW: 270,
+        noteH: 80,
+        typoFits: typo.fits,
+      });
+    },
+  },
+
+  'constructivist-axis': {
+    titleBox: { x: 34, y: 195, w: 420, h: 300 },
+    maxLines: 2,
+    whitespaceDelta: -0.03,
+    densityDelta: 0.06,
+    gridSnap: 0.4,
+    balance: 0.86,
+    css: `.ca-title{position:absolute;left:var(--pad);top:19.5%;width:420px;z-index:6}
+    .ca-meta{position:absolute;right:var(--pad);top:6.4%;width:126px;text-align:right;border-right:3px solid var(--accent);padding-right:9px;z-index:6}
+    .ca-meta .meta-temp{font-size:32px}
+    .ca-note{position:absolute;left:var(--pad);bottom:12%;width:270px;z-index:5}
+    .ca-rule{position:absolute;left:var(--pad);bottom:8%;width:calc(100% - 2 * var(--pad));height:1px;background:var(--ink);opacity:.2;z-index:2}`,
+    build({ content, typo, school }) {
+      const pad = content.pad;
+      const html = `${topBar(content)}
+      <div class="ca-title">${titleHTML(typo)}</div>
+      <aside class="ca-meta meta">${metaHTML(content)}</aside>
+      <div class="ca-rule" aria-hidden="true"></div>
+      <div class="ca-note"><p class="note" data-note-px="11">${esc(content.note)}</p></div>
+      ${footHTML(content)}`;
+      const boxes = [
+        box(pad, 34, 488, 24),
+        box(400, 64, 126, 120),
+        box(34, 195, 420, 300),
+        box(pad, 780, 270, 80),
+        box(pad, 952, 488, 24),
+      ];
+      return finishBuilt(html, boxes, {
+        whitespaceBase: school.color.whitespace + this.whitespaceDelta,
+        densityBase: school.color.density + this.densityDelta,
+        artCoverage: 0.48,
+        balance: this.balance,
+        gridSnap: this.gridSnap,
+        noteText: content.note,
+        noteW: 270,
+        noteH: 80,
+        typoFits: typo.fits,
+      });
+    },
+  },
+
+  'oriental-void': {
+    titleBox: { x: 44, y: 560, w: 460, h: 250 },
+    maxLines: 1,
+    whitespaceDelta: 0.08,
+    densityDelta: -0.08,
+    gridSnap: 0.94,
+    balance: 0.26,
+    css: `.ov-main{position:absolute;left:var(--pad);right:var(--pad);bottom:10%;z-index:6}
+    .ov-title{width:460px;max-width:100%}
+    .ov-sub{font-family:var(--body);font-size:11px;line-height:1.55;letter-spacing:.12em;color:var(--mute);margin:10px 0 0}
+    .ov-wx{font-family:var(--mono);font-size:11px;line-height:1.45;letter-spacing:.06em;color:var(--ink);margin:12px 0 0}
+    .ov-main .note{margin-top:10px;max-width:420px}`,
+    build({ content, typo, school }) {
+      const pad = content.pad;
+      const html = `${topBar(content)}
+      <div class="ov-main">
+        ${titleHTML(typo)}
+        <p class="ov-sub">${esc(content.sub)}</p>
+        <p class="ov-wx">${esc(content.weatherLine)}</p>
+        <p class="note" data-note-px="11">${esc(content.note)}</p>
+      </div>
+      ${footHTML(content)}`;
+      const boxes = [
+        box(pad, 34, 488, 24),
+        box(44, 560, 460, 250),
+        box(44, 822, 460, 18),
+        box(44, 846, 460, 18),
+        box(44, 872, 420, 44),
+        box(pad, 952, 488, 24),
+      ];
+      return finishBuilt(html, boxes, {
+        whitespaceBase: school.color.whitespace + this.whitespaceDelta,
+        densityBase: school.color.density + this.densityDelta,
+        artCoverage: 0.26,
+        balance: this.balance,
+        gridSnap: this.gridSnap,
+        accentArea: (16 * 16) / (560 * 996),
+        noteText: content.note,
+        noteW: 420,
+        noteH: 44,
+        typoFits: typo.fits,
+      });
+    },
+  },
+
+  'fallback-grid': {
+    titleBox: { x: 44, y: 150, w: 420, h: 300 },
+    maxLines: 2,
+    whitespaceDelta: 0.02,
+    densityDelta: -0.02,
+    gridSnap: 0.95,
+    balance: 0.42,
+    css: `.c-fallback-grid .v5-art{opacity:.28}
+    .fg-title{position:absolute;left:44px;top:150px;width:420px;z-index:6}
+    .fg-meta{position:absolute;left:44px;top:500px;width:320px;z-index:5}
+    .fg-meta .meta-temp{font-size:32px}
+    .fg-note{position:absolute;left:44px;bottom:12%;width:380px;z-index:5}`,
+    build({ content, typo, school }) {
+      const html = `${topBar(content)}
+      <div class="fg-title">${titleHTML(typo)}</div>
+      <aside class="fg-meta meta">${metaHTML(content)}</aside>
+      <div class="fg-note"><p class="note" data-note-px="11">${esc(content.note)}</p></div>
+      ${footHTML(content)}`;
+      const boxes = [
+        box(44, 34, 472, 24),
+        box(44, 150, 420, 300),
+        box(44, 500, 320, 150),
+        box(44, 780, 380, 80),
+        box(44, 952, 472, 24),
+      ];
+      return finishBuilt(html, boxes, {
+        whitespaceBase: school.color.whitespace + this.whitespaceDelta,
+        densityBase: school.color.density + this.densityDelta,
+        artCoverage: 0.3,
+        balance: this.balance,
+        gridSnap: this.gridSnap,
+        noteText: content.note,
+        noteW: 380,
+        noteH: 80,
+        typoFits: typo.fits,
+      });
+    },
+  },
+
   'minimal-void': {
     titleBox: { x: 44, y: 560, w: 460, h: 260 },
     maxLines: 1,
@@ -1147,8 +1431,8 @@ function baseCss(c) {
   .kicker{max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .top-right{display:flex;gap:10px;align-items:center;justify-content:flex-end;text-align:right;flex:none}
   .fest{color:var(--accent);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .title{font-family:var(--display);font-weight:var(--fw);letter-spacing:var(--tr);text-transform:var(--tt);line-height:var(--lh);margin:0;font-size:clamp(14.2857cqw,var(--title-px),35.7143cqw);overflow-wrap:anywhere;word-break:normal;hyphens:none;color:var(--ink);text-align:${t.align}}
-  .title .line{display:block;white-space:pre-wrap}
+  .title{font-family:var(--display);font-weight:var(--fw);letter-spacing:var(--tr);text-transform:var(--tt);line-height:var(--lh);margin:0;font-size:clamp(14.2857cqw,var(--title-px),35.7143cqw);overflow-wrap:normal;word-break:keep-all;hyphens:none;color:var(--ink);text-align:${t.align}}
+  .title .line{display:block;white-space:nowrap;max-width:100%}
   .note{font-family:var(--body);font-size:11px;line-height:1.55;letter-spacing:.12em;color:var(--mute);margin:0;max-width:100%;overflow-wrap:anywhere}
   .meta{font-family:var(--mono);font-size:11px;line-height:1.35;letter-spacing:.08em;color:var(--mute)}
   .meta p{margin:0}
@@ -1238,7 +1522,7 @@ ${built.html}
 
 const FORBIDDEN_PATTERN_RE = /repeating-(?:linear|radial)-gradient/i;
 const REQUIRED_MARKERS = [
-  /data-engine="5\.0\.0"/,
+  /data-engine="5\.0\.1"/,
   /class="title"/,
   /class="v5-foot"/,
   /class="kicker"/,
@@ -1267,6 +1551,17 @@ export function analyzeCandidate(c) {
   const titleOk = titlePx >= 80 && titlePx <= 200;
   const noteOk = notePx === 11;
   const sizeOk = html.length < 220000;
+  const titleComplete = Boolean(c.typography.fits && c.typography.lines && c.typography.lines.length > 0);
+  const textBoundary = Boolean(c.built.textBoundary);
+  const fieldsOk = Boolean(c.content
+    && c.content.date && c.content.title && c.content.weatherLine
+    && c.content.note && c.content.node && c.content.sub && c.content.foot);
+  const graphicOk = Boolean(c.art
+    && c.art.kind
+    && /<svg/i.test(String(c.art.svg || ''))
+    && c.art.params && typeof c.art.params === 'object'
+    && Object.values(c.art.params).every((v) => v !== null && v !== '' && Number.isFinite(Number(v)))
+    && Number.isFinite(Number(c.art.coverage)));
 
   const hard = [];
   if (!required.every(Boolean)) hard.push('missing-required');
@@ -1279,6 +1574,10 @@ export function analyzeCandidate(c) {
   if (overflow) hard.push('overflow');
   if (missing.length) hard.push('missing-resource');
   if (!sizeOk) hard.push('html-size');
+  if (!titleComplete) hard.push('title-incomplete');
+  if (!textBoundary) hard.push('unsafe-boundary');
+  if (!fieldsOk) hard.push('missing-fields');
+  if (!graphicOk) hard.push('graphic-params');
 
   return {
     required,
@@ -1293,6 +1592,10 @@ export function analyzeCandidate(c) {
     overlap,
     overflow,
     sizeOk,
+    titleComplete,
+    textBoundary,
+    fieldsOk,
+    graphicOk,
     hard,
     htmlBytes: html.length,
     whitespace: c.built.whitespace,
@@ -1326,14 +1629,15 @@ function scoreCandidate(c, used, history) {
   const wsScore = clamp(100 - Math.abs((r.whitespace ?? targetWs) - targetWs) * 180, 0, 100);
   const gridScore = (r.gridSnap ?? 0.5) * 100;
   const balScore = clamp(100 - Math.abs((r.balance ?? s.color.balance) - s.color.balance) * 140, 0, 100);
-  const compScore = clamp(0.4 * wsScore + 0.3 * gridScore + 0.3 * balScore - r.overlapCount * 10, 0, 100);
+  const safeScore = r.textBoundary ? 100 : 0;
+  const compScore = clamp(0.32 * wsScore + 0.2 * gridScore + 0.3 * balScore + 0.18 * safeScore - r.overlapCount * 10, 0, 100);
 
   const sizeScore = clamp((c.typography.size - 80) / 120 * 100, 0, 100);
   const lineWidths = c.typography.lines.map((l) => Math.min(1, measureLine(l, c.typography.size, c.typography.family) / c.typography.boxW));
   const fillScore = (lineWidths.reduce((a, b) => a + b, 0) / Math.max(1, lineWidths.length)) * 100;
   const lineCountScore = c.typography.lines.length <= 1 ? 100 : c.typography.lines.length === 2 ? 92 : 70;
-  const hierarchyScore = (r.notePx === 11 && r.titlePx >= 80) ? 100 : 60;
-  const typeScore = clamp(0.3 * sizeScore + 0.3 * fillScore + 0.2 * lineCountScore + 0.2 * hierarchyScore, 0, 100);
+  const hierarchyScore = (r.notePx === 11 && r.titlePx >= 80 && r.titleComplete) ? 100 : 60;
+  const typeScore = clamp(0.26 * sizeScore + 0.26 * fillScore + 0.18 * lineCountScore + 0.2 * hierarchyScore + 0.1 * (r.titleComplete ? 100 : 0), 0, 100);
 
   const contrastScore = clamp((r.contrast - 4.5) / (12 - 4.5) * 100, 0, 100);
   const accentScore = r.accentArea <= 0.12 ? clamp(100 - (r.accentArea / 0.12) * 25, 0, 100) : 0;
@@ -1370,6 +1674,10 @@ function scoreCandidate(c, used, history) {
     r.titlePx <= 200,
     r.missing.length === 0,
     r.sizeOk,
+    r.titleComplete,
+    r.textBoundary,
+    r.fieldsOk,
+    r.graphicOk,
   ];
   const completeScore = checked.filter(Boolean).length / checked.length * 100;
 
@@ -1432,8 +1740,11 @@ function pickOptions(school, variant, used) {
   return { comp, art, palVariant };
 }
 
-function buildCandidate({ ctx, school, sig, variant, used, dateKey, history }) {
-  const { comp: compId, art: artKind, palVariant } = pickOptions(school, variant, used);
+function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, force = null }) {
+  const picked = pickOptions(school, variant, used);
+  const compId = (force && force.comp) || picked.comp;
+  const artKind = (force && force.art) || picked.art;
+  const palVariant = (force && force.palVariant) || picked.palVariant;
   const pal = weatherPalette(school, sig, palVariant);
   const content = buildContent(ctx, school, sig);
   const typo = prepareTypography(school, compId, content.title, variant);
@@ -1541,15 +1852,53 @@ export function planV5Slot(opts) {
   }
 
   candidates.sort((a, b) => b.score.total - a.score.total || a.variant - b.variant);
-  const chosen = candidates[0] || null;
+  let chosen = candidates[0] || null;
+  let fallback = false;
+  let reason = chosen ? null : `no-qualified-candidate (${rejected.length} rejected)`;
+
+  if (!chosen) {
+    // P0 兜底：不绕过任何硬检查，用固定安全构图和确定性参数再生成一次。
+    try {
+      const safeArt = school.artKinds.find((id) => ART_KINDS[id] && !usedSets.arts.has(id))
+        || 'dot-field';
+      const fb = buildCandidate({
+        ctx: { ...ctx, style },
+        school,
+        sig,
+        variant: 0,
+        used: usedSets,
+        dateKey: dateStr,
+        history,
+        force: { comp: 'fallback-grid', art: safeArt, palVariant: 'mono' },
+      });
+      const hard = hardRejects(fb, usedSets, history);
+      if (hard.length) {
+        fb.hard = hard;
+        fb.fallback = true;
+        rejected.push(fb);
+      } else {
+        fb.fallback = true;
+        candidates.push(fb);
+        chosen = fb;
+        fallback = true;
+        reason = 'fallback-safe';
+      }
+    } catch (err) {
+      rejected.push({ variant: 'fallback', fallback: true, error: String((err && err.message) || err) });
+    }
+  }
+
+  candidates.sort((a, b) => b.score.total - a.score.total || a.variant - b.variant);
+  if (chosen && !candidates.includes(chosen)) chosen = candidates[0] || null;
 
   return {
     school,
     sig,
     candidates,
     chosen,
+    fallback,
     rejected,
-    reason: chosen ? null : `no-qualified-candidate (${rejected.length} rejected)`,
+    reason,
   };
 }
 

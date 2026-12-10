@@ -95,8 +95,8 @@ function localResources(html) {
 }
 
 /* 1. 引擎版本与预期 */
-test('engine version is 5.0.0', () => {
-  assert.equal(V5_VERSION, '5.0.0');
+test('engine version is 5.0.1', () => {
+  assert.equal(V5_VERSION, '5.0.1');
 });
 
 /* 2. 同参数两次生成完全一致（无随机数冒充审美） */
@@ -159,7 +159,7 @@ test('hard structural constraints hold', () => {
     assert.ok(c.built.accentArea <= 0.12 + 1e-9, 'accent area <= 0.12');
     assert.ok(c.score.completeness >= 99, 'completeness score');
     assert.ok(c.html.includes('data-note-px="11"'), 'note 11px marker');
-    assert.ok(c.html.includes('data-engine="5.0.0"'), 'engine marker');
+    assert.ok(c.html.includes('data-engine="5.0.1"'), 'engine marker');
     assert.ok(c.html.includes('data-composition='), 'composition marker');
     for (const line of c.typography.lines) {
       assert.ok(
@@ -198,18 +198,18 @@ test('archive files are not modified by planning', () => {
 /* 8. 历史预览：3 张固定种子预览存在，且只来自 preview/ */
 test('offline preview contains exactly three HTML files', () => {
   assert.ok(existsSync(PREVIEW), 'preview dir missing');
-  const files = readdirSync(PREVIEW).filter((f) => /^v5_20261210-\d\.html$/.test(f)).sort();
+  const files = readdirSync(PREVIEW).filter((f) => /^v501_20261210-\d\.html$/.test(f)).sort();
   assert.deepEqual(files, [
-    'v5_20261210-1.html',
-    'v5_20261210-2.html',
-    'v5_20261210-3.html',
+    'v501_20261210-1.html',
+    'v501_20261210-2.html',
+    'v501_20261210-3.html',
   ]);
   for (const f of files) {
     const html = readFileSync(join(PREVIEW, f), 'utf8');
-    assert.ok(html.includes('data-engine="5.0.0"'));
+    assert.ok(html.includes('data-engine="5.0.1"'));
     assert.equal(/archive\//.test(html), false, `${f} must not reference archive`);
   }
-  const summary = JSON.parse(readFileSync(join(PREVIEW, 'v5_20261210-summary.json'), 'utf8'));
+  const summary = JSON.parse(readFileSync(join(PREVIEW, 'v501_20261210-summary.json'), 'utf8'));
   assert.equal(summary.source, 'offline-fixture');
   assert.equal(summary.slots.length, 3);
   assert.ok(summary.slots.every((s) => s.ok === true));
@@ -261,6 +261,57 @@ test('no headless browser dependency added', () => {
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
   const deps = JSON.stringify({ ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) });
   assert.equal(/playwright|puppeteer/i.test(deps), false);
+});
+
+/* 13. 标题只在词边界换行，单词内部不切开 */
+test('title lines never split inside a word', () => {
+  for (const styleId of STYLE_IDS) {
+    const p = planOne({ styleId });
+    assert.ok(p.chosen);
+    const words = p.chosen.content.title.split(/\s+/).filter(Boolean);
+    for (const line of p.chosen.typography.lines) {
+      assert.ok(words.includes(line), `split inside word: ${line} (${p.chosen.content.title})`);
+    }
+    assert.ok(p.chosen.html.includes('word-break:keep-all'), 'CSS must keep words whole');
+    assert.equal(/word-break:\s*break-all/i.test(p.chosen.html), false, 'no break-all');
+  }
+});
+
+/* 14. 所有文本盒在安全区内，且图形参数有效 */
+test('text stays inside safe area and art params are finite', () => {
+  for (const styleId of STYLE_IDS) {
+    const p = planOne({ styleId });
+    assert.ok(p.chosen);
+    const c = p.chosen;
+    assert.equal(c.report.textBoundary, true, `${styleId} text outside safe area`);
+    assert.equal(c.report.graphicOk, true, `${styleId} invalid art params`);
+    const safe = c.built.safeArea;
+    for (const b of c.built.boxes.filter((x) => x.type !== 'decor')) {
+      assert.ok(b.x >= safe.x - 0.01 && b.y >= safe.y - 0.01, `${styleId} box starts outside safe area`);
+      assert.ok(b.x + b.w <= safe.x + safe.w + 0.01, `${styleId} box exceeds safe width`);
+      assert.ok(b.y + b.h <= safe.y + safe.h + 0.01, `${styleId} box exceeds safe height`);
+    }
+    for (const v of Object.values(c.art.params)) {
+      assert.ok(Number.isFinite(Number(v)), `${styleId} non-finite art param`);
+    }
+  }
+});
+
+/* 15. 候选全失败时走确定性安全构图，不绕过硬检查 */
+test('deterministic safe fallback when all candidates conflict', () => {
+  const used = {
+    compositions: new Set(['swiss-grid', 'editorial-grid', 'minimal-void']),
+    arts: new Set(['swiss-dots', 'dot-field']),
+    palettes: new Set(),
+  };
+  const p = planOne({ styleId: 'swiss', used });
+  assert.ok(p.chosen, `fallback missing: ${p.reason}`);
+  assert.equal(p.fallback, true);
+  assert.equal(p.chosen.composition, 'fallback-grid');
+  assert.equal(p.chosen.fallback, true);
+  assert.deepEqual(p.chosen.report.hard, []);
+  assert.ok(p.chosen.typography.fits);
+  assert.equal(p.chosen.report.textBoundary, true);
 });
 
 if (failures.length) {
