@@ -180,7 +180,8 @@ html[data-mode="light"] .main-title {
   letter-spacing: .3em;
   text-indent: .3em;
   opacity: .72;
-  font-size: .8rem;
+  font-size: 14px;
+  line-height: 1.5;
   text-transform: uppercase;
   color: inherit;
   transition: color .5s ease;
@@ -261,13 +262,18 @@ html[data-mode="light"] .main-title {
   margin: 0;
   z-index: 10;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: 9px;
-  letter-spacing: .24em;
-  text-indent: .24em;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: .2em;
+  text-indent: .2em;
   white-space: nowrap;
-  opacity: .38;
-  color: inherit;
+  opacity: 1;
+  color: rgba(255, 255, 255, .7);
   pointer-events: none;
+}
+
+html[data-mode="light"] .boot-hint {
+  color: rgba(24, 28, 36, .7);
 }
 
 /* 10) 终极物理按压 --------------------------------------------------------- */
@@ -302,19 +308,20 @@ html[data-mode="dark"] .pure-logo {
   .main-title { font-size: clamp(2.4rem, 12vw, 4rem); }
   .sub-title {
     margin-bottom: 40px;
-    font-size: .7rem;
+    font-size: 13px;
+    line-height: 1.5;
     letter-spacing: .24em;
     text-indent: .24em;
   }
   .btn-group { gap: 10px; }
   .cover-btn { min-width: 0; padding: 12px 18px; font-size: .84rem; }
-  .boot-hint { bottom: 16px; font-size: 8px; letter-spacing: .16em; text-indent: .16em; }
+  .boot-hint { bottom: 16px; font-size: 13px; line-height: 1.5; letter-spacing: .14em; text-indent: .14em; }
 }
 
 @media (max-width: 480px) {
   .btn-group { width: 100%; max-width: 320px; flex-direction: column; }
   .cover-btn { width: 100%; }
-  .boot-hint { display: none; }
+  .boot-hint { font-size: 13px; line-height: 1.5; letter-spacing: .1em; text-indent: .1em; }
 }
 
 /* 13) 减少动态 ------------------------------------------------------------- */

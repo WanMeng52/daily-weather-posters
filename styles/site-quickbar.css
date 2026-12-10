@@ -57,8 +57,9 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
+  line-height: 1.5;
   letter-spacing: .12em;
   white-space: nowrap;
   cursor: pointer;
@@ -130,8 +131,8 @@
 }
 
 .sq-sep {
-  opacity: .24;
-  font-size: 9px;
+  opacity: .7;
+  font-size: 13px;
 }
 
 /* ---------- MUSIC：播放时图标点亮 + 呼吸光晕 ---------- */
@@ -180,7 +181,7 @@ body.boot-open .site-quickbar {
     height: 34px;
     min-width: 34px;
     padding: 0 8px;
-    font-size: 10px;
+    font-size: 13px;
     border-radius: 10px;
   }
 }
@@ -197,8 +198,8 @@ body.boot-open .site-quickbar {
     height: 32px;
     min-width: 32px;
     padding: 0 6px;
-    font-size: 9px;
-    letter-spacing: .06em;
+    font-size: 13px;
+    letter-spacing: .04em;
   }
 
   .site-quickbar .sq-btn + .sq-btn::before {

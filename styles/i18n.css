@@ -3,10 +3,10 @@
    终端 HUD 风：1px 荧光绿描边 + 半透明黑底 + 悬停整块反色
    ========================================================================== */
 
-/* 顶部状态行整体被压暗到 .2，按钮必须脱离该透明度才能成为真实控件 */
+/* 顶部状态行保持层级，但辅助文字仍要在暗色背景下清晰可读 */
 .top { opacity: 1; }
 .top > .chip,
-.top > .about { opacity: .2; }
+.top > .about { opacity: .7; }
 
 /* 与 [ 🎨 SKIN ] 完全同一套按钮语言：透明底 + 1px 点缀色描边 + 主字色 */
 .lang-toggle {
@@ -20,9 +20,9 @@
   border-radius: 0;
   color: var(--text-color, #F5F6F4);
   font-family: var(--mono, "JetBrains Mono", "SF Mono", Consolas, monospace);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.5;
   letter-spacing: .14em;
   text-transform: uppercase;
   cursor: pointer;
@@ -86,7 +86,7 @@ body.detail-page .lang-toggle {
     top: 10px;
     right: 10px;
     padding: 6px 10px;
-    font-size: 11px;
+    font-size: 13px;
   }
 }
 

@@ -50,7 +50,7 @@ body{
 /* ---- 3. HUD --------------------------------------------------------------- */
 .hud{
   display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
-  font-family:var(--mono);font-size:8px;line-height:1.5;letter-spacing:.24em;
+  font-family:var(--mono);font-size: 12px;line-height:1.5;letter-spacing:.24em;
   text-transform:uppercase;color:var(--mute);
 }
 .hud b{color:var(--ink);font-weight:600}
@@ -63,7 +63,7 @@ body{
 }
 .loc-cn{font-size:12px;letter-spacing:.18em;color:var(--mute);text-transform:uppercase}
 .loc-en{font-family:var(--black);font-size:20px;line-height:1;letter-spacing:.02em;text-transform:uppercase}
-.loc-coord{font-family:var(--mono);font-size:8px;letter-spacing:.2em;color:var(--mute);padding-bottom:3px;opacity:.15}
+.loc-coord{font-family:var(--mono);font-size: 12px;line-height:1.5;letter-spacing:.2em;color:var(--mute);padding-bottom:3px;opacity:.55}
 
 /* ---- 5. 巨大错位标题 ------------------------------------------------------ */
 .megatitle{
@@ -86,7 +86,7 @@ body{
 .unit{font-family:var(--mono);font-size:26px;font-weight:400;letter-spacing:0;padding-top:14px;color:var(--accent)}
 
 .meta{
-  font-family:var(--mono);font-size:8.5px;line-height:1.9;letter-spacing:.22em;
+  font-family:var(--mono);font-size: 12px;line-height:1.9;letter-spacing:.22em;
   text-transform:uppercase;color:var(--mute);
 }
 .meta b{color:var(--ink);font-weight:600}
@@ -128,7 +128,7 @@ body{
 .band{
   display:flex;justify-content:space-between;align-items:center;gap:10px;
   border-top:1px solid var(--line);padding-top:9px;
-  font-family:var(--mono);font-size:8px;letter-spacing:.2em;text-transform:uppercase;
+  font-family:var(--mono);font-size: 12px;letter-spacing:.2em;text-transform:uppercase;
   color:var(--mute);
 }
 .band b{color:var(--ink);font-weight:600}
@@ -148,7 +148,7 @@ body{
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
   border-top:1px solid var(--line);border-bottom:1px solid var(--line);
   padding:6px 0;
-  font-family:var(--mono);font-size:8px;letter-spacing:.22em;text-transform:uppercase;
+  font-family:var(--mono);font-size: 12px;letter-spacing:.22em;text-transform:uppercase;
   color:var(--mute);
 }
 .seasonbar b{color:var(--accent);font-weight:600}
@@ -169,7 +169,7 @@ body{
 /* ---- 9. 终端闪烁标签 ------------------------------------------------------ */
 .chip{
   display:inline-flex;align-items:center;gap:6px;
-  font-family:var(--mono);font-size:7.5px;letter-spacing:.22em;text-transform:uppercase;
+  font-family:var(--mono);font-size: 12px;letter-spacing:.22em;text-transform:uppercase;
   border:1px solid var(--line);padding:3px 7px;color:var(--mute);
 }
 .chip.live{color:var(--ink);border-color:var(--accent)}
@@ -188,7 +188,7 @@ body{
 .cut{
   clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%);
   background:var(--panel);border:1px solid var(--line);
-  font-family:var(--mono);font-size:7.5px;letter-spacing:.22em;text-transform:uppercase;
+  font-family:var(--mono);font-size: 12px;letter-spacing:.22em;text-transform:uppercase;
   padding:4px 8px;color:var(--mute);
 }
 
@@ -197,27 +197,27 @@ body{
 .buy{
   display:flex;justify-content:space-between;align-items:center;gap:12px;
   padding:14px 16px;border:1px solid var(--ink);text-decoration:none;color:var(--ink);
-  font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;
+  font-family:var(--mono);font-size: 12px;letter-spacing:.22em;text-transform:uppercase;
   background:transparent;transition:background .16s ease,color .16s ease;
   clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);
 }
 .buy:hover{background:var(--accent);border-color:var(--accent);color:#0B0B0C}
-.buy .meta-l{color:var(--mute);font-size:8px}
+.buy .meta-l{color:var(--mute);font-size: 12px}
 .buy.pending{opacity:.4;pointer-events:none}
 .dl{
   display:flex;justify-content:space-between;align-items:center;gap:12px;
   padding:12px 16px;border:1px solid color-mix(in srgb,var(--mute) 42%,transparent);
   text-decoration:none;color:var(--mute);
-  font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+  font-family:var(--mono);font-size: 12px;letter-spacing:.2em;text-transform:uppercase;
   background:transparent;transition:border-color .16s ease,color .16s ease}
 .dl:hover{border-color:var(--ink);color:var(--ink)}
-.dl .meta-l{font-size:7.5px;letter-spacing:.18em;opacity:.75}
+.dl .meta-l{font-size: 12px;letter-spacing:.18em;opacity:.75}
 .legal{
-  font-family:var(--mono);font-size:7.5px;line-height:1.9;letter-spacing:.16em;
+  font-family:var(--mono);font-size: 12px;line-height:1.9;letter-spacing:.16em;
   text-transform:uppercase;color:var(--mute);text-align:center;
 }
 .sponsor{
-  align-self:center;font-family:var(--mono);font-size:8.5px;letter-spacing:.22em;
+  align-self:center;font-family:var(--mono);font-size: 12px;letter-spacing:.22em;
   text-transform:uppercase;color:var(--mute);text-decoration:none;
   border-bottom:1px solid currentColor;padding-bottom:3px;transition:color .16s ease;
 }

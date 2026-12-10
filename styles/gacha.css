@@ -30,14 +30,16 @@
 }
 
 .gacha-title {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
+  line-height: 1.5;
   letter-spacing: .24em;
   color: var(--ink);
 }
 
 .gacha-sub {
-  font-size: 9px;
+  font-size: 13px;
+  line-height: 1.5;
   letter-spacing: .22em;
   color: var(--mute);
 }
@@ -52,7 +54,8 @@
 
 .gacha-loading {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 13px;
+  line-height: 1.5;
   letter-spacing: .3em;
   color: var(--mute);
 }
@@ -105,8 +108,8 @@
 @media (max-width: 560px) {
   .daily-gacha { padding: 38px 0 44px; }
   .gacha-head { margin-bottom: 26px; }
-  .gacha-title { font-size: 11px; letter-spacing: .18em; }
-  .gacha-sub { font-size: 8px; letter-spacing: .16em; }
+  .gacha-title { font-size: 13px; letter-spacing: .18em; }
+  .gacha-sub { font-size: 12px; letter-spacing: .16em; }
   .gacha-card { width: min(88vw, 330px); }
 }
 

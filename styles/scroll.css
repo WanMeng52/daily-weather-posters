@@ -105,7 +105,7 @@ html.reveal-ready .poster-card.visible {
 #scroll-pct {
   position: fixed; right: 24px; top: 50%; z-index: 71; pointer-events: none;
   font-family: var(--mono, "Courier New", monospace);
-  font-size: 9px; letter-spacing: .22em; text-transform: uppercase;
+  font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
   color: var(--mute, #7A817B);
   writing-mode: vertical-rl; transform: translateY(-50%); white-space: nowrap;
 }

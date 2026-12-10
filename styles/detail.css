@@ -106,10 +106,10 @@ a.back:hover {
   left: 50%;
   transform: translateX(-50%);
   font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: .2em;
+  font-size: 12px;
+  letter-spacing: .16em;
   text-transform: uppercase;
-  color: var(--mute);
+  color: color-mix(in srgb, var(--text-color) 70%, transparent);
   pointer-events: none;
   transition: opacity .3s;
 }
@@ -129,10 +129,10 @@ a.back:hover {
   align-items: center;
   gap: 10px;
   font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: .3em;
+  font-size: 13px;
+  letter-spacing: .26em;
   color: var(--mute);
-  opacity: .55;
+  opacity: .65;
 }
 .notes-head .dot {
   width: 6px; height: 6px;
@@ -153,7 +153,7 @@ a.back:hover {
 .notes dl { display: flex; flex-direction: column; gap: 20px; }
 .notes dt {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: .26em;
   color: var(--mute);
   margin-bottom: 6px;
@@ -175,14 +175,14 @@ a.back:hover {
   padding-left: 12px;
   border-left: 2px solid var(--accent);
 }
-.notes .mono { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; }
+.notes .mono { font-family: var(--mono); font-size: 13px; line-height: 1.5; letter-spacing: .1em; }
 
 /* ---------- 教学信息块：只留细线，不留外框 ---------- */
 .teach{display:flex;flex-direction:column;gap:0;padding:0;border:0}
 .teach-row{padding:15px 0;border-top:1px solid var(--line)}
 .teach-row:first-child{border-top:1px solid var(--line)}
-.teach-k{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.28em;
-         color:var(--mute);margin-bottom:8px;text-transform:uppercase;opacity:.55}
+.teach-k{display:block;font-family:var(--mono);font-size: 13px;letter-spacing:.28em;line-height:1.5;
+         color:var(--mute);margin-bottom:8px;text-transform:uppercase;opacity:.7}
 .teach-v{font-size:15px;line-height:1.55;color:var(--ink)}
 .teach .rules{display:flex;flex-direction:column;gap:9px;font-size:14px;line-height:1.6;color:#C9CDCB}
 .teach .rules span{padding-left:12px;border-left:1px solid var(--accent)}
@@ -191,60 +191,60 @@ a.back:hover {
 .profile{display:flex;flex-direction:column;gap:8px;padding:18px 0 0;border-top:1px solid var(--line)}
 .profile[hidden]{display:none}
 .sp-name{font-size:17px;font-weight:600;letter-spacing:.01em;color:#CCFF00;line-height:1.2}
-.sp-name i{font-style:normal;font-family:var(--mono);font-size:9px;letter-spacing:.2em;
+.sp-name i{font-style:normal;font-family:var(--mono);font-size: 12px;letter-spacing:.2em;
            color:var(--mute);margin-left:8px}
 .sp-desc{margin:0;font-size:14px;line-height:1.72;color:#C9CDCB}
-.sp-meta{font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--mute);opacity:.5}
+.sp-meta{font-family:var(--mono);font-size: 13px;line-height:1.5;letter-spacing:.22em;color:var(--mute);opacity:.7}
 
 /* ---------- 结构化设计笔记：1px 线框 + 极小等宽字 ---------- */
 .design-notes{margin:0}
 .dn-list{border:1px solid var(--line);border-bottom:0}
 .dn-row{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;padding:7px 8px;border-bottom:1px solid var(--line)}
-.dn-row dt{font-family:var(--mono);font-size:8px;letter-spacing:.16em;color:var(--mute);opacity:.6}
-.dn-row dd{margin:0;font-family:var(--mono);font-size:8px;line-height:1.7;color:#C9CDCB;word-break:break-word}
+.dn-row dt{font-family:var(--mono);font-size: 13px;line-height:1.5;letter-spacing:.16em;color:var(--mute);opacity:.7}
+.dn-row dd{margin:0;font-family:var(--mono);font-size: 12px;line-height:1.7;color:#C9CDCB;word-break:break-word}
 
 /* ---------- 设计系统解析：1px 线框 + 真实色块 + 极小等宽字 ---------- */
 .design-system{display:flex;flex-direction:column;margin:0;border:1px solid var(--line);
                background:rgba(245,246,244,.012)}
 .ds-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
          padding:8px 9px;border-bottom:1px solid var(--line)}
-.ds-title{font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.2em;
+.ds-title{font-family:var(--mono);font-size: 12px;font-weight:700;letter-spacing:.2em;
           text-transform:uppercase;color:var(--accent)}
-.ds-no{font-family:var(--mono);font-size:7px;letter-spacing:.16em;color:var(--mute);
-       opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-no{font-family:var(--mono);font-size: 12px;letter-spacing:.16em;color:var(--mute);
+       opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ds-block{padding:9px;border-bottom:1px solid var(--line)}
-.ds-k{font-family:var(--mono);font-size:8px;letter-spacing:.16em;color:var(--mute);
-      opacity:.62;text-transform:uppercase}
+.ds-k{font-family:var(--mono);font-size: 12px;letter-spacing:.16em;color:var(--mute);
+      opacity:.7;text-transform:uppercase}
 .swatches{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}
 .sw{display:flex;align-items:center;gap:6px;min-width:0}
 .sw i{display:block;flex:0 0 24px;width:24px;height:24px;
       border:1px solid rgba(245,246,244,.28);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .sw-txt{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1}
-.sw b{font-family:var(--mono);font-size:7px;font-weight:400;letter-spacing:.14em;
+.sw b{font-family:var(--mono);font-size: 12px;font-weight:400;letter-spacing:.14em;
       color:var(--mute);opacity:.7}
-.sw em{font-family:var(--mono);font-size:8px;font-style:normal;letter-spacing:.03em;
+.sw em{font-family:var(--mono);font-size: 12px;font-style:normal;letter-spacing:.03em;
        color:#C9CDCB;white-space:nowrap}
 .ds-row{display:flex;flex-direction:column;gap:4px;padding:8px 9px;border-bottom:1px solid var(--line)}
 .ds-row:last-of-type{border-bottom:0}
-.ds-v{font-family:var(--mono);font-size:8px;line-height:1.5;letter-spacing:.09em;
+.ds-v{font-family:var(--mono);font-size: 12px;line-height:1.5;letter-spacing:.09em;
       color:#C9CDCB;word-break:break-word}
-.ds-sub{font-family:var(--mono);font-size:7px;line-height:1.6;letter-spacing:.08em;
-        color:var(--mute);opacity:.62;word-break:break-word}
+.ds-sub{font-family:var(--mono);font-size: 12px;line-height:1.6;letter-spacing:.08em;
+        color:var(--mute);opacity:.7;word-break:break-word}
 .ds-foot{margin:0;padding:7px 9px;border-top:1px solid var(--line);
-         font-family:var(--mono);font-size:6.5px;letter-spacing:.16em;line-height:1.5;
-         color:var(--mute);opacity:.5;text-transform:uppercase}
+         font-family:var(--mono);font-size: 12px;letter-spacing:.16em;line-height:1.5;
+         color:var(--mute);opacity:.7;text-transform:uppercase}
 
 /* ---------- 延伸阅读：1px 细线 + 极小等宽字 ---------- */
 .ext-read{margin:0;display:flex;flex-direction:column}
 .er-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
          padding:0 0 9px;border-bottom:1px solid var(--line)}
 .er-title{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);
-          font-size:9px;letter-spacing:.2em;color:var(--ink);text-transform:uppercase}
-.er-title i{font-style:normal;font-size:11px;line-height:1;filter:grayscale(.2)}
-.er-en{font-family:var(--mono);font-size:7px;letter-spacing:.24em;color:var(--mute);opacity:.5;white-space:nowrap}
+          font-size: 12px;letter-spacing:.2em;color:var(--ink);text-transform:uppercase}
+.er-title i{font-style:normal;font-size: 13px;line-height:1;filter:grayscale(.2)}
+.er-en{font-family:var(--mono);font-size: 13px;line-height:1.5;letter-spacing:.24em;color:var(--mute);opacity:.7;white-space:nowrap}
 .er-list{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--line)}
 .er-list li{padding:9px 2px;border-bottom:1px solid rgba(245,246,244,.08);
-            font-family:var(--mono);font-size:9px;line-height:1.6;letter-spacing:.02em;
+            font-family:var(--mono);font-size: 12px;line-height:1.6;letter-spacing:.02em;
             color:#C9CDCB;word-break:break-word;
             transition:color .2s ease,padding-left .2s ease}
 .er-list li:last-child{border-bottom:0}
@@ -252,7 +252,7 @@ a.back:hover {
 .er-list a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--accent);
            transition:color .2s ease,border-color .2s ease}
 .er-list a:hover,.er-list a:focus-visible{color:var(--accent);border-bottom-style:solid;outline:none}
-.er-cat{margin:8px 0 0;font-family:var(--mono);font-size:7px;letter-spacing:.2em;color:var(--mute);opacity:.5}
+.er-cat{margin:8px 0 0;font-family:var(--mono);font-size: 13px;line-height:1.5;letter-spacing:.2em;color:var(--mute);opacity:.7}
 
 /* ---------- 今日运势：1px 荧光绿虚线框 ---------- */
 .luck{
@@ -262,9 +262,9 @@ a.back:hover {
   background:rgba(204,255,0,.02);
 }
 .luck-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.luck-title{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.2em;
+.luck-title{font-family:var(--mono);font-size: 12px;font-weight:700;letter-spacing:.2em;
             text-transform:uppercase;color:var(--accent)}
-.luck-day{font-family:var(--mono);font-size:8px;letter-spacing:.2em;color:var(--mute);opacity:.65}
+.luck-day{font-family:var(--mono);font-size: 13px;line-height:1.5;letter-spacing:.2em;color:var(--mute);opacity:.7}
 .luck-text{margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.8;
            letter-spacing:.03em;color:var(--ink);word-break:break-word}
 @media (max-width:760px){
@@ -276,7 +276,7 @@ body.detail-page #hud{display:none!important}
 /* 精简元信息 */
 .meta-list{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:baseline;
            margin:0;padding-top:16px;border-top:1px solid var(--line)}
-.meta-list dt{font-family:var(--mono);font-size:9px;letter-spacing:.24em;color:var(--mute);opacity:.55}
+.meta-list dt{font-family:var(--mono);font-size: 13px;line-height:1.5;letter-spacing:.24em;color:var(--mute);opacity:.7}
 .meta-list dd{margin:0;font-size:13px}
 
 /* ---------- 商业 / 教学闭环：无框，靠细线分隔 ---------- */
@@ -292,26 +292,26 @@ button.cta-btn:disabled .cta-note{opacity:.45}
 button.cta-btn:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
 button.cta-btn.is-busy{transform:none}
 .cta-btn b{font-size:15px;font-weight:600;letter-spacing:.01em}
-.cta-btn em{font-style:normal;font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--mute);opacity:.7}
+.cta-btn em{font-style:normal;font-family:var(--mono);font-size: 13px;letter-spacing:.2em;color:var(--mute);opacity:.75}
 .cta-btn:hover{transform:translateX(3px)}
 .cta-free:hover{border-bottom-color:#CCFF00}
 .cta-free b{color:#CCFF00}
 .cta-pro:hover{border-bottom-color:#779E00}
 .cta-pro b{color:#ACE600}
-.cta-note{font-style:normal;font-family:var(--mono);font-size:8px;line-height:1.5;letter-spacing:.03em;
-  color:var(--mute);opacity:.8}
+.cta-note{font-style:normal;font-family:var(--mono);font-size: 13px;line-height:1.5;letter-spacing:.03em;
+  color:var(--mute);opacity:.85}
 .cta-note-hot{color:#CCFF00;opacity:.92;text-shadow:0 0 8px rgba(204,255,0,.35)}
-.kbd-hint{margin-top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:var(--mute)}
+.kbd-hint{margin-top:10px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--mute)}
 /* 分享 + 点赞 + 提示 */
 .note-actions { margin-top: 4px; }
 .act {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 11px 14px; background: transparent; border: 1px solid var(--line);
-  font-family: var(--mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+  font-family: var(--mono); font-size: 13px; line-height: 1.5; letter-spacing: .16em; text-transform: uppercase;
   color: var(--ink); cursor: pointer;
   transition: border-color .25s, color .25s, box-shadow .25s;
 }
-.act em { font-style: normal; color: var(--mute); font-size: 10px; letter-spacing: .1em; }
+.act em { font-style: normal; color: var(--mute); font-size: 13px; letter-spacing: .08em; }
 .act:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 16px -8px var(--accent); }
 
 .likebar {
@@ -355,15 +355,15 @@ button.cta-btn.is-busy{transform:none}
   .notes { border-left: 0; border-top: 1px solid var(--line); padding: 26px 20px 22px; }
   .notes dd { font-size: 13px; }
   .notes dd.rules { font-size: 12px; }
-  a.back { top: 10px; left: 10px; padding: 7px 11px; font-size: 10px; }
-  a.back em { font-size: 8px; }
-  .hint { font-size: 8px; }
+  a.back { top: 10px; left: 10px; padding: 7px 11px; font-size: 12px; }
+  a.back em { font-size: 13px; }
+  .hint { font-size: 12px; }
   .teach-v { font-size: 13.5px; }
   .teach .rules { font-size: 13px; }
   .sp-desc { font-size: 13px; }
-  .er-title { font-size: 8px; letter-spacing: .18em; }
+  .er-title { font-size: 12px; letter-spacing: .18em; }
   .er-en { display: none; }
-  .er-list li { font-size: 8.5px; padding: 8px 2px; }
+  .er-list li { font-size: 12px; padding: 8px 2px; }
   .doc-title { font-size: clamp(26px, 9vw, 38px); }
   /* 移动端：隐藏装饰性辅助线和小字 */
   .kbd-hint,.sp-meta,.hint{display:none}

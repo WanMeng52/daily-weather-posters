@@ -357,7 +357,7 @@ body.archive-page .top {
 
 body.archive-page .top > span:first-child,
 body.archive-page .top > span:last-child > a {
-  opacity: .4;
+  opacity: .7;
 }
 
 body.archive-page .top > span:last-child {

@@ -78,7 +78,7 @@ body.poster {
 .chip {
   display: inline-block;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: .14em;
   text-transform: uppercase;
   padding: 2px 7px;
@@ -94,7 +94,7 @@ body.poster {
 .mch {
   display: inline-block;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: .1em;
   color: var(--cat, var(--accent));
