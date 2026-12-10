@@ -15,7 +15,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { V5_VERSION, measureLine, planV5Slot } from './v5/engine.mjs';
+import { V5_VERSION, measureTitleLine, planV5Slot } from './v5/engine.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ARCDIR = join(ROOT, 'archive');
@@ -95,8 +95,8 @@ function localResources(html) {
 }
 
 /* 1. 引擎版本与预期 */
-test('engine version is 5.0.1', () => {
-  assert.equal(V5_VERSION, '5.0.1');
+test('engine version is 5.0.2', () => {
+  assert.equal(V5_VERSION, '5.0.2');
 });
 
 /* 2. 同参数两次生成完全一致（无随机数冒充审美） */
@@ -159,11 +159,11 @@ test('hard structural constraints hold', () => {
     assert.ok(c.built.accentArea <= 0.12 + 1e-9, 'accent area <= 0.12');
     assert.ok(c.score.completeness >= 99, 'completeness score');
     assert.ok(c.html.includes('data-note-px="11"'), 'note 11px marker');
-    assert.ok(c.html.includes('data-engine="5.0.1"'), 'engine marker');
+    assert.ok(c.html.includes('data-engine="5.0.2"'), 'engine marker');
     assert.ok(c.html.includes('data-composition='), 'composition marker');
     for (const line of c.typography.lines) {
       assert.ok(
-        measureLine(line, c.typography.size, c.typography.family) <= c.typography.boxW + 1,
+        measureTitleLine(line, c.typography.size, c.typography.family, c.typography.tracking, c.typography.bias) <= c.typography.boxW + 1,
         `title line overflows: ${line}`,
       );
     }
@@ -198,18 +198,18 @@ test('archive files are not modified by planning', () => {
 /* 8. 历史预览：3 张固定种子预览存在，且只来自 preview/ */
 test('offline preview contains exactly three HTML files', () => {
   assert.ok(existsSync(PREVIEW), 'preview dir missing');
-  const files = readdirSync(PREVIEW).filter((f) => /^v501_20261210-\d\.html$/.test(f)).sort();
+  const files = readdirSync(PREVIEW).filter((f) => /^v502_20261210-\d\.html$/.test(f)).sort();
   assert.deepEqual(files, [
-    'v501_20261210-1.html',
-    'v501_20261210-2.html',
-    'v501_20261210-3.html',
+    'v502_20261210-1.html',
+    'v502_20261210-2.html',
+    'v502_20261210-3.html',
   ]);
   for (const f of files) {
     const html = readFileSync(join(PREVIEW, f), 'utf8');
-    assert.ok(html.includes('data-engine="5.0.1"'));
+    assert.ok(html.includes('data-engine="5.0.2"'));
     assert.equal(/archive\//.test(html), false, `${f} must not reference archive`);
   }
-  const summary = JSON.parse(readFileSync(join(PREVIEW, 'v501_20261210-summary.json'), 'utf8'));
+  const summary = JSON.parse(readFileSync(join(PREVIEW, 'v502_20261210-summary.json'), 'utf8'));
   assert.equal(summary.source, 'offline-fixture');
   assert.equal(summary.slots.length, 3);
   assert.ok(summary.slots.every((s) => s.ok === true));

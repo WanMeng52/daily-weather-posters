@@ -1,5 +1,5 @@
 {
-  "version": "5.0.1",
+  "version": "5.0.2",
   "note": "V5 设计流派知识库。每个流派独立声明构图、字体、色彩、图形、材质与信息层级；生成器只从这里取规则，不再用换色代替换设计。",
   "schools": [
     {
@@ -11,8 +11,8 @@
       "displayTitle": "SWISS",
       "compositions": ["swiss-grid", "editorial-grid", "minimal-void"],
       "primaryComposition": "swiss-grid",
-      "artKinds": ["swiss-dots", "dot-field", "block-field"],
-      "primaryArt": "swiss-dots",
+      "artKinds": ["swiss-field", "dot-field", "block-field"],
+      "primaryArt": "swiss-field",
       "typography": {
         "display": "\"Helvetica Neue\", Helvetica, Arial, sans-serif",
         "body": "\"Helvetica Neue\", Helvetica, Arial, sans-serif",
@@ -22,7 +22,8 @@
         "transform": "uppercase",
         "titleAlign": "left",
         "lineHeight": 0.84,
-        "titleMax": 200
+        "titleMax": 200,
+        "widthBias": 1.02
       },
       "color": {
         "mode": "paper",
@@ -64,7 +65,8 @@
         "transform": "uppercase",
         "titleAlign": "left",
         "lineHeight": 0.86,
-        "titleMax": 200
+        "titleMax": 200,
+        "widthBias": 1.04
       },
       "color": {
         "mode": "paper",
@@ -106,7 +108,8 @@
         "transform": "uppercase",
         "titleAlign": "left",
         "lineHeight": 0.8,
-        "titleMax": 200
+        "titleMax": 200,
+        "widthBias": 1.14
       },
       "color": {
         "mode": "paper",
@@ -148,7 +151,8 @@
         "transform": "uppercase",
         "titleAlign": "left",
         "lineHeight": 0.8,
-        "titleMax": 200
+        "titleMax": 200,
+        "widthBias": 1.06
       },
       "color": {
         "mode": "dark",
@@ -190,7 +194,8 @@
         "transform": "none",
         "titleAlign": "left",
         "lineHeight": 0.9,
-        "titleMax": 200
+        "titleMax": 200,
+        "widthBias": 1.02
       },
       "color": {
         "mode": "paper",
@@ -232,7 +237,8 @@
         "transform": "uppercase",
         "titleAlign": "left",
         "lineHeight": 0.82,
-        "titleMax": 200
+        "titleMax": 200,
+        "widthBias": 1.06
       },
       "color": {
         "mode": "paper",
@@ -274,7 +280,8 @@
         "transform": "uppercase",
         "titleAlign": "left",
         "lineHeight": 0.78,
-        "titleMax": 200
+        "titleMax": 200,
+        "widthBias": 1.08
       },
       "color": {
         "mode": "dark",
@@ -316,7 +323,8 @@
         "transform": "uppercase",
         "titleAlign": "left",
         "lineHeight": 0.86,
-        "titleMax": 200
+        "titleMax": 200,
+        "widthBias": 1.02
       },
       "color": {
         "mode": "paper",
@@ -358,7 +366,8 @@
         "transform": "none",
         "titleAlign": "left",
         "lineHeight": 0.96,
-        "titleMax": 200
+        "titleMax": 200,
+        "widthBias": 1.06
       },
       "color": {
         "mode": "paper",
@@ -400,7 +409,8 @@
         "transform": "uppercase",
         "titleAlign": "left",
         "lineHeight": 0.84,
-        "titleMax": 200
+        "titleMax": 200,
+        "widthBias": 1.02
       },
       "color": {
         "mode": "dark",

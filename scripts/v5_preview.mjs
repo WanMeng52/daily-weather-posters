@@ -88,7 +88,7 @@ function main() {
     }
 
     const chosen = plan.chosen;
-    const file = join(PREVIEW_DIR, `v501_${DATE.replace(/-/g, '')}-${slot}.html`);
+    const file = join(PREVIEW_DIR, `v502_${DATE.replace(/-/g, '')}-${slot}.html`);
     writeFileSync(file, chosen.html, 'utf8');
     used.compositions.add(chosen.composition);
     used.arts.add(chosen.art.kind);
@@ -131,10 +131,10 @@ function main() {
     date: DATE,
     fixture: FIXTURE,
     source: 'offline-fixture',
-    note: '静态结构预览；不是实机视觉验收，也未写入 archive/products/manifest/index。',
+    note: 'V5.0.2 静态结构预览；不是实机视觉验收，也未写入 archive/products/manifest/index。',
     slots: out,
   };
-  writeFileSync(join(PREVIEW_DIR, `v501_${DATE.replace(/-/g, '')}-summary.json`), JSON.stringify(summary, null, 2), 'utf8');
+  writeFileSync(join(PREVIEW_DIR, `v502_${DATE.replace(/-/g, '')}-summary.json`), JSON.stringify(summary, null, 2), 'utf8');
 
   const ok = out.every((o) => o.ok);
   console.log(JSON.stringify(summary, null, 2));
