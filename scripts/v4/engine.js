@@ -602,7 +602,7 @@ export class WeatherEngine {
      bright packets travelling outward. One LineSegments draw call. */
   _buildFibers() {
     const THREE = this.THREE;
-    const STRANDS = 26;
+    const STRANDS = 16;
     const STEPS = 40;
     const segs = STRANDS * STEPS;
     const pos = new Float32Array(segs * 2 * 3);
@@ -927,7 +927,8 @@ export class WeatherEngine {
       const fb = this.fiberMat.uniforms;
       fb.uIce.value.copy(tint);
       fb.uLime.value.copy(accent);
-      fb.uOpacity.value = 0.35 + form.fibre * 0.62;
+      // 16 strands at 75% luminance: the flow interaction stays, the glare goes.
+      fb.uOpacity.value = (0.35 + form.fibre * 0.62) * 0.75;
     }
     if (this.coreMat) {
       this.coreMat.uniforms.uIce.value.copy(tint);

@@ -9,21 +9,30 @@ export const TIER_ORDER = ['ECO', 'BALANCED', 'HIGH', 'ULTRA'];
 export const PRESETS = {
   ULTRA: {
     key: 'ULTRA', particles: 100000, maxDpr: 2, dprScale: 1,
-    dof: true, bloomMips: 2, bloom: .92, fog: 1, fogParticles: 36, shock: 3, label: 'ULTRA'
+    dof: true, bloomOn: true, bloomMips: 2, bloom: .50, bloomThreshold: .82,
+    chroma: .32, grain: .028,
+    fog: 1, fogParticles: 36, shock: 3, label: 'ULTRA'
   },
   HIGH: {
     key: 'HIGH', particles: 40000, maxDpr: 1.6, dprScale: 1,
-    dof: false, bloomMips: 1, bloom: .86, fog: .82, fogParticles: 26, shock: 3, label: 'HIGH'
+    dof: false, bloomOn: true, bloomMips: 1, bloom: .45, bloomThreshold: .88,
+    chroma: .20, grain: .022,
+    fog: .82, fogParticles: 26, shock: 3, label: 'HIGH'
   },
   BALANCED: {
-    key: 'BALANCED', particles: 15000, maxDpr: 1.4, dprScale: .95,
-    dof: false, bloomMips: 1, bloom: .76, fog: .66, fogParticles: 14, shock: 2, label: 'BALANCED'
+    key: 'BALANCED', particles: 15000, maxDpr: 1.4, dprScale: 1,
+    dof: false, bloomOn: true, bloomMips: 1, bloom: .38, bloomThreshold: .94,
+    chroma: .10, grain: .014,
+    fog: .66, fogParticles: 14, shock: 2, label: 'BALANCED'
   },
   ECO: {
-    // The sculpted scene is fill-rate bound, not particle bound: the cheapest
-    // real win is fewer shaded pixels, so ECO drops the render scale hard.
-    key: 'ECO', particles: 3000, maxDpr: 1, dprScale: .85,
-    dof: false, bloomMips: 1, bloom: .66, fog: .46, fogParticles: 8, shock: 1, label: 'ECO'
+    // The floor tier must still look sharp, so it never downscales (dprScale 1)
+    // and pays for the pixels by switching the whole bloom chain and the film
+    // colour work (chroma, grain, DOF) off instead.
+    key: 'ECO', particles: 3000, maxDpr: 1, dprScale: 1,
+    dof: false, bloomOn: false, bloomMips: 1, bloom: 0, bloomThreshold: 1.40,
+    chroma: 0, grain: 0,
+    fog: .46, fogParticles: 8, shock: 1, label: 'ECO'
   }
 };
 
@@ -160,9 +169,10 @@ export class QualityController {
         this.ceilingIndex = Math.min(this.ceilingIndex, tierIndex(this.tier));
         this.ema = 16;
         this.apply(false);
-      } else if (this.scale > .85) {
-        // Floor tier and still slow: trim the render scale rather than stall.
-        this.scale = Math.max(.85, this.scale - .05);
+      } else if (this.scale > .9) {
+        // Floor tier and still slow: one coarse render-scale step, never a
+        // chain of tiny ones — every change rebuilds render targets.
+        this.scale = Math.max(.9, this.scale - .1);
         this.ema = 16;
         this.apply(false);
       }
@@ -175,8 +185,8 @@ export class QualityController {
       if (this.stable < 4) return;
       this.stable = 0;
       if (this.scale < 1) {
-        // Reclaim sharpness first: a scale step is far cheaper than a tier step.
-        this.scale = Math.min(1, this.scale + .05);
+        // Reclaim sharpness first: one step back to native pixels.
+        this.scale = 1;
         this.apply(false);
       } else if (idx < this.ceilingIndex) {
         this.tier = TIER_ORDER[idx + 1];

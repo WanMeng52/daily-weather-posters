@@ -184,7 +184,9 @@ void main() {
 
   vec3 R = reflect(-V, N);
   float band = smoothstep(-0.55, 0.95, R.y);
-  vec3 refl = mix(vec3(0.012, 0.03, 0.045), vec3(0.42, 0.68, 0.88), band);
+  // Silver-grey metal reflection: neutral in the mid band, cooler at the top,
+  // so the shell reads as polished metal and keeps shadow-side detail.
+  vec3 refl = mix(vec3(0.022, 0.028, 0.036), vec3(0.50, 0.58, 0.66), band);
   float key = pow(max(dot(R, normalize(uLight)), 0.0), 96.0);
   float limeRefl = pow(max(dot(R, normalize(vec3(1.0, -0.25, 0.35))), 0.0), 14.0);
 
@@ -192,14 +194,14 @@ void main() {
   float contour = sin(vUv.y * 44.0 - uTime * 0.5 + sin(vUv.x * 7.0) * 1.5);
   float hair = smoothstep(0.94, 1.0, contour) * graze;
 
-  vec3 col = uIce * sheen * 0.42
-           + uIce * rim * 2.35
-           + refl * (0.18 + graze * 0.55)
-           + uIce * key * 1.15
+  vec3 col = uIce * sheen * 0.40
+           + uIce * rim * 1.50
+           + refl * (0.30 + graze * 0.62)
+           + uIce * key * 0.92
            + uLime * limeRefl * 0.14
-           + uIce * hair * 0.55;
+           + uIce * hair * 0.42;
 
-  float alpha = (0.014 + rim * 0.78 + sheen * 0.09 + hair * 0.30) * uOpacity;
+  float alpha = (0.020 + rim * 0.56 + sheen * 0.09 + hair * 0.26) * uOpacity;
   gl_FragColor = vec4(clamp(col, 0.0, 8.0), clamp(alpha, 0.0, 1.0));
 }
 `;
@@ -332,7 +334,9 @@ void main() {
   vec3 col = mix(uIce * 0.55, uLime, smoothstep(0.25, 0.92, vT));
   col = mix(col, vec3(1.4, 2.2, 1.9), spark * 0.55);
   float alpha = (0.13 + spark * 0.92) * uOpacity;
-  gl_FragColor = vec4(clamp(col * (0.7 + spark * 1.9), 0.0, 8.0), clamp(alpha, 0.0, 1.0));
+  // 25% dimmer overall: the travelling packet still reads, the line no longer glares.
+  float level = 0.75 * (0.7 + spark * 1.9);
+  gl_FragColor = vec4(clamp(col * level, 0.0, 8.0), clamp(alpha, 0.0, 1.0));
 }
 `;
 
@@ -546,7 +550,12 @@ void main() {
   // blooms into black rectangles on some drivers.
   vec3 c = clamp(texture2D(tDiffuse, vUv).rgb, 0.0, 16.0);
   float l = max(c.r, max(c.g, c.b));
-  float k = max(l - uThreshold, 0.0) / max(l, 0.0001);
+  // Soft knee: a hard threshold at this level would band the highlights, the
+  // knee keeps only genuinely hot pixels and fades them in smoothly.
+  float knee = max(uThreshold * 0.55, 0.001);
+  float soft = clamp(l - uThreshold + knee, 0.0, 2.0 * knee);
+  soft = soft * soft / (4.0 * knee + 0.0001);
+  float k = max(soft, l - uThreshold) / max(l, 0.0001);
   gl_FragColor = vec4(clamp(c * k, 0.0, 16.0), 1.0);
 }
 `;

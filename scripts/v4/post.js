@@ -13,8 +13,10 @@ export class PostPipeline {
     this.width = 1;
     this.height = 1;
     this.dof = options.dof !== false;
+    this.bloomOn = options.bloomOn !== false;
     this.bloomMips = options.bloomMips != null ? options.bloomMips : 2;
-    this.bloomStrength = options.bloomStrength != null ? options.bloomStrength : 0.9;
+    this.bloomStrength = options.bloomStrength != null ? options.bloomStrength : 0.5;
+    this.threshold = options.threshold != null ? options.threshold : 0.85;
     this.intro = 1;
 
     /* RGBA16F is not renderable on every WebGL2 device. Fall back to LDR
@@ -36,7 +38,7 @@ export class PostPipeline {
     this.brightMat = new THREE.ShaderMaterial({
       vertexShader: fsVert,
       fragmentShader: brightFrag,
-      uniforms: { tDiffuse: { value: null }, uThreshold: { value: 0.62 } },
+      uniforms: { tDiffuse: { value: null }, uThreshold: { value: 0.85 } },
       depthTest: false, depthWrite: false
     });
 
@@ -64,7 +66,7 @@ export class PostPipeline {
         uBloomMips: { value: this.bloomMips >= 2 ? 1 : 0 },
         uDof: { value: this.dof ? 1 : 0 },
         uChroma: { value: .32 },
-        uGrain: { value: .035 },
+        uGrain: { value: .024 },
         uVignette: { value: .9 },
         uExposure: { value: 1.08 },
         uBlack: { value: .014 },
@@ -135,13 +137,17 @@ export class PostPipeline {
   setQuality(preset) {
     const u = this.compositeMat.uniforms;
     this.dof = !!preset.dof;                       // ULTRA only
+    // ECO switches the bloom chain off entirely: no bright pass, no blurs.
+    this.bloomOn = preset.bloomOn !== false && (preset.bloom || 0) > 0.001;
     this.bloomMips = Math.max(1, Math.min(2, preset.bloomMips || 1));
+    this.threshold = preset.bloomThreshold != null ? preset.bloomThreshold : .85;
+    this.brightMat.uniforms.uThreshold.value = this.threshold;
     u.uDof.value = this.dof ? 1 : 0;
-    u.uBloomMips.value = this.bloomMips >= 2 ? 1 : 0;
-    u.uBloom.value = preset.bloom != null ? preset.bloom : this.bloomStrength;
-    // Lighter colour work on the small tiers; ULTRA keeps the full look.
-    u.uChroma.value = preset.key === 'ULTRA' ? .32 : (preset.key === 'HIGH' ? .22 : .12);
-    u.uGrain.value = preset.key === 'ECO' ? .018 : .028;
+    u.uBloom.value = this.bloomOn ? preset.bloom : 0;
+    u.uBloomMips.value = this.bloomOn && this.bloomMips >= 2 ? 1 : 0;
+    // Colour work is a per-tier property now; ECO keeps none of it (req V4.0.3).
+    u.uChroma.value = preset.chroma != null ? preset.chroma : .10;
+    u.uGrain.value = preset.grain != null ? preset.grain : .014;
     // Keep the toe crushed on the cheaper tiers: without floating-point bloom
     // the faint lift is what used to make deep space look grey.
     u.uBlack.value = preset.key === 'ECO' ? .018 : .014;
@@ -162,35 +168,41 @@ export class PostPipeline {
     r.clear();
     r.render(scene, camera);
 
-    // bright pass at half resolution
-    this.brightMat.uniforms.tDiffuse.value = this.rtScene.texture;
-    this.brightMat.uniforms.uThreshold.value = params.threshold != null ? params.threshold : .62;
-    this._pass(this.brightMat, this.rtBright);
+    // Bloom chain: bright pass + separable blur. ECO skips all of it.
+    const useBloom = this.bloomOn;
+    const useMip2 = useBloom && this.bloomMips >= 2;
+    if (useBloom) {
+      this.brightMat.uniforms.tDiffuse.value = this.rtScene.texture;
+      this.brightMat.uniforms.uThreshold.value =
+        params.threshold != null ? params.threshold : this.threshold;
+      this._pass(this.brightMat, this.rtBright);
 
-    // mip 1: horizontal + vertical
-    this.blurMat.uniforms.tDiffuse.value = this.rtBright.texture;
-    this.blurMat.uniforms.uDir.value.set(1 / this.rtBright.width, 0);
-    this._pass(this.blurMat, this.rtA);
-    this.blurMat.uniforms.tDiffuse.value = this.rtA.texture;
-    this.blurMat.uniforms.uDir.value.set(0, 1 / this.rtA.height);
-    this._pass(this.blurMat, this.rtB);
+      // mip 1: horizontal + vertical
+      this.blurMat.uniforms.tDiffuse.value = this.rtBright.texture;
+      this.blurMat.uniforms.uDir.value.set(1 / this.rtBright.width, 0);
+      this._pass(this.blurMat, this.rtA);
+      this.blurMat.uniforms.tDiffuse.value = this.rtA.texture;
+      this.blurMat.uniforms.uDir.value.set(0, 1 / this.rtA.height);
+      this._pass(this.blurMat, this.rtB);
 
-    // mip 2 is optional: HIGH/BALANCED/ECO skip both downsample passes.
-    const useMip2 = this.bloomMips >= 2;
-    if (useMip2) {
-      this.blurMat.uniforms.tDiffuse.value = this.rtB.texture;
-      this.blurMat.uniforms.uDir.value.set(1.6 / this.rtC.width, 0);
-      this._pass(this.blurMat, this.rtC);
-      this.blurMat.uniforms.tDiffuse.value = this.rtC.texture;
-      this.blurMat.uniforms.uDir.value.set(0, 1.6 / this.rtC.height);
-      this._pass(this.blurMat, this.rtD);
+      // mip 2 is optional: HIGH/BALANCED skip both downsample passes.
+      if (useMip2) {
+        this.blurMat.uniforms.tDiffuse.value = this.rtB.texture;
+        this.blurMat.uniforms.uDir.value.set(1.6 / this.rtC.width, 0);
+        this._pass(this.blurMat, this.rtC);
+        this.blurMat.uniforms.tDiffuse.value = this.rtC.texture;
+        this.blurMat.uniforms.uDir.value.set(0, 1.6 / this.rtC.height);
+        this._pass(this.blurMat, this.rtD);
+      }
     }
 
     const u = this.compositeMat.uniforms;
     u.tScene.value = this.rtScene.texture;
-    u.tBloom1.value = this.rtB.texture;
-    // Never leave a dangling / uninitialised sampler bound when mip 2 is off.
-    u.tBloom2.value = useMip2 ? this.rtD.texture : this.rtB.texture;
+    // Never leave a dangling / uninitialised sampler bound: fall back to a
+    // live target when bloom or its second mip is switched off.
+    u.tBloom1.value = useBloom ? this.rtB.texture : this.rtScene.texture;
+    u.tBloom2.value = useMip2 ? this.rtD.texture
+      : (useBloom ? this.rtB.texture : this.rtScene.texture);
     u.uBloomMips.value = useMip2 ? 1 : 0;
     u.tDepth.value = this.rtScene.depthTexture;
     u.uTime.value = time;
