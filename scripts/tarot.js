@@ -14,28 +14,40 @@
   var statusEl = document.getElementById('tarot-status');
   if (!stage) return;
 
-  /* ---------- 三张牌的固定设定（文案写死在前端） ---------- */
+  /* ---------- 三张牌的固定设定（文案写死在前端，每日按日期随机抽一条） ---------- */
   var CARDS = [
     {
       id: 'love',
       key: 'taro_love_date',
       en: 'LOVE',
       zh: '爱情',
-      copy: '宜：数据共振。忌：逻辑死锁。今日气象微凉，愿你在算法的洪流中遇到同频的变量。'
+      copies: [
+        '宜：端口开放，双向通信。忌：防御过高，逻辑死锁。在算法的洪流中，愿你遇到同频的变量。',
+        '宜：异步等待，心动加载。忌：死循环，盲目递归。今日气象微凉，宜破译一段加密的浪漫代码。',
+        '宜：色彩溢出，情感渲染。忌：灰度模式，冷漠拦截。给这段关系加上一点高对比度的暖色。'
+      ]
     },
     {
       id: 'career',
       key: 'taro_career_date',
       en: 'CAREER',
       zh: '事业',
-      copy: '宜：重构架构。忌：原地循环。今日气象多云，适合打破常规网格，建立新的坐标系。'
+      copies: [
+        '宜：重构架构，突破瓶颈。忌：原地循环，自我内耗。打破常规的网格束缚，建立属于你的新坐标系。',
+        '宜：多线程并发，灵感爆发。忌：单点阻塞，优柔寡断。今日算力充沛，适合处理高复杂度的逻辑节点。',
+        '宜：向上兼容，跨界融合。忌：版本回退，错失良机。把每一次 Debug 都当成一次系统升级。'
+      ]
     },
     {
       id: 'wealth',
       key: 'taro_wealth_date',
       en: 'WEALTH',
       zh: '财运',
-      copy: '宜：资源回收。忌：盲目堆叠。今日风向东，暗示着底层数据的流动，保持观望。'
+      copies: [
+        '宜：资源回收，长期持有。忌：盲目堆叠，高频交易。保持底层数据的平稳流动，静待周期反转。',
+        '宜：精准渲染，价值变现。忌：内存泄漏，无意义消耗。留意身边微小变量带来的复利效应。',
+        '宜：低吸高抛，波段操作。忌：满仓梭哈，忽略风险。今日风向东，暗示着财富流向的微小偏移。'
+      ]
     }
   ];
 
@@ -109,6 +121,17 @@
     return list.slice(0, 3);
   }
 
+  /* ---------- 每日随机抽一条文案（同一日期结果稳定，跨天自动切换） ---------- */
+  function pickCopy(list, salt) {
+    if (!list || !list.length) return '';
+    var seed = today + '#' + salt;
+    var hash = 0;
+    for (var i = 0; i < seed.length; i += 1) {
+      hash = (hash * 31 + seed.charCodeAt(i)) % 2147483647;
+    }
+    return list[hash % list.length];
+  }
+
   /* ---------- 渲染 ---------- */
   function buildCard(def, index, poster) {
     var card = document.createElement('div');
@@ -123,6 +146,7 @@
     var styleText = String(styleName).toUpperCase();
     var posterUrl = poster ? posterUrlOf(poster) : '';
     var label = '[ ' + def.en + ' / ' + def.zh + ' ]';
+    var copyText = pickCopy(def.copies, def.id);
 
     card.innerHTML =
       '<span class="tarot-inner">' +
@@ -132,21 +156,17 @@
           '<span class="tarot-back-n">' + esc(label) + '</span>' +
         '</span>' +
         '<span class="tarot-face tarot-front" aria-hidden="true">' +
-          (posterUrl
-            ? '<span class="tarot-art"><iframe src="' + esc(posterUrl) + '" scrolling="no" sandbox="" tabindex="-1" title="今日海报 · ' + esc(styleText) + '"></iframe></span>'
-            : '<span class="tarot-art is-empty"></span>') +
-          '<span class="tarot-scrim"></span>' +
-          '<span class="tarot-body">' +
-            '<span class="tarot-front-top">' +
+          '<span class="tarot-art">' +
+            (posterUrl
+              ? '<iframe src="' + esc(posterUrl) + '" scrolling="no" sandbox="" tabindex="-1" title="今日海报 · ' + esc(styleText) + '"></iframe>'
+              : '<span class="tarot-art-empty">NO POSTER SIGNAL /*/</span>') +
+          '</span>' +
+          '<span class="tarot-info">' +
+            '<span class="tarot-info-head">' +
               '<b class="tarot-code">' + esc(label) + '</b>' +
-              '<span class="tarot-idx">' + pad2(index + 1) + ' / 03</span>' +
+              '<span class="tarot-style">STYLE: ' + esc(styleText) + '</span>' +
             '</span>' +
-            '<span class="tarot-divider"></span>' +
-            '<span class="tarot-copy">' +
-              '<span class="tarot-label">宜 / 忌 · 今日数据</span>' +
-              '<span class="tarot-text">' + esc(def.copy) + '</span>' +
-            '</span>' +
-            '<span class="tarot-foot">STYLE: <b class="tarot-style">' + esc(styleText) + '</b></span>' +
+            '<span class="tarot-text">' + esc(copyText) + '</span>' +
           '</span>' +
         '</span>' +
       '</span>';
