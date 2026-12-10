@@ -10,9 +10,9 @@
 /* ---------- 1. 全局色变量（默认 = 机能风） ---------- */
 :root{
   --bg-color:#0B0B0C;
-  --text-color:#F5F6F4;
+  --text-color:#F5F5F5;
   --accent-color:#CCFF00;
-  --mute-color:#7E8489;
+  --mute-color:#A5A5A5;
   --line-color:rgba(245,246,244,.18);
   --panel-color:#111214;
   --glow-color:rgba(204,255,0,.45);
@@ -23,8 +23,8 @@
 /* ---------- 2. 六套预设配色（严格绑定背景 / 主字 / 点缀） ---------- */
 /* 1 默认机能：黑底 · 白字 · 荧光绿 */
 body[data-theme="default"],html[data-theme="default"]{
-  --bg-color:#0B0B0C; --text-color:#F5F6F4; --accent-color:#CCFF00;
-  --mute-color:#8A9096; --line-color:rgba(245,246,244,.18);
+  --bg-color:#0B0B0C; --text-color:#F5F5F5; --accent-color:#CCFF00;
+  --mute-color:#A5A5A5; --line-color:rgba(245,245,245,.18);
   --panel-color:#111214; --glow-color:rgba(204,255,0,.45);
   --txt-shadow:0 1px 2px rgba(0,0,0,.6),0 0 20px rgba(0,0,0,.45);
   --veil-opacity:.55;
@@ -599,4 +599,16 @@ html.has-cursor [role="button"]{
   .archive-link,
   #cursor,
   #cursor *{transition:none!important}
+}
+
+/* ---------- V2.1 · 站点 UI 收口：移动端不横向溢出 ---------- */
+@media (max-width:900px){
+  body.has-site-nav,
+  body.has-quickbar{overflow-x:clip;max-width:100%}
+  .site-quickbar{max-width:calc(100vw - 24px)}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .bg-cell img,
+  #weather-canvas{animation:none!important}
 }

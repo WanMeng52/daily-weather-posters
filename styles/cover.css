@@ -67,11 +67,11 @@ html.has-cursor #boot-screen [role="button"] { cursor: none !important; }
   pointer-events: none;
   z-index: 1;
   background-image:
-    linear-gradient(rgba(128, 128, 128, .09) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(128, 128, 128, .09) 1px, transparent 1px),
-    radial-gradient(rgba(128, 128, 128, .16) 1px, transparent 1px);
+    linear-gradient(rgba(128, 128, 128, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(128, 128, 128, .035) 1px, transparent 1px),
+    radial-gradient(rgba(128, 128, 128, .06) 1px, transparent 1px);
   background-size: 40px 40px, 40px 40px, 20px 20px;
-  opacity: .9;
+  opacity: .5;
 }
 
 #boot-screen::after {
@@ -81,7 +81,7 @@ html.has-cursor #boot-screen [role="button"] { cursor: none !important; }
   pointer-events: none;
   z-index: 2;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-  opacity: .085;
+  opacity: .05;
   mix-blend-mode: overlay;
 }
 
@@ -148,12 +148,14 @@ body.boot-open .skin-panel { z-index: 2147483647; }
 .main-title {
   position: relative;
   z-index: 10;
-  font-size: clamp(3rem, 8vw, 7rem);
+  font-size: clamp(2.75rem, 7.2vw, 6.5rem);
   font-weight: 900;
-  line-height: 1;
+  line-height: 1.02;
   letter-spacing: -.03em;
   text-align: center;
   margin: 0 0 16px;
+  max-width: 100%;
+  text-wrap: balance;
   color: var(--text-color, #f8fafc);
   font-family: inherit;
   transition: color .5s ease, text-shadow .5s ease;
@@ -166,8 +168,8 @@ body.boot-open .skin-panel { z-index: 2147483647; }
 
 html[data-mode="dark"] .main-title {
   text-shadow:
-    0 0 28px color-mix(in srgb, var(--accent-color, #CCFF00) 22%, transparent),
-    0 0 90px color-mix(in srgb, var(--accent-color, #CCFF00) 10%, transparent);
+    0 0 22px color-mix(in srgb, var(--accent-color, #CCFF00) 10%, transparent),
+    0 0 64px color-mix(in srgb, var(--accent-color, #CCFF00) 4%, transparent);
 }
 
 html[data-mode="light"] .main-title {
@@ -257,7 +259,7 @@ html[data-mode="light"] .main-title {
 .boot-hint {
   position: absolute;
   left: 50%;
-  bottom: 26px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 100px);
   transform: translateX(-50%);
   margin: 0;
   z-index: 10;
@@ -305,7 +307,7 @@ html[data-mode="dark"] .pure-logo {
 @media (max-width: 768px) {
   #boot-screen { padding: 18px; }
   .cover-content { padding: 0 4px; }
-  .main-title { font-size: clamp(2.4rem, 12vw, 4rem); }
+  .main-title { font-size: clamp(2.4rem, 11vw, 4rem); }
   .sub-title {
     margin-bottom: 40px;
     font-size: 13px;
@@ -315,13 +317,13 @@ html[data-mode="dark"] .pure-logo {
   }
   .btn-group { gap: 10px; }
   .cover-btn { min-width: 0; padding: 12px 18px; font-size: .84rem; }
-  .boot-hint { bottom: 16px; font-size: 13px; line-height: 1.5; letter-spacing: .14em; text-indent: .14em; }
+  .boot-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); font-size: 13px; line-height: 1.5; letter-spacing: .14em; text-indent: .14em; }
 }
 
 @media (max-width: 480px) {
   .btn-group { width: 100%; max-width: 320px; flex-direction: column; }
   .cover-btn { width: 100%; }
-  .boot-hint { font-size: 13px; line-height: 1.5; letter-spacing: .1em; text-indent: .1em; }
+  .boot-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 80px); font-size: 13px; line-height: 1.5; letter-spacing: .1em; text-indent: .1em; }
 }
 
 /* 13) 减少动态 ------------------------------------------------------------- */

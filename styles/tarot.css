@@ -112,7 +112,7 @@
 
 .tarot-card.is-flipped {
   cursor: default;
-  filter: drop-shadow(0 0 38px color-mix(in srgb, var(--accent-color, #CCFF00) 22%, transparent));
+  filter: drop-shadow(0 0 24px color-mix(in srgb, var(--accent-color, #CCFF00) 10%, transparent));
 }
 
 /* ---------- 3D 翻转 ---------- */
@@ -236,7 +236,7 @@
   font-family: var(--mono);
 }
 
-/* 上层视觉区：固定占 65%，海报按 cover 铺满裁切，不叠任何渐变 / 半透明层 */
+/* 上层视觉区：固定占 65%，海报按 contain 完整显示，不裁切画面 */
 .tarot-art {
   position: relative;
   flex: 0 0 65%;
@@ -245,14 +245,16 @@
   background: #05070a;
 }
 
-/* 同源 iframe 用 9:16 视口渲染海报，再按 cover 语义居中裁切：
-   width 100% + aspect-ratio 保证海报不变形，视觉区只裁上下、不压扁画面 */
+/* 同源 iframe 用 9:16 视口渲染海报：按高度撑满、宽度自适应并水平居中，
+   完整保留整张海报，两侧留极窄底色，不再上下裁切 */
 .tarot-art iframe {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 100%;
-  height: auto;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   aspect-ratio: 9 / 16;
   border: 0;
   transform: translate(-50%, -50%);
@@ -288,10 +290,11 @@
   display: flex;
   flex: 1 1 35%;
   flex-direction: column;
-  justify-content: center;
-  gap: 9px;
+  justify-content: safe center;
+  gap: 10px;
   min-height: 0;
   padding: 15px 14px;
+  overflow-y: auto;
   background: #000;
   border-top: 1px solid var(--accent-color, #CCFF00);
 }
@@ -300,7 +303,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
 }
 
 .tarot-code {
@@ -309,26 +313,25 @@
   letter-spacing: .02em;
   line-height: 1.5;
   color: var(--accent-color, #CCFF00);
-  white-space: nowrap;
+  white-space: normal;
 }
 
-/* 流派名：灰色小字，靠右 */
+/* 流派名：灰色小字，靠右，允许换行不再截断 */
 .tarot-style {
-  overflow: hidden;
   min-width: 0;
   font-size: 13px;
   letter-spacing: .08em;
   line-height: 1.5;
-  color: rgba(255, 255, 255, .7);
+  color: var(--mute);
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .tarot-text {
   display: block;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.6;
   letter-spacing: .01em;
   color: #FFFFFF;
   word-break: break-word;
@@ -428,7 +431,7 @@
   }
 
   .tarot-info {
-    gap: 8px;
+    gap: 9px;
     padding: 13px 12px;
   }
 
@@ -444,7 +447,7 @@
 
   .tarot-text {
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.6;
   }
 
   .tarot-status {

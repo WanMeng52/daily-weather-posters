@@ -121,10 +121,11 @@
   .rs-panel > .rs-sec:first-child{margin-top:40px}
 
   /* ---------------- 区块骨架 ---------------- */
-  .rs-sec{margin-top:66px}
+  .rs-sec{margin-top:66px;scroll-margin-top:14px}
   .rs-sec-head{
     display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:14px;align-items:baseline;
     padding-top:14px;border-top:1px solid var(--line-color);margin-bottom:22px;
+    scroll-margin-top:14px;
   }
   .rs-sec-head .rs-num{font-size:10px;letter-spacing:.2em;color:var(--accent-color)}
   .rs-sec-head h2{
@@ -366,7 +367,7 @@
      00 · 互动实验室 INTERACTIVE STUDIO
      控制台走站点全局令牌；预览海报自带三套独立色板
      ============================================================ */
-  .rs-studio{margin-top:48px}
+  .rs-studio{margin-top:48px;scroll-margin-top:14px}
   .studio-shell{
     display:grid;grid-template-columns:330px minmax(0,1fr);
     gap:16px;align-items:stretch;
@@ -374,7 +375,7 @@
 
   /* ---------- 控制台 ---------- */
   .studio-console{
-    position:relative;display:flex;flex-direction:column;gap:13px;min-width:0;
+    position:relative;display:flex;flex-direction:column;gap:14px;min-width:0;
     padding:18px;border:1px solid var(--line-color);
     background:linear-gradient(180deg,
       color-mix(in srgb,var(--panel-color) 82%,transparent),
@@ -412,8 +413,8 @@
   .studio-status[data-state="error"]{color:#E5484D;border-color:#E5484D}
   @keyframes studio-pulse{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
 
-  .studio-fields{display:grid;gap:11px}
-  .studio-field{display:grid;gap:6px;min-width:0}
+  .studio-fields{display:grid;gap:14px}
+  .studio-field{display:grid;gap:8px;min-width:0}
   .studio-field-label{
     display:flex;align-items:baseline;justify-content:space-between;gap:10px;
     font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute-color);
@@ -423,7 +424,7 @@
     font-size:7px;letter-spacing:.12em;color:color-mix(in srgb,var(--mute-color) 76%,transparent);
   }
   .studio-input{
-    width:100%;padding:10px 11px;border-radius:0;
+    width:100%;padding:11px 12px;border-radius:0;
     background:color-mix(in srgb,var(--bg-color) 62%,transparent);
     border:1px solid color-mix(in srgb,var(--text-color) 18%,transparent);
     color:var(--text-color);font-family:var(--rs-mono);font-size:12px;letter-spacing:.04em;
@@ -459,7 +460,7 @@
   .studio-color::-moz-color-swatch{border:0}
   .studio-color:focus-visible{outline:1px solid var(--accent-color);outline-offset:2px}
 
-  .studio-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
+  .studio-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
   .studio-btn{
     display:inline-flex;align-items:center;justify-content:center;gap:7px;
     min-height:38px;padding:8px 10px;

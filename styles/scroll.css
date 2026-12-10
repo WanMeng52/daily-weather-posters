@@ -53,7 +53,7 @@ body {
   height: 100%;
   object-fit: cover;
   object-position: center;
-  filter: grayscale(100%) contrast(130%) brightness(0.3);
+  filter: grayscale(100%) contrast(130%) brightness(0.2);
 }
 
 /* 主题色遮罩：与任意主题底色融合，保证文字清晰 */
@@ -63,7 +63,7 @@ body {
   inset: 0;
   z-index: 2;
   background: var(--bg-color, #0A0A0A);
-  opacity: .85;
+  opacity: .93;
   pointer-events: none;
 }
 
