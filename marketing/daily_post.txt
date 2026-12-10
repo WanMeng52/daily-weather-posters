@@ -1,6 +1,8 @@
-今天这张是「GLITCH · 故障艺术」，冬季配色，12.09 鹰角风排版实验 NO.046。
-把module的骨架拆开重排：只留规矩、留白和一点点偏执。
+今天这组是 12.10 鹰角风排版实验（冬季配色），共 3 张：
+①「Constructivism · 俄式构成主义」中轴海报，只留规矩、留白和一点点偏执，NO.049。
+②「Risograph · 孔版印刷」网格单元格，手工印刷的错位：颜色没对齐，反而成了签名，NO.050。
+③「Op Art · 欧普艺术」满幅字墙，让视网膜先失衡：条纹、频闪、错觉，再读内容，NO.051。
 🖤 源文件包免费下载（SVG + HTML + ZIP）：https://wanmeng52.github.io/daily-weather-posters/
-📁 归档 archive/poster_20261209.html
+📁 归档 archive/poster_20261210.html · archive/poster_20261210-2.html · archive/poster_20261210-3.html
 
 #鹰角风 #排版实验 #每日海报 #免费下载 #设计灵感

@@ -26,20 +26,39 @@ const has = f => process.argv.includes(`--${f}`);
 const log = (role, msg) => console.log(`[${role}] ${msg}`);
 
 /* ── 01 ART DIRECTOR ───────────────────────────────────────────── */
+const slotOf = f => {
+  const m = /-(\d+)\.html$/i.exec(String(f));
+  return m ? Number(m[1]) : 1;
+};
+
 async function artDirector() {
   const data = await directDaily();
   const entries = JSON.parse(readFileSync(join(ARCDIR, 'manifest.json'), 'utf8')).entries || [];
-  const entry = entries.find(e => e.date === data.date) || {};
-  const res = {
-    ...data,
-    file: basename(data.file),
-    styleId: data.styleId || entry.style,
-    styleName: entry.styleName || String(data.style || '').split(' / ')[0],
-    styleZh: entry.styleZh || '',
-    season: entry.season || '',
-    idx: entry.idx || '',
-  };
-  log('DIRECTOR', `${res.date} · ${res.styleName} ${res.styleZh} · ${res.layout}/${res.motif} · created=${data.created}`);
+  const todays = entries.filter(e => e.date === data.date).sort((a, b) => slotOf(a.file) - slotOf(b.file));
+  const byFile = new Map(todays.map(e => [e.file, e]));
+  /* generate_daily 现在每天按 3 张出片：created>0 用本次生成清单，
+     重跑（created=0）时沿用当天已归档的全部作品，保证 QA / 宣发 / 发布不漏 */
+  const files = (data.files && data.files.length)
+    ? data.files.map(f => basename(f.file))
+    : todays.map(e => e.file);
+  if (!files.length) throw new Error(`没有可质检的档案：${data.date}`);
+  const items = files.map(file => {
+    const entry = byFile.get(file) || {};
+    return {
+      file,
+      module: entry.module || 'WEATHER',
+      styleId: entry.style || data.styleId || '',
+      styleName: entry.styleName || String(entry.style || '').split(' / ')[0],
+      styleZh: entry.styleZh || '',
+      layout: entry.layout || '',
+      motif: entry.motif || '',
+      idx: entry.idx || '',
+      season: entry.season || '',
+    };
+  });
+  const res = { ...data, files, items };
+  log('DIRECTOR', `${res.date} · ${items.length} 张 · created=${data.created} · `
+    + items.map(i => `${i.styleName}${i.styleZh ? ` ${i.styleZh}` : ''}`).join(' / '));
   return res;
 }
 
@@ -82,6 +101,8 @@ function browserQA(file, widths = [390, 560, 1280]) {
   const frames = widths
     .map(w => `<iframe data-w="${w}" src="archive/${file}" style="width:${w}px;height:${Math.round(w * 16 / 9)}px;border:0"></iframe>`)
     .join('');
+  /* 上次异常退出可能残留被占用的 profile，先清一次，避免 Chrome 读到脏锁 */
+  try { rmSync(udd, { recursive: true, force: true }); } catch { /* 残留占用时忽略，Chrome 会自行复用 */ }
   writeFileSync(tmp, `<!doctype html><html><body style="margin:0">${frames}<script>
     window.addEventListener('load', () => setTimeout(() => {
       const rows = [...document.querySelectorAll('iframe')].map(f => {
@@ -105,24 +126,29 @@ function browserQA(file, widths = [390, 560, 1280]) {
   } catch (e) {
     return { skipped: String(e.message || e).slice(0, 80) };
   } finally {
-    rmSync(tmp, { force: true });
-    rmSync(udd, { recursive: true, force: true });
+    try { rmSync(tmp, { force: true }); } catch { /* 临时页删除失败不影响结论 */ }
+    try { rmSync(udd, { recursive: true, force: true }); } catch { /* Chrome 退出瞬间可能短暂占用 profile，清理失败不应中断质检 */ }
   }
 }
 
 function qaReviewer(res) {
-  const s = staticQA(res.file);
-  let b = { skipped: 'disabled' };
-  if (s.ok && !has('no-browser')) b = browserQA(res.file);
+  const items = res.items || [{ file: res.file }];
+  let ok = true;
+  for (const it of items) {
+    const s = staticQA(it.file);
+    let b = { skipped: 'disabled' };
+    if (s.ok && !has('no-browser')) b = browserQA(it.file);
 
-  for (const w of s.warns) log('QA', `warn · ${w}`);
-  if (b.rows) log('QA', `browser · ${b.rows.map(r => `${r.w}px ${r.scrollW}/${r.innerW}`).join(' · ')}`);
-  else if (b.skipped) log('QA', `browser skipped · ${b.skipped}`);
+    for (const w of s.warns) log('QA', `${it.file} warn · ${w}`);
+    if (b.rows) log('QA', `${it.file} browser · ${b.rows.map(r => `${r.w}px ${r.scrollW}/${r.innerW}`).join(' · ')}`);
+    else if (b.skipped) log('QA', `${it.file} browser skipped · ${b.skipped}`);
 
-  if (!s.ok) { for (const e of s.errs) log('QA', `FAIL · ${e}`); return false; }
-  if (b.ok === false) { for (const e of b.errs) log('QA', `FAIL · ${e}`); return false; }
-  log('QA', `PASS · ${s.bytes}B · 结构完整 · 无横向溢出`);
-  return true;
+    if (!s.ok) { for (const e of s.errs) log('QA', `${it.file} FAIL · ${e}`); ok = false; continue; }
+    if (b.ok === false) { for (const e of b.errs) log('QA', `${it.file} FAIL · ${e}`); ok = false; continue; }
+    log('QA', `${it.file} PASS · ${s.bytes}B · 结构完整 · 无横向溢出`);
+  }
+  if (ok) log('QA', `PASS · ${items.length}/${items.length} 张 · 结构完整 · 无横向溢出`);
+  return ok;
 }
 
 /* ── 03 COPYWRITER ─────────────────────────────────────────────── */
@@ -134,20 +160,23 @@ const SEASON_ZH = { SPRING: '春', SUMMER: '夏', AUTUMN: '秋', WINTER: '冬' }
 
 function copywriter(res) {
   mkdirSync(MKDIR, { recursive: true });
-  const meta = (JSON.parse(readFileSync(join(ROOT, 'styles.json'), 'utf8')).styles || [])
-    .find(s => s.id === res.styleId) || {};
-  const note = (meta.note || '只留规矩、留白和一点点偏执').replace(/[。.!！]+$/, '');
-  const style = `${res.styleName} · ${res.styleZh}`;
-  const layout = LAYOUT_ZH[res.layout] || res.layout;
-  const season = SEASON_ZH[res.season] || '';
-  const no = res.idx ? `NO.${res.idx}` : '新一期';
+  const styles = (JSON.parse(readFileSync(join(ROOT, 'styles.json'), 'utf8')).styles || []);
   const mmdd = String(res.date).slice(5).replace('-', '.');
+  const season = SEASON_ZH[(res.items[0] || {}).season] || '';
+  const nums = ['①', '②', '③', '④', '⑤'];
+  const lines = res.items.map((it, i) => {
+    const meta = styles.find(s => s.id === it.styleId) || {};
+    const note = (meta.note || '只留规矩、留白和一点点偏执').replace(/[。.!！]+$/, '');
+    const layout = LAYOUT_ZH[it.layout] || it.layout || '';
+    const no = it.idx ? `NO.${it.idx}` : '新一期';
+    return `${nums[i] || '·'}「${it.styleName} · ${it.styleZh}」${layout}，${note}，${no}。`;
+  });
 
   const body = [
-    `今天这张是「${style}」，${season ? `${season}季配色，` : ''}${mmdd} 鹰角风排版实验 ${no}。`,
-    `把${layout}的骨架拆开重排：${note}。`,
+    `今天这组是 ${mmdd} 鹰角风排版实验${season ? `（${season}季配色）` : ''}，共 ${res.items.length} 张：`,
+    ...lines,
     `🖤 源文件包免费下载（SVG + HTML + ZIP）：${SITE}`,
-    `📁 归档 archive/${res.file}`,
+    `📁 归档 ${res.files.map(f => `archive/${f}`).join(' · ')}`,
     ``,
     `#鹰角风 #排版实验 #每日海报 #免费下载 #设计灵感`,
   ].join('\n');
@@ -155,13 +184,13 @@ function copywriter(res) {
   const file = join(MKDIR, 'daily_post.txt');
   writeFileSync(file, `${body}\n`, 'utf8');
   const chars = body.replace(/\s/g, '').length;
-  log('COPY', `marketing/daily_post.txt · ${chars} 字 · ${style} · ${layout}`);
+  log('COPY', `marketing/daily_post.txt · ${chars} 字 · ${res.items.map(i => i.styleName).join(' / ')}`);
   return file;
 }
 
 /* ── 04 PUBLISHER ──────────────────────────────────────────────── */
 async function publisher(res) {
-  const msg = arg('msg') || `pipeline: ${res.date} ${res.styleName}`;
+  const msg = arg('msg') || `pipeline: ${res.date} ${res.items[0].styleName}`;
   try {
     const r = await publish(msg);
     log('PUBLISH', `commit ${r.commit.slice(0, 7)} · ${r.files} files · ${msg}`);
