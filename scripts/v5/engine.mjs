@@ -1648,30 +1648,29 @@ const COMP_DEFS = {
     gridSnap: 1,
     balance: 0.3,
     css: `.sw-title{position:absolute;left:calc(44 * var(--u));top:calc(148 * var(--u));width:calc(472 * var(--u));z-index:6}
-    .sw-data{position:absolute;left:calc(44 * var(--u));top:calc(398 * var(--u));width:calc(472 * var(--u));display:grid;grid-template-columns:repeat(12,1fr);column-gap:0;border-top:1px solid var(--ink);padding-top:calc(10 * var(--u));z-index:6}
-    .sw-data .d-date{grid-column:1/3;font-family:var(--mono);font-size:clamp(9px,calc(11 * var(--u)),11px);line-height:1.4;letter-spacing:.1em;color:var(--ink)}
-    .sw-data .d-temp{grid-column:3/5;font-family:var(--display);font-weight:var(--fw);font-size:clamp(28px,calc(40 * var(--u)),40px);line-height:.95;letter-spacing:-.04em;color:var(--ink);white-space:nowrap}
-    .sw-data .d-cond{grid-column:5/7;font-family:var(--body);font-size:clamp(14px,calc(18 * var(--u)),18px);line-height:1.1;color:var(--ink);align-self:end;padding-bottom:calc(4 * var(--u))}
-    .sw-data .d-wx{grid-column:7/13;font-family:var(--mono);font-size:clamp(9px,calc(11 * var(--u)),11px);line-height:1.5;letter-spacing:.04em;color:var(--mute);text-align:right}
+    .sw-data{position:absolute;left:calc(44 * var(--u));top:calc(398 * var(--u));width:calc(472 * var(--u));display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:auto;column-gap:calc(8 * var(--u));row-gap:calc(4 * var(--u));border-top:1px solid var(--ink);padding-top:calc(10 * var(--u));z-index:6}
+    .sw-data .d-date{grid-column:1/7;grid-row:1;min-width:0;font-family:var(--mono);font-size:clamp(9px,calc(11 * var(--u)),11px);line-height:1.4;letter-spacing:.1em;color:var(--ink)}
+    .sw-data .d-temp{grid-column:7/13;grid-row:1;min-width:0;justify-self:end;font-family:var(--display);font-weight:var(--fw);font-size:clamp(26px,calc(38 * var(--u)),38px);line-height:1;letter-spacing:-.04em;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+    .sw-data .d-cond{grid-column:1/7;grid-row:2;min-width:0;font-family:var(--body);font-size:clamp(13px,calc(17 * var(--u)),17px);line-height:1.15;color:var(--ink)}
+    .sw-data .d-wx{grid-column:7/13;grid-row:2;min-width:0;font-family:var(--mono);font-size:clamp(9px,calc(11 * var(--u)),11px);line-height:1.5;letter-spacing:.04em;color:var(--mute);text-align:right}
     .sw-note{position:absolute;left:calc(44 * var(--u));bottom:13%;width:calc(250 * var(--u));z-index:5}
-    .sw-term{position:absolute;left:calc(44 * var(--u));top:calc(500 * var(--u));font-family:var(--mono);font-size:clamp(9px,calc(11 * var(--u)),11px);letter-spacing:.16em;color:var(--accent);z-index:5}`,
+    .sw-data .sw-term{grid-column:1/13;grid-row:3;min-width:0;margin-top:calc(3 * var(--u));padding-top:calc(6 * var(--u));border-top:1px solid var(--ink);font-family:var(--mono);font-size:clamp(9px,calc(11 * var(--u)),11px);letter-spacing:.16em;color:var(--accent);line-height:1.4}`,
     build({ content, typo, school }) {
       const html = `${topBar(content)}
       <div class="sw-title">${titleHTML(typo)}</div>
       <div class="sw-data" data-wx="${content.weather.ready ? 'full' : 'pending'}">
         <div class="d-date">${esc(content.date)}<br>NO.${esc(content.day)}</div>
         <div class="d-temp">${esc(content.temp)}</div>
-        <div class="d-cond">${esc(content.cond)}<br>${esc(content.node)}</div>
+        <div class="d-cond">${esc(content.cond)}</div>
         <div class="d-wx">湿度 ${esc(content.weather.hum)} · 风 ${esc(content.weather.wind)}<br>体感 ${esc(content.weather.feels)} · 高 ${esc(content.weather.high)} / 低 ${esc(content.weather.low)}</div>
+        <div class="sw-term">${esc(content.weather.term)}</div>
       </div>
-      <div class="sw-term">${esc(content.weather.term)}</div>
       <div class="sw-note"><p class="note" data-note-px="11">${esc(content.note)}</p></div>
       ${footHTML(content)}`;
       const boxes = [
         box(44, 34, 472, 24),
         box(44, 148, 472, 210),
-        box(44, 398, 472, 92),
-        box(44, 500, 160, 18),
+        box(44, 398, 472, 116),
         box(44, 790, 250, 80),
         box(44, 952, 472, 24),
       ];

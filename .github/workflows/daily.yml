@@ -1,15 +1,19 @@
 name: daily-poster
 
-# 每天 01:00 UTC（北京时间 09:00）自动生成当天海报并提交。
+# 主任务：北京时间 08:17；备用任务：北京时间 12:37。
 # 纯 Node 生成器：不依赖 Chrome / puppeteer / 截图，不做浏览器质检。
-# 需要的仓库 Secret：无（生成器不联网、不读密钥）。
+# 需要的仓库 Secret：无（生成器联网读取 Open-Meteo 真实天气）。
 on:
   schedule:
-    - cron: '0 1 * * *'
+    - cron: '17 0 * * *'
+    - cron: '37 4 * * *'
   workflow_dispatch: {}
 
 permissions:
   contents: write
+
+env:
+  TZ: Asia/Shanghai
 
 concurrency:
   group: daily-poster
@@ -18,16 +22,19 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      - name: Generate today's poster
+      - name: Generate today's poster (Beijing date)
         run: node scripts/generate_daily.mjs
 
       - name: Commit and push
@@ -38,6 +45,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "no changes"
           else
-            git commit -m "poster: $(date -u +%F) daily update"
+            git commit -m "poster: $(date +%F) daily update"
+            git pull --rebase origin main
             git push
           fi

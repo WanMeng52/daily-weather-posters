@@ -314,6 +314,19 @@ test('deterministic safe fallback when all candidates conflict', () => {
   assert.equal(p.chosen.report.textBoundary, true);
 });
 
+/* 16. 天气读数完整：体感 / 高 / 低 不得落成占位符 */
+test('weather readouts are complete, not placeholders', () => {
+  for (const styleId of STYLE_IDS) {
+    const p = planOne({ styleId });
+    assert.ok(p.chosen);
+    assert.doesNotMatch(
+      p.chosen.html,
+      /(?:湿度|体感|高|低)\s*--/,
+      `${styleId} weather placeholder leaked into poster`,
+    );
+  }
+});
+
 if (failures.length) {
   console.error(`\n[FAIL] ${failures.length} failed, ${passed} passed`);
   process.exitCode = 1;

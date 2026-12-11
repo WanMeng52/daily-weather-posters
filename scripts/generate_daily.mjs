@@ -1093,6 +1093,59 @@ function dailyPosterFile(dateStr, slot) {
   return slot <= 1 ? `poster_${ymd}.html` : `poster_${ymd}-${slot}.html`;
 }
 
+/* 当日完整性校验：3 个 slot 必须各有真实存在、可读、带真实天气的 V5 海报，
+ * 且文件与 manifest 元数据一致。任何缺失/占位/测试天气都视为未完成。 */
+function validateDayArchive(dateStr, entries) {
+  const expected = [1, 2, 3].map(slot => dailyPosterFile(dateStr, slot));
+  const byFile = new Map(
+    (entries || [])
+      .filter(e => e && e.date === dateStr && (e.module || 'WEATHER') === 'WEATHER')
+      .map(e => [e.file, e]),
+  );
+  const errors = [];
+  const files = [];
+  const styles = new Set();
+
+  for (const [i, file] of expected.entries()) {
+    const slot = i + 1;
+    const rel = join(ARCDIR, file);
+    const entry = byFile.get(file);
+    if (!entry) errors.push(`${file}: manifest 缺少当日记录`);
+    if (!existsSync(rel)) { errors.push(`${file}: 文件不存在`); continue; }
+    let size = 0;
+    try { size = statSync(rel).size; } catch (e) { errors.push(`${file}: 无法读取 (${e.message})`); continue; }
+    if (size < 5000) { errors.push(`${file}: 文件过小 ${size}B`); continue; }
+    let html = '';
+    try { html = readFileSync(rel, 'utf8'); } catch (e) { errors.push(`${file}: 读取失败 (${e.message})`); continue; }
+    if (!/<\/html>\s*$/i.test(html)) errors.push(`${file}: HTML 未完整闭合`);
+    if (!/data-engine="5\.0\.\d+"/.test(html)) errors.push(`${file}: 缺少 V5 引擎标记`);
+    if (!/data-wx-ready="1"/.test(html)) errors.push(`${file}: 天气未就绪，不能作为正式海报`);
+    if (/data-score="pending"/.test(html)) errors.push(`${file}: 静态评分未落盘`);
+    if (!/data-weather-source="(?:open-meteo|archive-fallback)"/.test(html)) {
+      errors.push(`${file}: 天气来源不是真实接口`);
+    }
+    if (!/湿度/.test(html) || !/体感/.test(html) || !/高/.test(html) || !/低/.test(html)) {
+      errors.push(`${file}: 天气字段不完整`);
+    }
+    if (/湿度\s*--|体感\s*--|高\s*--|低\s*--/.test(html)) {
+      errors.push(`${file}: 天气数值仍为占位符`);
+    }
+    if (entry && entry.slot != null && Number(entry.slot) !== slot) {
+      errors.push(`${file}: slot 应为 ${slot}，manifest 为 ${entry.slot}`);
+    }
+    if (entry && (!entry.weather || entry.weather.temp == null
+      || entry.weather.hum == null || entry.weather.wind == null
+      || entry.weather.feels == null || entry.weather.max == null || entry.weather.min == null)) {
+      errors.push(`${file}: manifest 天气字段不完整`);
+    }
+    if (entry && entry.style) styles.add(entry.style);
+    files.push(file);
+  }
+
+  if (styles.size < 3) errors.push(`当日风格只有 ${styles.size} 种，需要 3 种不同风格`);
+  return { ok: errors.length === 0, expected, files, errors, styles: [...styles] };
+}
+
 function slotOf(entry) {
   const m = /-(\d+)\.html$/i.exec(String(entry && entry.file || ''));
   return m ? Number(m[1]) : 1;
@@ -1585,8 +1638,27 @@ async function main() {
   let maxIdx = entries.reduce((n, e) => Math.max(n, parseInt(e.idx, 10) || 0), 0);
   const existingFiles = new Set([
     ...archiveFilesForDate(dateStr),
-    ...entries.filter(e => e.date === dateStr).map(e => e.file),
+    /* manifest 里残留、但磁盘文件已缺失的记录不能算“已存在”，否则补档会被跳过。 */
+    ...entries
+      .filter(e => e.date === dateStr && e.file && existsSync(join(ARCDIR, e.file)))
+      .map(e => e.file),
   ]);
+
+  /* 完整归档直接成功退出：不重抓天气、不重写文件、不产生重复提交。 */
+  const initialDay = validateDayArchive(dateStr, entries);
+  if (initialDay.ok) {
+    const complete = {
+      date: dateStr,
+      complete: true,
+      created: 0,
+      skipped: initialDay.files.length,
+      files: initialDay.files,
+      archives: entries.length,
+    };
+    console.log(`[COMPLETE] ${dateStr} 已有 3 张有效海报，跳过生成`);
+    console.log(JSON.stringify(complete, null, 2));
+    return complete;
+  }
 
   const sponsor = process.env.SPONSOR_LINK
     || (JSON.parse(existsSync(join(ROOT, 'scripts', 'slots.json'))
@@ -1611,6 +1683,9 @@ async function main() {
         cond: prev.weather.cond || '',
         hum: prev.weather.hum,
         wind: prev.weather.wind,
+        feels: prev.weather.feels == null ? null : prev.weather.feels,
+        max: prev.weather.max == null ? null : prev.weather.max,
+        min: prev.weather.min == null ? null : prev.weather.min,
         code: null,
       };
       weatherSource = 'archive-fallback';
@@ -1621,8 +1696,24 @@ async function main() {
     cond: w.cond || (w.code != null && WMO[w.code] ? WMO[w.code][0] : ''),
     hum: w.hum,
     wind: w.wind,
+    feels: w.feels == null ? null : w.feels,
+    max: w.max == null ? null : w.max,
+    min: w.min == null ? null : w.min,
     code: w.code == null ? null : w.code,
   } : null;
+
+  /* 正式生成必须使用真实天气；缺失时明确失败，不用占位/测试数据冒充成功。 */
+  if (!DRY && !previewPath) {
+    const weatherOk = wx
+      && wx.temp != null && wx.hum != null && wx.wind != null
+      && (weatherSource === 'open-meteo' || weatherSource === 'archive-fallback');
+    if (!weatherOk) {
+      const reason = `real weather unavailable (source=${weatherSource})`;
+      console.error(`[WEATHER-FAIL] ${dateStr} ${reason} — 拒绝生成无真实气象数据的正式海报`);
+      process.exitCode = 1;
+      return { date: dateStr, error: reason, created: 0, skipped: 0, archives: entries.length };
+    }
+  }
 
   if (!DRY && !previewPath) {
     writeFileSync(join(ROOT, 'environment.json'), JSON.stringify({
@@ -1796,7 +1887,12 @@ async function main() {
       design: chosen.design,
       season: SEASONS[seasonOfMonth(m)].en,
       /* 存档天气：详情页读取这里的值，不再显示「今天」的实时天气 */
-      weather: wx ? { temp: wx.temp, cond: wx.cond, hum: wx.hum, wind: wx.wind } : null,
+      weather: wx ? {
+        temp: wx.temp, cond: wx.cond, hum: wx.hum, wind: wx.wind,
+        feels: wx.feels == null ? null : wx.feels,
+        max: wx.max == null ? null : wx.max,
+        min: wx.min == null ? null : wx.min,
+      } : null,
       temp: wx ? Math.round(wx.temp) : null,
       cond: wx ? wx.cond : '',
       term: term ? term.name : '',
@@ -1866,13 +1962,22 @@ async function main() {
     writeFileSync(join(ROOT, 'products', 'all_posters_bundle.zip'), zipStore(bundle));
   }
 
+  const dayCheck = validateDayArchive(dateStr, entries);
+  if (!dayCheck.ok) {
+    for (const err of dayCheck.errors) console.error(`[INTEGRITY] ${err}`);
+    console.error(`[INTEGRITY-FAIL] ${dateStr} 当日归档不完整（created=${created.length}, skipped=${skipped.length}）`);
+    process.exitCode = 1;
+  }
+
   const out = {
     date: dateStr,
     cadence: `每天 ${DAILY_POSTER_COUNT} 张`,
+    complete: dayCheck.ok,
     created: created.length,
     skipped: skipped.length,
     files: created,
     skippedFiles: skipped,
+    integrityErrors: dayCheck.errors,
     archives: entries.length,
     weather: wx ? `${wx.temp}°C` : null,
     node,
@@ -2511,6 +2616,9 @@ async function weatherForDate(dateStr, entries, todayW, todayStr, cache) {
         cond: e.weather.cond || '',
         hum: e.weather.hum == null ? null : e.weather.hum,
         wind: e.weather.wind == null ? null : e.weather.wind,
+        feels: e.weather.feels == null ? null : e.weather.feels,
+        max: e.weather.max == null ? null : e.weather.max,
+        min: e.weather.min == null ? null : e.weather.min,
         code: null,
       };
       break;
@@ -2540,6 +2648,9 @@ async function weatherForDate(dateStr, entries, todayW, todayStr, cache) {
         cond: cand.weather.cond || '',
         hum: cand.weather.hum == null ? null : cand.weather.hum,
         wind: cand.weather.wind == null ? null : cand.weather.wind,
+        feels: cand.weather.feels == null ? null : cand.weather.feels,
+        max: cand.weather.max == null ? null : cand.weather.max,
+        min: cand.weather.min == null ? null : cand.weather.min,
         code: null,
       };
     }
@@ -2711,7 +2822,12 @@ async function fillRecent() {
         motif,
         idx,
         season: SEASONS[seasonOfMonth(parseInt(dateStr.slice(5, 7), 10))].en,
-        weather: wx ? { temp: wx.temp, cond: wx.cond || '', hum: wx.hum, wind: wx.wind } : null,
+        weather: wx ? {
+          temp: wx.temp, cond: wx.cond || '', hum: wx.hum, wind: wx.wind,
+          feels: wx.feels == null ? null : wx.feels,
+          max: wx.max == null ? null : wx.max,
+          min: wx.min == null ? null : wx.min,
+        } : null,
         temp: wx && wx.temp != null ? Math.round(wx.temp) : null,
         cond: wx ? (wx.cond || '') : '',
         term: fterm ? fterm.name : '',
