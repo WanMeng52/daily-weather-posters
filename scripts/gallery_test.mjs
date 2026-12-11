@@ -5,7 +5,7 @@
    ========================================================================== */
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -312,6 +312,55 @@ test('material preview index links point at existing files', () => {
   assert.match(script, /summary[\s\S]{0,400}file,\s*\n/s, 'summary keeps the bare file name for links');
   const css = readFileSync(join(root, 'styles/gallery.css'), 'utf8');
   assert.match(css, /\.gv-stage\s*\{[^}]*place-items:\s*center/s, 'poster is centred in the stage');
+});
+
+/* ---------------- V5.1.2：站点内实验作品预览 ---------------- */
+
+test('lab index is a separate, self-describing dataset outside the manifest', () => {
+  const lab = JSON.parse(readFileSync(join(root, 'lab/index.json'), 'utf8'));
+  assert.equal(lab.version, '5.1.2');
+  assert.equal(lab.simulatedWeather, true);
+  assert.equal(lab.items.length, 4);
+
+  assert.ok(manifest.entries.length > 0);
+  assert.ok(manifest.entries.every((e) => !String(e.file).startsWith('lab/') && !String(e.src || '').includes('lab/posters')),
+    'lab works must never be appended to the manifest');
+
+  for (const item of lab.items) {
+    assert.equal(item.lab, true);
+    assert.equal(item.simulatedWeather, true);
+    assert.ok(item.src.startsWith('lab/posters/'));
+    assert.doesNotThrow(() => readFileSync(join(root, item.src), 'utf8'), item.src);
+    assert.ok(item.note.length > 10, 'every lab work carries its own note');
+    assert.ok(item.style && item.styleZh);
+  }
+  assert.deepEqual(lab.items.map((i) => i.style),
+    ['risograph', 'constructivism', 'editorial', 'glitch-art']);
+});
+
+test('lab publish replaces the folder instead of accumulating files', () => {
+  const script = readFileSync(join(root, 'scripts/v5_lab_publish.mjs'), 'utf8');
+  assert.ok(script.includes('rmSync(POSTERS, { recursive: true, force: true })'),
+    'publish must clear lab/posters so old experiments never pile up');
+  const files = readdirSync(join(root, 'lab/posters')).filter((n) => n.endsWith('.html'));
+  assert.equal(files.length, 4);
+});
+
+test('archive page exposes the collapsible preview entry and versioned assets', () => {
+  const html = readFileSync(join(root, 'archive.html'), 'utf8');
+  assert.ok(html.includes('id="gal-lab"') && html.includes('id="gal-lab-toggle"'));
+  assert.ok(html.includes('id="gal-lab-grid"'));
+  assert.ok(/id="gal-lab-body"[^>]*hidden/.test(html), 'preview body starts collapsed');
+  assert.ok(html.includes('styles/gallery.css?v=512'), 'gallery css is cache-versioned');
+  assert.ok(html.includes('scripts/gallery.js?v=512'));
+  assert.ok(html.includes('scripts/gallery-core.js?v=512'));
+  assert.ok(html.includes('scripts/poster-frame.js?v=512'));
+
+  const js = readFileSync(join(root, 'scripts/gallery.js'), 'utf8');
+  assert.ok(js.includes("fetchJSON('lab/index.json')"));
+  assert.ok(js.includes('viewer.list'), 'viewer navigates whichever list opened it');
+  assert.ok(js.includes('{ list: labEntries }'), 'lab cards open the shared viewer');
+  assert.ok(js.includes('function srcOf'), 'lab src and archive src share one resolver');
 });
 
 test('summary counts real distinct days', () => {

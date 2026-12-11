@@ -570,6 +570,88 @@ body.gal-page h1.gal-title em {
 }
 
 /* ==========================================================================
+   4b · PREVIEW / 实验作品（独立 lab/ 索引，不计入正式归档）
+   ========================================================================== */
+
+.gal-lab {
+  margin-top: clamp(14px, 2vw, 22px);
+  border-top: 1px solid var(--line, rgba(245, 245, 245, .14));
+}
+
+.gal-lab__head {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.4vw, 16px);
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--mute, #A5A5A5);
+  font-family: var(--v4-mono, var(--mono));
+  font-size: 11px;
+  letter-spacing: .18em;
+  text-align: left;
+  cursor: pointer;
+  transition: color .2s ease, border-color .2s ease;
+}
+.gal-lab__head:hover { color: var(--ink, #F5F6F4); border-bottom-color: var(--line, rgba(245, 245, 245, .14)); }
+.gal-lab__k b { color: var(--accent, #CCFF00); font-weight: 400; }
+.gal-lab__n { color: var(--dim, #6B7075); font-size: 10px; letter-spacing: .14em; }
+.gal-lab__tags {
+  margin-left: auto;
+  color: var(--dim, #6B7075);
+  font-size: 9px;
+  letter-spacing: .14em;
+}
+.gal-lab__chev { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; transition: transform .22s ease; }
+.gal-lab.is-open .gal-lab__chev { transform: rotate(180deg); }
+.gal-lab.is-open .gal-lab__head { border-bottom-color: var(--line, rgba(245, 245, 245, .14)); }
+
+.gal-lab__body { padding-top: clamp(10px, 1.4vw, 16px); }
+.gal-lab__grid { margin-top: 0; }
+.gal-lab__note {
+  margin: clamp(12px, 1.6vw, 18px) 0 0;
+  color: var(--dim, #6B7075);
+  font-family: var(--v4-mono, var(--mono));
+  font-size: 9.5px;
+  line-height: 1.7;
+  letter-spacing: .08em;
+}
+.gal-lab__note code { color: var(--mute, #A5A5A5); font-family: inherit; }
+
+/* 明确的实验标记：不影响正式档案卡片 */
+.g-card__badge {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  z-index: 2;
+  padding: 3px 5px;
+  background: var(--accent, #CCFF00);
+  color: #0A0B0C;
+  font-family: var(--v4-mono, var(--mono));
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  line-height: 1;
+}
+.g-card__sim {
+  display: block;
+  margin-top: 4px;
+  color: var(--accent, #CCFF00);
+  font-style: normal;
+  font-size: 8px;
+  letter-spacing: .16em;
+}
+.g-card--lab .g-card__media { outline: 1px dashed rgba(204, 255, 0, .28); outline-offset: -1px; }
+
+@media (max-width: 900px) {
+  .gal-lab__tags { display: none; }
+  .gal-lab__head { min-height: 46px; }
+}
+
+/* ==========================================================================
    5 · VIEWING ROOM
    ========================================================================== */
 

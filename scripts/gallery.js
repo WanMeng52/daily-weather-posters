@@ -39,6 +39,12 @@
     pager: document.getElementById('gal-pager'),
     summary: document.getElementById('gal-summary'),
 
+    lab: document.getElementById('gal-lab'),
+    labToggle: document.getElementById('gal-lab-toggle'),
+    labBody: document.getElementById('gal-lab-body'),
+    labCount: document.getElementById('gal-lab-count'),
+    labGrid: document.getElementById('gal-lab-grid'),
+
     viewer: document.getElementById('gal-viewer'),
     stage: document.getElementById('gv-stage'),
     frameBox: document.getElementById('gv-frame'),
@@ -71,6 +77,7 @@
 
   var state = CORE.emptyState();
   var entries = [];
+  var labEntries = [];
   var manifesto = null;
   var anchor = '';
   var filtered = [];
@@ -79,7 +86,7 @@
 
   var wall = { io: null, cards: [], visible: [], mounted: [], raf: 0, max: 6 };
 
-  var viewer = { open: false, pos: -1, lastFocus: null, timer: 0 };
+  var viewer = { open: false, pos: -1, lastFocus: null, timer: 0, list: [], lab: false };
 
   /* ------------------------------- boot --------------------------------- */
 
@@ -96,10 +103,12 @@
 
     Promise.all([
       fetchJSON('archive/manifest.json'),
-      fetchJSON('manifesto.json').catch(function () { return null; })
+      fetchJSON('manifesto.json').catch(function () { return null; }),
+      fetchJSON('lab/index.json').catch(function () { return null; })
     ]).then(function (res) {
       var doc = res[0];
       manifesto = res[1];
+      labEntries = (res[2] && res[2].items) || [];
       entries = CORE.sortEntries((doc && doc.entries) || []);
       anchor = CORE.latestDate(entries);
 
@@ -111,6 +120,7 @@
       state = CORE.normalizeState(raw, entries);
       renderChrome();
       renderWall();
+      renderLab();
       syncHash();
 
       if (wFile) {
@@ -293,11 +303,17 @@
     return key.toUpperCase();
   }
 
+  /* Lab works live in lab/posters/*.html and carry their own src; archive
+     works resolve through CORE.posterSrc. One helper keeps both paths honest. */
+  function srcOf(entry) {
+    return (entry && entry.src) || CORE.posterSrc(entry);
+  }
+
   function card(entry) {
     var label = CORE.genreLabel(entry, manifesto);
     var a = document.createElement('a');
-    a.className = 'g-card';
-    a.href = CORE.posterHref(entry);
+    a.className = 'g-card' + (entry.lab ? ' g-card--lab' : '');
+    a.href = entry.lab ? srcOf(entry) : CORE.posterHref(entry);
     a.setAttribute('data-file', entry.file);
     a.setAttribute('aria-label',
       CORE.formatDate(entry.date) + ' · ' + label + ' · 查看作品');
@@ -310,9 +326,16 @@
     idx.textContent = '#' + (entry.idx || '—');
     media.appendChild(idx);
 
+    if (entry.lab) {
+      var badge = document.createElement('span');
+      badge.className = 'g-card__badge';
+      badge.textContent = 'PREVIEW';
+      media.appendChild(badge);
+    }
+
     var frame = document.createElement('iframe');
     frame.setAttribute('title', label + ' · ' + entry.date);
-    frame.setAttribute('data-src', CORE.posterSrc(entry));
+    frame.setAttribute('data-src', srcOf(entry));
     frame.setAttribute('loading', 'lazy');
     frame.setAttribute('scrolling', 'no');
     frame.setAttribute('tabindex', '-1');
@@ -336,10 +359,50 @@
     cap.appendChild(date);
     cap.appendChild(no);
     cap.appendChild(style);
+    if (entry.lab) {
+      var sim = document.createElement('em');
+      sim.className = 'g-card__sim';
+      sim.textContent = '模拟天气';
+      cap.appendChild(sim);
+    }
 
     a.appendChild(media);
     a.appendChild(cap);
     return a;
+  }
+
+  /* --------------------------- lab previews ----------------------------- */
+  /* 4 experimental posters from lab/index.json. Separate list, separate
+     directory: they never enter entries / manifest / counts / pagination. */
+  function renderLab() {
+    if (!el.lab || !el.labGrid) return;
+    if (!labEntries.length) {
+      el.lab.hidden = true;
+      return;
+    }
+    el.lab.hidden = false;
+    el.labCount.textContent = labEntries.length + ' WORKS';
+    el.labGrid.innerHTML = '';
+    var frag = document.createDocumentFragment();
+    labEntries.forEach(function (entry) {
+      entry.lab = true;
+      frag.appendChild(card(entry));
+    });
+    el.labGrid.appendChild(frag);
+    if (FRAME) {
+      Array.prototype.forEach.call(el.labGrid.querySelectorAll('.g-card__media'), function (media) {
+        FRAME.watch(media);
+      });
+    }
+    /* The lab wall is tiny and always near the fold: mount its posters now,
+       they are the thing being reviewed. Kept out of the archive wall's
+       mounted list so its recycling never tears these down. */
+    Array.prototype.forEach.call(el.labGrid.querySelectorAll('.g-card'), function (node) {
+      var frame = node.querySelector('iframe');
+      if (frame && frame.getAttribute('src') !== frame.getAttribute('data-src')) {
+        frame.setAttribute('src', frame.getAttribute('data-src'));
+      }
+    });
   }
 
   /* ----------------------------- lazy wall ------------------------------ */
@@ -488,7 +551,9 @@
   /* ------------------------------ viewer -------------------------------- */
 
   function openViewer(pos, opts) {
-    if (pos < 0 || pos >= filtered.length) return;
+    var list = (opts && opts.list) || filtered;
+    if (pos < 0 || pos >= list.length) return;
+    viewer.list = list;
     viewer.open = true;
     viewer.lastFocus = document.activeElement;
     el.viewer.hidden = false;
@@ -524,6 +589,8 @@
       el.viewer.hidden = true;
       el.preload.innerHTML = '';
       el.frame.setAttribute('src', DARK_BLANK);
+      viewer.lab = false;
+      viewer.list = filtered;
     }, delay);
 
     if (viewer.lastFocus && viewer.lastFocus.focus) {
@@ -565,14 +632,22 @@
   }
 
   function showAt(pos, opts) {
-    var entry = filtered[pos];
+    var entry = viewer.list[pos];
     if (!entry) return;
     viewer.pos = pos;
-    wFile = entry.file;
+    viewer.lab = !!entry.lab;
+    wFile = entry.lab ? null : entry.file;
     resetZoom();
 
-    var profile = CORE.resolveProfile(entry, manifesto);
-    var weather = CORE.weatherLine(entry);
+    var profile = entry.lab
+      ? {
+          title: String(entry.styleName || entry.style || 'PREVIEW').toUpperCase(),
+          zh: entry.styleZh || '',
+          desc: entry.note || '实验作品：素材系统视觉评审。',
+          source: 'LAB PREVIEW / 实验作品 · 模拟天气'
+        }
+      : CORE.resolveProfile(entry, manifesto);
+    var weather = entry.lab ? 'SIMULATED / 模拟数据 · 仅用于视觉评审' : CORE.weatherLine(entry);
     var label = CORE.genreLabel(entry, manifesto);
     var zh = CORE.genreZh(entry, manifesto);
     var code = CORE.genreCode(entry);
@@ -582,7 +657,7 @@
     if (entry.festival) dateLine += ' · ' + entry.festival;
 
     el.kicker.textContent = (entry.idx ? '#' + entry.idx + ' · ' : '') + label +
-      ' · SLOT ' + (entry.slot || 1) + '/' + (entry.dailyCount || 1);
+      (entry.lab ? ' · LAB PREVIEW' : ' · SLOT ' + (entry.slot || 1) + '/' + (entry.dailyCount || 1));
     el.title.textContent = profile.title || label;
     el.zh.textContent = profile.zh || '';
     el.date.textContent = dateLine;
@@ -594,34 +669,37 @@
     el.desc.textContent = profile.desc || '该作品暂无文字记录。';
     el.source.textContent = profile.source;
 
-    var href = CORE.posterHref(entry);
+    var href = entry.lab ? srcOf(entry) : CORE.posterHref(entry);
     el.open.setAttribute('href', href);
+    el.open.textContent = entry.lab
+      ? 'RAW ARTIFACT / 原始文件 →'
+      : 'DETAIL PAGE / 独立详情页 →';
 
-    el.count.textContent = String(pos + 1).padStart(2, '0') + ' / ' + String(filtered.length).padStart(2, '0');
+    el.count.textContent = String(pos + 1).padStart(2, '0') + ' / ' + String(viewer.list.length).padStart(2, '0');
     el.footPos.textContent = dateLine.split(' · ')[0] +
-      (state.page ? ' · PAGE ' + state.page : '');
+      (entry.lab ? ' · LAB PREVIEW' : (state.page ? ' · PAGE ' + state.page : ''));
     el.scroll.scrollTop = 0;
 
     el.prev.disabled = pos <= 0;
-    el.next.disabled = pos >= filtered.length - 1;
+    el.next.disabled = pos >= viewer.list.length - 1;
 
     el.frame.setAttribute('title', label + ' · ' + entry.date);
-    if (el.frame.getAttribute('src') !== CORE.posterSrc(entry)) {
-      el.frame.setAttribute('src', CORE.posterSrc(entry));
+    if (el.frame.getAttribute('src') !== srcOf(entry)) {
+      el.frame.setAttribute('src', srcOf(entry));
     }
     if (FRAME && el.frameBox) FRAME.watch(el.frameBox);
 
     preloadNeighbours(pos);
-    syncHash();
+    if (!viewer.lab) syncHash();
   }
 
   function preloadNeighbours(pos) {
     el.preload.innerHTML = '';
     [pos - 1, pos + 1].forEach(function (i) {
-      var entry = filtered[i];
+      var entry = viewer.list[i];
       if (!entry) return;
       var f = document.createElement('iframe');
-      f.setAttribute('src', CORE.posterSrc(entry));
+      f.setAttribute('src', srcOf(entry));
       f.setAttribute('aria-hidden', 'true');
       f.setAttribute('tabindex', '-1');
       f.setAttribute('scrolling', 'no');
@@ -631,17 +709,23 @@
 
   function step(delta) {
     var next = viewer.pos + delta;
-    if (next < 0 || next >= filtered.length) return;
-    var targetPage = Math.floor(next / PAGE_SIZE) + 1;
-    if (targetPage !== state.page) {
-      state.page = targetPage;
-      renderWall();
+    if (next < 0 || next >= viewer.list.length) return;
+    if (!viewer.lab) {
+      var targetPage = Math.floor(next / PAGE_SIZE) + 1;
+      if (targetPage !== state.page) {
+        state.page = targetPage;
+        renderWall();
+      }
     }
     showAt(next);
   }
 
   function onHashChange() {
     var hash = CORE.hashToState(location.hash);
+    if (viewer.lab) {
+      if (!hash.w) closeViewer();
+      return;
+    }
     if (!hash.w) {
       if (viewer.open) closeViewer();
       return;
@@ -701,6 +785,29 @@
     var pos = indexOfFile(file);
     if (pos !== -1) openViewer(pos);
   });
+
+  if (el.labToggle && el.labBody) {
+    el.labToggle.addEventListener('click', function () {
+      var open = el.labBody.hidden;
+      el.labBody.hidden = !open;
+      el.labToggle.setAttribute('aria-expanded', String(open));
+      if (el.lab) el.lab.classList.toggle('is-open', open);
+    });
+  }
+
+  if (el.labGrid) {
+    el.labGrid.addEventListener('click', function (event) {
+      if (event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      var cardNode = event.target.closest ? event.target.closest('.g-card') : null;
+      if (!cardNode) return;
+      event.preventDefault();
+      var file = cardNode.getAttribute('data-file');
+      for (var i = 0; i < labEntries.length; i++) {
+        if (labEntries[i].file === file) { openViewer(i, { list: labEntries }); return; }
+      }
+    });
+  }
 
   el.close.addEventListener('click', closeViewer);
   el.prev.addEventListener('click', function () { step(-1); });
