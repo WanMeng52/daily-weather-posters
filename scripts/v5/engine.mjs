@@ -21,6 +21,11 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const V5_VERSION = '5.0.2';
 export const ROOT = join(HERE, '..', '..');
 
+import {
+  materialPlan, resolveMaterialSlots, renderMaterialLayer, materialDefs,
+  materialTextSafe, scoreMaterial,
+} from './materials.mjs';
+
 const SCHOOL_DOC = JSON.parse(readFileSync(join(HERE, 'schools.json'), 'utf8'));
 export const SCHOOLS = SCHOOL_DOC.schools;
 export const SCHOOL_BY_ID = new Map(SCHOOLS.map((s) => [s.id, s]));
@@ -1996,16 +2001,24 @@ export function renderV5(ctx, c) {
   const layout = ctx.layout || composition;
   const motif = ctx.motif || art.kind;
   const photo = photoDataUri(ctx.photo);
-  const photoHtml = photo && school.material.photo
-    ? `<div class="v5-photo" aria-hidden="true"><img src="${esc(photo)}" alt=""></div>`
+  const mat = c.material || null;
+  const matLayer = c.materialLayer || (mat ? renderMaterialLayer(mat) : null);
+  const photoHtml = matLayer && matLayer.html
+    ? matLayer.html
+    : (photo && school.material.photo
+      ? `<div class="v5-photo" aria-hidden="true"><img src="${esc(photo)}" alt=""></div>`
+      : '');
+  const matAttrs = mat
+    ? ` data-material="${esc(mat.id)}" data-material-role="${esc(mat.role)}" data-material-category="${esc(mat.category)}" data-material-treatment="${esc(mat.treatment)}" data-material-source="${esc(mat.attribution?.source || '')}"`
     : '';
   const masks = (built.protection && built.protection.masks) || [];
   const protectHtml = masks.map((m, i) => `<div class="v5-protect" data-protect="${i + 1}" style="left:calc(${f1(m.x)} * var(--u));top:calc(${f1(m.y)} * var(--u));width:calc(${f1(m.w)} * var(--u));height:calc(${f1(m.h)} * var(--u))"></div>`).join('');
-  const css = baseCss(c) + (COMP_DEFS[composition]?.css || '') + art.css + materialCss(c);
+  const css = baseCss(c) + (COMP_DEFS[composition]?.css || '') + art.css + materialCss(c)
+    + (matLayer ? matLayer.css : '');
   const desc = `${school.zh} / ${school.movement} / ${content.date} / ${content.weatherLine}`;
 
   return `<!DOCTYPE html>
-<html lang="zh-CN" data-engine="${V5_VERSION}" data-style="${esc(styleId)}" data-school="${esc(school.id)}" data-layout="${esc(layout)}" data-composition="${esc(composition)}" data-motif="${esc(motif)}" data-art="${esc(art.kind)}" data-palette="${esc(pal.id)}" data-treatment="${esc(art.kind)}" data-viz="${esc(art.kind)}" data-slot="${esc(ctx.slot || 1)}" data-weather-source="${esc(sig.source)}" data-title-px="${t.size}" data-note-px="11" data-score-kind="static-structure" data-protect="${masks.length}" data-wx-ready="${content.weather.ready ? 1 : 0}" data-score="pending">
+<html lang="zh-CN" data-engine="${V5_VERSION}" data-style="${esc(styleId)}" data-school="${esc(school.id)}" data-layout="${esc(layout)}" data-composition="${esc(composition)}" data-motif="${esc(motif)}" data-art="${esc(art.kind)}" data-palette="${esc(pal.id)}" data-treatment="${esc(art.kind)}" data-viz="${esc(art.kind)}" data-slot="${esc(ctx.slot || 1)}" data-weather-source="${esc(sig.source)}" data-title-px="${t.size}" data-note-px="11" data-score-kind="static-structure" data-protect="${masks.length}" data-wx-ready="${content.weather.ready ? 1 : 0}" data-score="pending"${matAttrs}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -2016,6 +2029,7 @@ export function renderV5(ctx, c) {
 </head>
 <body>
 <main class="p mode-${pal.mode} c-${esc(composition)}">
+${matLayer ? materialDefs() : ''}
 ${photoHtml}
 <div class="v5-art" aria-hidden="true">${art.svg}</div>
 <div class="v5-grid" aria-hidden="true"></div>
@@ -2079,6 +2093,25 @@ export function analyzeCandidate(c) {
     && Number.isFinite(Number(c.art.coverage))
     && Number.isFinite(Number(c.art.linkage)));
 
+  const matPlan = materialPlan(c.styleId);
+  const matLayer = c.materialLayer || (c.material ? renderMaterialLayer(c.material) : null);
+  const matSafety = c.material
+    ? materialTextSafe(c.material, c.built.boxes || [], c.built.protection?.masks || [], c.palette)
+    : null;
+  const material = c.material ? {
+    id: c.material.id,
+    kind: c.material.kind,
+    role: c.material.role,
+    category: c.material.category,
+    treatment: c.material.treatment,
+    coverage: matSafety ? matSafety.coverage : (matLayer && matLayer.meta ? matLayer.meta.coverage : 0),
+    safe: matSafety ? matSafety.safe : true,
+    exposed: matSafety ? matSafety.exposed.length : 0,
+    source: c.material.attribution?.source || '',
+    fallback: Boolean(c.material.fallback),
+    plan: matPlan ? matPlan.id : null,
+  } : null;
+
   const hard = [];
   if (!required.every(Boolean)) hard.push('missing-required');
   if (forbidden) hard.push('forbidden-pattern');
@@ -2097,6 +2130,7 @@ export function analyzeCandidate(c) {
   if (!weatherFields) hard.push('weather-fields');
   if (!artBudget) hard.push('art-budget');
   if (!graphicOk) hard.push('graphic-params');
+  if (material && !material.safe) hard.push('material-text-unsafe');
 
   return {
     required,
@@ -2118,6 +2152,8 @@ export function analyzeCandidate(c) {
     fieldsOk,
     graphicOk,
     artBudget,
+    material,
+    materialPlan: matPlan ? matPlan.id : null,
     hard,
     htmlBytes: html.length,
     whitespace: c.built.whitespace,
@@ -2239,14 +2275,29 @@ function scoreCandidate(c, used, history) {
     + ((c.art.linkage ?? 0) < 0.7 ? 4 : 0)
     + (fieldRate < 1 ? 1 : 0);
 
-  const raw = 0.25 * compScore
-    + 0.2 * typeScore
-    + 0.15 * colorScore
-    + 0.15 * schoolScore
-    + 0.1 * historyScore
-    + 0.1 * weatherScore
-    + 0.05 * completeScore
-    - risk;
+  const matPlanForScore = materialPlan(c.styleId);
+  const matScore = c.material ? scoreMaterial(c.material, matPlanForScore) : null;
+  // 无图候选按“干净排版”给 70 分中位值：素材是可选层，不因缺席被判死，也不被系统偏爱。
+  const matTotal = matScore ? matScore.total : 70;
+
+  const raw = matPlanForScore
+    ? 0.22 * compScore
+      + 0.17 * typeScore
+      + 0.13 * colorScore
+      + 0.13 * schoolScore
+      + 0.09 * historyScore
+      + 0.09 * weatherScore
+      + 0.05 * completeScore
+      + 0.12 * matTotal
+      - risk
+    : 0.25 * compScore
+      + 0.2 * typeScore
+      + 0.15 * colorScore
+      + 0.15 * schoolScore
+      + 0.1 * historyScore
+      + 0.1 * weatherScore
+      + 0.05 * completeScore
+      - risk;
 
   const total = Math.min(STATIC_CEILING, Math.max(0, raw));
 
@@ -2264,6 +2315,8 @@ function scoreCandidate(c, used, history) {
     history: round1(historyScore),
     weather: round1(weatherScore),
     completeness: round1(completeScore),
+    material: matScore ? round1(matTotal) : null,
+    materialParts: matScore,
   };
 }
 
@@ -2272,6 +2325,7 @@ function hardRejects(c, used, history) {
   if (used.compositions.has(c.composition)) reasons.push('same-day-composition');
   if (used.arts.has(c.art.kind)) reasons.push('same-day-art');
   if (used.palettes.has(c.palette.id)) reasons.push('same-day-palette');
+  if (c.material && used.materials && used.materials.has(c.material.id)) reasons.push('same-day-material');
   const yesterday = history.last14[0];
   const yesterdaySchool = yesterday
     && (yesterday.school === c.school.id || (c.school.styleIds || []).includes(yesterday.school));
@@ -2308,7 +2362,7 @@ function pickOptions(school, variant, used) {
   return { comp, art, palVariant };
 }
 
-function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, force = null }) {
+function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, force = null, material = null }) {
   const picked = pickOptions(school, variant, used);
   const compId = (force && force.comp) || picked.comp;
   const artKind = (force && force.art) || picked.art;
@@ -2340,6 +2394,8 @@ function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, for
     art,
     built,
     content,
+    material,
+    materialLayer: material ? renderMaterialLayer(material) : null,
     html: '',
     report: null,
     score: null,
@@ -2348,6 +2404,11 @@ function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, for
 
   c.html = renderV5(ctx, c);
   c.report = analyzeCandidate(c);
+  // 素材可选层：万一内联图让单页超出体积上限，同参数重建无图版本，
+  // 而不是放宽体积门槛或让候选被淘汰。
+  if (material && c.report.hard.includes('html-size')) {
+    return buildCandidate({ ctx, school, sig, variant, used, dateKey, history, force, material: null });
+  }
   c.score = scoreCandidate(c, used, history);
   c.html = c.html.replace('data-score="pending"', `data-score="${c.score.total}"`);
 
@@ -2362,6 +2423,17 @@ function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, for
     score: c.score,
     scoreKind: 'static-structure',
     note: '静态结构评分，不是人工视觉评分。',
+    material: material ? {
+      id: material.id,
+      kind: material.kind,
+      category: material.category,
+      role: material.role,
+      treatment: material.treatment,
+      tone: material.tone,
+      fallback: Boolean(material.fallback),
+      attribution: material.attribution || null,
+      score: c.score.materialParts || null,
+    } : null,
     weather: {
       temp: sig.temp,
       hum: sig.hum,
@@ -2387,6 +2459,7 @@ export function planV5Slot(opts) {
     weatherSource = '',
     count = 4,
     maxCandidates = 4,
+    remoteMaterial = null,
   } = opts;
 
   const school = schoolForStyle(style.id);
@@ -2401,7 +2474,17 @@ export function planV5Slot(opts) {
     compositions: asSet(used.compositions),
     arts: asSet(used.arts),
     palettes: asSet(used.palettes),
+    materials: asSet(used.materials),
   };
+
+  const materialSlots = resolveMaterialSlots({
+    styleId: style.id,
+    seed: `${dateStr}:${style.id}:${sig.code ?? ''}:${sig.season || ''}:${ctx.weather && ctx.weather.cond ? 'w' : ''}`,
+    sig,
+    used: usedSets.materials,
+    remote: remoteMaterial,
+    count,
+  });
 
   const candidates = [];
   const rejected = [];
@@ -2418,6 +2501,7 @@ export function planV5Slot(opts) {
         used: usedSets,
         dateKey: dateStr,
         history,
+        material: materialSlots[variant] || null,
       });
       const combo = `${c.composition}|${c.art.kind}`;
       const hard = seenCombos.has(combo)
@@ -2450,6 +2534,15 @@ export function planV5Slot(opts) {
     chosen = primary;
   }
 
+  // 策展偏好（V5.1）：接入素材的流派里，如果带图候选与最高分相差 ≤2.5，
+  // 优先选带图候选——这是「素材作为可选层」的选片倾向，不修改候选分数本身。
+  const matBest = candidates
+    .filter((c) => c.material)
+    .sort((a, b) => b.score.total - a.score.total)[0] || null;
+  if (matBest && chosen && matBest !== chosen && chosen.score.total - matBest.score.total <= 2.5) {
+    chosen = matBest;
+  }
+
   if (!chosen) {
     // P0 兜底：不绕过任何硬检查，用固定安全构图和确定性参数再生成一次。
     try {
@@ -2463,6 +2556,7 @@ export function planV5Slot(opts) {
         used: usedSets,
         dateKey: dateStr,
         history,
+        material: null,
         force: { comp: 'fallback-grid', art: safeArt, palVariant: 'mono' },
       });
       const hard = hardRejects(fb, usedSets, history);

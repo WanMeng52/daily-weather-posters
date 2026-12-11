@@ -1,0 +1,296 @@
+{
+  "version": "5.1.0",
+  "note": "Local poster material plates, derived offline from the Unsplash photos already committed in assets/ (no network fetch at generation time). Grayscale 3:4 plates; stylised at render time (duotone / halftone / posterize / blend / grain).",
+  "pipeline": "crop 3:4 -> grayscale -> 360x480 -> webp (adaptive quality, plate <= 22KB)",
+  "categories": [
+    "architecture",
+    "nature",
+    "texture",
+    "object",
+    "abstract"
+  ],
+  "materials": [
+    {
+      "id": "arch-skyline",
+      "category": "architecture",
+      "file": "assets/materials/architecture/arch-skyline.webp",
+      "source": "assets/photo-1477959858617-67f85cf4f1df.jpg",
+      "tone": "mid",
+      "luma": 0.425,
+      "tags": [
+        "architecture"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "arch-facade",
+      "category": "architecture",
+      "file": "assets/materials/architecture/arch-facade.webp",
+      "source": "assets/photo-1486406146926-c627a92ad1ab.jpg",
+      "tone": "mid",
+      "luma": 0.448,
+      "tags": [
+        "architecture"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "arch-minimal",
+      "category": "architecture",
+      "file": "assets/materials/architecture/arch-minimal.webp",
+      "source": "assets/photo-1511818966892-d7d671e672a2.jpg",
+      "tone": "mid",
+      "luma": 0.458,
+      "tags": [
+        "architecture"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "arch-sky",
+      "category": "architecture",
+      "file": "assets/materials/architecture/arch-sky.webp",
+      "source": "assets/photo-1487958449943-2429e8be8625.jpg",
+      "tone": "light",
+      "luma": 0.779,
+      "tags": [
+        "architecture"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "arch-interior",
+      "category": "architecture",
+      "file": "assets/materials/architecture/arch-interior.webp",
+      "source": "assets/photo-1497366216548-37526070297c.jpg",
+      "tone": "mid",
+      "luma": 0.394,
+      "tags": [
+        "architecture"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "nat-range",
+      "category": "nature",
+      "file": "assets/materials/nature/nat-range.webp",
+      "source": "assets/photo-1501785888041-af3ef285b470.jpg",
+      "tone": "mid",
+      "luma": 0.568,
+      "tags": [
+        "nature"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "nat-dark",
+      "category": "nature",
+      "file": "assets/materials/nature/nat-dark.webp",
+      "source": "assets/photo-1526374965328-7f61d4dc18c5.jpg",
+      "tone": "dark",
+      "luma": 0.085,
+      "tags": [
+        "nature"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "nat-forest",
+      "category": "nature",
+      "file": "assets/materials/nature/nat-forest.webp",
+      "source": "assets/photo-1441974231531-c6227db76b6e.jpg",
+      "tone": "mid",
+      "luma": 0.366,
+      "tags": [
+        "nature"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "nat-canopy",
+      "category": "nature",
+      "file": "assets/materials/nature/nat-canopy.webp",
+      "source": "assets/photo-1600585154340-be6161a56a0c.jpg",
+      "tone": "mid",
+      "luma": 0.397,
+      "tags": [
+        "nature"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "tex-concrete",
+      "category": "texture",
+      "file": "assets/materials/texture/tex-concrete.webp",
+      "source": "assets/photo-1513694203232-719a280e022f.jpg",
+      "tone": "light",
+      "luma": 0.651,
+      "tags": [
+        "texture"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "tex-circuit",
+      "category": "texture",
+      "file": "assets/materials/texture/tex-circuit.webp",
+      "source": "assets/photo-1518770660439-4636190af475.jpg",
+      "tone": "mid",
+      "luma": 0.312,
+      "tags": [
+        "texture"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "tex-haze",
+      "category": "texture",
+      "file": "assets/materials/texture/tex-haze.webp",
+      "source": "assets/photo-1462331940025-496dfbfc7564.jpg",
+      "tone": "dark",
+      "luma": 0.244,
+      "tags": [
+        "texture"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "tex-field",
+      "category": "texture",
+      "file": "assets/materials/texture/tex-field.webp",
+      "source": "assets/photo-1483728642387-6c3bdd6c93e5.jpg",
+      "tone": "mid",
+      "luma": 0.425,
+      "tags": [
+        "texture"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "obj-device",
+      "category": "object",
+      "file": "assets/materials/object/obj-device.webp",
+      "source": "assets/photo-1550745165-9bc0b252726f.jpg",
+      "tone": "mid",
+      "luma": 0.3,
+      "tags": [
+        "object"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "obj-neon",
+      "category": "object",
+      "file": "assets/materials/object/obj-neon.webp",
+      "source": "assets/photo-1541701494587-cb58502866ab.jpg",
+      "tone": "mid",
+      "luma": 0.329,
+      "tags": [
+        "object"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "abs-gradient",
+      "category": "abstract",
+      "file": "assets/materials/abstract/abs-gradient.webp",
+      "source": "assets/photo-1618005182384-a83a8bd57fbe.jpg",
+      "tone": "mid",
+      "luma": 0.538,
+      "tags": [
+        "abstract"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "abs-void",
+      "category": "abstract",
+      "file": "assets/materials/abstract/abs-void.webp",
+      "source": "assets/photo-1451187580459-43490279c0fa.jpg",
+      "tone": "dark",
+      "luma": 0.112,
+      "tags": [
+        "abstract"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "abs-energy",
+      "category": "abstract",
+      "file": "assets/materials/abstract/abs-energy.webp",
+      "source": "assets/photo-1492684223066-81342ee5ff30.jpg",
+      "tone": "dark",
+      "luma": 0.282,
+      "tags": [
+        "abstract"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "abs-bluefield",
+      "category": "abstract",
+      "file": "assets/materials/abstract/abs-bluefield.webp",
+      "source": "assets/photo-1444080748397-f442aa95c3e5.jpg",
+      "tone": "dark",
+      "luma": 0.256,
+      "tags": [
+        "abstract"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    },
+    {
+      "id": "abs-mist",
+      "category": "abstract",
+      "file": "assets/materials/abstract/abs-mist.webp",
+      "source": "assets/photo-1470071459604-3b5ec3a7fe05.jpg",
+      "tone": "mid",
+      "luma": 0.451,
+      "tags": [
+        "abstract"
+      ],
+      "categorySource": "heuristic: palette + structure analysis of the committed local plate",
+      "license": "Unsplash License",
+      "author": null
+    }
+  ],
+  "license": "Unsplash License（来源照片已在仓库内，本地素材板离线可用）",
+  "authorNote": "旧版 CDN 抓取仅保存 Unsplash photo id；作者名可按 pageUrl 查询"
+}

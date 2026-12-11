@@ -23,6 +23,7 @@ import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WHEEL, SEASONS } from './season.mjs';
 import { planV5Slot, V5_VERSION } from './v5/engine.mjs';
+import { materialPlan } from './v5/materials.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ARCDIR = join(ROOT, 'archive');
@@ -564,11 +565,14 @@ function photoSeedKey(seed) {
 }
 
 /* 返回相对站点根的路径（如 assets/poster-xxx.jpg），失败时回落本地 Unsplash 图池 */
-async function fetchPhoto(seed) {
+async function fetchPhoto(seed, opts = {}) {
   mkdirSync(PHOTO_DIR, { recursive: true });
   const key = photoSeedKey(seed);
+  const w = Number(opts.w) || 800;
+  const q = Number(opts.q) || 60;
   /* 强制底图：按日期种子从 Unsplash 授权图池选一张，走官方 CDN 直链拉取
-     （URL 固定 w=800&q=60&fm=webp），下载到 assets/ 保证离线渲染稳定。 */
+     （默认 w=800&q=60&fm=webp；V5.1 素材层可传更小尺寸控制内联体积），
+     下载到 assets/ 保证离线渲染稳定。 */
   const pool = photoPool();
   const base = pool.length
     ? pool[hashSeed(key) % pool.length]
@@ -577,13 +581,14 @@ async function fetchPhoto(seed) {
   const id = idMatch
     ? idMatch[1]
     : PHOTO_POOL[hashSeed(key) % PHOTO_POOL.length].replace(/\.(?:jpe?g|png|webp)$/i, '');
-  /* 文件名保留 Unsplash photo id，photoLayer 才能回填同源直链 */
-  const name = `poster-${id}-${key}.webp`;
+  /* 文件名保留 Unsplash photo id，photoLayer 才能回填同源直链；尺寸变体带后缀避免缓存串味 */
+  const sizeTag = (w === 800 && q === 60) ? '' : `-w${w}q${q}`;
+  const name = `poster-${id}${sizeTag}-${key}.webp`;
   const abs = join(PHOTO_DIR, name);
   if (existsSync(abs)) {
     try { if (statSync(abs).size > 5000) return `assets/${name}`; } catch (e) {}
   }
-  const url = `https://images.unsplash.com/${id}?w=800&q=60&fm=webp`;
+  const url = `https://images.unsplash.com/${id}?w=${w}&q=${q}&fm=webp`;
   try {
     const res = await fetch(url, { redirect: 'follow' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -677,6 +682,32 @@ function pickPhoto() {
   const pool = photoPool();
   if (!pool.length) return '';
   return `assets/${pool[Math.floor(Math.random() * pool.length)]}`;
+}
+
+/* V5.1：为接入素材的流派尝试取一张外部素材。
+   复用既有 fetchPhoto（Unsplash CDN → assets/ 缓存 → 本地图池兜底）；
+   失败或超时一律返回 null，由引擎回落本地素材板 / 纯排版，日更绝不因图失败。 */
+async function materialRemoteFor(style, dateStr, slot) {
+  const plan = materialPlan(style && style.id);
+  if (!plan || !plan.remote) return null;
+  const seed = `material:${dateStr}:${style.id}:${slot}`;
+  try {
+    const rel = await Promise.race([
+      // 素材层用更小的 CDN 尺寸：base64 内联后仍要守住单页体积上限
+      fetchPhoto(seed, { w: 480, q: 52 }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('外部素材超时 9s')), 9000)),
+    ]);
+    if (!rel) return null;
+    const idMatch = /(photo-[0-9]{10,}-[0-9a-z]+)/i.exec(String(rel));
+    return {
+      path: rel,
+      photoId: idMatch ? idMatch[1] : null,
+      seed,
+    };
+  } catch (e) {
+    console.warn(`[V5.1] 外部素材不可用（${style.id}）：${e.message} — 回落本地素材板`);
+    return null;
+  }
 }
 
 /* Unsplash 官方 CDN 直链：强制输出 w=800&q=60&fm=webp（减小体积、降低内存）。
@@ -1785,9 +1816,10 @@ async function main() {
       idx, wx, photo, sponsor,
       pal: plan.pal, treat: plan.treat, viz: plan.viz, slot: plan.slot,
     });
+    const remoteMaterial = await materialRemoteFor(plan.style, dateStr, plan.slot);
     const v5 = planV5Slot({
       ctx, style: plan.style, dateStr, entries, used: {},
-      wx, weatherSource, maxCandidates: 4,
+      wx, weatherSource, maxCandidates: 4, remoteMaterial,
     });
     if (!v5.chosen) {
       const reason = `no-qualified-candidate: ${v5.reason}`;
@@ -1809,7 +1841,7 @@ async function main() {
 
   const created = [];
   const skipped = [];
-  const usedV5 = { compositions: new Set(), arts: new Set(), palettes: new Set() };
+  const usedV5 = { compositions: new Set(), arts: new Set(), palettes: new Set(), materials: new Set() };
 
   for (const plan of plans) {
     const file = plan.file || dailyPosterFile(dateStr, plan.slot);
@@ -1839,9 +1871,10 @@ async function main() {
       slot: plan.slot,
     });
 
+    const remoteMaterial = await materialRemoteFor(plan.style, dateStr, plan.slot);
     const v5 = planV5Slot({
       ctx, style: plan.style, dateStr, entries, used: usedV5,
-      wx, weatherSource, maxCandidates: 4,
+      wx, weatherSource, maxCandidates: 4, remoteMaterial,
     });
     if (!v5.chosen) {
       const reason = `no-qualified-candidate: ${v5.reason}`;
@@ -1866,6 +1899,7 @@ async function main() {
     usedV5.compositions.add(chosen.composition);
     usedV5.arts.add(chosen.art.kind);
     usedV5.palettes.add(chosen.palette.id);
+    if (chosen.material) usedV5.materials.add(chosen.material.id);
 
     const photoId = photoIdOf(photo);
     const rec = {
