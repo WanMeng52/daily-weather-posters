@@ -1,0 +1,9 @@
+{
+  "name": "hj-poster-studio",
+  "private": true,
+  "type": "module",
+  "description": "HJ-POSTER generative art studio · browser module + deterministic Node tests",
+  "scripts": {
+    "test": "node --test studio.test.mjs"
+  }
+}

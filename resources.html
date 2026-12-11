@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,follow">
-<title>STUDIO / 资源与互动实验室 — HJ-POSTER</title>
+<title>STUDIO / 资源与生成艺术 — HJ-POSTER</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="styles/style.css">
 <style>
@@ -71,7 +71,7 @@
   }
   .rs-facts li:last-child b{color:var(--accent-color)}
 
-  /* ---------------- Tab · 资源库 / 互动实验室 ---------------- */
+  /* ---------------- Tab · 资源库 / 生成艺术工作室 ---------------- */
   .rs-tabs{
     display:flex;gap:10px;margin:38px 0 0;padding-top:18px;
     border-top:1px solid var(--line-color);
@@ -110,14 +110,8 @@
     from{opacity:0;transform:translateY(8px)}
     to{opacity:1;transform:none}
   }
-  /* Studio 面板：控制台与预览区错峰渐显，比整块面板淡入更轻 */
+  /* Studio 面板渐显由 styles/studio.css 内部处理 */
   #panel-studio.is-enter{animation:none}
-  #panel-studio.is-enter .studio-console{animation:rs-studio-fade .44s cubic-bezier(.2,.8,.2,1) both}
-  #panel-studio.is-enter .studio-stage-wrap{animation:rs-studio-fade .52s .05s cubic-bezier(.2,.8,.2,1) both}
-  @keyframes rs-studio-fade{
-    from{opacity:0;transform:translateY(6px)}
-    to{opacity:1;transform:none}
-  }
   .rs-panel > .rs-sec:first-child{margin-top:40px}
 
   /* ---------------- 区块骨架 ---------------- */
@@ -363,457 +357,16 @@
   .rs-toast.is-on{opacity:1;visibility:visible;transform:translate(-50%,0)}
   .rs-toast svg{width:12px;height:12px;flex:0 0 auto}
 
-  /* ============================================================
-     00 · 互动实验室 INTERACTIVE STUDIO
-     控制台走站点全局令牌；预览海报自带三套独立色板
-     ============================================================ */
-  .rs-studio{margin-top:48px;scroll-margin-top:14px}
-  .studio-shell{
-    display:grid;grid-template-columns:330px minmax(0,1fr);
-    gap:16px;align-items:stretch;
-  }
-
-  /* ---------- 控制台 ---------- */
-  .studio-console{
-    position:relative;display:flex;flex-direction:column;gap:14px;min-width:0;
-    padding:18px;border:1px solid var(--line-color);
-    background:linear-gradient(180deg,
-      color-mix(in srgb,var(--panel-color) 82%,transparent),
-      color-mix(in srgb,var(--panel-color) 46%,transparent));
-  }
-  .studio-console::before{
-    content:"";position:absolute;left:-1px;top:-1px;width:34px;height:34px;
-    border-left:1px solid var(--accent-color);border-top:1px solid var(--accent-color);
-    pointer-events:none;
-  }
-  .studio-console-head{
-    display:flex;align-items:center;justify-content:space-between;gap:10px;
-    padding-bottom:12px;border-bottom:1px solid var(--line-color);
-  }
-  .studio-label{
-    font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute-color);
-  }
-  .studio-label b{font-weight:400;color:var(--text-color)}
-  .studio-status{
-    display:inline-flex;align-items:center;gap:6px;padding:3px 6px;
-    border:1px solid var(--line-color);font-size:7px;letter-spacing:.16em;
-    text-transform:uppercase;color:var(--mute-color);
-    transition:color .2s,border-color .2s;
-  }
-  .studio-status::before{
-    content:"";width:4px;height:4px;border-radius:50%;background:currentColor;
-  }
-  .studio-status[data-state="loading"]{
-    color:var(--accent-color);border-color:color-mix(in srgb,var(--accent-color) 55%,transparent);
-  }
-  .studio-status[data-state="loading"]::before{animation:studio-pulse .9s ease-in-out infinite}
-  .studio-status[data-state="live"]{
-    color:var(--accent-color);border-color:color-mix(in srgb,var(--accent-color) 55%,transparent);
-  }
-  .studio-status[data-state="error"]{color:#E5484D;border-color:#E5484D}
-  @keyframes studio-pulse{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
-
-  .studio-fields{display:grid;gap:14px}
-  .studio-field{display:grid;gap:8px;min-width:0}
-  .studio-field-label{
-    display:flex;align-items:baseline;justify-content:space-between;gap:10px;
-    font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute-color);
-  }
-  .studio-field-label em{font-style:normal;color:var(--accent-color)}
-  .studio-field-label span:last-child{
-    font-size:7px;letter-spacing:.12em;color:color-mix(in srgb,var(--mute-color) 76%,transparent);
-  }
-  .studio-input{
-    width:100%;padding:11px 12px;border-radius:0;
-    background:color-mix(in srgb,var(--bg-color) 62%,transparent);
-    border:1px solid color-mix(in srgb,var(--text-color) 18%,transparent);
-    color:var(--text-color);font-family:var(--rs-mono);font-size:12px;letter-spacing:.04em;
-    transition:border-color .2s,box-shadow .2s;
-  }
-  .studio-input::placeholder{color:var(--mute-color)}
-  .studio-input:focus{
-    outline:none;border-color:var(--accent-color);
-    box-shadow:0 0 0 1px var(--accent-color),0 0 26px -14px var(--accent-color);
-  }
-
-  .studio-accent{
-    display:flex;align-items:center;justify-content:space-between;gap:10px;
-    padding:8px 10px;border:1px solid color-mix(in srgb,var(--text-color) 14%,transparent);
-  }
-  .studio-accent-label{
-    font-family:var(--rs-mono);font-size:8px;letter-spacing:.16em;
-    text-transform:uppercase;color:var(--mute-color);
-  }
-  .studio-accent-label em{font-style:normal;color:var(--accent-color)}
-  .studio-accent-ctl{display:inline-flex;align-items:center;gap:8px}
-  .studio-accent-ctl code{
-    font-family:var(--rs-mono);font-size:9px;letter-spacing:.1em;color:var(--mute-color);
-    text-transform:uppercase;
-  }
-  .studio-color{
-    appearance:none;-webkit-appearance:none;width:36px;height:22px;padding:0;
-    border:1px solid color-mix(in srgb,var(--text-color) 26%,transparent);
-    background:transparent;cursor:pointer;
-  }
-  .studio-color::-webkit-color-swatch-wrapper{padding:0}
-  .studio-color::-webkit-color-swatch{border:0}
-  .studio-color::-moz-color-swatch{border:0}
-  .studio-color:focus-visible{outline:1px solid var(--accent-color);outline-offset:2px}
-
-  .studio-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
-  .studio-btn{
-    display:inline-flex;align-items:center;justify-content:center;gap:7px;
-    min-height:38px;padding:8px 10px;
-    border:1px solid color-mix(in srgb,var(--text-color) 24%,transparent);
-    background:transparent;color:var(--text-color);cursor:pointer;
-    font-family:var(--rs-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;
-    transition:color .2s,border-color .2s,background-color .2s,box-shadow .2s,transform .2s;
-  }
-  .studio-btn svg{width:12px;height:12px;flex:0 0 auto}
-  .studio-btn:hover:not(:disabled),.studio-btn:focus-visible{
-    outline:none;color:var(--accent-color);border-color:var(--accent-color);
-    box-shadow:0 0 22px -14px var(--accent-color);transform:translateY(-1px);
-  }
-  .studio-btn:active:not(:disabled){transform:translateY(0)}
-  .studio-btn--wide{grid-column:1/-1}
-  .studio-btn--accent{
-    background:var(--accent-color);border-color:var(--accent-color);
-    color:var(--bg-color);font-weight:700;
-  }
-  .studio-btn--accent:hover:not(:disabled),.studio-btn--accent:focus-visible{
-    color:var(--bg-color);border-color:var(--accent-color);
-    box-shadow:0 10px 26px -12px var(--accent-color);filter:brightness(1.06);
-  }
-  .studio-btn:disabled{opacity:.45;cursor:progress;transform:none;box-shadow:none}
-
-  .studio-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .studio-preset{
-    padding:7px 4px;border:1px solid color-mix(in srgb,var(--text-color) 14%,transparent);
-    background:transparent;color:var(--mute-color);cursor:pointer;
-    font-family:var(--rs-mono);font-size:7px;letter-spacing:.08em;text-transform:uppercase;
-    transition:color .2s,border-color .2s,background-color .2s;
-  }
-  .studio-preset b{
-    display:block;margin-bottom:2px;font-weight:400;font-size:6px;letter-spacing:.18em;opacity:.65;
-  }
-  .studio-preset:hover,.studio-preset:focus-visible{
-    outline:none;color:var(--text-color);border-color:var(--text-color);
-  }
-  .studio-preset.is-on{
-    color:var(--accent-color);border-color:var(--accent-color);
-    background:color-mix(in srgb,var(--accent-color) 10%,transparent);
-  }
-  .studio-hint{
-    margin:auto 0 0;padding-top:12px;border-top:1px solid var(--line-color);
-    font-size:8px;line-height:1.7;letter-spacing:.04em;color:var(--mute-color);
-  }
-  .studio-hint b{font-weight:400;color:var(--accent-color)}
-
-  /* ---------- 预览舞台 ---------- */
-  .studio-stage-wrap{display:flex;flex-direction:column;gap:9px;min-width:0}
-  .studio-stage{
-    position:relative;flex:1;display:grid;place-items:center;min-height:420px;
-    padding:clamp(16px,2.6vw,30px);overflow:hidden;
-    border:1px solid var(--line-color);
-    background-color:color-mix(in srgb,var(--panel-color) 34%,transparent);
-    background-image:
-      linear-gradient(color-mix(in srgb,var(--text-color) 7%,transparent) 1px,transparent 1px),
-      linear-gradient(90deg,color-mix(in srgb,var(--text-color) 7%,transparent) 1px,transparent 1px);
-    background-size:26px 26px;background-position:center;
-  }
-  .studio-stage::before,.studio-stage::after{
-    content:"";position:absolute;width:9px;height:9px;pointer-events:none;
-    border-color:color-mix(in srgb,var(--text-color) 34%,transparent);
-  }
-  .studio-stage::before{left:9px;top:9px;border-left:1px solid;border-top:1px solid}
-  .studio-stage::after{right:9px;bottom:9px;border-right:1px solid;border-bottom:1px solid}
-  .studio-meta{
-    display:flex;justify-content:space-between;gap:12px;
-    font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute-color);
-  }
-  .studio-meta b{font-weight:400;color:var(--accent-color)}
-
-  /* ---------- 3:4 海报画布 ---------- */
-  .studio-poster{
-    position:relative;width:min(100%,460px);aspect-ratio:3/4;overflow:hidden;
-    container-type:inline-size;isolation:isolate;
-    background:var(--sp-bg);color:var(--sp-ink);
-    box-shadow:0 30px 70px -34px rgba(0,0,0,.82),0 0 0 1px rgba(0,0,0,.08);
-  }
-  .studio-poster *{box-sizing:border-box}
-  .studio-poster .sp-top,
-  .studio-poster .sp-weather,
-  .studio-poster .sp-main,
-  .studio-poster .sp-foot{position:absolute}
-  .studio-poster .sp-top{display:flex;justify-content:space-between;gap:12px;z-index:3}
-  .studio-poster .sp-city{
-    display:block;max-width:64%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  }
-  .studio-poster .sp-index{white-space:nowrap}
-  .studio-poster .sp-weather{
-    display:flex;flex-direction:column;align-items:flex-end;text-align:right;
-    z-index:4;isolation:isolate;
-  }
-  .studio-poster .sp-weather > *{position:relative;z-index:1}
-  .studio-poster .sp-temp,
-  .studio-poster .sp-cond,
-  .studio-poster .sp-weather-meta,
-  .studio-poster .sp-weather-label{white-space:nowrap}
-  .studio-poster .sp-cond,
-  .studio-poster .sp-weather-meta{white-space:normal}
-  .studio-poster .sp-main{z-index:3;min-width:0}
-  .studio-poster .sp-title{
-    margin:0;font-weight:900;overflow-wrap:anywhere;hyphens:none;
-  }
-  .studio-poster .sp-sub{margin:0;overflow-wrap:anywhere}
-  .studio-poster .sp-foot{
-    display:flex;align-items:baseline;justify-content:space-between;gap:12px;z-index:3;
-  }
-  .studio-poster .sp-foot > span{white-space:nowrap}
-  .studio-poster .sp-foot-right{text-align:right}
-  .studio-poster .sp-deco{position:absolute;display:block;pointer-events:none;z-index:0}
-  .studio-poster .sp-frame{position:absolute;inset:0;pointer-events:none;z-index:2}
-  .studio-poster .sp-frame i{position:absolute;display:block}
-
-  /* 长文本自动降级 */
-  .studio-poster[data-title-long="1"]{--sp-title-scale:.82}
-  .studio-poster[data-title-long="2"]{--sp-title-scale:.64}
-  .studio-poster[data-sub-long="1"]{--sp-sub-scale:.88}
-  .studio-poster[data-sub-long="2"]{--sp-sub-scale:.76}
-  .studio-poster.is-swap{animation:studio-swap .42s cubic-bezier(.2,.8,.2,1)}
-  @keyframes studio-swap{
-    0%{opacity:.35;filter:brightness(1.35) contrast(1.08)}
-    100%{opacity:1;filter:none}
-  }
-
-  /* ---- 01 BAUHAUS ---- */
-  .studio-poster.style-bauhaus{
-    --sp-bg:#EFE6D3;--sp-ink:#141414;--sp-accent:#E23A2E;
-    --sp-alt:#1F49C8;--sp-warm:#F3C22F;--sp-line:rgba(20,20,20,.24);
-    --sp-title-size:17cqw;--sp-sub-size:2.4cqw;
-    background:var(--sp-bg);
-  }
-  .style-bauhaus .sp-frame{inset:3.2cqw;border:1px solid var(--sp-line)}
-  .style-bauhaus .sp-frame i{display:none}
-  .style-bauhaus .sp-top{
-    left:6.5cqw;right:6.5cqw;top:6.8cqw;
-    font-family:var(--rs-mono);font-size:1.75cqw;font-weight:700;
-    letter-spacing:.16em;text-transform:uppercase;
-  }
-  .style-bauhaus .sp-index{color:color-mix(in srgb,var(--sp-ink) 52%,transparent)}
-  .style-bauhaus .sp-weather{right:6.5cqw;top:15cqw;gap:.3cqw}
-  .style-bauhaus .sp-weather::before{
-    content:"";position:absolute;z-index:-1;width:24cqw;height:24cqw;border-radius:50%;
-    right:-4.5cqw;top:-4.2cqw;background:var(--sp-warm);
-  }
-  .style-bauhaus .sp-weather-label{
-    font-family:var(--rs-mono);font-size:1.3cqw;letter-spacing:.2em;
-    color:color-mix(in srgb,var(--sp-ink) 55%,transparent);
-  }
-  .style-bauhaus .sp-temp{
-    font-family:var(--rs-black);font-weight:900;font-size:9.5cqw;
-    line-height:.92;letter-spacing:-.04em;
-  }
-  .style-bauhaus .sp-cond{
-    max-width:24cqw;font-family:var(--rs-mono);font-size:1.55cqw;font-weight:700;
-    letter-spacing:.08em;text-transform:uppercase;
-  }
-  .style-bauhaus .sp-weather-meta{
-    max-width:24cqw;font-family:var(--rs-mono);font-size:1.2cqw;letter-spacing:.08em;
-    color:color-mix(in srgb,var(--sp-ink) 52%,transparent);
-  }
-  .style-bauhaus .sp-main{left:6.5cqw;right:6.5cqw;top:33cqw}
-  .style-bauhaus .sp-title{
-    font-family:var(--rs-black);
-    font-size:calc(var(--sp-title-size)*var(--sp-title-scale,1));
-    line-height:.83;letter-spacing:-.055em;text-transform:uppercase;
-  }
-  .style-bauhaus .sp-sub{
-    display:inline-block;margin-top:2.4cqw;padding:.8cqw 1.1cqw;background:var(--sp-warm);
-    font-family:var(--rs-mono);font-size:calc(var(--sp-sub-size)*var(--sp-sub-scale,1));
-    font-weight:700;letter-spacing:.14em;line-height:1.2;text-transform:uppercase;max-width:100%;
-  }
-  .style-bauhaus .sp-foot{
-    left:6.5cqw;right:6.5cqw;bottom:6.5cqw;
-    font-family:var(--rs-mono);font-size:1.45cqw;letter-spacing:.14em;text-transform:uppercase;
-  }
-  .style-bauhaus .sp-foot-left{color:color-mix(in srgb,var(--sp-ink) 58%,transparent)}
-  .style-bauhaus .sp-deco--a{
-    width:52cqw;height:52cqw;border-radius:50%;background:var(--sp-accent);
-    left:-16cqw;bottom:-16cqw;
-  }
-  .style-bauhaus .sp-deco--b{
-    width:27cqw;height:8cqw;background:var(--sp-alt);right:6.5cqw;bottom:12cqw;
-  }
-  .style-bauhaus .sp-deco--c{
-    width:14cqw;height:14cqw;border-radius:50%;background:var(--sp-warm);
-    left:6.5cqw;top:17cqw;
-  }
-
-  /* ---- 02 CYBER ---- */
-  .studio-poster.style-cyber{
-    --sp-bg:#05070A;--sp-ink:#E9FBFF;--sp-accent:#00F0FF;
-    --sp-alt:#FF2BD6;--sp-warm:#0BFF9E;--sp-line:rgba(0,240,255,.26);
-    --sp-title-size:15cqw;--sp-sub-size:2.15cqw;
-    color:var(--sp-ink);
-    background:
-      radial-gradient(75% 52% at 84% 6%,color-mix(in srgb,var(--sp-accent) 16%,transparent),transparent 68%),
-      radial-gradient(60% 45% at 4% 100%,color-mix(in srgb,var(--sp-alt) 10%,transparent),transparent 70%),
-      linear-gradient(180deg,#060A0F 0%,#030507 100%);
-  }
-  .style-cyber::before{
-    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.55;
-    background:repeating-linear-gradient(180deg,rgba(255,255,255,.04) 0 1px,transparent 1px 4px);
-  }
-  .style-cyber::after{
-    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
-    background-image:
-      linear-gradient(color-mix(in srgb,var(--sp-accent) 5%,transparent) 1px,transparent 1px),
-      linear-gradient(90deg,color-mix(in srgb,var(--sp-accent) 5%,transparent) 1px,transparent 1px);
-    background-size:8cqw 8cqw;
-  }
-  .style-cyber .sp-frame{inset:3.4cqw;border:1px solid color-mix(in srgb,var(--sp-accent) 26%,transparent)}
-  .style-cyber .sp-frame i{
-    width:5.2cqw;height:5.2cqw;border:0 solid var(--sp-accent);opacity:.85;
-  }
-  .style-cyber .sp-frame i:nth-child(1){left:-1px;top:-1px;border-left-width:.28cqw;border-top-width:.28cqw}
-  .style-cyber .sp-frame i:nth-child(2){right:-1px;top:-1px;border-right-width:.28cqw;border-top-width:.28cqw}
-  .style-cyber .sp-frame i:nth-child(3){left:-1px;bottom:-1px;border-left-width:.28cqw;border-bottom-width:.28cqw}
-  .style-cyber .sp-frame i:nth-child(4){right:-1px;bottom:-1px;border-right-width:.28cqw;border-bottom-width:.28cqw}
-  .style-cyber .sp-top{
-    left:7cqw;right:7cqw;top:7.5cqw;
-    font-family:var(--rs-mono);font-size:1.6cqw;letter-spacing:.14em;
-    text-transform:uppercase;color:var(--sp-accent);
-    text-shadow:0 0 1.4cqw color-mix(in srgb,var(--sp-accent) 45%,transparent);
-  }
-  .style-cyber .sp-index{color:color-mix(in srgb,var(--sp-ink) 58%,transparent);text-shadow:none}
-  .style-cyber .sp-weather{right:7cqw;top:14cqw;gap:.35cqw}
-  .style-cyber .sp-weather-label{
-    font-family:var(--rs-mono);font-size:1.3cqw;letter-spacing:.26em;color:var(--sp-alt);
-  }
-  .style-cyber .sp-temp{
-    font-family:var(--rs-mono);font-weight:800;font-size:9.6cqw;line-height:.95;
-    letter-spacing:-.05em;color:var(--sp-accent);
-    text-shadow:0 0 2.6cqw color-mix(in srgb,var(--sp-accent) 50%,transparent),0 0 7cqw color-mix(in srgb,var(--sp-accent) 18%,transparent);
-  }
-  .style-cyber .sp-cond{
-    max-width:26cqw;font-family:var(--rs-mono);font-size:1.65cqw;font-weight:700;
-    letter-spacing:.12em;text-transform:uppercase;
-  }
-  .style-cyber .sp-weather-meta{
-    max-width:26cqw;font-family:var(--rs-mono);font-size:1.2cqw;letter-spacing:.08em;
-    color:color-mix(in srgb,var(--sp-ink) 62%,transparent);
-  }
-  .style-cyber .sp-main{left:7cqw;right:7cqw;top:33cqw}
-  .style-cyber .sp-title{
-    font-family:var(--rs-mono);font-weight:800;
-    font-size:calc(var(--sp-title-size)*var(--sp-title-scale,1));
-    line-height:.95;letter-spacing:-.05em;text-transform:uppercase;color:#F4FEFF;
-    text-shadow:.26cqw 0 color-mix(in srgb,var(--sp-alt) 60%,transparent),-.26cqw 0 color-mix(in srgb,var(--sp-accent) 60%,transparent);
-  }
-  .style-cyber .sp-sub{
-    margin-top:2.2cqw;font-family:var(--rs-mono);
-    font-size:calc(var(--sp-sub-size)*var(--sp-sub-scale,1));
-    letter-spacing:.26em;line-height:1.5;text-transform:uppercase;color:var(--sp-accent);
-  }
-  .style-cyber .sp-sub::before{content:"// ";color:var(--sp-alt)}
-  .style-cyber .sp-foot{
-    left:7cqw;right:7cqw;bottom:6.5cqw;font-family:var(--rs-mono);
-    font-size:1.4cqw;letter-spacing:.14em;text-transform:uppercase;
-    color:color-mix(in srgb,var(--sp-ink) 65%,transparent);
-  }
-  .style-cyber .sp-foot-right{color:var(--sp-accent)}
-  .style-cyber .sp-deco--a{
-    left:7cqw;top:83cqw;width:16cqw;height:.7cqw;background:var(--sp-alt);opacity:.75;
-  }
-  .style-cyber .sp-deco--b{
-    left:7cqw;top:86cqw;width:9cqw;height:.7cqw;background:var(--sp-accent);opacity:.8;
-  }
-  .style-cyber .sp-deco--c{
-    right:7cqw;bottom:14cqw;width:1px;height:9cqw;
-    background:linear-gradient(var(--sp-accent),transparent);opacity:.6;
-  }
-
-  /* ---- 03 MINIMAL ---- */
-  .studio-poster.style-minimal{
-    --sp-bg:#F6F3EC;--sp-ink:#171513;--sp-accent:#9A6B3F;
-    --sp-alt:#C9C1B3;--sp-warm:#E8E1D2;--sp-line:rgba(23,21,19,.2);
-    --sp-title-size:15cqw;--sp-sub-size:1.65cqw;
-    color:var(--sp-ink);
-    background:linear-gradient(180deg,#F7F4ED,#F1EDE4);
-  }
-  .style-minimal .sp-frame{inset:3.8cqw;border:1px solid var(--sp-line)}
-  .style-minimal .sp-frame i{display:none}
-  .style-minimal .sp-top{
-    left:7.5cqw;right:7.5cqw;top:7.5cqw;font-family:var(--rs-mono);
-    font-size:1.45cqw;letter-spacing:.26em;text-transform:uppercase;color:#6E685E;
-  }
-  .style-minimal .sp-index{color:#9A9387}
-  .style-minimal .sp-weather{right:7.5cqw;top:12.5cqw;gap:.3cqw}
-  .style-minimal .sp-weather-label{
-    font-family:var(--rs-mono);font-size:1.2cqw;letter-spacing:.26em;color:var(--sp-accent);
-  }
-  .style-minimal .sp-temp{
-    font-family:Georgia,"Times New Roman",serif;font-weight:400;
-    font-size:8.6cqw;line-height:.95;letter-spacing:-.02em;
-  }
-  .style-minimal .sp-cond{
-    max-width:22cqw;font-family:var(--rs-mono);font-size:1.4cqw;
-    letter-spacing:.14em;text-transform:uppercase;
-  }
-  .style-minimal .sp-weather-meta{
-    max-width:22cqw;font-family:var(--rs-mono);font-size:1.15cqw;
-    letter-spacing:.06em;color:#8C8578;
-  }
-  .style-minimal .sp-main{left:8cqw;right:8cqw;top:34cqw;text-align:center}
-  .style-minimal .sp-title{
-    font-family:Georgia,"Times New Roman","Songti SC",serif;font-style:italic;font-weight:400;
-    font-size:calc(var(--sp-title-size)*var(--sp-title-scale,1));
-    line-height:.98;letter-spacing:-.025em;text-transform:none;color:#141210;
-  }
-  .style-minimal .sp-sub{
-    position:relative;margin-top:3.4cqw;font-family:var(--rs-mono);
-    font-size:calc(var(--sp-sub-size)*var(--sp-sub-scale,1));
-    letter-spacing:.32em;text-transform:uppercase;line-height:1.7;color:#6E685E;
-  }
-  .style-minimal .sp-sub::before{
-    content:"";position:absolute;left:50%;top:-2.6cqw;width:7cqw;height:1px;
-    transform:translateX(-50%);background:var(--sp-accent);opacity:.55;
-  }
-  .style-minimal .sp-foot{
-    left:7.5cqw;right:7.5cqw;bottom:6.8cqw;font-family:var(--rs-mono);
-    font-size:1.35cqw;letter-spacing:.16em;text-transform:uppercase;color:#827B6E;
-  }
-  .style-minimal .sp-foot-right{color:#4F4A42}
-  .style-minimal .sp-deco--a{
-    left:4.9cqw;top:18cqw;width:1px;height:62cqw;
-    background:linear-gradient(var(--sp-alt),transparent);opacity:.85;
-  }
-  .style-minimal .sp-deco--b{
-    left:7.5cqw;bottom:11.5cqw;width:1.2cqw;height:1.2cqw;background:var(--sp-accent);
-  }
-  .style-minimal .sp-deco--c{display:none}
+  /* Studio 样式独立维护于 styles/studio.css */
 
   /* ---------------- 响应式 ---------------- */
   @media(max-width:980px){
-    .studio-shell{grid-template-columns:1fr}
-    .studio-console{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-    .studio-console-head,.studio-fields,.studio-accent,.studio-actions,.studio-presets,.studio-hint{grid-column:1/-1}
-    .studio-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .studio-hint{margin:0}
-    .studio-stage{min-height:520px}
-    .studio-poster{max-width:420px}
     .rs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     .rs-paths{grid-template-columns:1fr}
     .rs-typo{grid-template-columns:150px minmax(0,1fr);gap:22px}
   }
   @media(max-width:720px){
     body.resources-page{padding:40px 16px 72px}
-    .studio-console{display:flex;flex-direction:column}
-    .studio-fields{grid-template-columns:1fr}
-    .studio-stage{min-height:0;padding:14px}
-    .studio-poster{width:min(100%,400px)}
-    .studio-meta{font-size:7px}
     .wrap{padding-top:22px}
     .rs-sec{margin-top:52px}
     .rs-sec-head{grid-template-columns:34px minmax(0,1fr);gap:10px}
@@ -829,10 +382,6 @@
     .rs-caption{letter-spacing:.12em}
   }
   @media(max-width:560px){
-    .studio-console{padding:14px}
-    .studio-actions{grid-template-columns:1fr}
-    .studio-btn--wide{grid-column:auto}
-    .studio-poster{width:min(100%,360px)}
     .rs-grid{grid-template-columns:1fr}
     .rs-stage{aspect-ratio:16/9;padding:18px}
     .rs-stage svg{width:min(38%,104px)}
@@ -851,6 +400,7 @@
 <link rel="stylesheet" href="styles/v41.css">
 <link rel="stylesheet" href="styles/site-quickbar.css">
 <link rel="stylesheet" href="styles/ux.css">
+<link rel="stylesheet" href="styles/studio.css">
 <script src="scripts/i18n.js" defer></script>
 <script src="scripts/site-nav.js" defer></script>
 <script src="scripts/site-quickbar.js" defer></script>
@@ -891,11 +441,11 @@
       <span class="rs-mode"><i aria-hidden="true"></i>HJ-POSTER · STUDIO MODE</span>
     </div>
 
-    <p class="rs-kicker">DESIGN ASSETS <span>/ 资源库与互动实验室</span></p>
-    <h1>Studio <em>/ 资源 &amp; 实验室</em></h1>
+    <p class="rs-kicker">DESIGN ASSETS <span>/ 资源库与生成艺术</span></p>
+    <h1>Studio <em>/ 资源 &amp; 生成艺术</em></h1>
     <p class="rs-lede">
       四枚可直接复制的内联 SVG 组件、三套免费商用的字体标本，以及三条被反复验证过的学习路径。
-      互动实验室在浏览器里实时合成天气海报，可自定义强调色与排版；其余资源全部离线可用：没有 iframe，没有第三方库。
+      生成艺术工作室在浏览器本地合成流场、地形与模块几何作品：三种算法、实时参数调校、确定性 seed 与 SVG / PNG 导出，没有 API、没有 AI 调用、没有第三方库。
     </p>
     <ul class="rs-facts">
       <li><b>04</b><span>UI Components</span></li>
@@ -905,111 +455,122 @@
     </ul>
   </header>
 
-  <div class="rs-tabs" role="tablist" aria-label="资源库与互动实验室切换">
+  <div class="rs-tabs" role="tablist" aria-label="资源库与生成艺术工作室切换">
     <button class="rs-tab is-on" id="tab-assets" type="button" role="tab" aria-selected="true" aria-controls="panel-assets" data-panel="assets">[ ASSETS / 资源库 ]</button>
-    <button class="rs-tab" id="tab-studio" type="button" role="tab" aria-selected="false" aria-controls="panel-studio" data-panel="studio">[ STUDIO / 互动实验室 ]</button>
+    <button class="rs-tab" id="tab-studio" type="button" role="tab" aria-selected="false" aria-controls="panel-studio" data-panel="studio">[ STUDIO / 生成艺术 ]</button>
   </div>
 
   <div class="rs-panel" id="panel-studio" role="tabpanel" aria-labelledby="tab-studio" hidden>
 
-  <!-- ==================== 00 · 互动实验室 ==================== -->
+  <!-- ==================== 00 · 生成艺术工作室 ==================== -->
   <section class="rs-sec rs-studio" id="studio" aria-labelledby="sec-studio">
     <div class="rs-sec-head">
       <span class="rs-num">00</span>
-      <h2 id="sec-studio">互动实验室 <em>/ INTERACTIVE STUDIO</em></h2>
-      <span class="rs-sec-note">LIVE · PURE CLIENT-SIDE</span>
+      <h2 id="sec-studio">生成艺术工作室 <em>/ GENERATIVE STUDIO</em></h2>
+      <span class="rs-sec-note">LIVE · BROWSER-SIDE · NO API</span>
     </div>
 
-    <div class="studio-shell">
-      <div class="studio-console">
-        <div class="studio-console-head">
-          <span class="studio-label"><b>CONTROL</b> / 控制台</span>
-          <span class="studio-status" id="studio-status" data-state="idle">IDLE</span>
-        </div>
-
-        <div class="studio-fields">
-          <label class="studio-field" for="studio-city">
-            <span class="studio-field-label"><span>城市 <em>/ CITY</em></span><span>OPEN-METEO</span></span>
-            <input class="studio-input" id="studio-city" name="studio-city" type="text" value="Changsha" maxlength="48" autocomplete="off" spellcheck="false" placeholder="Changsha">
-          </label>
-          <label class="studio-field" for="studio-title">
-            <span class="studio-field-label"><span>主标题 <em>/ TITLE</em></span><span id="studio-count-title">9 / 20</span></span>
-            <input class="studio-input" id="studio-title" name="studio-title" type="text" value="YOUR NAME" maxlength="20" autocomplete="off" spellcheck="false" placeholder="YOUR NAME">
-          </label>
-          <label class="studio-field" for="studio-sub">
-            <span class="studio-field-label"><span>副标题 <em>/ SUBTITLE</em></span><span id="studio-count-sub">20 / 40</span></span>
-            <input class="studio-input" id="studio-sub" name="studio-sub" type="text" value="DESIGN IS EVERYWHERE" maxlength="40" autocomplete="off" spellcheck="false" placeholder="DESIGN IS EVERYWHERE">
-          </label>
-        </div>
-
-        <div class="studio-accent">
-          <span class="studio-accent-label">强调色 <em>/ ACCENT</em></span>
-          <span class="studio-accent-ctl">
-            <input class="studio-color" id="studio-accent" type="color" value="#E23A2E" aria-label="海报强调色">
-            <code id="studio-accent-val">#E23A2E</code>
-          </span>
-        </div>
-
-        <div class="studio-actions">
-          <button class="studio-btn" id="studio-weather" type="button" title="获取输入城市的实时天气">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg>
-            <span>刷新天气</span>
-          </button>
-          <button class="studio-btn" id="studio-style" type="button" title="在 Bauhaus / Cyber / Minimal 之间循环">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 5.5h9M9 3l2.5 2.5L9 8"/><path d="M13.5 10.5h-9M7 8l-2.5 2.5L7 13"/></svg>
-            <span>切换排版</span>
-          </button>
-          <button class="studio-btn studio-btn--accent studio-btn--wide" id="studio-download" type="button" title="下载 1200×1600 PNG 海报">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2.5v7.5M5 7.5 8 10.5l3-3"/><path d="M2.5 12.5h11"/></svg>
-            <span>下载海报</span>
-          </button>
-        </div>
-
-        <div class="studio-presets" role="group" aria-label="海报排版预设">
-          <button class="studio-preset is-on" type="button" data-set-style="0" aria-pressed="true"><b>01</b>Bauhaus</button>
-          <button class="studio-preset" type="button" data-set-style="1" aria-pressed="false"><b>02</b>Cyber</button>
-          <button class="studio-preset" type="button" data-set-style="2" aria-pressed="false"><b>03</b>Minimal</button>
-        </div>
-
-        <p class="studio-hint" id="studio-hint" aria-live="polite">输入城市后点击刷新，实时天气来自 Open-Meteo。海报由浏览器本地渲染，下载尺寸 <b>1200 × 1600</b>。</p>
-      </div>
-
-      <div class="studio-stage-wrap">
-        <div class="studio-stage">
-          <div class="studio-poster style-bauhaus" id="studio-poster" role="img" aria-label="实时海报预览">
-            <span class="sp-deco sp-deco--a" aria-hidden="true"></span>
-            <span class="sp-deco sp-deco--b" aria-hidden="true"></span>
-            <span class="sp-deco sp-deco--c" aria-hidden="true"></span>
-            <div class="sp-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-
-            <div class="sp-top">
-              <span class="sp-city" id="sp-city">CHANGSHA</span>
-              <span class="sp-index" id="sp-index">HJ—POSTER / 001</span>
-            </div>
-
-            <div class="sp-weather" id="sp-weather" data-state="idle">
-              <span class="sp-weather-label">WEATHER / LIVE</span>
-              <span class="sp-temp" id="sp-temp">—°</span>
-              <span class="sp-cond" id="sp-cond">CLICK REFRESH</span>
-              <span class="sp-weather-meta" id="sp-weather-meta">OPEN-METEO · PENDING</span>
-            </div>
-
-            <div class="sp-main">
-              <h3 class="sp-title" id="sp-title">YOUR NAME</h3>
-              <p class="sp-sub" id="sp-sub">DESIGN IS EVERYWHERE</p>
-            </div>
-
-            <div class="sp-foot">
-              <span class="sp-foot-left" id="sp-date">2026 / 12 / 09</span>
-              <span class="sp-foot-right" id="sp-foot-right">BAUHAUS / 001</span>
+    <div class="studio-chrome" data-studio-root>
+      <header class="studio-top">
+        <label class="studio-title-field" for="studio-title">
+          <span class="studio-eyebrow">作品名称 / TITLE</span>
+          <input id="studio-title" type="text" maxlength="64" value="Untitled Composition" autocomplete="off" spellcheck="false" aria-label="作品名称">
+        </label>
+        <div class="studio-top__actions">
+          <button class="studio-btn" type="button" data-studio-action="randomize" title="随机生成参数、seed 与配色">随机生成</button>
+          <button class="studio-btn" type="button" data-studio-action="reset" title="恢复到当前算法默认值">重置</button>
+          <div class="studio-export" data-studio-export>
+            <button class="studio-btn studio-btn--primary" type="button" data-studio-action="export-menu" aria-haspopup="true" aria-expanded="false" aria-controls="studio-export-menu" title="导出当前作品">导出</button>
+            <div class="studio-export__menu" id="studio-export-menu" role="menu" aria-label="导出格式" hidden>
+              <button type="button" role="menuitem" data-studio-action="export-svg">SVG · 矢量</button>
+              <button type="button" role="menuitem" data-studio-action="export-png">PNG · 高清位图</button>
             </div>
           </div>
         </div>
-        <div class="studio-meta">
-          <span><b id="studio-style-name">STYLE 01 / BAUHAUS</b></span>
-          <span>3:4 · 1200 × 1600 · PNG</span>
+      </header>
+
+      <div class="studio-body">
+        <aside class="studio-col studio-col--left" aria-label="算法与预设">
+          <div class="studio-block">
+            <div class="studio-block__head"><span>算法</span><span>Algorithm</span></div>
+            <div class="studio-algos" role="group" aria-label="生成算法">
+              <button type="button" data-studio-algo="flow" aria-pressed="true" class="is-active">
+                <span class="studio-algo__idx">01</span>
+                <span class="studio-algo__name">流场</span>
+                <span class="studio-algo__en">Flow Field</span>
+              </button>
+              <button type="button" data-studio-algo="topo" aria-pressed="false">
+                <span class="studio-algo__idx">02</span>
+                <span class="studio-algo__name">地形</span>
+                <span class="studio-algo__en">Topography</span>
+              </button>
+              <button type="button" data-studio-algo="modular" aria-pressed="false">
+                <span class="studio-algo__idx">03</span>
+                <span class="studio-algo__name">模块几何</span>
+                <span class="studio-algo__en">Modular</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="studio-block">
+            <div class="studio-block__head"><span>艺术预设</span><span>Presets</span></div>
+            <div class="studio-presets" id="studio-presets" role="group" aria-label="艺术预设"></div>
+          </div>
+
+          <div class="studio-block studio-block--note">
+            <p class="studio-note">相同 seed 与参数会生成完全相同的作品。所有计算在本地浏览器完成。</p>
+          </div>
+        </aside>
+
+        <div class="studio-stage-col">
+          <div class="studio-stage" id="studio-stage">
+            <div class="studio-canvas-wrap" id="studio-canvas-wrap">
+              <canvas id="studio-canvas" role="img" aria-label="实时艺术画布">你的浏览器不支持 Canvas，无法显示生成作品。</canvas>
+            </div>
+          </div>
         </div>
+
+        <aside class="studio-col studio-col--right" aria-label="参数与颜色">
+          <details class="studio-fold" open>
+            <summary>参数 <span>Parameters</span></summary>
+            <div class="studio-sliders" id="studio-sliders"></div>
+          </details>
+
+          <details class="studio-fold" open>
+            <summary>颜色 <span>Color</span></summary>
+            <div class="studio-colors" id="studio-colors"></div>
+          </details>
+        </aside>
       </div>
+
+      <footer class="studio-foot">
+        <div class="studio-foot__group">
+          <label class="studio-seed" for="studio-seed">
+            <span class="studio-foot__label">SEED</span>
+            <input id="studio-seed" type="number" min="1" max="999999999" step="1" value="20261211" inputmode="numeric" aria-label="随机种子">
+          </label>
+          <button class="studio-icon-btn" type="button" id="studio-seed-random" title="随机 seed" aria-label="随机 seed">↻</button>
+
+          <label class="studio-select" for="studio-size">
+            <span class="studio-foot__label">画布</span>
+            <select id="studio-size" aria-label="画布尺寸"></select>
+          </label>
+
+          <div class="studio-zoom">
+            <span class="studio-foot__label">缩放</span>
+            <button type="button" data-studio-zoom="out" aria-label="缩小画布">−</button>
+            <button type="button" data-studio-zoom="fit" aria-label="适配画布">FIT</button>
+            <button type="button" data-studio-zoom="in" aria-label="放大画布">+</button>
+            <span class="studio-zoom__value" id="studio-zoom-value" aria-live="polite">FIT</span>
+          </div>
+        </div>
+
+        <div class="studio-foot__status">
+          <span id="studio-status" role="status" aria-live="polite"></span>
+          <span class="studio-foot__dot" aria-hidden="true"></span>
+          <span id="studio-stats"></span>
+        </div>
+      </footer>
     </div>
   </section>
   </div>
@@ -1264,7 +825,7 @@
     window.clearTimeout(timer);
     timer = window.setTimeout(function () { toast.classList.remove('is-on'); }, 1800);
   }
-  /* 供互动实验室复用同一枚 toast */
+  /* 供资源库复制提示复用同一枚 toast */
   window.rsToast = showToast;
 
   /* 去掉仅供页面定位的 id，再把标签换行，粘出来就是可读源码 */
@@ -1316,681 +877,9 @@
 })();
 </script>
 
+<script type="module" src="scripts/studio/studio.js"></script>
 <script>
-/* Interactive Studio: pure browser-side poster composition.
-   Weather is fetched on demand from Open-Meteo; no third-party libraries. */
-(function () {
-  'use strict';
-
-  function $(id) { return document.getElementById(id); }
-
-  var poster = $('studio-poster');
-  if (!poster) return;
-
-  var cityInput = $('studio-city');
-  var titleInput = $('studio-title');
-  var subInput = $('studio-sub');
-  var cityEl = $('sp-city');
-  var titleEl = $('sp-title');
-  var subEl = $('sp-sub');
-  var tempEl = $('sp-temp');
-  var condEl = $('sp-cond');
-  var metaEl = $('sp-weather-meta');
-  var dateEl = $('sp-date');
-  var footRight = $('sp-foot-right');
-  var weatherBlock = $('sp-weather');
-  var statusEl = $('studio-status');
-  var hintEl = $('studio-hint');
-  var weatherBtn = $('studio-weather');
-  var styleBtn = $('studio-style');
-  var downloadBtn = $('studio-download');
-  var accentInput = $('studio-accent');
-  var accentVal = $('studio-accent-val');
-  var styleName = $('studio-style-name');
-  var countTitle = $('studio-count-title');
-  var countSub = $('studio-count-sub');
-
-  var STYLES = [
-    { key: 'bauhaus', cls: 'style-bauhaus', label: 'STYLE 01 / BAUHAUS', foot: 'BAUHAUS / 001', accent: '#E23A2E' },
-    { key: 'cyber', cls: 'style-cyber', label: 'STYLE 02 / CYBER', foot: 'CYBER / 002', accent: '#00F0FF' },
-    { key: 'minimal', cls: 'style-minimal', label: 'STYLE 03 / MINIMAL', foot: 'MINIMAL / 003', accent: '#9A6B3F' }
-  ];
-
-  var styleIndex = 0;
-  var weather = null;
-  var inflight = null;
-  var accentTouched = false;
-
-  function pad2(n) { return n < 10 ? '0' + n : String(n); }
-
-  function toast(text) {
-    if (typeof window.rsToast === 'function') { window.rsToast(text); return; }
-    if (hintEl) hintEl.textContent = text;
-  }
-
-  function todayLabel() {
-    var d = new Date();
-    return d.getFullYear() + ' / ' + pad2(d.getMonth() + 1) + ' / ' + pad2(d.getDate());
-  }
-
-  function cleanValue(input, fallback) {
-    var v = input.value.replace(/\s+/g, ' ').trim();
-    return v || fallback;
-  }
-
-  function setStatus(state, label) {
-    if (statusEl) {
-      statusEl.dataset.state = state;
-      statusEl.textContent = label || state.toUpperCase();
-    }
-    if (weatherBlock) weatherBlock.dataset.state = state;
-  }
-
-  function setAccent(hex, touched) {
-    accentTouched = touched !== false;
-    if (accentInput) accentInput.value = hex;
-    if (accentVal) accentVal.textContent = hex.toUpperCase();
-    poster.style.setProperty('--sp-accent', hex);
-  }
-
-  function resetAccent(hex) {
-    accentTouched = false;
-    if (accentInput) accentInput.value = hex;
-    if (accentVal) accentVal.textContent = hex.toUpperCase();
-    poster.style.removeProperty('--sp-accent');
-  }
-
-  function weatherText(code) {
-    var map = {
-      0: 'CLEAR SKY', 1: 'MAINLY CLEAR', 2: 'PARTLY CLOUDY', 3: 'OVERCAST',
-      45: 'FOG', 48: 'RIME FOG', 51: 'LIGHT DRIZZLE', 53: 'DRIZZLE', 55: 'DENSE DRIZZLE',
-      56: 'FREEZING DRIZZLE', 57: 'FREEZING DRIZZLE', 61: 'LIGHT RAIN', 63: 'RAIN',
-      65: 'HEAVY RAIN', 66: 'FREEZING RAIN', 67: 'FREEZING RAIN', 71: 'LIGHT SNOW',
-      73: 'SNOW', 75: 'HEAVY SNOW', 77: 'SNOW GRAINS', 80: 'RAIN SHOWERS',
-      81: 'RAIN SHOWERS', 82: 'HEAVY SHOWERS', 85: 'SNOW SHOWERS', 86: 'SNOW SHOWERS',
-      95: 'THUNDERSTORM', 96: 'THUNDERSTORM HAIL', 99: 'THUNDERSTORM HAIL'
-    };
-    return map[code] || 'UNKNOWN';
-  }
-
-  function updateAria() {
-    var label = '实时海报预览：' + titleEl.textContent + '，' + subEl.textContent + '，' + cityEl.textContent;
-    if (weather) label += '，' + Math.round(weather.temp) + ' 摄氏度，' + weatherText(weather.code);
-    poster.setAttribute('aria-label', label);
-  }
-
-  function refreshPreview() {
-    var title = cleanValue(titleInput, 'YOUR NAME');
-    var sub = cleanValue(subInput, 'DESIGN IS EVERYWHERE');
-    var city = cleanValue(cityInput, 'CHANGSHA');
-
-    titleEl.textContent = title;
-    subEl.textContent = sub;
-    cityEl.textContent = city.toUpperCase();
-
-    var tl = Array.from(title).length;
-    var sl = Array.from(sub).length;
-    poster.setAttribute('data-title-long', tl > 14 ? '2' : tl > 9 ? '1' : '0');
-    poster.setAttribute('data-sub-long', sl > 30 ? '2' : sl > 20 ? '1' : '0');
-
-    if (countTitle) countTitle.textContent = tl + ' / 20';
-    if (countSub) countSub.textContent = sl + ' / 40';
-
-    if (!weather) dateEl.textContent = todayLabel();
-    updateAria();
-  }
-
-  function applyStyle(index, animate) {
-    styleIndex = ((index % STYLES.length) + STYLES.length) % STYLES.length;
-    var st = STYLES[styleIndex];
-    poster.classList.remove('style-bauhaus', 'style-cyber', 'style-minimal');
-    poster.classList.add(st.cls);
-    footRight.textContent = st.foot;
-    if (styleName) styleName.textContent = st.label;
-
-    if (animate !== false) {
-      poster.classList.remove('is-swap');
-      void poster.offsetWidth;
-      poster.classList.add('is-swap');
-    }
-
-    var presets = document.querySelectorAll('.studio-preset[data-set-style]');
-    for (var i = 0; i < presets.length; i++) {
-      var on = Number(presets[i].getAttribute('data-set-style')) === styleIndex;
-      presets[i].classList.toggle('is-on', on);
-      presets[i].setAttribute('aria-pressed', on ? 'true' : 'false');
-    }
-
-    if (!accentTouched) resetAccent(st.accent);
-  }
-
-  poster.addEventListener('animationend', function (e) {
-    if (e.animationName === 'studio-swap') poster.classList.remove('is-swap');
-  });
-
-  function paintWeather() {
-    if (!weather) return;
-    tempEl.textContent = Math.round(weather.temp) + '°';
-    condEl.textContent = weatherText(weather.code);
-    metaEl.textContent = 'HUM ' + Math.round(weather.humidity) + '% / WIND ' + Math.round(weather.wind) + ' KM/H';
-    cityEl.textContent = weather.name.toUpperCase();
-    if (weather.time) dateEl.textContent = weather.time.slice(0, 10).replace(/-/g, ' / ');
-    updateAria();
-  }
-
-  function resetWeather() {
-    weather = null;
-    tempEl.textContent = '—°';
-    condEl.textContent = 'CLICK REFRESH';
-    metaEl.textContent = 'OPEN-METEO · PENDING';
-    dateEl.textContent = todayLabel();
-    setStatus('idle', 'IDLE');
-  }
-
-  async function fetchWeather() {
-    var query = cleanValue(cityInput, '');
-    if (!query) { toast('请输入城市名'); cityInput.focus(); return; }
-    refreshPreview();
-
-    if (inflight && inflight.abort) inflight.abort();
-    var ctrl = new AbortController();
-    inflight = ctrl;
-    var timer = setTimeout(function () { ctrl.abort(); }, 10000);
-
-    weatherBtn.disabled = true;
-    setStatus('loading', 'LOADING');
-    hintEl.textContent = '正在解析 ' + query + ' 的经纬度…';
-
-    try {
-      var lang = /[\u4e00-\u9fff]/.test(query) ? 'zh' : 'en';
-      var geoUrl = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(query) +
-        '&count=1&language=' + lang + '&format=json';
-      var geoRes = await fetch(geoUrl, { signal: ctrl.signal, cache: 'no-store' });
-      if (!geoRes.ok) throw new Error('GEO ' + geoRes.status);
-      var geo = await geoRes.json();
-      var place = geo && geo.results && geo.results[0];
-      if (!place) {
-        var notFound = new Error('CITY_NOT_FOUND');
-        notFound.code = 'NOT_FOUND';
-        throw notFound;
-      }
-
-      hintEl.textContent = '正在获取 ' + place.name + ' 的实时天气…';
-      var wxUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + place.latitude +
-        '&longitude=' + place.longitude +
-        '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day' +
-        '&timezone=auto&forecast_days=1';
-      var wxRes = await fetch(wxUrl, { signal: ctrl.signal, cache: 'no-store' });
-      if (!wxRes.ok) throw new Error('WX ' + wxRes.status);
-      var data = await wxRes.json();
-      var cur = data && data.current;
-      if (!cur || typeof cur.temperature_2m !== 'number') throw new Error('NO_DATA');
-
-      weather = {
-        query: query,
-        name: place.name || query,
-        temp: cur.temperature_2m,
-        feels: cur.apparent_temperature,
-        humidity: cur.relative_humidity_2m,
-        wind: cur.wind_speed_10m,
-        code: cur.weather_code,
-        time: cur.time
-      };
-      paintWeather();
-      setStatus('live', 'LIVE');
-      hintEl.textContent = '天气已更新 · ' + weather.name + ' · 体感 ' + Math.round(weather.feels) +
-        '° · 数据来自 Open-Meteo';
-      toast('天气已更新 · ' + weather.name);
-    } catch (err) {
-      if (err && err.name === 'AbortError') {
-        if (inflight === ctrl) {
-          setStatus('error', 'TIME OUT');
-          hintEl.textContent = '请求超时，请检查网络后重试。';
-          toast('天气请求超时');
-        }
-      } else if (err && err.code === 'NOT_FOUND') {
-        setStatus('error', 'NOT FOUND');
-        hintEl.textContent = '没有找到「' + query + '」，试试英文城市名或更完整的名称。';
-        toast('未找到该城市');
-      } else {
-        setStatus('error', 'ERROR');
-        hintEl.textContent = '天气获取失败，请稍后重试或更换城市名。';
-        toast('天气获取失败');
-      }
-    } finally {
-      clearTimeout(timer);
-      if (inflight === ctrl) {
-        inflight = null;
-        weatherBtn.disabled = false;
-      }
-    }
-  }
-
-  /* ---------- Canvas export ---------- */
-
-  function readVar(cs, name, fallback) {
-    var v = cs.getPropertyValue(name);
-    return (v && v.trim()) || fallback;
-  }
-
-  function paletteOf(cs) {
-    return {
-      bg: readVar(cs, '--sp-bg', '#111214'),
-      ink: readVar(cs, '--sp-ink', '#F5F6F4'),
-      accent: readVar(cs, '--sp-accent', '#CCFF00'),
-      alt: readVar(cs, '--sp-alt', '#888888'),
-      warm: readVar(cs, '--sp-warm', '#FFFFFF'),
-      line: readVar(cs, '--sp-line', 'rgba(0,0,0,.2)')
-    };
-  }
-
-  /* 颜色工具：把 CSS 变量（可能被颜色选择器改写）换算成 Canvas 可用的 rgba */
-  function hexToRgb(hex) {
-    var h = String(hex || '').trim().replace(/^#/, '');
-    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-    if (!/^[0-9a-f]{6}$/i.test(h)) return null;
-    return [
-      parseInt(h.slice(0, 2), 16),
-      parseInt(h.slice(2, 4), 16),
-      parseInt(h.slice(4, 6), 16)
-    ];
-  }
-
-  function rgbaOf(color, alpha, fallback) {
-    var c = hexToRgb(color) || fallback || [255, 255, 255];
-    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + alpha + ')';
-  }
-
-  function shade(color, factor) {
-    var c = hexToRgb(color);
-    if (!c) return color;
-    for (var i = 0; i < 3; i++) {
-      c[i] = Math.max(0, Math.min(255, Math.round(c[i] * factor)));
-    }
-    return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
-  }
-
-  function circle(ctx, cx, cy, r) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  function corner(ctx, x, y, sx, sy, len, weight) {
-    ctx.beginPath();
-    ctx.moveTo(x + sx * len, y);
-    ctx.lineTo(x, y);
-    ctx.lineTo(x, y + sy * len);
-    ctx.lineWidth = weight;
-    ctx.stroke();
-  }
-
-  function drawBackground(ctx, key, p, W, H) {
-    var u = W / 100;
-    if (key === 'bauhaus') {
-      ctx.fillStyle = p.bg;
-      ctx.fillRect(0, 0, W, H);
-      // yellow disc behind the weather corner
-      ctx.fillStyle = p.warm;
-      circle(ctx, W - 14 * u, 22.8 * u, 12 * u);
-      // small yellow disc, upper-left (deco C)
-      circle(ctx, 13.5 * u, 24 * u, 7 * u);
-      // red disc, bottom-left
-      ctx.fillStyle = p.accent;
-      circle(ctx, 10 * u, H - 10 * u, 26 * u);
-      // blue bar, bottom-right
-      ctx.fillStyle = p.alt;
-      ctx.fillRect(W - 6.5 * u - 27 * u, H - 20 * u, 27 * u, 8 * u);
-      ctx.strokeStyle = p.line;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(3.2 * u, 3.2 * u, W - 6.4 * u, H - 6.4 * u);
-      return;
-    }
-
-    if (key === 'cyber') {
-      ctx.fillStyle = p.bg || '#05070A';
-      ctx.fillRect(0, 0, W, H);
-      var g = ctx.createRadialGradient(W * 0.84, H * 0.06, 0, W * 0.84, H * 0.06, W * 0.8);
-      g.addColorStop(0, rgbaOf(p.accent, .16, [0, 240, 255]));
-      g.addColorStop(1, rgbaOf(p.accent, 0, [0, 240, 255]));
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
-      var g2 = ctx.createRadialGradient(W * 0.04, H, 0, W * 0.04, H, W * 0.68);
-      g2.addColorStop(0, rgbaOf(p.alt, .1, [255, 43, 214]));
-      g2.addColorStop(1, rgbaOf(p.alt, 0, [255, 43, 214]));
-      ctx.fillStyle = g2;
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.strokeStyle = rgbaOf(p.accent, .05, [0, 240, 255]);
-      ctx.lineWidth = 1;
-      var x, y;
-      for (x = 0; x <= W; x += 8 * u) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-      }
-      for (y = 0; y <= H; y += 8 * u) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-      }
-
-      ctx.fillStyle = 'rgba(255,255,255,.035)';
-      for (y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
-
-      ctx.strokeStyle = rgbaOf(p.accent, .26, [0, 240, 255]);
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(3.4 * u, 3.4 * u, W - 6.8 * u, H - 6.8 * u);
-      ctx.strokeStyle = p.accent;
-      corner(ctx, 3.4 * u, 3.4 * u, 1, 1, 5.2 * u, 3.2);
-      corner(ctx, W - 3.4 * u, 3.4 * u, -1, 1, 5.2 * u, 3.2);
-      corner(ctx, 3.4 * u, H - 3.4 * u, 1, -1, 5.2 * u, 3.2);
-      corner(ctx, W - 3.4 * u, H - 3.4 * u, -1, -1, 5.2 * u, 3.2);
-
-      ctx.globalAlpha = 0.75;
-      ctx.fillStyle = p.alt;
-      ctx.fillRect(7 * u, 83 * u, 16 * u, 0.7 * u);
-      ctx.globalAlpha = 0.8;
-      ctx.fillStyle = p.accent;
-      ctx.fillRect(7 * u, 86 * u, 9 * u, 0.7 * u);
-      ctx.globalAlpha = 0.6;
-      var lg = ctx.createLinearGradient(0, H - 23 * u, 0, H - 14 * u);
-      lg.addColorStop(0, p.accent);
-      lg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = lg;
-      ctx.fillRect(W - 7 * u, H - 23 * u, 1.5, 9 * u);
-      ctx.globalAlpha = 1;
-      return;
-    }
-
-    // minimal: warm paper, fine frame, a single vertical rule
-    var bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, p.bg || '#F7F4ED');
-    bg.addColorStop(1, shade(p.bg || '#F7F4ED', .972));
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(67,59,47,.6)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(3.8 * u, 3.8 * u, W - 7.6 * u, H - 7.6 * u);
-    ctx.strokeStyle = 'rgba(201,193,179,.9)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(4.9 * u, 18 * u);
-    ctx.lineTo(4.9 * u, 80 * u);
-    ctx.stroke();
-    ctx.fillStyle = p.accent;
-    ctx.fillRect(7.5 * u, H - 12.7 * u, 1.2 * u, 1.2 * u);
-  }
-
-  function transformText(text, transform) {
-    if (transform === 'uppercase') return text.toUpperCase();
-    if (transform === 'lowercase') return text.toLowerCase();
-    if (transform === 'capitalize') {
-      return text.replace(/(^|\s)\S/g, function (m) { return m.toUpperCase(); });
-    }
-    return text;
-  }
-
-  function fontOf(cs, scale) {
-    var size = (parseFloat(cs.fontSize) || 16) * scale;
-    return (cs.fontStyle || 'normal') + ' ' + (cs.fontWeight || '400') + ' ' +
-      size + 'px ' + cs.fontFamily;
-  }
-
-  function lineHeightOf(cs, scale) {
-    var lh = parseFloat(cs.lineHeight);
-    if (!isFinite(lh)) lh = (parseFloat(cs.fontSize) || 16) * 1.2;
-    return lh * scale;
-  }
-
-  function wrapText(ctx, text, maxWidth) {
-    if (!text) return [''];
-    var lines = [];
-    var paras = String(text).split('\n');
-    for (var p = 0; p < paras.length; p++) {
-      var words = paras[p].split(/(\s+)/);
-      var line = '';
-      for (var i = 0; i < words.length; i++) {
-        var token = words[i];
-        if (!token) continue;
-        var candidate = line + token;
-        if (line && ctx.measureText(candidate).width > maxWidth) {
-          lines.push(line.replace(/\s+$/, ''));
-          line = token.replace(/^\s+/, '');
-        } else {
-          line = candidate;
-        }
-        while (line.length > 1 && ctx.measureText(line).width > maxWidth) {
-          var cut = line.length - 1;
-          while (cut > 1 && ctx.measureText(line.slice(0, cut)).width > maxWidth) cut--;
-          lines.push(line.slice(0, cut));
-          line = line.slice(cut);
-        }
-      }
-      lines.push(line.replace(/\s+$/, ''));
-    }
-    return lines;
-  }
-
-  function drawTextBox(ctx, posterRect, el, scale, opts) {
-    if (!el) return;
-    var r = el.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-
-    var cs = getComputedStyle(el);
-    var padL = (parseFloat(cs.paddingLeft) || 0) * scale;
-    var padR = (parseFloat(cs.paddingRight) || 0) * scale;
-    var padT = (parseFloat(cs.paddingTop) || 0) * scale;
-
-    var x = (r.left - posterRect.left) * scale;
-    var y = (r.top - posterRect.top) * scale;
-    var w = r.width * scale;
-    var h = r.height * scale;
-
-    var fs = (parseFloat(cs.fontSize) || 16) * scale;
-    var lh = lineHeightOf(cs, scale);
-
-    var text = transformText(el.textContent || '', cs.textTransform);
-    if (opts && opts.prefix) text = opts.prefix + text;
-
-    if (opts && opts.background) {
-      var bg = typeof opts.background === 'string' ? opts.background : cs.backgroundColor;
-      if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
-        ctx.save();
-        ctx.fillStyle = bg;
-        ctx.fillRect(x, y, w, h);
-        ctx.restore();
-      }
-    }
-
-    var contentX = x + padL;
-    var contentY = y + padT;
-    var contentW = Math.max(1, w - padL - padR);
-
-    ctx.save();
-    ctx.font = fontOf(cs, scale);
-    ctx.fillStyle = cs.color;
-    ctx.textBaseline = 'top';
-    if ('letterSpacing' in ctx) {
-      var ls = parseFloat(cs.letterSpacing);
-      ctx.letterSpacing = (isFinite(ls) ? ls * scale : 0) + 'px';
-    }
-
-    var align = cs.textAlign;
-    var tx = contentX;
-    if (align === 'center') tx = contentX + contentW / 2;
-    else if (align === 'right' || align === 'end') tx = contentX + contentW;
-    ctx.textAlign = align === 'center' ? 'center' : (align === 'right' || align === 'end') ? 'right' : 'left';
-
-    var maxW = (opts && opts.nowrap) ? 999999 : contentW;
-    var limitW = (opts && opts.ellipsis) ? contentW : maxW;
-
-    if (opts && opts.ellipsis && ctx.measureText(text).width > limitW) {
-      var cut = text.length;
-      while (cut > 1 && ctx.measureText(text.slice(0, cut) + '…').width > limitW) cut--;
-      text = text.slice(0, cut) + '…';
-    }
-
-    var lines = wrapText(ctx, text, maxW);
-    var top = contentY + (lh - fs) / 2;
-
-    if (opts && opts.glow) {
-      ctx.shadowColor = opts.glow;
-      ctx.shadowBlur = 26;
-    }
-
-    for (var i = 0; i < lines.length; i++) {
-      var ly = top + i * lh;
-      if (opts && opts.glitchColors) {
-        var off = opts.glitchOffset || 2.6;
-        ctx.fillStyle = opts.glitchColors[0];
-        ctx.fillText(lines[i], tx - off, ly);
-        ctx.fillStyle = opts.glitchColors[1];
-        ctx.fillText(lines[i], tx + off, ly);
-        ctx.fillStyle = cs.color;
-        ctx.fillText(lines[i], tx, ly);
-      } else {
-        ctx.fillText(lines[i], tx, ly);
-      }
-    }
-    ctx.restore();
-  }
-
-  function slugify(s) {
-    return String(s).trim().toLowerCase()
-      .replace(/[^\w\u4e00-\u9fff-]+/g, '-')
-      .replace(/^-+|-+$/g, '').slice(0, 24) || 'poster';
-  }
-
-  function downloadPoster() {
-    refreshPreview();
-    var rect = poster.getBoundingClientRect();
-    if (!rect.width || !rect.height) { toast('预览尚未就绪'); return; }
-
-    var W = 1200;
-    var H = 1600;
-    var canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) { toast('当前浏览器不支持 Canvas'); return; }
-
-    var cs = getComputedStyle(poster);
-    var key = STYLES[styleIndex].key;
-    var palette = paletteOf(cs);
-    var scale = W / rect.width;
-    var u = W / 100;
-
-    drawBackground(ctx, key, palette, W, H);
-
-    if (key === 'minimal') {
-      var sr = subEl.getBoundingClientRect();
-      if (sr.width) {
-        var cx = (sr.left + sr.width / 2 - rect.left) * scale;
-        var sy = (sr.top - rect.top) * scale - 2.6 * u;
-        ctx.save();
-        ctx.strokeStyle = palette.accent;
-        ctx.globalAlpha = 0.55;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx - 3.5 * u, sy);
-        ctx.lineTo(cx + 3.5 * u, sy);
-        ctx.stroke();
-        ctx.restore();
-      }
-    }
-
-    drawTextBox(ctx, rect, cityEl, scale, { nowrap: true, ellipsis: true });
-    drawTextBox(ctx, rect, $('sp-index'), scale, { nowrap: true, ellipsis: true });
-    drawTextBox(ctx, rect, $('sp-weather-label'), scale, { nowrap: true });
-    drawTextBox(ctx, rect, tempEl, scale, {
-      nowrap: true,
-      glow: key === 'cyber' ? rgbaOf(palette.accent, .55, [0, 240, 255]) : null
-    });
-    drawTextBox(ctx, rect, condEl, scale, {});
-    drawTextBox(ctx, rect, metaEl, scale, {});
-    drawTextBox(ctx, rect, titleEl, scale, key === 'cyber' ? {
-      glitchColors: [
-        rgbaOf(palette.alt, .65, [255, 43, 214]),
-        rgbaOf(palette.accent, .65, [0, 240, 255])
-      ],
-      glitchOffset: W * 0.0026
-    } : {});
-    drawTextBox(ctx, rect, subEl, scale, {
-      prefix: key === 'cyber' ? '// ' : '',
-      background: key === 'bauhaus' ? palette.warm : false
-    });
-    drawTextBox(ctx, rect, dateEl, scale, { nowrap: true });
-    drawTextBox(ctx, rect, footRight, scale, { nowrap: true });
-
-    var d = new Date();
-    var filename = 'hj-poster-' + key + '-' + slugify(cleanValue(cityInput, 'city')) + '-' +
-      d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.png';
-
-    if (canvas.toBlob) {
-      canvas.toBlob(function (blob) {
-        if (!blob) { toast('导出失败，请重试'); return; }
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        toast('海报已下载 · 1200 × 1600');
-      }, 'image/png');
-    } else {
-      var a2 = document.createElement('a');
-      a2.href = canvas.toDataURL('image/png');
-      a2.download = filename;
-      document.body.appendChild(a2);
-      a2.click();
-      document.body.removeChild(a2);
-      toast('海报已下载');
-    }
-  }
-
-  /* ---------- wiring ---------- */
-
-  titleInput.addEventListener('input', refreshPreview);
-  subInput.addEventListener('input', refreshPreview);
-
-  cityInput.addEventListener('input', function () {
-    var v = cleanValue(cityInput, '');
-    if (weather && v !== weather.query) {
-      resetWeather();
-      hintEl.textContent = '城市已修改，点击「刷新天气」获取新的实时数据。';
-    }
-    refreshPreview();
-  });
-
-  cityInput.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      fetchWeather();
-    }
-  });
-
-  weatherBtn.addEventListener('click', fetchWeather);
-  styleBtn.addEventListener('click', function () { applyStyle(styleIndex + 1); });
-  downloadBtn.addEventListener('click', downloadPoster);
-
-  if (accentInput) {
-    accentInput.addEventListener('input', function () {
-      setAccent(accentInput.value, true);
-    });
-  }
-
-  Array.prototype.forEach.call(document.querySelectorAll('.studio-preset[data-set-style]'), function (btn) {
-    btn.addEventListener('click', function () {
-      applyStyle(Number(btn.getAttribute('data-set-style')));
-    });
-  });
-
-  applyStyle(0, false);
-  refreshPreview();
-  setStatus('idle', 'IDLE');
-})();
-</script>
-<script>
-/* Tabs · 资源库 / 互动实验室：极简 display 切换 */
+/* Tabs · 资源库 / 生成艺术工作室：极简 display 切换 */
 (function () {
   'use strict';
 
