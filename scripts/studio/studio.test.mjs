@@ -14,23 +14,41 @@ import { fileURLToPath } from 'node:url';
 import {
   ALGORITHMS,
   ALGO_ORDER,
+  CURATED_PALETTES,
   DEFAULT_SEED,
+  DEFAULT_STYLE,
   MAX_PATHS,
   MAX_POINTS,
+  MODE_ORDER,
+  RENDER_MODES,
   SIZE_OPTIONS,
+  STYLE_DEFS,
   buildScene,
   createRng,
   defaultsFor,
+  modesFor,
   normalizeColors,
   normalizeHex,
+  normalizeImage,
   normalizeParams,
+  normalizeRenderMode,
   normalizeSeed,
+  normalizeStyle,
   presetList,
+  presetPayload,
   randomizeArtwork,
   resolvePreset,
+  sanitizeUserPreset,
   sizeById
 } from './engine.js';
-import { paintScene, sceneToSVG, STROKE_REFERENCE, strokeWidthFor } from './render.js';
+import {
+  hexToRgb,
+  mixHex,
+  paintScene,
+  sceneToSVG,
+  STROKE_REFERENCE,
+  strokeWidthFor
+} from './render.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = resolve(HERE, '..', '..');
@@ -44,6 +62,59 @@ function scene(algoId, params, seed, sizeId) {
     seed: seed == null ? DEFAULT_SEED : seed,
     sizeId: sizeId || 'square'
   });
+}
+
+/** Minimal Canvas2D recorder for image/style projection tests. */
+function imageContextMock(seen) {
+  if (!Array.isArray(seen.widths)) seen.widths = [];
+  if (!Array.isArray(seen.alphas)) seen.alphas = [];
+  const state = {};
+  return {
+    save() {},
+    restore() {},
+    setTransform() {},
+    clearRect() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    closePath() {},
+    rect() {},
+    clip() {
+      seen.clip = (seen.clip || 0) + 1;
+    },
+    drawImage() {
+      seen.drawImage = (seen.drawImage || 0) + 1;
+    },
+    fill() {},
+    stroke() {},
+    fillRect() {},
+    set fillStyle(v) {
+      state.fill = v;
+    },
+    get fillStyle() {
+      return state.fill;
+    },
+    set strokeStyle(v) {
+      state.stroke = v;
+    },
+    get strokeStyle() {
+      return state.stroke;
+    },
+    set lineWidth(v) {
+      seen.widths.push(v);
+    },
+    get lineWidth() {
+      return 0;
+    },
+    set globalAlpha(v) {
+      seen.alphas.push(v);
+    },
+    get globalAlpha() {
+      return state.alpha;
+    },
+    set lineCap(v) {},
+    set lineJoin(v) {}
+  };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -257,7 +328,7 @@ test('advanced algorithms export real SVG geometry with bounded strokes', () => 
     assert.ok(!svg.includes('NaN'));
     const widths = [...svg.matchAll(/stroke-width="([0-9.]+)"/g)].map((m) => Number(m[1]));
     assert.ok(widths.length > 0, algoId + ' SVG must stroke paths');
-    for (const width of widths) assert.ok(width >= 0.5 && width <= 2, algoId + ' stroke width ' + width);
+    for (const width of widths) assert.ok(width >= 0.3 && width <= 2, algoId + ' stroke width ' + width);
   }
 });
 
@@ -389,6 +460,208 @@ test('PNG painter fills the background and strokes geometry', () => {
 });
 
 /* -------------------------------------------------------------------------- */
+/* V4.4.3 · render modes, palettes, style, image and saved presets             */
+/* -------------------------------------------------------------------------- */
+
+test('the sculptural algorithms expose wireframe, solid and hybrid modes', () => {
+  assert.deepEqual(MODE_ORDER, ['wireframe', 'solid', 'hybrid']);
+  assert.deepEqual(RENDER_MODES.map((m) => m.id), MODE_ORDER);
+  for (const mode of RENDER_MODES) assert.ok(mode.zh && mode.en, mode.id + ' needs bilingual labels');
+
+  for (const algoId of ['flow', 'topo', 'modular']) {
+    assert.deepEqual(modesFor(algoId), ['wireframe'], algoId + ' stays wireframe only');
+    assert.equal(normalizeRenderMode(algoId, 'solid'), 'wireframe', algoId + ' rejects unsupported modes');
+  }
+  for (const algoId of ['silk', 'terrain', 'arch']) {
+    assert.deepEqual(modesFor(algoId), MODE_ORDER, algoId + ' supports all three modes');
+    assert.equal(normalizeRenderMode(algoId, 'nope'), ALGORITHMS[algoId].defaultMode);
+    assert.equal(normalizeRenderMode(algoId, undefined), ALGORITHMS[algoId].defaultMode);
+  }
+});
+
+test('solid and hybrid modes build closed filled faces, wireframe stays pure', () => {
+  for (const algoId of ['silk', 'terrain', 'arch']) {
+    const opts = { algoId, params: defaultsFor(algoId).params, colors: defaultsFor(algoId).colors, seed: 4321, sizeId: 'wide' };
+    const wire = buildScene({ ...opts, renderMode: 'wireframe' });
+    const solid = buildScene({ ...opts, renderMode: 'solid' });
+    const hybrid = buildScene({ ...opts, renderMode: 'hybrid' });
+
+    assert.equal(wire.paths.every((p) => p.fill === null), true, algoId + ' wireframe must not fill');
+    assert.equal(solid.paths.some((p) => p.fill !== null), true, algoId + ' solid needs filled faces');
+    assert.equal(hybrid.paths.some((p) => p.fill !== null), true, algoId + ' hybrid needs filled faces');
+    assert.equal(hybrid.paths.some((p) => p.stroke !== null), true, algoId + ' hybrid needs strokes');
+
+    for (const path of solid.paths) {
+      if (!path.fill) continue;
+      assert.equal(path.closed, true, algoId + ' filled faces must be closed');
+      assert.ok(path.lines.length >= 1);
+    }
+
+    // Same mode + seed is deterministic; mode switches really change geometry.
+    const again = buildScene({ ...opts, renderMode: 'solid' });
+    assert.equal(JSON.stringify(solid), JSON.stringify(again), algoId + ' solid must reproduce');
+    assert.notEqual(JSON.stringify(wire.paths), JSON.stringify(solid.paths), algoId + ' modes must differ');
+
+    const svg = sceneToSVG(solid);
+    assert.ok(/fill="#[0-9a-f]{6}"/.test(svg), algoId + ' solid SVG must contain filled faces');
+    assert.ok(!svg.includes('fill="none"') || svg.includes('<path '));
+  }
+});
+
+test('curated palettes ship twelve distinct, valid swatches', () => {
+  assert.equal(CURATED_PALETTES.length, 12);
+  const ids = new Set();
+  const triples = new Set();
+  for (const palette of CURATED_PALETTES) {
+    assert.ok(!ids.has(palette.id), 'duplicate palette id ' + palette.id);
+    ids.add(palette.id);
+    assert.ok(palette.nameZh && palette.nameEn, palette.id + ' needs bilingual labels');
+    for (const key of ['bg', 'ink', 'accent']) {
+      assert.match(palette[key], /^#[0-9a-f]{6}$/, palette.id + ' ' + key);
+    }
+    assert.notEqual(palette.ink, palette.bg, palette.id + ' ink must be visible on its ground');
+    triples.add(palette.bg + palette.ink + palette.accent);
+  }
+  assert.equal(triples.size, 12, 'palettes must be genuinely different');
+  assert.ok(CURATED_PALETTES.some((p) => p.id === 'silver'), 'silver palette is the house default');
+});
+
+test('style controls clamp to their ranges and repaint both renderers', () => {
+  assert.equal(STYLE_DEFS.length, 3);
+  const clamped = normalizeStyle({ strokeScale: 99, opacity: -4, frameScale: 0.01 });
+  assert.equal(clamped.strokeScale, STYLE_DEFS[0].max);
+  assert.equal(clamped.opacity, STYLE_DEFS[1].min);
+  assert.equal(clamped.frameScale, STYLE_DEFS[2].min);
+  assert.deepEqual(normalizeStyle({}), DEFAULT_STYLE);
+
+  const style = { strokeScale: 1.5, opacity: 0.4, frameScale: 0.8 };
+  const s = buildScene({
+    algoId: 'flow',
+    params: defaultsFor('flow').params,
+    colors: defaultsFor('flow').colors,
+    seed: 909,
+    sizeId: 'square',
+    style
+  });
+  const svg = sceneToSVG(s);
+  const widths = [...svg.matchAll(/stroke-width="([0-9.]+)"/g)].map((m) => Number(m[1]));
+  assert.ok(widths.every((w) => w <= 2), 'style stroke scale must not exceed 2 px');
+  const opacities = [...svg.matchAll(/opacity="([0-9.]+)"/g)].map((m) => Number(m[1]));
+  assert.ok(opacities.length > 0 && opacities.every((o) => o <= 0.4), 'style opacity must cap alphas');
+
+  // Canvas receives the same scaled opacity and width.
+  const seen = { widths: [], alphas: [] };
+  const ctx = imageContextMock(seen);
+  paintScene(ctx, s, 800, 800);
+  assert.ok(seen.widths.every((w) => Number.isFinite(w) && w > 0));
+  // The painter resets globalAlpha to 1 once after drawing; all path paints obey the cap.
+  assert.equal(seen.alphas[seen.alphas.length - 1], 1, 'alpha reset after painting');
+  assert.ok(seen.alphas.slice(0, -1).every((a) => a <= 0.4), 'path alphas obey style opacity');
+});
+
+test('local images embed in SVG exports in the right layer', () => {
+  const dataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==';
+  const opts = {
+    algoId: 'modular',
+    params: defaultsFor('modular').params,
+    colors: defaultsFor('modular').colors,
+    seed: 77,
+    sizeId: 'portrait'
+  };
+  const base = buildScene(opts);
+  assert.equal(base.image, null);
+
+  const back = buildScene({
+    ...opts,
+    image: { dataUrl, width: 640, height: 480, fit: 'cover', opacity: 0.5, layer: 'back' }
+  });
+  const front = buildScene({
+    ...opts,
+    image: { dataUrl, width: 640, height: 480, fit: 'contain', opacity: 0.9, layer: 'front' }
+  });
+  assert.equal(back.image.fit, 'cover');
+  assert.equal(front.image.layer, 'front');
+
+  const backSvg = sceneToSVG(back);
+  const frontSvg = sceneToSVG(front);
+  assert.ok(backSvg.includes('<image href="data:image/png;base64,'), 'image must be embedded');
+  assert.ok(backSvg.includes('preserveAspectRatio="xMidYMid slice"'));
+  assert.ok(frontSvg.includes('preserveAspectRatio="xMidYMid meet"'));
+  assert.ok(backSvg.indexOf('<image ') < backSvg.indexOf('<path '), 'back layer paints first');
+  assert.ok(frontSvg.indexOf('<image ') > frontSvg.lastIndexOf('<path '), 'front layer paints last');
+});
+
+test('normalizeImage rejects remote or oversized sources and clamps fields', () => {
+  assert.equal(normalizeImage(null), null);
+  assert.equal(normalizeImage({ dataUrl: 'https://example.com/a.png', width: 10, height: 10 }), null);
+  assert.equal(normalizeImage({ dataUrl: 'data:image/png;base64,AAAA', width: 0, height: 10 }), null);
+  const huge = 'data:image/png;base64,' + 'A'.repeat(4000001);
+  assert.equal(normalizeImage({ dataUrl: huge, width: 10, height: 10 }), null);
+
+  const image = normalizeImage({
+    dataUrl: 'data:image/png;base64,AAAA',
+    width: 99999,
+    height: 12.6,
+    fit: 'weird',
+    opacity: 9,
+    layer: 'front'
+  });
+  assert.equal(image.width, 12000);
+  assert.equal(image.height, 13);
+  assert.equal(image.fit, 'contain');
+  assert.equal(image.opacity, 1);
+  assert.equal(image.layer, 'front');
+});
+
+test('PNG painter draws the imported image at the requested opacity', () => {
+  const dataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==';
+  const s = buildScene({
+    algoId: 'flow',
+    params: defaultsFor('flow').params,
+    colors: defaultsFor('flow').colors,
+    seed: 12,
+    sizeId: 'wide',
+    image: { dataUrl, width: 400, height: 300, fit: 'cover', opacity: 0.6, layer: 'back' }
+  });
+  s.image.el = { naturalWidth: 400, naturalHeight: 300 };
+  const calls = { drawImage: 0, clip: 0, widths: [], alphas: [] };
+  const ctx = imageContextMock(calls);
+  paintScene(ctx, s, 900, 600);
+  assert.equal(calls.drawImage, 1);
+  assert.equal(calls.clip, 1, 'cover mode must clip to the frame');
+  assert.ok(calls.alphas.includes(0.6));
+});
+
+test('user presets round-trip through validation', () => {
+  const payload = presetPayload({
+    id: 'u-test',
+    name: '  My Sculpture  ',
+    algo: 'arch',
+    seed: 555,
+    params: { density: 999, amplitude: -3, scale: 50, rotation: 45, complexity: 6 },
+    colors: { bg: '#000000', ink: '#ffffff', accent: '#ccff00' },
+    renderMode: 'solid',
+    style: { strokeScale: 1.25, opacity: 0.8, frameScale: 0.9 },
+    createdAt: 1700000000000
+  });
+  assert.ok(payload);
+  assert.equal(payload.name, 'My Sculpture');
+  assert.equal(payload.algo, 'arch');
+  assert.equal(payload.renderMode, 'solid');
+  assert.deepEqual(payload.style, { strokeScale: 1.25, opacity: 0.8, frameScale: 0.9 });
+  assert.equal(payload.params.density, 100, 'params are clamped');
+
+  const restored = sanitizeUserPreset(JSON.parse(JSON.stringify(payload)));
+  assert.deepEqual(restored, payload, 'localStorage round-trip must be lossless');
+
+  assert.equal(sanitizeUserPreset({ algo: 'nope', name: 'x' }), null);
+  assert.equal(sanitizeUserPreset({ algo: 'flow', name: '   ' }), null);
+  const fallback = sanitizeUserPreset({ algo: 'flow', name: 'x', renderMode: 'solid' });
+  assert.equal(fallback.renderMode, 'wireframe', 'unsupported render mode falls back');
+  assert.equal(sanitizeUserPreset({ algo: 'flow', name: 'y'.repeat(80) }).name.length, 40);
+});
+
+/* -------------------------------------------------------------------------- */
 /* Protected site features                                                     */
 /* -------------------------------------------------------------------------- */
 
@@ -410,6 +683,13 @@ test('studio entry lives in resources.html and wires the module bundle', () => {
     'id="studio-canvas"',
     'id="studio-sliders"',
     'id="studio-colors"',
+    'id="studio-modes"',
+    'id="studio-palettes"',
+    'id="studio-advanced"',
+    'id="studio-user-presets"',
+    'id="studio-preset-name"',
+    'id="studio-image-input"',
+    'id="studio-image-controls"',
     'scripts/studio/studio.js',
     'styles/studio.css',
     'id="panel-studio"',
@@ -460,7 +740,8 @@ test('studio bundle has no network, AI or heavy dependencies', () => {
 /* Stroke units (V4.4.1 hotfix)                                                */
 /* -------------------------------------------------------------------------- */
 
-test('stroke widths are normalized to 0.5–2 px at the 1000 px reference', () => {
+test('stroke widths are normalized to 0.3–2 px at the 1000 px reference', () => {
+  // V4.4.3 solid/hybrid faces legitimately use fine 0.35 px edges.
   for (const algoId of ALGO_ORDER) {
     for (const preset of presetList(algoId)) {
       for (const sizeId of ['square', 'portrait', 'wide']) {
@@ -472,8 +753,8 @@ test('stroke widths are normalized to 0.5–2 px at the 1000 px reference', () =
           sizeId
         });
         for (const path of s.paths) {
-          assert.ok(path.width >= 0.5 && path.width <= 2,
-            `${algoId}/${preset.id}/${sizeId} stroke ${path.width} outside 0.5–2 px`);
+          assert.ok(path.width >= 0.3 && path.width <= 2,
+            `${algoId}/${preset.id}/${sizeId} stroke ${path.width} outside 0.3–2 px`);
         }
       }
     }
@@ -492,7 +773,7 @@ test('preview, PNG and SVG strokes share one proportional unit', () => {
   const widths = [...svg.matchAll(/stroke-width="([\d.]+)"/g)].map((m) => Number(m[1]));
   assert.ok(widths.length > 0, 'SVG must contain strokes');
   assert.ok(Math.max(...widths) <= 2, 'SVG stroke widths must stay under 2 px at 1000 px height');
-  assert.ok(Math.min(...widths) >= 0.5, 'SVG stroke widths must stay above 0.5 px');
+  assert.ok(Math.min(...widths) >= 0.3, 'SVG stroke widths must stay above 0.3 px');
 
   // SVG viewBox height is the reference height, so the numeric stroke width is
   // exactly the normalized width (no second scaling).

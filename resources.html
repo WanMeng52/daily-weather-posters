@@ -400,7 +400,7 @@
 <link rel="stylesheet" href="styles/v41.css">
 <link rel="stylesheet" href="styles/site-quickbar.css">
 <link rel="stylesheet" href="styles/ux.css">
-<link rel="stylesheet" href="styles/studio.css?v=4.4.2">
+<link rel="stylesheet" href="styles/studio.css?v=4.4.3">
 <script src="scripts/i18n.js" defer></script>
 <script src="scripts/site-nav.js" defer></script>
 <script src="scripts/site-quickbar.js" defer></script>
@@ -532,6 +532,22 @@
             <div class="studio-presets" id="studio-presets" role="group" aria-label="艺术预设"></div>
           </div>
 
+          <div class="studio-block">
+            <div class="studio-block__head"><span>渲染模式</span><span>Render Mode</span></div>
+            <div class="studio-modes" id="studio-modes" role="group" aria-label="渲染模式"></div>
+            <p class="studio-mode-note" id="studio-mode-note"></p>
+          </div>
+
+          <div class="studio-block">
+            <div class="studio-block__head"><span>我的预设</span><span>Saved</span></div>
+            <div class="studio-save-preset">
+              <label class="studio-sr-only" for="studio-preset-name">预设名称</label>
+              <input id="studio-preset-name" type="text" maxlength="40" placeholder="命名当前作品 …" autocomplete="off" spellcheck="false">
+              <button class="studio-btn studio-btn--small" type="button" data-studio-action="save-preset">保存</button>
+            </div>
+            <div class="studio-user-presets" id="studio-user-presets"></div>
+          </div>
+
           <div class="studio-block studio-block--note">
             <p class="studio-note">相同 seed 与参数会生成完全相同的作品。所有计算在本地浏览器完成。</p>
           </div>
@@ -554,6 +570,49 @@
           <details class="studio-fold" open>
             <summary>颜色 <span>Color</span></summary>
             <div class="studio-colors" id="studio-colors"></div>
+          </details>
+
+          <details class="studio-fold" open>
+            <summary>策展配色 <span>Palettes</span></summary>
+            <div class="studio-palettes" id="studio-palettes" role="group" aria-label="策展配色"></div>
+          </details>
+
+          <details class="studio-fold">
+            <summary>高级参数 <span>Advanced</span></summary>
+            <div class="studio-sliders studio-sliders--advanced" id="studio-advanced"></div>
+          </details>
+
+          <details class="studio-fold">
+            <summary>图片素材 <span>Image</span></summary>
+            <div class="studio-image">
+              <p class="studio-image__name" id="studio-image-name">未导入素材 · NO IMAGE</p>
+              <label class="studio-btn studio-btn--file" for="studio-image-input">
+                <span>导入本地图片</span>
+                <input id="studio-image-input" type="file" accept="image/*" hidden>
+              </label>
+              <div class="studio-image__controls is-empty" id="studio-image-controls">
+                <div class="studio-image__row" role="group" aria-label="素材适配方式">
+                  <button type="button" data-studio-image-fit="contain">CONTAIN</button>
+                  <button type="button" data-studio-image-fit="cover">COVER</button>
+                </div>
+                <div class="studio-image__row" role="group" aria-label="素材图层">
+                  <button type="button" data-studio-image-layer="back">背景层</button>
+                  <button type="button" data-studio-image-layer="front">前景层</button>
+                </div>
+                <div class="studio-slider">
+                  <div class="studio-slider__head">
+                    <label class="studio-slider__label" for="studio-image-opacity">
+                      <span class="studio-slider__zh">不透明度</span>
+                      <span class="studio-slider__en">Opacity</span>
+                    </label>
+                    <output class="studio-slider__value" id="studio-image-opacity-value" for="studio-image-opacity">80%</output>
+                  </div>
+                  <input class="studio-range" type="range" id="studio-image-opacity" min="0.1" max="1" step="0.05" value="0.8">
+                </div>
+                <button class="studio-image__remove" type="button" data-studio-action="image-remove">移除素材</button>
+                <p class="studio-image__note">仅本地读取，不上传服务器。图片会嵌入 PNG / SVG 导出。</p>
+              </div>
+            </div>
           </details>
         </aside>
       </div>
@@ -892,7 +951,7 @@
 })();
 </script>
 
-<script type="module" src="scripts/studio/studio.js?v=4.4.2"></script>
+<script type="module" src="scripts/studio/studio.js?v=4.4.3"></script>
 <script>
 /* Tabs · 资源库 / 生成艺术工作室：极简 display 切换 */
 (function () {

@@ -2,31 +2,47 @@
  * HJ-POSTER STUDIO · UI controller
  *
  * Browser entry for the studio panel inside resources.html.
- * Owns: parameter state, preset selection, debounced regeneration,
- * canvas fit/zoom, PNG + SVG export, persistence, teardown-safe listeners.
+ * Owns: parameter state, presets (curated + user), render mode, style controls,
+ * local image asset, canvas fit/zoom, PNG + SVG export, persistence and
+ * teardown-safe listeners.
  *
  * All generation lives in engine.js (pure) and render.js (pure projections).
+ * Colour, style and image edits only repaint; only geometry inputs rebuild.
  */
 
 import {
   ALGORITHMS,
   ALGO_ORDER,
   COLOR_DEFS,
+  CURATED_PALETTES,
   DEFAULT_SEED,
+  DEFAULT_STYLE,
   PARAM_DEFS,
+  RENDER_MODES,
   SIZE_OPTIONS,
+  STYLE_DEFS,
   buildScene,
   defaultsFor,
+  modesFor,
+  normalizeColors,
+  normalizeImage,
   normalizeParams,
+  normalizeRenderMode,
   normalizeSeed,
+  normalizeStyle,
   presetList,
+  presetPayload,
   randomizeArtwork,
   resolvePreset,
+  sanitizeUserPreset,
   sizeById
-} from './engine.js?v=4.4.2';
-import { paintScene, sceneToSVG } from './render.js?v=4.4.2';
+} from './engine.js?v=4.4.3';
+import { paintScene, sceneToSVG } from './render.js?v=4.4.3';
 
 const STORAGE_KEY = 'hjstudio.v1';
+const PRESET_KEY = 'hjstudio.presets.v1';
+const MAX_USER_PRESETS = 24;
+const MAX_IMAGE_BYTES = 3500000;
 const presetThumbCache = new Map();
 
 /* -------------------------------------------------------------------------- */
@@ -42,7 +58,10 @@ function initialState() {
     size: 'square',
     paramsByAlgo: { flow: { ...base.params } },
     colorsByAlgo: { flow: { ...base.colors } },
-    presetByAlgo: { flow: 'flow-silk' }
+    renderModeByAlgo: { flow: 'wireframe' },
+    presetByAlgo: { flow: 'flow-silk' },
+    style: { ...DEFAULT_STYLE },
+    image: null
   };
 }
 
@@ -70,30 +89,41 @@ function loadState() {
         for (const def of COLOR_DEFS) {
           if (typeof rawColors[def.key] === 'string') merged[def.key] = rawColors[def.key];
         }
-        state.colorsByAlgo[id] = normalizeColorsSafe(merged, id);
+        state.colorsByAlgo[id] = normalizeColors(merged, id);
+      }
+      if (saved.renderModeByAlgo && saved.renderModeByAlgo[id]) {
+        state.renderModeByAlgo[id] = normalizeRenderMode(id, saved.renderModeByAlgo[id]);
       }
     }
+    if (saved.style) state.style = normalizeStyle(saved.style);
+    const image = normalizeImage(saved.image);
+    if (image) state.image = image;
   } catch (err) {
     /* corrupt storage must never break the studio */
   }
   return state;
 }
 
-function normalizeColorsSafe(raw, algoId) {
-  const out = {};
-  const defs = defaultsFor(algoId).colors;
-  for (const def of COLOR_DEFS) {
-    const value = typeof raw[def.key] === 'string' ? raw[def.key].trim().toLowerCase() : '';
-    out[def.key] = /^#[0-9a-f]{6}$/.test(value) ? value : defs[def.key];
+function loadUserPresets() {
+  try {
+    const raw = window.localStorage.getItem(PRESET_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((entry) => sanitizeUserPreset(entry))
+      .filter(Boolean)
+      .slice(0, MAX_USER_PRESETS);
+  } catch (err) {
+    return [];
   }
-  return out;
 }
 
 /* -------------------------------------------------------------------------- */
 /* DOM helpers                                                                 */
 /* -------------------------------------------------------------------------- */
 
-const STATUS_DURATION = 2200;
+const STATUS_DURATION = 2400;
 const REGEN_DEBOUNCE = 80;
 const REDUCED_MOTION = window.matchMedia
   ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -106,13 +136,31 @@ function createEl(tag, className, text) {
   return el;
 }
 
+function readAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('read failed'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function decodeImage(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('decode failed'));
+    img.src = dataUrl;
+  });
+}
+
 /* -------------------------------------------------------------------------- */
 /* Studio controller                                                           */
 /* -------------------------------------------------------------------------- */
 
 /** Small cached PNG preview of one preset, painted with the real engine. */
 function presetThumbURL(algoId, preset) {
-  const key = algoId + ':' + preset.id;
+  const key = algoId + ':' + preset.id + ':' + preset.renderMode;
   if (presetThumbCache.has(key)) return presetThumbCache.get(key);
 
   const w = 176;
@@ -129,7 +177,9 @@ function presetThumbURL(algoId, preset) {
     params: preset.params,
     colors: preset.colors,
     seed: DEFAULT_SEED,
-    sizeId: size.id
+    sizeId: size.id,
+    renderMode: preset.renderMode,
+    style: { ...DEFAULT_STYLE }
   });
   paintScene(ctx, scene, w, h);
 
@@ -152,7 +202,19 @@ function initStudio(root) {
     size: root.querySelector('#studio-size'),
     sliders: root.querySelector('#studio-sliders'),
     colors: root.querySelector('#studio-colors'),
+    palettes: root.querySelector('#studio-palettes'),
+    modes: root.querySelector('#studio-modes'),
+    modeNote: root.querySelector('#studio-mode-note'),
+    advanced: root.querySelector('#studio-advanced'),
     presets: root.querySelector('#studio-presets'),
+    userPresets: root.querySelector('#studio-user-presets'),
+    userPresetName: root.querySelector('#studio-preset-name'),
+    userPresetSave: root.querySelector('[data-studio-action="save-preset"]'),
+    imageInput: root.querySelector('#studio-image-input'),
+    imageName: root.querySelector('#studio-image-name'),
+    imageControls: root.querySelector('#studio-image-controls'),
+    imageOpacity: root.querySelector('#studio-image-opacity'),
+    imageOpacityValue: root.querySelector('#studio-image-opacity-value'),
     algos: Array.from(root.querySelectorAll('[data-studio-algo]')),
     stage: root.querySelector('#studio-stage'),
     wrap: root.querySelector('#studio-canvas-wrap'),
@@ -171,35 +233,47 @@ function initStudio(root) {
 
   const listeners = [];
   const on = (target, type, handler, options) => {
+    if (!target) return;
     target.addEventListener(type, handler, options);
     listeners.push(() => target.removeEventListener(type, handler, options));
   };
 
   const sliderRefs = new Map();
+  const styleRefs = new Map();
   let colorRefs = new Map();
+  let modeRefs = [];
+  let paletteRefs = [];
   let scene = null;
   let zoom = 1;
-  let fitScale = 1;
   let rebuildTimer = 0;
   let rafId = 0;
   let statusTimer = 0;
   let lastSceneKey = '';
   let lastNarrow = null;
+  let userPresets = loadUserPresets();
+  let imageEl = null;
 
   /* ---------------- scene inputs ---------------- */
 
   function currentParams() {
     if (!state.paramsByAlgo[state.algo]) {
-      state.paramsByAlgo[state.algo] = defaultsFor(state.algo).params;
+      state.paramsByAlgo[state.algo] = { ...defaultsFor(state.algo).params };
     }
     return state.paramsByAlgo[state.algo];
   }
 
   function currentColors() {
     if (!state.colorsByAlgo[state.algo]) {
-      state.colorsByAlgo[state.algo] = defaultsFor(state.algo).colors;
+      state.colorsByAlgo[state.algo] = { ...defaultsFor(state.algo).colors };
     }
     return state.colorsByAlgo[state.algo];
+  }
+
+  function currentMode() {
+    if (!state.renderModeByAlgo[state.algo]) {
+      state.renderModeByAlgo[state.algo] = normalizeRenderMode(state.algo, undefined);
+    }
+    return state.renderModeByAlgo[state.algo];
   }
 
   function sceneOptions() {
@@ -208,12 +282,18 @@ function initStudio(root) {
       params: currentParams(),
       colors: currentColors(),
       seed: state.seed,
-      sizeId: state.size
+      sizeId: state.size,
+      renderMode: currentMode(),
+      style: state.style,
+      image: state.image
     };
   }
 
   function sceneKey() {
-    return JSON.stringify(sceneOptions());
+    // Geometry only: style and image are repainted in place, so a multi-MB
+    // image data URL must never enter this comparison.
+    const { style, image, ...geometry } = sceneOptions();
+    return JSON.stringify(geometry);
   }
 
   /* ---------------- persistence ---------------- */
@@ -222,7 +302,20 @@ function initStudio(root) {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (err) {
-      /* storage may be full or blocked; the studio must keep working */
+      // A large embedded image may exceed the storage quota; keep the work.
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, image: null }));
+      } catch (err2) {
+        /* blocked storage: the studio still works for this session */
+      }
+    }
+  }
+
+  function persistUserPresets() {
+    try {
+      window.localStorage.setItem(PRESET_KEY, JSON.stringify(userPresets));
+    } catch (err) {
+      setStatus('无法保存预设：本地存储已满', 'error');
     }
   }
 
@@ -244,7 +337,8 @@ function initStudio(root) {
   function updateStats() {
     if (!scene || !dom.stats) return;
     const paths = scene.stats.paths.toLocaleString('en-US');
-    dom.stats.textContent = paths + ' 条路径 · ' + scene.nameEn + ' · ' + scene.size.w + '×' + scene.size.h;
+    const mode = (RENDER_MODES.find((m) => m.id === scene.renderMode) || RENDER_MODES[0]).zh;
+    dom.stats.textContent = paths + ' 条路径 · ' + mode + ' · ' + scene.size.w + '×' + scene.size.h;
   }
 
   /* ---------------- parameter controls ---------------- */
@@ -259,8 +353,7 @@ function initStudio(root) {
       const label = createEl('label', 'studio-slider__label');
       label.htmlFor = 'studio-param-' + def.key;
       label.append(createEl('span', 'studio-slider__zh', def.zh));
-      const en = createEl('span', 'studio-slider__en', def.en);
-      label.append(en);
+      label.append(createEl('span', 'studio-slider__en', def.en));
 
       const value = createEl('output', 'studio-slider__value');
       value.htmlFor = 'studio-param-' + def.key;
@@ -287,6 +380,50 @@ function initStudio(root) {
       ref.input.value = String(value);
       ref.value.textContent = String(value) + (ref.def.unit || '');
       ref.input.setAttribute('aria-valuetext', ref.def.zh + ' ' + value + (ref.def.unit || ''));
+    }
+  }
+
+  function buildStyleControls() {
+    if (!dom.advanced) return;
+    dom.advanced.textContent = '';
+    styleRefs.clear();
+
+    for (const def of STYLE_DEFS) {
+      const row = createEl('div', 'studio-slider');
+      const head = createEl('div', 'studio-slider__head');
+      const label = createEl('label', 'studio-slider__label');
+      label.htmlFor = 'studio-style-' + def.key;
+      label.append(createEl('span', 'studio-slider__zh', def.zh));
+      label.append(createEl('span', 'studio-slider__en', def.en));
+      const value = createEl('output', 'studio-slider__value');
+      value.htmlFor = 'studio-style-' + def.key;
+      head.append(label, value);
+
+      const input = createEl('input', 'studio-range');
+      input.type = 'range';
+      input.id = 'studio-style-' + def.key;
+      input.min = String(def.min);
+      input.max = String(def.max);
+      input.step = String(def.step);
+      input.setAttribute('data-studio-style', def.key);
+
+      row.append(head, input);
+      dom.advanced.append(row);
+      styleRefs.set(def.key, { input, value, def });
+    }
+  }
+
+  function styleLabel(def, value) {
+    if (def.key === 'strokeScale') return value.toFixed(2) + '×';
+    return Math.round(value * 100) + '%';
+  }
+
+  function syncStyle() {
+    for (const [key, ref] of styleRefs) {
+      const value = state.style[key];
+      ref.input.value = String(value);
+      ref.value.textContent = styleLabel(ref.def, value);
+      ref.input.setAttribute('aria-valuetext', ref.def.zh + ' ' + styleLabel(ref.def, value));
     }
   }
 
@@ -322,6 +459,72 @@ function initStudio(root) {
     for (const [key, ref] of colorRefs) {
       ref.input.value = colors[key];
       ref.code.textContent = colors[key];
+    }
+    for (const ref of paletteRefs) {
+      const active =
+        ref.palette.bg === colors.bg && ref.palette.ink === colors.ink && ref.palette.accent === colors.accent;
+      ref.btn.classList.toggle('is-active', active);
+      ref.btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
+  function buildPalettes() {
+    if (!dom.palettes) return;
+    dom.palettes.textContent = '';
+    paletteRefs = [];
+
+    for (const palette of CURATED_PALETTES) {
+      const btn = createEl('button', 'studio-palette');
+      btn.type = 'button';
+      btn.setAttribute('data-studio-palette', palette.id);
+      btn.setAttribute('aria-pressed', 'false');
+      btn.title = palette.nameZh + ' · ' + palette.nameEn;
+
+      const chips = createEl('span', 'studio-palette__chips');
+      for (const key of ['bg', 'ink', 'accent']) {
+        const chip = createEl('span', 'studio-palette__chip');
+        chip.style.background = palette[key];
+        chips.append(chip);
+      }
+      const name = createEl('span', 'studio-palette__name', palette.nameZh);
+      btn.append(chips, name);
+      dom.palettes.append(btn);
+      paletteRefs.push({ btn, palette });
+    }
+  }
+
+  /* ---------------- render mode ---------------- */
+
+  function buildModes() {
+    if (!dom.modes) return;
+    dom.modes.textContent = '';
+    modeRefs = [];
+
+    for (const mode of RENDER_MODES) {
+      const btn = createEl('button', 'studio-mode');
+      btn.type = 'button';
+      btn.setAttribute('data-studio-mode', mode.id);
+      btn.setAttribute('aria-pressed', 'false');
+      btn.append(createEl('span', 'studio-mode__zh', mode.zh));
+      btn.append(createEl('span', 'studio-mode__en', mode.en));
+      dom.modes.append(btn);
+      modeRefs.push({ btn, mode });
+    }
+  }
+
+  function syncModes() {
+    const modes = modesFor(state.algo);
+    const active = currentMode();
+    for (const ref of modeRefs) {
+      const supported = modes.includes(ref.mode.id);
+      ref.btn.disabled = !supported;
+      ref.btn.classList.toggle('is-active', supported && ref.mode.id === active);
+      ref.btn.setAttribute('aria-pressed', supported && ref.mode.id === active ? 'true' : 'false');
+      ref.btn.title = supported ? '' : '该算法仅提供线框渲染';
+    }
+    if (dom.modeNote) {
+      dom.modeNote.textContent =
+        modes.length === 1 ? '该算法保持线框渲染 · WIREFRAME ONLY' : '实体模式会生成封闭面与深度排序';
     }
   }
 
@@ -382,6 +585,38 @@ function initStudio(root) {
     dom.presets.append(custom);
   }
 
+  function renderUserPresets() {
+    if (!dom.userPresets) return;
+    dom.userPresets.textContent = '';
+    if (!userPresets.length) {
+      const empty = createEl('p', 'studio-user-empty', '尚无用户预设 · SAVE YOUR FIRST');
+      dom.userPresets.append(empty);
+      return;
+    }
+    for (const preset of userPresets) {
+      const row = createEl('div', 'studio-user-preset');
+      const load = createEl('button', 'studio-user-preset__load');
+      load.type = 'button';
+      load.setAttribute('data-studio-user-preset', preset.id);
+      load.title = '加载 ' + preset.name;
+      const name = createEl('span', 'studio-user-preset__name', preset.name);
+      const meta = createEl(
+        'span',
+        'studio-user-preset__meta',
+        (ALGORITHMS[preset.algo] || {}).nameZh + ' · ' + preset.renderMode.toUpperCase()
+      );
+      load.append(name, meta);
+
+      const del = createEl('button', 'studio-user-preset__del', '删除');
+      del.type = 'button';
+      del.setAttribute('data-studio-user-delete', preset.id);
+      del.setAttribute('aria-label', '删除预设 ' + preset.name);
+
+      row.append(load, del);
+      dom.userPresets.append(row);
+    }
+  }
+
   /* ---------------- canvas geometry ---------------- */
 
   function computeFit() {
@@ -401,7 +636,6 @@ function initStudio(root) {
     const fit = computeFit();
     const cssW = Math.max(80, fit.width * zoom);
     const cssH = Math.max(80, fit.height * zoom);
-    fitScale = fit.width;
     if (dom.wrap) dom.wrap.style.width = cssW + 'px';
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -424,6 +658,13 @@ function initStudio(root) {
     if (dom.zoomValue) {
       dom.zoomValue.textContent = zoom === 1 ? 'FIT' : Math.round(zoom * 100) + '%';
     }
+  }
+
+  function attachImage(s) {
+    if (s && s.image && imageEl && imageEl.dataUrl === s.image.dataUrl) {
+      s.image.el = imageEl.el;
+    }
+    return s;
   }
 
   function paint() {
@@ -457,12 +698,13 @@ function initStudio(root) {
       return;
     }
 
-    scene = buildScene(sceneOptions());
+    scene = attachImage(buildScene(sceneOptions()));
     if (scene.stats.truncated) {
       setStatus('复杂度已达上限，部分线条被省略', 'warn');
     }
     updateStats();
     syncAlgoButtons();
+    syncModes();
     renderPresets();
     scheduleRender();
   }
@@ -478,6 +720,20 @@ function initStudio(root) {
     queueRebuild();
   }
 
+  /** Repaint-only changes: colours, style and image never regenerate geometry. */
+  function repaintOnly() {
+    if (!scene) {
+      queueRebuild();
+      return;
+    }
+    scene.colors = normalizeColors(currentColors(), state.algo);
+    scene.style = normalizeStyle(state.style);
+    scene.image = normalizeImage(state.image);
+    attachImage(scene);
+    updateStats();
+    scheduleRender();
+  }
+
   /* ---------------- actions ---------------- */
 
   function applyPreset(presetId) {
@@ -485,8 +741,10 @@ function initStudio(root) {
     if (!preset) return;
     state.paramsByAlgo[state.algo] = { ...preset.params };
     state.colorsByAlgo[state.algo] = { ...preset.colors };
+    state.renderModeByAlgo[state.algo] = preset.renderMode;
     syncSliders();
     syncColors();
+    syncModes();
     setStatus('已应用预设 · ' + preset.nameZh);
     commit();
   }
@@ -504,11 +762,17 @@ function initStudio(root) {
         state.colorsByAlgo[algoId] = { ...first.colors };
       }
     }
+    if (!state.renderModeByAlgo[algoId]) {
+      const first = presetList(algoId)[0];
+      state.renderModeByAlgo[algoId] = normalizeRenderMode(algoId, first ? first.renderMode : undefined);
+    }
     zoom = 1;
     syncSliders();
     syncColors();
+    syncModes();
     syncAlgoButtons();
     renderPresets();
+    setStatus('算法 · ' + ALGORITHMS[algoId].nameZh);
     commit();
   }
 
@@ -529,6 +793,8 @@ function initStudio(root) {
     state.seed = DEFAULT_SEED;
     state.paramsByAlgo[state.algo] = { ...defaults.params };
     state.colorsByAlgo[state.algo] = { ...defaults.colors };
+    state.renderModeByAlgo[state.algo] = normalizeRenderMode(state.algo, undefined);
+    state.style = { ...DEFAULT_STYLE };
     state.size = 'square';
     state.title = 'Untitled Composition';
     zoom = 1;
@@ -537,6 +803,8 @@ function initStudio(root) {
     if (dom.size) dom.size.value = state.size;
     syncSliders();
     syncColors();
+    syncStyle();
+    syncModes();
     setStatus('已重置');
     commit();
   }
@@ -544,6 +812,208 @@ function initStudio(root) {
   function updateTitle(value) {
     state.title = String(value || '').slice(0, 64).replace(/\s+$/, '');
     persist();
+  }
+
+  /* ---------------- curated palettes ---------------- */
+
+  function applyPalette(paletteId) {
+    const palette = CURATED_PALETTES.find((p) => p.id === paletteId);
+    if (!palette) return;
+    state.colorsByAlgo[state.algo] = { bg: palette.bg, ink: palette.ink, accent: palette.accent };
+    syncColors();
+    renderPresets();
+    persist();
+    repaintOnly();
+    setStatus('配色 · ' + palette.nameZh);
+  }
+
+  /* ---------------- style controls ---------------- */
+
+  function setStyle(key, raw) {
+    const def = STYLE_DEFS.find((d) => d.key === key);
+    if (!def) return;
+    const value = normalizeStyle({ ...state.style, [key]: raw })[key];
+    state.style[key] = value;
+    persist();
+    repaintOnly();
+  }
+
+  /* ---------------- render mode ---------------- */
+
+  function setMode(modeId) {
+    if (!modesFor(state.algo).includes(modeId)) return;
+    state.renderModeByAlgo[state.algo] = modeId;
+    syncModes();
+    const meta = RENDER_MODES.find((m) => m.id === modeId);
+    setStatus('渲染模式 · ' + (meta ? meta.zh : modeId));
+    commit();
+  }
+
+  /* ---------------- image asset ---------------- */
+
+  function syncImageUI() {
+    const image = state.image;
+    if (dom.imageControls) dom.imageControls.classList.toggle('is-empty', !image);
+    if (dom.imageName) {
+      dom.imageName.textContent = image
+        ? image.width + '×' + image.height + ' · ' + (image.fit === 'cover' ? 'COVER' : 'CONTAIN') +
+          ' · ' + (image.layer === 'front' ? '前景' : '背景')
+        : '未导入素材 · NO IMAGE';
+    }
+    if (dom.imageOpacity) {
+      dom.imageOpacity.value = String(image ? image.opacity : 0.8);
+      dom.imageOpacity.disabled = !image;
+    }
+    if (dom.imageOpacityValue) {
+      dom.imageOpacityValue.textContent = Math.round((image ? image.opacity : 0.8) * 100) + '%';
+    }
+    for (const btn of root.querySelectorAll('[data-studio-image-fit]')) {
+      const active = image && image.fit === btn.getAttribute('data-studio-image-fit');
+      btn.classList.toggle('is-active', !!active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.disabled = !image;
+    }
+    for (const btn of root.querySelectorAll('[data-studio-image-layer]')) {
+      const active = image && image.layer === btn.getAttribute('data-studio-image-layer');
+      btn.classList.toggle('is-active', !!active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.disabled = !image;
+    }
+    const remove = root.querySelector('[data-studio-action="image-remove"]');
+    if (remove) remove.disabled = !image;
+  }
+
+  function applyImageChange() {
+    persist();
+    repaintOnly();
+    syncImageUI();
+  }
+
+  async function importImage(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type)) {
+      setStatus('仅支持本地图片文件', 'error');
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setStatus('图片过大（上限约 3.5 MB）', 'error');
+      return;
+    }
+    setStatus('正在读取本地图片 …');
+    try {
+      const dataUrl = await readAsDataURL(file);
+      const img = await decodeImage(dataUrl);
+      const image = normalizeImage({
+        dataUrl,
+        width: img.naturalWidth || img.width,
+        height: img.naturalHeight || img.height,
+        fit: state.image ? state.image.fit : 'contain',
+        opacity: state.image ? state.image.opacity : 0.85,
+        layer: state.image ? state.image.layer : 'back'
+      });
+      if (!image) {
+        setStatus('无法解析该图片', 'error');
+        return;
+      }
+      state.image = image;
+      imageEl = { dataUrl: image.dataUrl, el: img };
+      applyImageChange();
+      setStatus('已导入本地素材（不上传）');
+    } catch (err) {
+      setStatus('图片读取失败', 'error');
+    }
+  }
+
+  function setImageFit(fit) {
+    if (!state.image || !['contain', 'cover'].includes(fit)) return;
+    state.image = { ...state.image, fit };
+    applyImageChange();
+    setStatus('素材适配 · ' + (fit === 'cover' ? 'COVER 裁切' : 'CONTAIN 完整'));
+  }
+
+  function setImageLayer(layer) {
+    if (!state.image || !['back', 'front'].includes(layer)) return;
+    state.image = { ...state.image, layer };
+    applyImageChange();
+    setStatus('素材图层 · ' + (layer === 'front' ? '前景' : '背景'));
+  }
+
+  function setImageOpacity(raw) {
+    if (!state.image) return;
+    const value = Math.max(0.1, Math.min(1, Math.round(Number(raw) * 100) / 100));
+    state.image = { ...state.image, opacity: value };
+    if (dom.imageOpacityValue) dom.imageOpacityValue.textContent = Math.round(value * 100) + '%';
+    applyImageChange();
+  }
+
+  function removeImage() {
+    if (!state.image) return;
+    state.image = null;
+    imageEl = null;
+    applyImageChange();
+    setStatus('已移除素材');
+  }
+
+  /* ---------------- user presets ---------------- */
+
+  function saveUserPreset() {
+    const fallback = 'Preset ' + (userPresets.length + 1);
+    const name = (dom.userPresetName && dom.userPresetName.value.trim()) || state.title || fallback;
+    const payload = presetPayload({
+      id: 'u-' + Date.now().toString(36),
+      name,
+      algo: state.algo,
+      seed: state.seed,
+      params: currentParams(),
+      colors: currentColors(),
+      renderMode: currentMode(),
+      style: state.style,
+      createdAt: Date.now()
+    });
+    if (!payload) {
+      setStatus('预设保存失败：参数无效', 'error');
+      return;
+    }
+    userPresets.unshift(payload);
+    userPresets = userPresets.slice(0, MAX_USER_PRESETS);
+    persistUserPresets();
+    renderUserPresets();
+    if (dom.userPresetName) dom.userPresetName.value = '';
+    setStatus('已保存用户预设 · ' + payload.name);
+  }
+
+  function loadUserPreset(id) {
+    const preset = userPresets.find((p) => p.id === id);
+    if (!preset) return;
+    state.algo = preset.algo;
+    state.paramsByAlgo[preset.algo] = { ...preset.params };
+    state.colorsByAlgo[preset.algo] = { ...preset.colors };
+    state.renderModeByAlgo[preset.algo] = preset.renderMode;
+    state.style = { ...preset.style };
+    state.seed = preset.seed;
+    state.title = preset.name;
+    zoom = 1;
+    if (dom.title) dom.title.value = state.title;
+    if (dom.seed) dom.seed.value = String(state.seed);
+    syncSliders();
+    syncColors();
+    syncStyle();
+    syncModes();
+    syncAlgoButtons();
+    renderPresets();
+    renderUserPresets();
+    setStatus('已加载用户预设 · ' + preset.name);
+    commit();
+  }
+
+  function deleteUserPreset(id) {
+    const preset = userPresets.find((p) => p.id === id);
+    if (!preset) return;
+    if (!window.confirm('删除预设「' + preset.name + '」？')) return;
+    userPresets = userPresets.filter((p) => p.id !== id);
+    persistUserPresets();
+    renderUserPresets();
+    setStatus('已删除预设 · ' + preset.name);
   }
 
   /* ---------------- export ---------------- */
@@ -633,7 +1103,9 @@ function initStudio(root) {
   function bindEvents() {
     on(root, 'click', (event) => {
       const target = event.target.closest(
-        '[data-studio-algo],[data-studio-preset],[data-studio-action],[data-studio-zoom]'
+        '[data-studio-algo],[data-studio-preset],[data-studio-action],[data-studio-zoom],' +
+          '[data-studio-mode],[data-studio-palette],[data-studio-user-preset],[data-studio-user-delete],' +
+          '[data-studio-image-fit],[data-studio-image-layer]'
       );
       if (!target || !root.contains(target)) return;
 
@@ -642,6 +1114,24 @@ function initStudio(root) {
 
       const preset = target.getAttribute('data-studio-preset');
       if (preset) return applyPreset(preset);
+
+      const mode = target.getAttribute('data-studio-mode');
+      if (mode) return setMode(mode);
+
+      const palette = target.getAttribute('data-studio-palette');
+      if (palette) return applyPalette(palette);
+
+      const userPreset = target.getAttribute('data-studio-user-preset');
+      if (userPreset) return loadUserPreset(userPreset);
+
+      const userDelete = target.getAttribute('data-studio-user-delete');
+      if (userDelete) return deleteUserPreset(userDelete);
+
+      const fit = target.getAttribute('data-studio-image-fit');
+      if (fit) return setImageFit(fit);
+
+      const layer = target.getAttribute('data-studio-image-layer');
+      if (layer) return setImageLayer(layer);
 
       const zoomAction = target.getAttribute('data-studio-zoom');
       if (zoomAction) {
@@ -660,6 +1150,8 @@ function initStudio(root) {
       else if (action === 'export-menu') toggleExportMenu();
       else if (action === 'export-svg') exportSVG();
       else if (action === 'export-png') exportPNG();
+      else if (action === 'save-preset') saveUserPreset();
+      else if (action === 'image-remove') removeImage();
     });
 
     on(document, 'click', (event) => {
@@ -691,6 +1183,13 @@ function initStudio(root) {
       if (event.target.closest('[data-studio-param]')) renderPresets();
     });
 
+    on(dom.advanced, 'input', (event) => {
+      const input = event.target.closest('[data-studio-style]');
+      if (!input) return;
+      setStyle(input.getAttribute('data-studio-style'), Number(input.value));
+      syncStyle();
+    });
+
     on(dom.colors, 'input', (event) => {
       const input = event.target.closest('[data-studio-color]');
       if (!input) return;
@@ -699,13 +1198,26 @@ function initStudio(root) {
       if (!ref) return;
       currentColors()[key] = input.value;
       ref.code.textContent = input.value;
+      syncColors();
       persist();
-      queueRebuild();
+      repaintOnly();
     });
 
     on(dom.colors, 'change', (event) => {
       if (event.target.closest('[data-studio-color]')) renderPresets();
     });
+
+    if (dom.imageInput) {
+      on(dom.imageInput, 'change', () => {
+        const file = dom.imageInput.files && dom.imageInput.files[0];
+        importImage(file);
+        dom.imageInput.value = '';
+      });
+    }
+
+    if (dom.imageOpacity) {
+      on(dom.imageOpacity, 'input', () => setImageOpacity(dom.imageOpacity.value));
+    }
 
     if (dom.title) {
       on(dom.title, 'input', () => updateTitle(dom.title.value));
@@ -770,6 +1282,21 @@ function initStudio(root) {
 
   /* ---------------- boot ---------------- */
 
+  async function restoreImage() {
+    if (!state.image) return;
+    try {
+      const img = await decodeImage(state.image.dataUrl);
+      imageEl = { dataUrl: state.image.dataUrl, el: img };
+      if (scene) {
+        attachImage(scene);
+        scheduleRender();
+      }
+    } catch (err) {
+      state.image = null;
+      syncImageUI();
+    }
+  }
+
   function boot() {
     if (dom.size) {
       dom.size.textContent = '';
@@ -786,19 +1313,27 @@ function initStudio(root) {
     if (dom.exportMenu) dom.exportMenu.hidden = true;
 
     buildSliders();
+    buildStyleControls();
     buildColors();
+    buildPalettes();
+    buildModes();
     syncSliders();
+    syncStyle();
     syncColors();
+    syncModes();
     syncAlgoButtons();
     renderPresets();
+    renderUserPresets();
+    syncImageUI();
     syncFolds();
     bindEvents();
 
-    scene = buildScene(sceneOptions());
+    scene = attachImage(buildScene(sceneOptions()));
     lastSceneKey = sceneKey();
     updateStats();
     layoutCanvas();
     paint();
+    restoreImage();
 
     if (REDUCED_MOTION.matches) {
       root.classList.add('is-reduced-motion');
@@ -815,6 +1350,7 @@ function initStudio(root) {
       rafId = 0;
       for (const off of listeners.splice(0)) off();
       scene = null;
+      imageEl = null;
     },
     redraw() {
       layoutCanvas();
