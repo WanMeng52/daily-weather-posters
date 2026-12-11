@@ -26,7 +26,7 @@ export const DEFAULT_SEED = 20261211;
 export const MAX_PATHS = 2400;
 export const MAX_POINTS = 180000;
 
-export const ALGO_ORDER = ['flow', 'topo', 'modular'];
+export const ALGO_ORDER = ['flow', 'topo', 'modular', 'silk', 'terrain', 'arch'];
 
 export const PARAM_DEFS = [
   { key: 'density', zh: '密度', en: 'DENSITY', min: 10, max: 100, step: 1, unit: '' },
@@ -159,6 +159,108 @@ export const ALGORITHMS = {
         nameEn: 'MONOLITH',
         params: { density: 48, amplitude: 10, scale: 84, rotation: 0, complexity: 5 },
         colors: { bg: '#101112', ink: '#e8e8e3', accent: '#ccff00' }
+      }
+    ]
+  },
+  silk: {
+    id: 'silk',
+    index: 4,
+    nameZh: '丝绸雕塑',
+    nameEn: 'SILK SCULPTURE',
+    description: '连续截面编织的扭转曲面',
+    defaults: {
+      params: { density: 54, amplitude: 34, scale: 58, rotation: 0, complexity: 6 },
+      colors: { ...BRAND_COLORS }
+    },
+    presets: [
+      {
+        id: 'silk-veil',
+        nameZh: '银幕',
+        nameEn: 'SILVER VEIL',
+        params: { density: 48, amplitude: 24, scale: 62, rotation: 0, complexity: 6 },
+        colors: { bg: '#08090a', ink: '#efece3', accent: '#ccff00' }
+      },
+      {
+        id: 'silk-glacier',
+        nameZh: '冰川丝',
+        nameEn: 'GLACIER SILK',
+        params: { density: 80, amplitude: 58, scale: 82, rotation: 24, complexity: 9 },
+        colors: { bg: '#05080b', ink: '#dbe8f2', accent: '#6fd8ff' }
+      },
+      {
+        id: 'silk-cinnabar',
+        nameZh: '朱砂褶',
+        nameEn: 'CINNABAR FOLD',
+        params: { density: 62, amplitude: 42, scale: 44, rotation: 318, complexity: 7 },
+        colors: { bg: '#0a0605', ink: '#f3e7dd', accent: '#ff4a2a' }
+      }
+    ]
+  },
+  terrain: {
+    id: 'terrain',
+    index: 5,
+    nameZh: '地形雕塑',
+    nameEn: 'TERRAIN SCULPTURE',
+    description: '等轴测投影下的多层地貌',
+    defaults: {
+      params: { density: 56, amplitude: 62, scale: 48, rotation: 0, complexity: 6 },
+      colors: { ...BRAND_COLORS }
+    },
+    presets: [
+      {
+        id: 'terrain-alpine',
+        nameZh: '高山',
+        nameEn: 'ALPINE MASS',
+        params: { density: 62, amplitude: 66, scale: 52, rotation: 0, complexity: 6 },
+        colors: { bg: '#080a0a', ink: '#eceae2', accent: '#ccff00' }
+      },
+      {
+        id: 'terrain-glacier',
+        nameZh: '冰川地貌',
+        nameEn: 'GLACIER FIELD',
+        params: { density: 78, amplitude: 54, scale: 70, rotation: 28, complexity: 8 },
+        colors: { bg: '#050a0d', ink: '#dce9f1', accent: '#7fd4ff' }
+      },
+      {
+        id: 'terrain-cinnabar',
+        nameZh: '丹霞',
+        nameEn: 'CINNABAR RIDGE',
+        params: { density: 50, amplitude: 84, scale: 36, rotation: 314, complexity: 7 },
+        colors: { bg: '#0b0706', ink: '#f2e6da', accent: '#ff5030' }
+      }
+    ]
+  },
+  arch: {
+    id: 'arch',
+    index: 6,
+    nameZh: '参数化建筑',
+    nameEn: 'ARCHITECTONIC',
+    description: '参数化高度与几何切割的建筑构成',
+    defaults: {
+      params: { density: 46, amplitude: 55, scale: 52, rotation: 0, complexity: 6 },
+      colors: { ...BRAND_COLORS }
+    },
+    presets: [
+      {
+        id: 'arch-monolith',
+        nameZh: '纪念碑',
+        nameEn: 'MONOLITH',
+        params: { density: 40, amplitude: 48, scale: 58, rotation: 0, complexity: 5 },
+        colors: { bg: '#08090a', ink: '#f0eee7', accent: '#ccff00' }
+      },
+      {
+        id: 'arch-glacier',
+        nameZh: '冰川聚落',
+        nameEn: 'GLACIER CLUSTER',
+        params: { density: 68, amplitude: 74, scale: 66, rotation: 18, complexity: 8 },
+        colors: { bg: '#050a0c', ink: '#dfeaf2', accent: '#7fd4ff' }
+      },
+      {
+        id: 'arch-acid',
+        nameZh: '酸性台地',
+        nameEn: 'ACID PLATEAU',
+        params: { density: 54, amplitude: 62, scale: 46, rotation: 45, complexity: 7 },
+        colors: { bg: '#0a0b08', ink: '#f4f4ee', accent: '#ccff00' }
       }
     ]
   }
@@ -351,7 +453,10 @@ export function buildScene(options = {}) {
 const BUILDERS = {
   flow: buildFlow,
   topo: buildTopo,
-  modular: buildModular
+  modular: buildModular,
+  silk: buildSilk,
+  terrain: buildTerrain,
+  arch: buildArch
 };
 
 function buildGeometry(algoId, params, seed, aspect) {
@@ -663,8 +768,360 @@ function buildModular(p, seed, aspect) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* UI-side randomisation (uses Math.random deliberately: user action only)     */
+/* 04 · Silk Sculpture                                                         */
 /* -------------------------------------------------------------------------- */
+
+function buildSilk(p, seed, aspect) {
+  const rng = createRng((seed ^ 0x7a1c51d3) >>> 0);
+  const sections = clamp(Math.round(34 + p.density * 2.3), 38, 250);
+  const across = clamp(Math.round(24 + p.complexity * 5), 24, 74);
+  // "scale" zooms the whole sculpture around its centre without changing the
+  // composition; the upper bound keeps the ribbon inside the frame margins.
+  const sizeK = 0.72 + (p.scale / 100) * 0.28;
+  const halfH = 0.33 * sizeK;
+  const cx = aspect / 2;
+  const halfW = Math.min(aspect * 0.28, 0.42) * sizeK;
+  const amp = 0.012 + (p.amplitude / 100) * 0.072;
+  const rot = (p.rotation * Math.PI) / 180;
+  const turns = 0.35 + (p.complexity / 10) * 1.55 + rng() * 0.2;
+  const phase = rng() * Math.PI * 2;
+  const swayFreq = 1.05 + (p.complexity / 10) * 1.6;
+  const paths = [];
+
+  function pointAt(v, u) {
+    const env = Math.pow(Math.sin(Math.PI * (v * 0.5 + 0.5)), 0.55);
+    const w = halfW * (0.12 + 0.88 * env);
+    const angle = turns * Math.PI * v + rot + phase;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const sway = Math.sin(v * swayFreq * Math.PI + phase) * amp;
+    const fold = Math.sin(u * 1.6 + v * 2.7 + phase * 0.6) * amp * 0.55;
+    return [
+      cx + sway + u * w * cos,
+      0.5 + v * halfH + u * w * sin * 0.26 + fold * 0.35
+    ];
+  }
+
+  // Dense cross-sections: the ribbon reads as one twisted surface, not noise.
+  for (let s = 0; s < sections; s++) {
+    const v = -1 + (2 * s) / (sections - 1);
+    const line = [];
+    for (let i = 0; i < across; i++) {
+      const u = -1 + (2 * i) / (across - 1);
+      line.push(pointAt(v, u));
+    }
+    const accent = s % 11 === 5;
+    const env = Math.pow(Math.sin(Math.PI * (v * 0.5 + 0.5)), 0.55);
+    paths.push({
+      lines: [line],
+      stroke: accent ? 'accent' : 'ink',
+      fill: null,
+      width: accent ? 0.72 : 0.5 + rng() * 0.22,
+      alpha: accent ? 0.68 : 0.2 + env * 0.42,
+      closed: false
+    });
+  }
+
+  // Longitudinal strands reveal the curvature of the surface.
+  for (const u of [-0.72, -0.36, 0, 0.36, 0.72]) {
+    const line = [];
+    for (let i = 0; i < 120; i++) line.push(pointAt(-1 + (2 * i) / 119, u));
+    paths.push({ lines: [line], stroke: 'ink', fill: null, width: 0.55, alpha: 0.28, closed: false });
+  }
+
+  return paths;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 05 · Terrain Sculpture                                                      */
+/* -------------------------------------------------------------------------- */
+
+const ISO_COS = Math.sqrt(3) / 2;
+const ISO_SIN = 0.5;
+
+function buildTerrain(p, seed, aspect) {
+  const rng = createRng((seed ^ 0x3f5a91c7) >>> 0);
+  const G = Math.round(70 + p.complexity * 5);
+  const freq = 1.15 + p.scale * 0.028;
+  const octaves = clamp(Math.round(2 + p.complexity * 0.7), 3, 8);
+  const levels = clamp(Math.round(10 + p.density * 0.15), 12, 25);
+  const ampK = 0.5 + (p.amplitude / 100) * 0.85;
+  const K = 0.28 + (p.amplitude / 100) * 0.62;
+  const rot = (p.rotation * Math.PI) / 180;
+  const cosR = Math.cos(rot);
+  const sinR = Math.sin(rot);
+  const peakU = 0.06 + (rng() - 0.5) * 0.14;
+  const peakV = 0.02 + (rng() - 0.5) * 0.14;
+  const peakR = 0.26 + rng() * 0.1;
+  const seed2 = (seed ^ 0x9e3779b9) >>> 0;
+  const H = new Float64Array((G + 1) * (G + 1));
+  let maxH = 0;
+
+  for (let j = 0; j <= G; j++) {
+    const v = j / G - 0.5;
+    for (let i = 0; i <= G; i++) {
+      const u = i / G - 0.5;
+      const ru = u * cosR - v * sinR;
+      const rv = u * sinR + v * cosR;
+      const hills = fbm(ru * freq + 13.1, rv * freq + 7.7, seed, octaves);
+      let ridge = fbm(ru * freq * 1.42 + 41.3, rv * freq * 1.42 + 23.9, seed2, octaves);
+      ridge = 1 - Math.abs(ridge * 2 - 1);
+      ridge = Math.pow(ridge, 1.7);
+      const du = ru - peakU;
+      const dv = rv - peakV;
+      const peak = Math.exp(-((du * du + dv * dv) / (peakR * peakR)) * 2.1);
+      const h = 0.1 + 0.34 * hills + 0.3 * ridge + 0.46 * peak * ampK;
+      H[j * (G + 1) + i] = h;
+      if (h > maxH) maxH = h;
+    }
+  }
+
+  // Normalise so the primary peak anchors the composition.
+  const scaleH = maxH > 1e-6 ? 0.97 / maxH : 1;
+  for (let k = 0; k < H.length; k++) H[k] *= scaleH;
+
+  const S = Math.min((aspect * 0.86) / (2 * ISO_COS), 0.84 / (1 + K));
+  const cx = aspect / 2;
+  const cyOffset = (K / 2) * S;
+
+  function project(u, v, h) {
+    return [
+      cx + (u - v) * ISO_COS * S,
+      0.5 + (u + v) * ISO_SIN * S - h * K * S + cyOffset
+    ];
+  }
+
+  const paths = [];
+
+  // Site grid: architectural order under the mass.
+  const gridLines = [];
+  for (let k = 0; k <= 4; k++) {
+    const t = -0.5 + k / 4;
+    gridLines.push([project(t, -0.5, 0), project(t, 0.5, 0)]);
+    gridLines.push([project(-0.5, t, 0), project(0.5, t, 0)]);
+  }
+  paths.push({ lines: gridLines, stroke: 'ink', fill: null, width: 0.5, alpha: 0.12, closed: false });
+
+  const baseRing = [
+    project(-0.5, -0.5, 0),
+    project(-0.5, 0.5, 0),
+    project(0.5, 0.5, 0),
+    project(0.5, -0.5, 0)
+  ];
+  paths.push({ lines: [baseRing], stroke: 'ink', fill: null, width: 0.62, alpha: 0.34, closed: true });
+
+  for (let li = 0; li < levels; li++) {
+    const t = li / (levels - 1);
+    const level = 0.1 + t * 0.85;
+    const lines = [];
+
+    for (let j = 0; j < G; j++) {
+      const y0 = j / G;
+      const y1 = (j + 1) / G;
+      for (let i = 0; i < G; i++) {
+        const idx = j * (G + 1) + i;
+        const v0 = H[idx];
+        const v1 = H[idx + 1];
+        const v2 = H[idx + G + 2];
+        const v3 = H[idx + G + 1];
+        let code = 0;
+        if (v0 >= level) code |= 1;
+        if (v1 >= level) code |= 2;
+        if (v2 >= level) code |= 4;
+        if (v3 >= level) code |= 8;
+        if (code === 0 || code === 15) continue;
+        const pairs = MARCHING_SQUARES[code];
+        if (!pairs.length) continue;
+        const x0 = i / G;
+        const x1 = (i + 1) / G;
+        for (let s = 0; s < pairs.length; s++) {
+          const a = edgePoint(pairs[s][0], v0, v1, v2, v3, level, x0, x1, y0, y1);
+          const b = edgePoint(pairs[s][1], v0, v1, v2, v3, level, x0, x1, y0, y1);
+          lines.push([project(a[0] - 0.5, a[1] - 0.5, level), project(b[0] - 0.5, b[1] - 0.5, level)]);
+        }
+      }
+    }
+
+    if (!lines.length) continue;
+    const accent = li === levels - 1;
+    paths.push({
+      lines,
+      stroke: accent ? 'accent' : 'ink',
+      fill: null,
+      width: accent ? 0.72 : 0.55 + t * 0.12,
+      alpha: accent ? 0.66 : 0.22 + t * 0.36,
+      closed: false
+    });
+  }
+
+  return paths;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 06 · Architectonic                                                          */
+/* -------------------------------------------------------------------------- */
+
+function buildArch(p, seed, aspect) {
+  const rng = createRng((seed ^ 0x1d2e3f40) >>> 0);
+  const cols = clamp(Math.round(5 + p.density / 9), 6, 13);
+  const rows = clamp(Math.round(cols * 0.92), 6, 12);
+  const foot = 0.28 + (p.scale / 100) * 0.3;
+  const cw = (2 * foot) / cols;
+  const ch = (2 * foot) / rows;
+  const halfW = Math.min(cw, ch) * 0.42;
+  const rot = (p.rotation * Math.PI) / 180;
+  const cosR = Math.cos(rot);
+  const sinR = Math.sin(rot);
+  const ext = foot * (Math.abs(cosR) + Math.abs(sinR));
+  const Hmax = 0.5 + (p.amplitude / 100) * 0.95;
+  const freq = 1.6 + (p.complexity / 10) * 1.8;
+  const octaves = clamp(Math.round(2 + p.complexity * 0.55), 3, 7);
+  const seed2 = (seed ^ 0x55aa33cc) >>> 0;
+  const S = Math.min((aspect * 0.86) / (4 * ext * ISO_COS), 0.84 / (2 * ext + Hmax));
+  const cx = aspect / 2;
+
+  function project(u, v, z) {
+    const ru = u * cosR - v * sinR;
+    const rv = u * sinR + v * cosR;
+    return [
+      cx + (ru - rv) * ISO_COS * S,
+      0.5 + (ru + rv) * ISO_SIN * S - z * S + (Hmax / 2) * S
+    ];
+  }
+
+  function ring(u, v, half, z) {
+    return [
+      project(u - half, v - half, z),
+      project(u - half, v + half, z),
+      project(u + half, v + half, z),
+      project(u + half, v - half, z)
+    ];
+  }
+
+  const cells = [];
+  let maxH = 0;
+
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const u = -foot + (i + 0.5) * cw;
+      const v = -foot + (j + 0.5) * ch;
+      const ru = u * cosR - v * sinR;
+      const rv = u * sinR + v * cosR;
+      const env = Math.exp(-(u * u + v * v) / (2 * Math.pow(foot * 0.58, 2)));
+      const n = fbm(ru * freq + 5.2, rv * freq + 9.4, seed2, octaves);
+      let hN = clamp(0.1 + 0.5 * env + 0.34 * n + (rng() - 0.5) * 0.05, 0, 1);
+      // A structured wedge cut avoids an even carpet of identical boxes.
+      if (p.complexity > 2 && env < 0.6 && ru + rv > 0.62) continue;
+      const height = (0.14 + 0.86 * hN) * Hmax;
+      if (height > maxH) maxH = height;
+      cells.push({ u, v, ru, rv, height });
+    }
+  }
+
+  cells.sort((a, b) => a.ru + a.rv - (b.ru + b.rv));
+
+  const paths = [];
+
+  // Ground plane and its plan grid.
+  const ground = [];
+  for (let k = 0; k <= 4; k++) {
+    const t = -foot + (2 * foot * k) / 4;
+    ground.push([project(t, -foot, 0), project(t, foot, 0)]);
+    ground.push([project(-foot, t, 0), project(foot, t, 0)]);
+  }
+  paths.push({ lines: ground, stroke: 'ink', fill: null, width: 0.5, alpha: 0.1, closed: false });
+
+  const podium = ring(0, 0, foot, 0);
+  paths.push({ lines: [podium], stroke: 'ink', fill: null, width: 0.6, alpha: 0.28, closed: true });
+
+  let tallest = null;
+  for (const cell of cells) {
+    if (!tallest || cell.height > tallest.height) tallest = cell;
+  }
+
+  for (const cell of cells) {
+    const z1 = cell.height * 0.46;
+    const z2 = cell.height * 0.76;
+    const z3 = cell.height;
+    const h2 = halfW * 0.78;
+    const h3 = halfW * 0.55;
+    const accent = cell === tallest;
+    const tall = tallest ? cell.height > tallest.height * 0.68 : false;
+
+    // Silhouette: nearest corner stair-steps upward with the setbacks.
+    paths.push({
+      lines: [[
+        project(cell.u + halfW, cell.v + halfW, 0),
+        project(cell.u + halfW, cell.v + halfW, z1),
+        project(cell.u + h2, cell.v + h2, z1),
+        project(cell.u + h2, cell.v + h2, z2),
+        project(cell.u + h3, cell.v + h3, z2),
+        project(cell.u + h3, cell.v + h3, z3)
+      ]],
+      stroke: 'ink',
+      fill: null,
+      width: 0.68,
+      alpha: 0.78,
+      closed: false
+    });
+
+    // Left silhouette.
+    paths.push({
+      lines: [[
+        project(cell.u - halfW, cell.v + halfW, 0),
+        project(cell.u - halfW, cell.v + halfW, z1),
+        project(cell.u - h2, cell.v + h2, z1),
+        project(cell.u - h2, cell.v + h2, z2),
+        project(cell.u - h3, cell.v + h3, z2),
+        project(cell.u - h3, cell.v + h3, z3),
+        project(cell.u + h3, cell.v + h3, z3)
+      ]],
+      stroke: 'ink',
+      fill: null,
+      width: 0.6,
+      alpha: 0.52,
+      closed: false
+    });
+
+    // Roof plate. Tall masses get a restrained ink wash, one accent roof.
+    paths.push({
+      lines: [ring(cell.u, cell.v, h3, z3)],
+      stroke: accent ? 'accent' : 'ink',
+      fill: tall ? (accent ? 'accent' : 'ink') : null,
+      width: accent ? 0.9 : 0.7,
+      alpha: accent ? 0.85 : tall ? 0.12 : 0.62,
+      closed: true
+    });
+
+    // Setback ledges read as architectural levels.
+    paths.push({
+      lines: [ring(cell.u, cell.v, h2, z2)],
+      stroke: 'ink',
+      fill: null,
+      width: 0.55,
+      alpha: 0.34,
+      closed: true
+    });
+
+    // Vertical mullions on the right facade, bounded by complexity.
+    const mullions = clamp(Math.floor(p.complexity / 3), 0, 3);
+    if (mullions > 0) {
+      const lines = [];
+      for (let m = 1; m <= mullions; m++) {
+        const t = -1 + (2 * m) / (mullions + 1);
+        lines.push([
+          project(cell.u + halfW, cell.v + t * halfW, z1),
+          project(cell.u + halfW, cell.v + t * halfW, z2)
+        ]);
+      }
+      paths.push({ lines, stroke: 'ink', fill: null, width: 0.5, alpha: 0.26, closed: false });
+    }
+  }
+
+  return paths;
+}
+
+
 
 function randomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;

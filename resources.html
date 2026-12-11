@@ -115,11 +115,11 @@
   .rs-panel > .rs-sec:first-child{margin-top:40px}
 
   /* ---------------- 区块骨架 ---------------- */
-  .rs-sec{margin-top:66px;scroll-margin-top:14px}
+  .rs-sec{margin-top:66px;scroll-margin-top:calc(var(--site-nav-h,58px) + 16px)}
   .rs-sec-head{
     display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:14px;align-items:baseline;
     padding-top:14px;border-top:1px solid var(--line-color);margin-bottom:22px;
-    scroll-margin-top:14px;
+    scroll-margin-top:calc(var(--site-nav-h,58px) + 16px);
   }
   .rs-sec-head .rs-num{font-size:10px;letter-spacing:.2em;color:var(--accent-color)}
   .rs-sec-head h2{
@@ -400,7 +400,7 @@
 <link rel="stylesheet" href="styles/v41.css">
 <link rel="stylesheet" href="styles/site-quickbar.css">
 <link rel="stylesheet" href="styles/ux.css">
-<link rel="stylesheet" href="styles/studio.css?v=4.4.1a">
+<link rel="stylesheet" href="styles/studio.css?v=4.4.2">
 <script src="scripts/i18n.js" defer></script>
 <script src="scripts/site-nav.js" defer></script>
 <script src="scripts/site-quickbar.js" defer></script>
@@ -445,7 +445,7 @@
     <h1>Studio <em>/ 资源 &amp; 生成艺术</em></h1>
     <p class="rs-lede">
       四枚可直接复制的内联 SVG 组件、三套免费商用的字体标本，以及三条被反复验证过的学习路径。
-      生成艺术工作室在浏览器本地合成流场、地形与模块几何作品：三种算法、实时参数调校、确定性 seed 与 SVG / PNG 导出，没有 API、没有 AI 调用、没有第三方库。
+      生成艺术工作室在浏览器本地合成流场、地形、模块几何、丝绸曲面、雕塑地貌与参数化建筑作品：六种算法、实时参数调校、确定性 seed 与 SVG / PNG 导出，没有 API、没有 AI 调用、没有第三方库。
     </p>
     <ul class="rs-facts">
       <li><b>04</b><span>UI Components</span></li>
@@ -508,6 +508,21 @@
                 <span class="studio-algo__idx">03</span>
                 <span class="studio-algo__name">模块几何</span>
                 <span class="studio-algo__en">Modular</span>
+              </button>
+              <button type="button" data-studio-algo="silk" aria-pressed="false">
+                <span class="studio-algo__idx">04</span>
+                <span class="studio-algo__name">丝绸雕塑</span>
+                <span class="studio-algo__en">Silk Sculpture</span>
+              </button>
+              <button type="button" data-studio-algo="terrain" aria-pressed="false">
+                <span class="studio-algo__idx">05</span>
+                <span class="studio-algo__name">地形雕塑</span>
+                <span class="studio-algo__en">Terrain Sculpture</span>
+              </button>
+              <button type="button" data-studio-algo="arch" aria-pressed="false">
+                <span class="studio-algo__idx">06</span>
+                <span class="studio-algo__name">参数化建筑</span>
+                <span class="studio-algo__en">Architectonic</span>
               </button>
             </div>
           </div>
@@ -877,7 +892,7 @@
 })();
 </script>
 
-<script type="module" src="scripts/studio/studio.js?v=4.4.1a"></script>
+<script type="module" src="scripts/studio/studio.js?v=4.4.2"></script>
 <script>
 /* Tabs · 资源库 / 生成艺术工作室：极简 display 切换 */
 (function () {
@@ -912,10 +927,18 @@
     }
   }
 
+  function revealStudio() {
+    var section = document.getElementById('studio');
+    if (!section || !section.scrollIntoView) return;
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    section.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+  }
+
   for (var i = 0; i < tabs.length; i++) {
     tabs[i].addEventListener('click', function (event) {
       var name = event.currentTarget.getAttribute('data-panel');
       activate(name, false);
+      if (name === 'studio') revealStudio();
       if (window.history && window.history.replaceState) {
         window.history.replaceState(
           null,
@@ -926,7 +949,10 @@
     });
   }
 
-  if (window.location.hash === '#studio') activate('studio', false);
+  if (window.location.hash === '#studio') {
+    activate('studio', false);
+    revealStudio();
+  }
 })();
 </script>
 <script src="scripts/v41.js" defer></script>

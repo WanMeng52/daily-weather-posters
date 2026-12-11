@@ -192,6 +192,76 @@ test('preset resolution does not mutate defaults', () => {
 });
 
 /* -------------------------------------------------------------------------- */
+/* V4.4.2 catalogue: six algorithms, eighteen presets                          */
+/* -------------------------------------------------------------------------- */
+
+test('studio ships six algorithms and eighteen presets', () => {
+  assert.deepEqual(ALGO_ORDER, ['flow', 'topo', 'modular', 'silk', 'terrain', 'arch']);
+  assert.equal(presetList('flow').length + presetList('topo').length + presetList('modular').length, 9);
+  let total = 0;
+  for (const algoId of ALGO_ORDER) {
+    const presets = presetList(algoId);
+    total += presets.length;
+    assert.equal(presets.length, 3, algoId + ' must ship exactly three curated presets');
+    const algo = ALGORITHMS[algoId];
+    assert.ok(algo.nameEn && algo.nameZh, algoId + ' needs bilingual labels');
+    for (const preset of presets) {
+      assert.ok(preset.nameZh && preset.nameEn, preset.id + ' needs bilingual labels');
+      assert.ok(/^#[0-9a-f]{6}$/.test(preset.colors.bg));
+      assert.ok(/^#[0-9a-f]{6}$/.test(preset.colors.ink));
+      assert.ok(/^#[0-9a-f]{6}$/.test(preset.colors.accent));
+    }
+  }
+  assert.equal(total, 18);
+});
+
+test('the three advanced algorithms have distinct presets and a composed frame', () => {
+  for (const algoId of ['silk', 'terrain', 'arch']) {
+    const presets = presetList(algoId);
+    const signatures = new Set();
+    for (const preset of presets) {
+      const built = scene(algoId, preset.params, 4242, 'square');
+      signatures.add(JSON.stringify(built.paths));
+      assert.ok(built.stats.paths > 0);
+    }
+    assert.equal(signatures.size, presets.length, algoId + ' presets must look different');
+
+    for (const preset of presets) {
+      const built = scene(algoId, preset.params, 7, 'square');
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const path of built.paths) {
+        for (const line of path.lines) {
+          for (const [x, y] of line) {
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minY = Math.min(minY, y);
+            maxY = Math.max(maxY, y);
+          }
+        }
+      }
+      assert.ok(minX > 0.02 && maxX < built.aspect - 0.02, algoId + '/' + preset.id + ' must leave a side margin');
+      assert.ok(minY > 0.1 && maxY < 0.96, algoId + '/' + preset.id + ' must leave a vertical margin');
+      assert.ok(maxY - minY > 0.4, algoId + '/' + preset.id + ' must not collapse to a stripe');
+    }
+  }
+});
+
+test('advanced algorithms export real SVG geometry with bounded strokes', () => {
+  for (const algoId of ['silk', 'terrain', 'arch']) {
+    const built = scene(algoId, null, 2026, 'portrait');
+    const svg = sceneToSVG(built);
+    assert.ok(svg.includes('<path '), algoId + ' SVG must contain geometry');
+    assert.ok(!svg.includes('NaN'));
+    const widths = [...svg.matchAll(/stroke-width="([0-9.]+)"/g)].map((m) => Number(m[1]));
+    assert.ok(widths.length > 0, algoId + ' SVG must stroke paths');
+    for (const width of widths) assert.ok(width >= 0.5 && width <= 2, algoId + ' stroke width ' + width);
+  }
+});
+
+/* -------------------------------------------------------------------------- */
 /* Geometry integrity and complexity caps                                      */
 /* -------------------------------------------------------------------------- */
 
@@ -348,6 +418,15 @@ test('studio entry lives in resources.html and wires the module bundle', () => {
     assert.ok(html.includes(marker), 'resources.html lost ' + marker);
   }
   assert.match(html, /type="module" src="scripts\/studio\/studio\.js\?v=[\w.-]+"/);
+  for (const algoId of ALGO_ORDER) {
+    assert.ok(html.includes('data-studio-algo="' + algoId + '"'), 'resources.html missing algo button: ' + algoId);
+  }
+  assert.ok(
+    /scroll-margin-top:\s*calc\(var\(--site-nav-h/.test(html),
+    'studio must clear the fixed site nav'
+  );
+  const studioSrc = readFileSync(resolve(HERE, 'studio.js'), 'utf8');
+  assert.ok(studioSrc.includes('studio-preset__thumb'), 'preset thumbnails must be wired');
   for (const gone of ['fetchWeather', 'open-meteo', 'studio-poster', 'studio-city', 'Open-Meteo']) {
     assert.equal(html.toLowerCase().includes(gone.toLowerCase()), false, 'legacy studio remains: ' + gone);
   }

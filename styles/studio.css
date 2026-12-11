@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HJ-POSTER STUDIO · V4.4.1
+   HJ-POSTER STUDIO · V4.4.2
    Independent stylesheet for the studio panel inside resources.html.
    Fixed dark viewing environment (作品观看环境) independent of site skins.
    Swiss international grid · restrained rules · clear type hierarchy.
@@ -9,13 +9,19 @@
   margin-top: 28px;
 }
 
+#panel-studio,
+#studio,
+.rs-studio {
+  scroll-margin-top: calc(var(--site-nav-h, 58px) + 16px);
+}
+
 .studio-chrome {
   --studio-bg: #08090a;
   --studio-surface: #0b0d0e;
   --studio-panel: #101213;
   --studio-ink: #f5f5f5;
-  --studio-mute: #8b9094;
-  --studio-dim: #5f6468;
+  --studio-mute: #a7adb1;
+  --studio-dim: #8f969b;
   --studio-line: rgba(245, 245, 245, 0.13);
   --studio-line-strong: rgba(245, 245, 245, 0.28);
   --studio-accent: #ccff00;
@@ -312,7 +318,7 @@
 .studio-algo__en {
   grid-column: 2;
   font-family: var(--studio-mono);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.14em;
   color: var(--studio-mute);
   text-transform: uppercase;
@@ -323,20 +329,29 @@
 .studio-presets {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 8px;
 }
 
 .studio-preset {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 8px 9px;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--studio-line);
   background: transparent;
   color: var(--studio-ink);
   text-align: left;
   cursor: pointer;
   transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.studio-preset__thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-bottom: 1px solid var(--studio-line);
+  background: #0d0f10 center / cover no-repeat;
 }
 
 .studio-preset:hover {
@@ -353,13 +368,15 @@
 }
 
 .studio-preset__name {
-  font-size: 11px;
+  padding: 7px 9px 0;
+  font-size: 12px;
   font-weight: 500;
 }
 
 .studio-preset__en {
+  padding: 1px 9px 8px;
   font-family: var(--studio-mono);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.12em;
   color: var(--studio-dim);
   text-transform: uppercase;
@@ -440,20 +457,20 @@
 }
 
 .studio-slider__zh {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--studio-ink);
 }
 
 .studio-slider__en {
   font-family: var(--studio-mono);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.1em;
   color: var(--studio-dim);
 }
 
 .studio-slider__value {
   font-family: var(--studio-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--studio-mute);
   font-variant-numeric: tabular-nums;
 }
@@ -525,12 +542,12 @@
 }
 
 .studio-color__zh {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .studio-color__en {
   font-family: var(--studio-mono);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.1em;
   color: var(--studio-dim);
 }

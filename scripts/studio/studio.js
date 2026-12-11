@@ -23,10 +23,11 @@ import {
   randomizeArtwork,
   resolvePreset,
   sizeById
-} from './engine.js?v=4.4.1a';
-import { paintScene, sceneToSVG } from './render.js?v=4.4.1a';
+} from './engine.js?v=4.4.2';
+import { paintScene, sceneToSVG } from './render.js?v=4.4.2';
 
 const STORAGE_KEY = 'hjstudio.v1';
+const presetThumbCache = new Map();
 
 /* -------------------------------------------------------------------------- */
 /* State                                                                       */
@@ -108,6 +109,39 @@ function createEl(tag, className, text) {
 /* -------------------------------------------------------------------------- */
 /* Studio controller                                                           */
 /* -------------------------------------------------------------------------- */
+
+/** Small cached PNG preview of one preset, painted with the real engine. */
+function presetThumbURL(algoId, preset) {
+  const key = algoId + ':' + preset.id;
+  if (presetThumbCache.has(key)) return presetThumbCache.get(key);
+
+  const w = 176;
+  const h = 99;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  const size = SIZE_OPTIONS.find((s) => s.id === 'wide') || SIZE_OPTIONS[0];
+  const scene = buildScene({
+    algoId,
+    params: preset.params,
+    colors: preset.colors,
+    seed: DEFAULT_SEED,
+    sizeId: size.id
+  });
+  paintScene(ctx, scene, w, h);
+
+  let url = '';
+  try {
+    url = canvas.toDataURL('image/png');
+  } catch (err) {
+    url = '';
+  }
+  presetThumbCache.set(key, url);
+  return url;
+}
 
 function initStudio(root) {
   const state = loadState();
@@ -332,9 +366,14 @@ function initStudio(root) {
       btn.setAttribute('aria-pressed', active === preset.id ? 'true' : 'false');
       btn.classList.toggle('is-active', active === preset.id);
 
+      const thumb = createEl('span', 'studio-preset__thumb');
+      thumb.setAttribute('aria-hidden', 'true');
+      const url = presetThumbURL(state.algo, preset);
+      if (url) thumb.style.backgroundImage = 'url("' + url + '")';
+
       const name = createEl('span', 'studio-preset__name', preset.nameZh);
       const en = createEl('span', 'studio-preset__en', preset.nameEn);
-      btn.append(name, en);
+      btn.append(thumb, name, en);
       dom.presets.append(btn);
     }
 
