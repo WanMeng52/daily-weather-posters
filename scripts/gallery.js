@@ -512,6 +512,7 @@
     viewer.open = false;
     viewer.pos = -1;
     wFile = null;
+    resetZoom();
     el.viewer.classList.remove('is-open');
     document.body.classList.remove('gal-viewing');
     if (el.wrap && 'inert' in el.wrap) el.wrap.inert = false;
@@ -531,11 +532,44 @@
     syncHash();
   }
 
+  /* --------------------------- zoom / pan ------------------------------- */
+  /* Click the artwork to inspect it at 1.62×; drag to pan; ESC steps back out. */
+  var zoom = { on: false, x: 0, y: 0, dragging: false, moved: false, lx: 0, ly: 0 };
+
+  function paintZoom() {
+    if (!el.viewer) return;
+    el.viewer.style.setProperty('--gv-zx', Math.round(zoom.x) + 'px');
+    el.viewer.style.setProperty('--gv-zy', Math.round(zoom.y) + 'px');
+  }
+
+  function resetZoom() {
+    zoom.on = false;
+    zoom.x = 0;
+    zoom.y = 0;
+    zoom.dragging = false;
+    zoom.moved = false;
+    if (el.viewer) {
+      el.viewer.classList.remove('is-zoomed', 'is-dragging');
+      el.viewer.style.removeProperty('--gv-zx');
+      el.viewer.style.removeProperty('--gv-zy');
+    }
+  }
+
+  function toggleZoom() {
+    if (!el.viewer) return;
+    zoom.on = !zoom.on;
+    zoom.x = 0;
+    zoom.y = 0;
+    el.viewer.classList.toggle('is-zoomed', zoom.on);
+    paintZoom();
+  }
+
   function showAt(pos, opts) {
     var entry = filtered[pos];
     if (!entry) return;
     viewer.pos = pos;
     wFile = entry.file;
+    resetZoom();
 
     var profile = CORE.resolveProfile(entry, manifesto);
     var weather = CORE.weatherLine(entry);
@@ -673,14 +707,58 @@
   el.next.addEventListener('click', function () { step(1); });
 
   el.viewer.addEventListener('mousedown', function (event) {
-    if (event.target === el.stage) closeViewer();
+    if (event.target === el.stage && !zoom.dragging) closeViewer();
   });
+
+  /* the hit layer makes the whole artwork clickable and, while zoomed,
+     draggable — the iframe itself stays pointer-events:none in that state */
+  if (el.frameBox) {
+    var hit = document.createElement('div');
+    hit.className = 'gv-hit';
+    hit.setAttribute('aria-hidden', 'true');
+    el.frameBox.appendChild(hit);
+    hit.addEventListener('click', function (event) {
+      event.preventDefault();
+      if (zoom.moved) { zoom.moved = false; return; }
+      toggleZoom();
+    });
+  }
+
+  el.stage.addEventListener('pointerdown', function (event) {
+    if (!zoom.on || event.button !== 0) return;
+    zoom.dragging = true;
+    zoom.moved = false;
+    zoom.lx = event.clientX;
+    zoom.ly = event.clientY;
+    el.viewer.classList.add('is-dragging');
+  });
+
+  el.stage.addEventListener('pointermove', function (event) {
+    if (!zoom.dragging) return;
+    var dx = event.clientX - zoom.lx;
+    var dy = event.clientY - zoom.ly;
+    zoom.lx = event.clientX;
+    zoom.ly = event.clientY;
+    zoom.x += dx;
+    zoom.y += dy;
+    if (Math.abs(dx) + Math.abs(dy) > 2) zoom.moved = true;
+    paintZoom();
+  });
+
+  function endDrag() {
+    zoom.dragging = false;
+    el.viewer.classList.remove('is-dragging');
+  }
+  el.stage.addEventListener('pointerup', endDrag);
+  el.stage.addEventListener('pointercancel', endDrag);
+  el.stage.addEventListener('pointerleave', endDrag);
 
   document.addEventListener('keydown', function (event) {
     if (!viewer.open) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      closeViewer();
+      if (zoom.on) resetZoom();
+      else closeViewer();
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
       step(-1);
@@ -711,6 +789,7 @@
   /* touch swipe on the stage */
   var touch = { x: 0, y: 0, active: false };
   el.stage.addEventListener('touchstart', function (event) {
+    if (zoom.on) return;
     if (event.touches.length !== 1) return;
     if (event.target.closest && event.target.closest('button, a, input')) return;
     touch.active = true;
@@ -719,7 +798,7 @@
   }, { passive: true });
 
   el.stage.addEventListener('touchend', function (event) {
-    if (!touch.active) return;
+    if (!touch.active || zoom.on) return;
     touch.active = false;
     var t = event.changedTouches[0];
     if (!t) return;

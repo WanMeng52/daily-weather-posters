@@ -2002,7 +2002,13 @@ export function renderV5(ctx, c) {
   const motif = ctx.motif || art.kind;
   const photo = photoDataUri(ctx.photo);
   const mat = c.material || null;
-  const matLayer = c.materialLayer || (mat ? renderMaterialLayer(mat) : null);
+  const matLayer = c.materialLayer || (mat ? renderMaterialLayer(mat, pal) : null);
+  /* 素材层就位时，图形层的满版底色矩形必须让位，否则它把照片整个盖住
+     （V5.1.1 实测：预览中"看不到摄影图片"的根因）。底色由 .p 的 background 提供，
+     删掉这块与背景同色的矩形不改变任何视觉。 */
+  const artSvg = matLayer && matLayer.html
+    ? String(art.svg || '').replace(/<rect width="560" height="996"[^>]*\/>\s*/, '')
+    : art.svg;
   const photoHtml = matLayer && matLayer.html
     ? matLayer.html
     : (photo && school.material.photo
@@ -2031,7 +2037,7 @@ export function renderV5(ctx, c) {
 <main class="p mode-${pal.mode} c-${esc(composition)}">
 ${matLayer ? materialDefs() : ''}
 ${photoHtml}
-<div class="v5-art" aria-hidden="true">${art.svg}</div>
+<div class="v5-art" aria-hidden="true">${artSvg}</div>
 <div class="v5-grid" aria-hidden="true"></div>
 ${protectHtml}
 ${built.html}
@@ -2094,7 +2100,7 @@ export function analyzeCandidate(c) {
     && Number.isFinite(Number(c.art.linkage)));
 
   const matPlan = materialPlan(c.styleId);
-  const matLayer = c.materialLayer || (c.material ? renderMaterialLayer(c.material) : null);
+  const matLayer = c.materialLayer || (c.material ? renderMaterialLayer(c.material, c.palette) : null);
   const matSafety = c.material
     ? materialTextSafe(c.material, c.built.boxes || [], c.built.protection?.masks || [], c.palette)
     : null;
@@ -2395,7 +2401,7 @@ function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, for
     built,
     content,
     material,
-    materialLayer: material ? renderMaterialLayer(material) : null,
+    materialLayer: material ? renderMaterialLayer(material, pal) : null,
     html: '',
     report: null,
     score: null,

@@ -604,20 +604,20 @@ body.gal-viewing #ambience {
 
 .gv-stage {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   min-width: 0;
-  padding: clamp(16px, 3vw, 44px);
+  min-height: 0;
   overflow: hidden;
+  touch-action: none;
 }
 
+/* The stage box is the available viewport; poster-frame.js contain-fits the
+   fixed 560 × 995.56 canvas inside it (no aspect-ratio guessing, no overflow). */
 .gv-frame {
-  position: relative;
-  width: min(100%, calc((100dvh - clamp(32px, 6vw, 88px)) * 9 / 16));
-  aspect-ratio: 1080 / 1920;
+  position: absolute;
+  inset: clamp(14px, 2.8vw, 42px);
   overflow: hidden;
-  background: #07080A;
   transform: scale(.985);
   transition: transform .32s cubic-bezier(.2, .8, .2, 1);
 }
@@ -626,13 +626,45 @@ body.gal-viewing #ambience {
   transform: scale(1);
 }
 
-.gv-frame iframe {
+/* click-to-zoom: whole-poster detail inspection without leaving the viewer */
+.gal-viewer.is-open.is-zoomed .gv-frame {
+  transform: translate(var(--gv-zx, 0px), var(--gv-zy, 0px)) scale(1.62);
+  overflow: visible;
+  transition: transform .18s ease-out;
+}
+
+.gal-viewer.is-dragging .gv-frame {
+  transition: none;
+}
+
+.gal-viewer.is-zoomed .gv-frame iframe {
+  pointer-events: none;
+}
+
+.gv-hit {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  z-index: 2;
+  cursor: zoom-in;
+}
+
+.gal-viewer.is-zoomed .gv-hit {
+  cursor: grab;
+}
+
+.gal-viewer.is-dragging .gv-hit {
+  cursor: grabbing;
+}
+
+.gv-frame iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 560px;
+  height: 995.56px;
   border: 0;
   background: #07080A;
+  transform-origin: 0 0;
 }
 
 /* Preloaded neighbours: parsed but never seen */
@@ -1013,12 +1045,8 @@ body.gal-viewing #ambience {
     grid-template-rows: minmax(0, 52dvh) minmax(0, 1fr);
   }
 
-  .gv-stage {
-    padding: 10px 10px 64px;
-  }
-
   .gv-frame {
-    width: min(100%, calc((52dvh - 74px) * 9 / 16));
+    inset: 10px 10px 64px;
   }
 }
 
@@ -1045,9 +1073,12 @@ body.gal-viewing #ambience {
     transition: none !important;
   }
 
-  .gv-frame,
-  .gal-viewer.is-open .gv-frame {
+  .gv-frame {
     transform: none;
+  }
+
+  .gal-viewer.is-open.is-zoomed .gv-frame {
+    transition: none;
   }
 
   html {

@@ -53,7 +53,7 @@ for (const styleId of STYLES) {
   const withMat = r.candidates.filter((c) => c.material);
   summary.push({
     style: styleId,
-    file: `materials/${file}`,
+    file,
     plan: plan && plan.id,
     chosen: `${chosen.composition}/${chosen.art.kind}`,
     shown: `${shown.composition}/${shown.art.kind}`,

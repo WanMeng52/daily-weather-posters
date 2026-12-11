@@ -59,34 +59,42 @@ a.back:hover {
 }
 
 /* ---------- 左右分栏 ---------- */
+/* One full-viewport column pair: the stage keeps a definite height so the
+   poster-frame contain-fit can never push the page past the screen, and the
+   notes column scrolls on its own instead of stretching the layout. */
 .viewer {
   display: grid;
-  grid-template-columns: 70% 30%;
-  min-height: 100vh;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* 左：海报大图 */
 .stage {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 76px 20px 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
   cursor: zoom-in;
   background:
     repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 80px),
     repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 80px);
 }
+/* The box is the available stage area; scripts/poster-frame.js contains the
+   fixed 560 × 995.56 canvas inside it, so the poster is always fully visible
+   at its original proportion (no crop, no internal scroll, no reflow). */
 .frame {
-  position: relative;
-  width: min(440px, 88vw, calc((100vh - 132px) * 9 / 16));
-  height: auto;
-  aspect-ratio: 9 / 16;
+  position: absolute;
+  inset: 76px clamp(16px, 3vw, 52px) 26px;
   overflow: hidden;
-  background: #141516;
-  border: 1px solid var(--line);
-  box-shadow: 0 30px 80px -40px rgba(0,0,0,.9);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   transition: transform .35s cubic-bezier(.2, .8, .2, 1);
   will-change: transform;
   transform-origin: center center;
@@ -96,7 +104,8 @@ a.back:hover {
    never reflows into its narrow responsive breakpoint. */
 .frame iframe {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 560px;
   height: 995.56px;
   border: 0;
@@ -132,6 +141,9 @@ a.back:hover {
   display: flex;
   flex-direction: column;
   gap: 28px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .notes-head {
   display: flex;
@@ -358,9 +370,12 @@ button.cta-btn.is-busy{transform:none}
 
 /* 移动端：上下堆叠 + 字体缩小 + 防溢出 */
 @media (max-width: 768px) {
-  .viewer { grid-template-columns: 1fr; }
-  .stage { min-height: 58vh; padding: 66px 12px 22px; }
-  .frame { width: min(88vw, calc(50vh * 9 / 16)); height: auto; }
+  .viewer {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 56dvh) minmax(0, 1fr);
+  }
+  .stage { min-height: 0; padding: 0; }
+  .frame { inset: 56px 10px 10px; }
   .notes { border-left: 0; border-top: 1px solid var(--line); padding: 26px 20px 22px; }
   .notes dd { font-size: 13px; }
   .notes dd.rules { font-size: 12px; }

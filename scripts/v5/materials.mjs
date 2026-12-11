@@ -152,6 +152,23 @@ export const TREATMENTS = {
 };
 
 /**
+ * 深色海报上 multiply 会把照片压成黑块（V5.1.1 实测：预览几乎看不到素材）。
+ * 深色底改用 screen / normal 提亮，并略提不透明度；同一份计算同时供渲染
+ * 与 materialTextSafe 使用，避免"门禁算的"和"实际看到的"不一致。
+ */
+export function materialVisual(mat, pal = {}) {
+  const treat = TREATMENTS[mat.treatment] || TREATMENTS.duotone || {};
+  const dark = String(pal.mode || 'dark') !== 'paper';
+  let blend = treat.blend || 'multiply';
+  let opacity = treat.opacity ?? 0.36;
+  if (dark) {
+    if (blend === 'multiply') blend = 'screen';
+    opacity = Math.min(0.72, opacity + (blend === 'screen' ? 0.18 : 0.14));
+  }
+  return { treat, blend, opacity, dark };
+}
+
+/**
  * 4 个接入流派的素材策略；其余流派不在此表 = 保持字体/图形。
  * remote: 是否允许尝试既有 fetchPhoto 的外部素材（失败自动回本地板）。
  */
@@ -408,18 +425,18 @@ function f1(n) {
  * 渲染素材层 HTML + CSS。CSS 只针对当前图层的实例 id，可安全拼进海报 <style>。
  * 只允许单张素材；不使用 repeating-gradient（引擎禁用模式）。
  */
-export function renderMaterialLayer(mat) {
+export function renderMaterialLayer(mat, pal = {}) {
   if (!mat) return { html: '', css: '', meta: null };
   const roleDef = ROLES[mat.role] || ROLES['background-image'];
-  const treat = TREATMENTS[mat.treatment] || TREATMENTS.duotone;
+  const { treat, blend, opacity, dark } = materialVisual(mat, pal);
   const uri = materialDataUri(mat.file);
   if (!uri) return { html: '', css: '', meta: null };
 
   const r = roleDef.rect;
   const style = [
     `--mat-img:url(${uri})`,
-    `--mat-op:${treat.opacity ?? 0.36}`,
-    `--mat-blend:${treat.blend || 'multiply'}`,
+    `--mat-op:${opacity}`,
+    `--mat-blend:${blend}`,
   ].join(';');
   const box = `left:calc(${f1(r.x)} * var(--u));top:calc(${f1(r.y)} * var(--u));width:calc(${f1(r.w)} * var(--u));height:calc(${f1(r.h)} * var(--u));`;
   const clip = roleDef.clip ? `clip-path:${roleDef.clip};` : '';
@@ -433,19 +450,26 @@ export function renderMaterialLayer(mat) {
   if (treat.scan) layers.push('<span class="v5-mat__scan" aria-hidden="true"></span>');
   if (treat.vintage) layers.push('<span class="v5-mat__vintage" aria-hidden="true"></span>');
 
-  const html = `<div class="v5-mat" data-material="${esc(mat.id)}" data-material-role="${esc(roleDef.role)}" data-material-category="${esc(mat.category)}" data-material-treatment="${esc(mat.treatment)}" data-material-source="${esc(mat.attribution?.source || '')}" aria-hidden="true" style="${style};${box}${clip}">${layers.join('')}</div>`;
+  const html = `<div class="v5-mat" data-material="${esc(mat.id)}" data-material-role="${esc(roleDef.role)}" data-material-category="${esc(mat.category)}" data-material-treatment="${esc(mat.treatment)}" data-material-source="${esc(mat.attribution?.source || '')}" data-mat-dark="${dark ? 1 : 0}" aria-hidden="true" style="${style};${box}${clip}">${layers.join('')}</div>`;
 
   const css = [
-    `.v5-mat{position:absolute;z-index:1;overflow:hidden;pointer-events:none;isolation:isolate;opacity:1}`,
+    /* isolation:isolate 会把 plate 的混合模式锁在空背景里（=混合失效），
+       去掉后素材才会与海报底色真正合成。 */
+    '.v5-mat{position:absolute;z-index:1;overflow:hidden;pointer-events:none;opacity:1}',
     '.v5-mat>*{position:absolute;inset:0;display:block}',
     `.v5-mat__plate{background-image:var(--mat-img);background-size:cover;background-position:center 42%;filter:${treat.plate};mix-blend-mode:var(--mat-blend);opacity:var(--mat-op);transform:scale(1.015)}`,
-    '.v5-mat__duo{background:var(--bg);mix-blend-mode:multiply;opacity:.5}',
+    /* 双色调用 color 混合（保亮度、只上色相），纸底 / 深底都不会把照片压黑。 */
+    '.v5-mat__duo{background:var(--accent);mix-blend-mode:color;opacity:.55}',
     '.v5-mat__split{background:var(--accent);mix-blend-mode:screen;opacity:.3}',
     '.v5-mat__ghost{background-image:var(--mat-img);background-size:cover;background-position:center 42%;filter:grayscale(1) contrast(1.4);mix-blend-mode:screen;opacity:.16;transform:translate(2px,-1px) scale(1.02);mask:linear-gradient(transparent 0 22%,#000 22% 27%,transparent 27% 55%,#000 55% 60%,transparent 60% 100%)}',
-    `.v5-mat__dots{background-image:url("${DOT_SVG}");background-size:5px 5px;mix-blend-mode:multiply;opacity:.32}`,
-    `.v5-mat__scan{background-image:url("${SCAN_SVG}");background-size:4px 4px;mix-blend-mode:overlay;opacity:.28}`,
+    '.v5-mat__dots{background-image:url("' + DOT_SVG + '");background-size:5px 5px;mix-blend-mode:multiply;opacity:.32}',
+    '.v5-mat__scan{background-image:url("' + SCAN_SVG + '");background-size:4px 4px;mix-blend-mode:overlay;opacity:.28}',
     '.v5-mat__vintage{background:var(--bg);mix-blend-mode:soft-light;opacity:.18}',
     '.v5-mat::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.16;mix-blend-mode:multiply}',
+    /* 深色底修正：网点 / 覆盖层不再 multiply 压黑 */
+    '.v5-mat[data-mat-dark="1"] .v5-mat__dots{mix-blend-mode:screen;opacity:.16}',
+    '.v5-mat[data-mat-dark="1"] .v5-mat__vintage{background:var(--ink);mix-blend-mode:soft-light;opacity:.12}',
+    '.v5-mat[data-mat-dark="1"]::after{background:var(--ink);opacity:.05;mix-blend-mode:soft-light}',
   ].join('\n');
 
   return {
@@ -495,11 +519,9 @@ function ratioRgb(a, b) {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-/** 估计素材层压在底色上的合成色：按处理方式的 opacity + 混合模式。 */
+/** 估计素材层压在底色上的合成色：复用 materialVisual，与真实渲染参数一致。 */
 function compositeOverPlate(mat, pal) {
-  const treat = TREATMENTS[mat.treatment] || {};
-  const op = treat.opacity ?? 0.36;
-  const blend = treat.blend || 'multiply';
+  const { blend, opacity: op } = materialVisual(mat, pal || { bg: '#0b0b0c' });
   const bg = hexRgb(pal && pal.bg);
   const plate = TONE_RGB[mat.tone] || TONE_RGB.mid;
   return bg.map((c, i) => {

@@ -282,8 +282,36 @@ test('archive and detail pages use the shared frame scaler and taxonomy', () => 
   assert.ok(galleryJs.includes('FRAME.unwatch'));
 
   const detailCss = readFileSync(join(root, 'styles/detail.css'), 'utf8');
-  assert.ok(/\.frame\s*\{[^}]*aspect-ratio:\s*9\s*\/\s*16/s.test(detailCss),
-    'detail frame keeps the 9:16 poster ratio');
+  assert.ok(/\.viewer\s*\{[^}]*height:\s*100dvh/s.test(detailCss),
+    'detail viewer owns the viewport height so the poster cannot push the page');
+  assert.ok(/\.frame\s*\{[^}]*position:\s*absolute[^}]*inset:/s.test(detailCss),
+    'detail frame is the available stage box (contain-fit, no aspect-ratio reflow)');
+  assert.ok(/\.frame iframe\s*\{[^}]*width:\s*560px[^}]*height:\s*995\.56px/s.test(detailCss),
+    'poster keeps its fixed 560 × 995.56 canvas');
+  assert.ok(/\.notes\s*\{[^}]*overflow-y:\s*auto/s.test(detailCss),
+    'notes column scrolls independently');
+});
+
+/* ---------------- V5.1.1：查看器与预览链接回归 ---------------- */
+
+test('gallery viewer frame is a sized box that the shared scaler fits into', () => {
+  const css = readFileSync(join(root, 'styles/gallery.css'), 'utf8');
+  const block = /\.gv-frame\s*\{([^}]*)\}/s.exec(css);
+  assert.ok(block, 'gallery viewer frame rule must exist');
+  assert.match(block[1], /position:\s*absolute/, 'frame is positioned inside the stage');
+  assert.match(block[1], /inset:/, 'frame takes the stage box, not a computed width');
+  assert.ok(!/aspect-ratio/.test(block[1]), 'aspect-ratio on the scaled text frame causes reflow');
+  assert.match(css, /\.gal-viewer\s*\{[^}]*position:\s*fixed[^}]*inset:\s*0/s,
+    'viewer covers the viewport instead of inheriting page height');
+  assert.match(css, /\.gv-stage\s*\{[^}]*overflow:\s*hidden/s);
+});
+
+test('material preview index links point at existing files', () => {
+  const script = readFileSync(join(root, 'scripts/v5_material_preview.mjs'), 'utf8');
+  assert.ok(!script.includes('`materials/${file}`'), 'index href must not double the materials/ prefix');
+  assert.match(script, /summary[\s\S]{0,400}file,\s*\n/s, 'summary keeps the bare file name for links');
+  const css = readFileSync(join(root, 'styles/gallery.css'), 'utf8');
+  assert.match(css, /\.gv-stage\s*\{[^}]*place-items:\s*center/s, 'poster is centred in the stage');
 });
 
 test('summary counts real distinct days', () => {

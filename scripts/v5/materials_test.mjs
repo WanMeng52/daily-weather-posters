@@ -12,6 +12,7 @@ import { planV5Slot } from './engine.mjs';
 import {
   MATERIALS, CATEGORIES, PLAN_BY_STYLE, NO_MATERIAL_STYLES,
   materialPlan, resolveMaterialSlots, materialTextSafe, TREATMENTS, ROLES, CANVAS_W,
+  renderMaterialLayer, materialVisual,
 } from './materials.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -195,4 +196,66 @@ test('历史归档零写入：本次测试不产生 archive 文件', () => {
   assert.ok(files > 0);
   // 只断言生成不写 archive：测试里所有 plan 都在内存中完成
   assert.ok(!existsSync(join(ROOT, 'archive', '__v51_write_probe.html')));
+});
+
+/* ---------------- V5.1.1：素材可见性回归 ---------------- */
+
+const DARK_PAL = { mode: 'dark', bg: '#0B0B0C', ink: '#F5F6F4', accent: '#CCFF00' };
+const PAPER_PAL = { mode: 'paper', bg: '#EFEBE3', ink: '#141414', accent: '#C43A2A' };
+
+function sampleMat(treatment = 'halftone') {
+  const plate = MATERIALS.find((m) => m.tone === 'mid') || MATERIALS[0];
+  return {
+    id: plate.id,
+    role: 'background-image',
+    category: plate.category,
+    treatment,
+    tone: plate.tone,
+    file: plate.file,
+    attribution: { source: 'local-pool' },
+  };
+}
+
+test('深色海报不再用 multiply 压黑素材（实测"预览看不到照片"的根因）', () => {
+  const mat = sampleMat('halftone');
+  const dark = materialVisual(mat, DARK_PAL);
+  assert.equal(dark.dark, true);
+  assert.equal(dark.blend, 'screen', '深色底 multiply 会把照片压成黑块，必须换 screen');
+  assert.ok(dark.opacity > TREATMENTS.halftone.opacity, '深色底需要更高不透明度');
+
+  const paper = materialVisual(mat, PAPER_PAL);
+  assert.equal(paper.dark, false);
+  assert.equal(paper.blend, 'multiply', '纸底保持原处理，不回归');
+
+  const layer = renderMaterialLayer(mat, DARK_PAL);
+  assert.match(layer.html, /data-mat-dark="1"/);
+  assert.match(layer.html, /--mat-blend:screen/, '深色底把 screen 写进素材层的内联变量');
+  assert.ok(!layer.css.includes('isolation:isolate'),
+    'isolation 会把混合模式锁在空背景里，素材等于不可见');
+  assert.match(layer.css, /\.v5-mat__duo\{background:var\(--accent\);mix-blend-mode:color/,
+    '双色调必须用 color 混合，不能再用底色 multiply 盖住照片');
+  assert.match(layer.css, /\.v5-mat__plate\{[^}]*mix-blend-mode:var\(--mat-blend\)/s);
+  assert.ok(layer.html.includes('data:image/webp;base64,'), '素材字节必须在最终 HTML 里');
+
+  assert.match(renderMaterialLayer(mat, PAPER_PAL).html, /--mat-blend:multiply/,
+    '纸底仍走 multiply，不回归');
+});
+
+test('有素材层时，图形层的满版底色矩形必须移除', () => {
+  const r = planFor('risograph');
+  const withMat = r.candidates.filter((c) => c.material);
+  assert.ok(withMat.length >= 1);
+  for (const c of withMat) {
+    const art = /<div class="v5-art"[^>]*>([\s\S]*?)<\/div>/.exec(c.html);
+    assert.ok(art, '必须存在艺术层');
+    assert.ok(!/<rect width="560" height="996"/.test(art[1]),
+      '满版底色矩形会盖住素材，必须让位');
+    assert.match(c.html, /class="v5-mat"/);
+  }
+  const plain = r.candidates.find((c) => !c.material);
+  if (plain) {
+    const art = /<div class="v5-art"[^>]*>([\s\S]*?)<\/div>/.exec(plain.html);
+    assert.ok(art && /<rect width="560" height="996"/.test(art[1]),
+      '无素材的纯排版候选保持原有满版底色，视觉不回归');
+  }
 });
