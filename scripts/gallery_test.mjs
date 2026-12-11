@@ -68,10 +68,41 @@ test('years / months / genres are derived, not hard-coded', () => {
   assert.equal(core.months(entries, '2026').length, 1);
   assert.equal(core.months(entries, '2025').length, 0);
 
-  const genres = core.genres(entries);
+  const genres = core.genres(entries, manifesto);
   assert.ok(genres.length >= 30, 'expected the full style vocabulary');
   const total = genres.reduce((sum, g) => sum + g.count, 0);
   assert.equal(total, entries.length);
+});
+
+test('V5 works are classified by their real design school, not the inspiration style', () => {
+  const day = entries.filter((e) => e.date === '2026-12-11')
+    .sort((a, b) => Number(a.idx) - Number(b.idx));
+  assert.deepEqual(day.map((e) => core.genreKey(e)), ['parametric', 'oriental-min', 'risograph']);
+  assert.deepEqual(day.map((e) => core.genreLabel(e, manifesto)),
+    ['PARAMETRIC', 'ORIENTAL MINIMAL', 'RISOGRAPH']);
+  assert.deepEqual(day.map((e) => core.genreZh(e, manifesto)),
+    ['参数化生成艺术', '东方极简', '孔版印刷']);
+  assert.deepEqual(day.map((e) => core.genreCode(e)), ['PARAM', 'ZEN', 'RISO']);
+  assert.ok(day.every((e) => core.isV5(e)));
+  assert.ok(entries.filter((e) => !core.isV5(e)).length === entries.length - 3,
+    'only the three December 11th works are V5');
+});
+
+test('genre families collapse legacy aliases into one filter entry', () => {
+  const genres = core.genres(entries, manifesto);
+  const byKey = new Map(genres.map((g) => [g.key, g]));
+
+  const glitch = byKey.get('glitch');
+  assert.ok(glitch, 'glitch + glitch-art must share one family');
+  assert.equal(glitch.count, entries.filter((e) => /glitch/i.test(String(e.style || ''))).length);
+  assert.equal(glitch.label, 'GLITCH');
+  assert.equal(glitch.count, 3);
+
+  const y2k = byKey.get('y2k');
+  assert.equal(y2k.count, entries.filter((e) => /y2k/i.test(String(e.style || ''))).length);
+
+  assert.equal(new Set(genres.map((g) => g.label)).size, genres.length, 'labels must be unique');
+  assert.ok(genres.every((g) => g.count > 0));
 });
 
 test('filters combine year, month, range, genre and query', () => {
@@ -178,7 +209,7 @@ test('weather line uses the recorded measurements only', () => {
 });
 
 test('genre profiles resolve to real manifesto copy with module fallbacks', () => {
-  const glass = entries.find((e) => e.style === 'glassmorphism');
+  const glass = entries.find((e) => !core.isV5(e) && e.style === 'glassmorphism');
   const glassProfile = core.resolveProfile(glass, manifesto);
   assert.equal(glassProfile.source, 'STYLE PROFILE / 风格档案');
   assert.ok(glassProfile.desc.length > 20, 'style description must come from manifesto.json');
@@ -186,19 +217,73 @@ test('genre profiles resolve to real manifesto copy with module fallbacks', () =
 
   const glitch = entries.find((e) => e.style === 'glitch');
   const glitchProfile = core.resolveProfile(glitch, manifesto);
-  assert.equal(glitchProfile.source, 'STYLE PROFILE / 风格档案', 'alias must reach glitch-art profile');
+  assert.equal(glitchProfile.source, 'STYLE PROFILE / 风格档案', 'legacy slug must reach the glitch-art profile');
 
   const spatial = entries.find((e) => e.style === 'spatial');
   const spatialProfile = core.resolveProfile(spatial, manifesto);
   assert.ok(['STYLE PROFILE / 风格档案', 'MODULE PROFILE / 模块档案'].includes(spatialProfile.source));
   assert.ok(spatialProfile.desc.length > 0);
 
-  const facts = core.resolveProfile({ ...glass, style: 'zzz-unknown', styleName: 'Unknown' }, manifesto);
+  const facts = core.resolveProfile({ style: 'zzz-unknown', styleName: 'Unknown', module: 'ZZZ' }, manifesto);
   assert.equal(facts.source, 'STRUCTURE / 结构记录');
-  assert.ok(facts.desc.includes('流派'));
 
   const bare = core.resolveProfile({}, null);
   assert.equal(bare.source, 'STRUCTURE / 结构记录');
+});
+
+test('V5 profile reads real design parameters and never the inspiration name', () => {
+  const entry = entries.find((e) => e.file === 'poster_20261211.html');
+  const profile = core.resolveProfile(entry, manifesto);
+  assert.ok(profile.source.startsWith('V5 DESIGN SYSTEM / 生成参数'));
+  assert.ok(profile.source.includes('PARAM'));
+  assert.equal(profile.title, 'PARAMETRIC');
+  assert.ok(profile.zh.includes('参数化生成艺术'));
+  assert.ok(profile.desc.includes('构图'));
+  assert.ok(profile.desc.includes('静态结构评分'));
+  assert.ok(!profile.desc.includes(entry.design.styleName), 'inspiration style is not a design parameter');
+});
+
+test('fitScale keeps the 560 × 995.56 canvas inside the box (contain)', () => {
+  const exact = core.fitScale(560, 995.5555556);
+  assert.ok(Math.abs(exact - 1) < 1e-6, 'full canvas fits at 1×');
+
+  const half = core.fitScale(280, 497.7777778);
+  assert.ok(Math.abs(half - 0.5) < 1e-6);
+
+  const wide = core.fitScale(1000, 100);
+  assert.ok(Math.abs(wide - 100 / core.CANVAS.height) < 1e-9, 'height is the limiting side');
+
+  const tall = core.fitScale(100, 1000);
+  assert.ok(Math.abs(tall - 100 / core.CANVAS.width) < 1e-9, 'width is the limiting side');
+
+  assert.equal(core.fitScale(0, 500), 0);
+  assert.equal(core.fitScale(500, 0), 0);
+  assert.equal(core.CANVAS.width, 560);
+  assert.ok(Math.abs(core.CANVAS.height - 995.5555556) < 1e-6);
+});
+
+test('archive and detail pages use the shared frame scaler and taxonomy', () => {
+  const archiveHtml = readFileSync(join(root, 'archive.html'), 'utf8');
+  assert.ok(archiveHtml.includes('styles/gallery.css'));
+  assert.ok(archiveHtml.includes('scripts/gallery-core.js'));
+  assert.ok(archiveHtml.includes('scripts/poster-frame.js'));
+  assert.ok(archiveHtml.includes('id="gal-filter-toggle"'));
+  assert.ok(archiveHtml.includes('id="gal-index"'));
+  assert.ok(archiveHtml.includes('id="gv-frame"'));
+
+  const detailHtml = readFileSync(join(root, 'detail.html'), 'utf8');
+  assert.ok(detailHtml.includes('scripts/gallery-core.js'));
+  assert.ok(detailHtml.includes('scripts/poster-frame.js'));
+  assert.ok(/<iframe id="poster"[^>]*scrolling="no"/.test(detailHtml),
+    'detail poster must not scroll internally');
+
+  const galleryJs = readFileSync(join(root, 'scripts/gallery.js'), 'utf8');
+  assert.ok(galleryJs.includes('FRAME.watch(el.frameBox)'), 'viewer poster is scaled by the shared module');
+  assert.ok(galleryJs.includes('FRAME.unwatch'));
+
+  const detailCss = readFileSync(join(root, 'styles/detail.css'), 'utf8');
+  assert.ok(/\.frame\s*\{[^}]*aspect-ratio:\s*9\s*\/\s*16/s.test(detailCss),
+    'detail frame keeps the 9:16 poster ratio');
 });
 
 test('summary counts real distinct days', () => {
@@ -214,9 +299,14 @@ test('detail links target the existing detail page contract', () => {
   const href = core.posterHref(entry);
   assert.ok(href.startsWith('detail.html?p=archive%2Fposter_20261211-2.html'));
   assert.ok(href.includes('cat=typo'));
-  assert.ok(href.includes('module=WEATHER'));
-  assert.ok(href.includes(encodeURIComponent('Wabi-Sabi · 侘寂')));
+  assert.ok(href.includes(moduleParam(entry)));
+  assert.ok(href.includes(encodeURIComponent('ORIENTAL MINIMAL · 东方极简')),
+    'V5 detail link carries the design school, not the inspiration name');
 });
+
+function moduleParam(entry) {
+  return 'module=' + encodeURIComponent(entry.module);
+}
 
 console.log('\n' + passed + ' passed, ' + failures.length + ' failed');
 if (failures.length) process.exit(1);

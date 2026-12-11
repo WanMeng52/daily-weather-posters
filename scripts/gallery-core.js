@@ -23,6 +23,20 @@
   var PAGE_SIZE = 24;
   var RANGE_DAYS = { ALL: 0, '7': 7, '30': 30 };
 
+  /* Every archived poster is composed on this fixed logical canvas (9:16) and
+     sizes its internals with container-query units. Embedding must therefore
+     keep the iframe at 560 × 995.56 and scale it with a transform — shrinking
+     the iframe box itself reflows the artwork (the bug this replaces). */
+  var CANVAS = { width: 560, height: 560 * 16 / 9, ratio: 9 / 16 };
+
+  /** Largest contain-scale for a poster inside an availW × availH box. */
+  function fitScale(availW, availH) {
+    var w = Math.max(0, Number(availW) || 0);
+    var h = Math.max(0, Number(availH) || 0);
+    if (!w || !h) return 0;
+    return Math.min(w / CANVAS.width, h / CANVAS.height);
+  }
+
   /* ------------------------------- dates -------------------------------- */
 
   function parseDate(value) {
@@ -93,12 +107,95 @@
 
   /* ------------------------------ indexing ------------------------------ */
 
-  function genreKey(entry) {
-    return String((entry && (entry.style || entry.styleName)) || 'untitled').toLowerCase();
+  /* --------------------------- genre taxonomy ---------------------------- */
+
+  /* One classification for every work, read from real archive data:
+       · V5 works       → design.school / design.schoolZh (the generation school)
+       · legacy works   → their own style slug, folded into the family it
+                          belongs to (GLITCH + Glitch Art = one family)
+     The original styleName of a V5 work stays as the inspiration note only. */
+
+  var SCHOOL_ALIAS = {
+    riso: 'risograph',
+    risograph: 'risograph',
+    'risograph-school': 'risograph',
+    param: 'parametric',
+    parametric: 'parametric',
+    'parametric-weather': 'parametric',
+    zen: 'oriental-min',
+    'oriental-min': 'oriental-min',
+    'oriental-minimal': 'oriental-min'
+  };
+
+  var STYLE_FAMILY = {
+    glitch: 'glitch',
+    'glitch-art': 'glitch',
+    deconstruct: 'deconstructivism',
+    'bauhaus-min': 'bauhaus',
+    'memphis-max': 'memphis',
+    'y2k-chrome': 'y2k',
+    'vaporwave-vhs': 'vaporwave',
+    'swiss-intl': 'swiss',
+    'ru-construct': 'constructivism',
+    minimalnature: 'minimalism'
+  };
+
+  /* Families whose display name is not carried by manifesto.json. */
+  var FAMILY_FALLBACK = {
+    glitch: { label: 'GLITCH', zh: '' },
+    popdots: { label: 'POP DOTS', zh: '' },
+    weather: { label: 'WEATHER', zh: '' },
+    risograph: { label: 'RISOGRAPH', zh: '', code: 'RISO' },
+    parametric: { label: 'PARAMETRIC', zh: '', code: 'PARAM' },
+    'oriental-min': { label: 'ORIENTAL MINIMAL', zh: '', code: 'ZEN' }
+  };
+
+  function normalizeSlug(value) {
+    return String(value == null ? '' : value)
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
 
-  function genreLabel(entry) {
-    return String((entry && (entry.styleName || entry.style)) || 'UNTITLED');
+  function isV5(entry) {
+    return !!(entry && entry.design && (entry.design.school || entry.design.generator));
+  }
+
+  function schoolKey(entry) {
+    var raw = normalizeSlug(entry && entry.design && entry.design.school);
+    return SCHOOL_ALIAS[raw] || raw || 'untitled';
+  }
+
+  function genreKey(entry) {
+    if (isV5(entry)) return schoolKey(entry);
+    var slug = normalizeSlug(entry && (entry.style || entry.styleName));
+    return STYLE_FAMILY[slug] || slug || 'untitled';
+  }
+
+  function familyMeta(key, entry, manifesto) {
+    var fallback = FAMILY_FALLBACK[key] || null;
+    var styles = (manifesto && manifesto.styles) || [];
+    var modules = (manifesto && manifesto.modules) || [];
+    var hit = findById(styles, key) || findById(modules, key);
+    var schoolZh = (entry && entry.design && entry.design.schoolZh) || '';
+    return {
+      key: key,
+      label: (fallback && fallback.label) || (hit && hit.name) || String(key || '').toUpperCase(),
+      zh: schoolZh || (fallback && fallback.zh) || (hit && hit.zh) || '',
+      code: (fallback && fallback.code) || ''
+    };
+  }
+
+  function genreLabel(entry, manifesto) {
+    return familyMeta(genreKey(entry), entry, manifesto).label;
+  }
+
+  function genreZh(entry, manifesto) {
+    var meta = familyMeta(genreKey(entry), entry, manifesto);
+    return meta.zh || String((entry && entry.styleZh) || '');
+  }
+
+  /** Short school code (RISO / PARAM / ZEN); empty for legacy styles. */
+  function genreCode(entry) {
+    return familyMeta(genreKey(entry), entry, null).code;
   }
 
   function years(list) {
@@ -133,15 +230,17 @@
   var MONTH_EN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
     'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
-  function genres(list) {
+  function genres(list, manifesto) {
     var seen = Object.create(null);
     (list || []).forEach(function (e) {
       var key = genreKey(e);
       if (!seen[key]) {
+        var meta = familyMeta(key, e, manifesto);
         seen[key] = {
           key: key,
-          label: genreLabel(e),
-          zh: String((e && e.styleZh) || ''),
+          label: meta.label,
+          zh: meta.zh,
+          code: meta.code,
           count: 0
         };
       }
@@ -187,13 +286,16 @@
 
   function matchesQuery(entry, needle) {
     if (!needle) return true;
+    var design = (entry && entry.design) || {};
     var hay = [
       entry && entry.styleName, entry && entry.styleZh, entry && entry.style,
       entry && entry.date, entry && entry.module, entry && entry.idx,
       entry && entry.festival, entry && entry.term,
       entry && entry.cond,
       entry && entry.weather && entry.weather.cond,
-      entry && entry.design && entry.design.schoolZh
+      design.school, design.schoolZh, design.composition, design.artKind,
+      design.palette,
+      genreLabel(entry)
     ].join(' ').toLowerCase();
     return hay.indexOf(needle) !== -1;
   }
@@ -267,10 +369,11 @@
   function posterHref(entry) {
     var catMap = { WEATHER: 'typo', SPATIAL: 'spatial', UI: 'ipui', IP: 'ipui', 'IP & UI': 'ipui' };
     var cat = catMap[String((entry && entry.module) || '').toUpperCase()] || 'typo';
-    var styleName = (entry && (entry.styleName || entry.style)) || '';
+    var label = genreLabel(entry);
+    var zh = genreZh(entry);
     return 'detail.html?p=' + encodeURIComponent('archive/' + (entry && entry.file)) +
       '&cat=' + cat +
-      '&style=' + encodeURIComponent(styleName + (entry && entry.styleZh ? ' · ' + entry.styleZh : '')) +
+      '&style=' + encodeURIComponent(zh ? label + ' · ' + zh : label) +
       '&date=' + encodeURIComponent((entry && entry.date) || '') +
       '&module=' + encodeURIComponent((entry && entry.module) || '');
   }
@@ -304,22 +407,6 @@
     return parts.join(' · ');
   }
 
-  var STYLE_ALIAS = {
-    glitch: 'glitch-art',
-    deconstruct: 'deconstructivism',
-    'decon': 'deconstructivism',
-    minimalnature: 'minimalism',
-    'bauhaus-min': 'bauhaus',
-    'swiss-intl': 'swiss',
-    'vaporwave-vhs': 'vaporwave',
-    'y2k-chrome': 'y2k',
-    'memphis-max': 'memphis',
-    'acid-pop': 'maximalism',
-    'ru-construct': 'constructivism',
-    'neo-chinese': 'minimalism',
-    isometric: 'isometric'
-  };
-
   /* Module ids that double as a style slug in the archive */
   var STYLE_MODULE = { spatial: 'spatial', magazine: 'magazine', datatech: 'datatech', dataviz: 'datatech', ui: 'ui' };
 
@@ -333,16 +420,57 @@
 
   /**
    * Resolve a real description for one work.
-   * Order: style profile (manifesto) → module profile → structural facts.
-   * Nothing here invents content: every branch reads manifest / manifesto data.
+   * Order: V5 design params → style profile (manifesto) → module profile →
+   * structural facts. Nothing here invents content: every branch reads
+   * manifest / manifesto data.
    */
+  /**
+   * Find the manifesto style whose taxonomy family matches this entry, so a
+   * legacy slug (glitch / glitch-art) still reaches the real style profile.
+   */
+  function styleByFamily(styles, entry) {
+    var key = genreKey(entry);
+    for (var i = 0; i < styles.length; i++) {
+      if (genreKey({ style: styles[i].id }) === key) return styles[i];
+    }
+    return null;
+  }
+
   function resolveProfile(entry, manifesto) {
     var styles = (manifesto && manifesto.styles) || [];
     var modules = (manifesto && manifesto.modules) || [];
-    var slug = String((entry && entry.style) || '').toLowerCase();
 
-    var hit = findById(styles, slug);
-    if (!hit && STYLE_ALIAS[slug]) hit = findById(styles, STYLE_ALIAS[slug]);
+    /* V5.0.x works describe themselves through the generation parameters. */
+    if (isV5(entry)) {
+      var design = entry.design || {};
+      var code = genreCode(entry);
+      var facts = [];
+      if (design.composition) facts.push('构图 ' + design.composition);
+      if (design.artKind) facts.push('图形 ' + design.artKind);
+      if (design.palette) facts.push('色板 ' + design.palette);
+      if (design.variant != null) facts.push('变体 V' + design.variant);
+      if (design.layout) facts.push('版式 ' + design.layout);
+      var score = design.score || {};
+      if (isFinite(Number(score.total))) {
+        facts.push('静态结构评分 ' + Number(score.total).toFixed(1) + ' / 100');
+      }
+      return {
+        title: genreLabel(entry, manifesto),
+        zh: [genreZh(entry, manifesto), entry.styleZh ? '灵感 ' + entry.styleZh : '']
+          .filter(Boolean).join(' · '),
+        desc: facts.join(' · '),
+        era: '',
+        source: 'V5 DESIGN SYSTEM / 生成参数' +
+          (design.generator ? ' · ENGINE ' + design.generator : '') +
+          (code ? ' · ' + code : '')
+      };
+    }
+
+    var slug = normalizeSlug((entry && (entry.style || entry.styleName)) || '');
+    var hit = findById(styles, slug) ||
+      findById(styles, STYLE_FAMILY[slug]) ||
+      findById(styles, genreKey(entry)) ||
+      styleByFamily(styles, entry);
     if (hit) {
       return {
         title: hit.name || genreLabel(entry),
@@ -365,17 +493,14 @@
       };
     }
 
-    var design = (entry && entry.design) || {};
-    var facts = [];
-    if (design.schoolZh) facts.push('流派 ' + design.schoolZh);
-    if (entry && entry.composition) facts.push('构图 ' + entry.composition);
-    if (entry && entry.layout) facts.push('版式 ' + entry.layout);
-    if (entry && entry.motif) facts.push('母题 ' + entry.motif);
-    if (entry && entry.palette) facts.push('调色 ' + entry.palette);
+    var legacyFacts = [];
+    if (entry && entry.layout) legacyFacts.push('版式 ' + entry.layout);
+    if (entry && entry.motif) legacyFacts.push('母题 ' + entry.motif);
+    if (entry && entry.palette) legacyFacts.push('调色 ' + entry.palette);
     return {
-      title: genreLabel(entry),
+      title: genreLabel(entry, manifesto),
       zh: (entry && entry.styleZh) || '',
-      desc: facts.join(' · ') || '',
+      desc: legacyFacts.join(' · ') || '',
       era: '',
       source: 'STRUCTURE / 结构记录'
     };
@@ -437,6 +562,8 @@
 
   return {
     PAGE_SIZE: PAGE_SIZE,
+    CANVAS: CANVAS,
+    fitScale: fitScale,
     parseDate: parseDate,
     dateKey: dateKey,
     dayNumber: dayNumber,
@@ -444,8 +571,11 @@
     weekdayZh: weekdayZh,
     latestDate: latestDate,
     sortEntries: sortEntries,
+    isV5: isV5,
     genreKey: genreKey,
     genreLabel: genreLabel,
+    genreZh: genreZh,
+    genreCode: genreCode,
     years: years,
     months: months,
     genres: genres,

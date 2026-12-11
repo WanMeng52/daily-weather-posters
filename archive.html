@@ -59,9 +59,13 @@
       <span id="gal-span">—</span>
     </div>
     <h1 class="gal-title">Gallery<em>/ 作品画廊 · DAILY WEATHER POSTERS</em></h1>
-    <p class="gal-lede">每一天的天气，生成一张海报；每一次生成，留下一个流派样本。这里是全部档案的策展视图——按年份、月份与流派进入，点击任意作品进入沉浸观展。</p>
+    <p class="gal-lede">每一天的天气，生成 3 张海报；每一次生成，留下一个流派样本。这里是全部档案的策展视图——按年份、月份与流派进入，点击任意作品进入沉浸观展。</p>
 
-    <section class="gal-index" aria-label="筛选与检索 / Filters and search">
+    <button class="gal-filter-toggle" id="gal-filter-toggle" type="button" aria-expanded="false" aria-controls="gal-index">
+      <span>FILTERS / 筛选</span><b id="gal-filter-count">—</b>
+    </button>
+
+    <section class="gal-index" id="gal-index" aria-label="筛选与检索 / Filters and search">
       <div class="gal-row">
         <span class="gal-row__k" id="k-year">YEAR</span>
         <div class="gal-chips" id="gal-years" role="group" aria-labelledby="k-year"></div>
@@ -92,6 +96,7 @@
   </header>
 
   <div class="gal-grid" id="gal-grid" aria-live="polite"></div>
+
   <div class="gal-empty" id="gal-empty" hidden><b>NO WORKS IN THIS SLICE</b>该筛选条件下暂无作品，调整年份、月份或流派。</div>
 
   <nav class="gal-pager" id="gal-pager" aria-label="分页 / Pagination"></nav>
@@ -135,7 +140,7 @@
       </dl>
       <p class="gv-desc" id="gv-desc"></p>
       <p class="gv-source" id="gv-source"></p>
-      <a class="gv-open" id="gv-open" href="#">OPEN FULL RECORD / 完整记录 →</a>
+      <a class="gv-open" id="gv-open" href="#">DETAIL PAGE / 独立详情页 →</a>
     </div>
     <div class="gv-foot">
       <span id="gv-foot-pos">—</span>
@@ -161,6 +166,7 @@
 <script src="scripts/transition.js"></script>
 <script src="scripts/v41.js" defer></script>
 <script src="scripts/gallery-core.js" defer></script>
+<script src="scripts/poster-frame.js" defer></script>
 <script src="scripts/gallery.js" defer></script>
 
 </body>

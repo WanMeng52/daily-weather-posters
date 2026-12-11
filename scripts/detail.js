@@ -241,7 +241,82 @@
   }
   var p = safePosterPath(q('p'));
   var iframe = $id('poster');
-  if (iframe) iframe.src = p || 'about:blank';
+  if (iframe) {
+    iframe.src = p || 'about:blank';
+    /* Scale the archived 560 × 995.56 canvas uniformly inside .frame instead of
+       letting the poster reflow into its narrow responsive breakpoint. */
+    if (window.HJPosterFrame) {
+      window.HJPosterFrame.attach(iframe);
+      var detailFrameBox = $id('frame');
+      if (detailFrameBox) {
+        window.HJPosterFrame.watch(detailFrameBox);
+        window.HJPosterFrame.fit(detailFrameBox);
+      }
+    }
+  }
+
+  /* ---------- 统一流派解析（与画廊同一套 taxonomy） ---------- */
+  var DETAIL_FILE = p ? p.replace(/^archive\//, '') : '';
+  var detailEntry = null;
+  var detailManifesto = null;
+
+  function detailGenreLine() {
+    var G = window.HJGallery;
+    if (!G || !detailEntry) return '';
+    return [
+      G.genreLabel(detailEntry, detailManifesto),
+      G.genreZh(detailEntry, detailManifesto),
+      G.genreCode(detailEntry)
+    ].filter(Boolean).join(' · ');
+  }
+
+  function paintDetailGenre() {
+    var line = detailGenreLine();
+    if (!line) return;
+    var nStyle = $id('n-style');
+    if (nStyle) nStyle.textContent = line;
+    var dnStyle = $id('dn-style');
+    if (dnStyle) dnStyle.textContent = line;
+    var nCat = $id('n-category');
+    if (nCat) nCat.textContent = line.split(' · ')[0];
+    var title = $id('doc-title');
+    if (title) title.textContent = line.split(' · ')[0].toUpperCase();
+  }
+
+  if (DETAIL_FILE) {
+    Promise.all([
+      fetch('archive/manifest.json', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; }),
+      fetch('manifesto.json', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; })
+    ]).then(function (res) {
+      var manifest = res[0];
+      detailManifesto = res[1] || null;
+      if (manifest && Array.isArray(manifest.entries)) {
+        detailEntry = manifest.entries.filter(function (e) {
+          return e.file === DETAIL_FILE;
+        })[0] || null;
+      }
+      paintDetailGenre();
+      if (!detailEntry || !window.HJGallery) return;
+      var profile = window.HJGallery.resolveProfile(detailEntry, detailManifesto);
+      var box = $id('style-profile');
+      if (box && window.HJGallery.isV5(detailEntry)) {
+        box.hidden = false;
+        lastProfile = {
+          name: profile.title,
+          zh: profile.zh,
+          desc: profile.desc,
+          kind: 'style',
+          era: '',
+          meta: profile.source
+        };
+        renderProfile();
+      }
+    });
+  }
 
   /* ---------- 设计系统解析：色板 / 网格 / 字体 ----------
      数据来源分三层，优先级从低到高：
@@ -818,8 +893,8 @@
     }
     if (descEl) descEl.textContent = hit.desc || '';
     if (metaEl) {
-      metaEl.textContent = (hit.kind === 'module' ? 'MODULE PROFILE' : 'STYLE PROFILE')
-        + (hit.era ? ' · ' + hit.era : '');
+      metaEl.textContent = hit.meta || ((hit.kind === 'module' ? 'MODULE PROFILE' : 'STYLE PROFILE')
+        + (hit.era ? ' · ' + hit.era : ''));
     }
   }
   (function loadStyleProfile() {
@@ -863,6 +938,12 @@
       var doc = res[0], meta = res[1] || {};
       var styleAttr = meta.style;
       renderNotes(meta);
+      /* V5 works describe themselves through design parameters; never replace
+         that profile with a legacy manifesto style match. */
+      if (detailEntry && window.HJGallery && window.HJGallery.isV5(detailEntry)) {
+        paintDetailGenre();
+        return;
+      }
       if (!doc) { box.hidden = true; return; }
       var list = []
         .concat((doc.styles || []).map(function (x) { x.kind = 'style'; return x; }))

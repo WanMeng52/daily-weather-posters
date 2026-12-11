@@ -80,8 +80,10 @@ a.back:hover {
 }
 .frame {
   position: relative;
-  width: min(440px, 88vw);
-  height: min(782px, 84vh);
+  width: min(440px, 88vw, calc((100vh - 132px) * 9 / 16));
+  height: auto;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
   background: #141516;
   border: 1px solid var(--line);
   box-shadow: 0 30px 80px -40px rgba(0,0,0,.9);
@@ -89,11 +91,18 @@ a.back:hover {
   will-change: transform;
   transform-origin: center center;
 }
+/* The archived poster keeps its 560 × 995.56 design canvas inside this box;
+   scripts/poster-frame.js scales it down uniformly (contain), so the poster
+   never reflows into its narrow responsive breakpoint. */
 .frame iframe {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
+  width: 560px;
+  height: 995.56px;
   border: 0;
   display: block;
+  transform-origin: 0 0;
+  background: #07080A;
   pointer-events: none; /* 让点击穿透到舞台，实现点击海报放大 */
 }
 .stage.zoomed { cursor: grab; overflow: hidden; }
@@ -351,7 +360,7 @@ button.cta-btn.is-busy{transform:none}
 @media (max-width: 768px) {
   .viewer { grid-template-columns: 1fr; }
   .stage { min-height: 58vh; padding: 66px 12px 22px; }
-  .frame { height: min(560px, 52vh); width: auto; }
+  .frame { width: min(88vw, calc(50vh * 9 / 16)); height: auto; }
   .notes { border-left: 0; border-top: 1px solid var(--line); padding: 26px 20px 22px; }
   .notes dd { font-size: 13px; }
   .notes dd.rules { font-size: 12px; }
