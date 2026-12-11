@@ -4,84 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,follow">
-<title>ARCHIVE / 演化档案 — Daily Weather Posters</title>
+<title>GALLERY / 作品画廊 — Daily Weather Posters</title>
+<meta name="description" content="HJ-POSTER 每日天气海报的策展式作品画廊：按年份、月份与设计流派浏览全部历史作品，点击进入沉浸式观展。">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="styles/style.css">
-<style>
-  :root{
-    --bg:#08090A; --ink:#F5F5F5; --mute:#A5A5A5; --accent:#CCFF00;
-    --line:rgba(245,245,245,.14); --panel:#111315;
-    --mono:"JetBrains Mono","SF Mono",Consolas,"Liberation Mono",monospace;
-  }
-  html[data-wx="clear"]{--bg:#0B0A08}
-  html[data-wx="cloudy"]{--bg:#08090C}
-  html[data-wx="rain"]{--bg:#06090F}
-  html[data-wx="storm"]{--bg:#04060A}
-  html,body{margin:0;padding:0}
-  body{
-    background:var(--bg);color:var(--ink);
-    font-family:var(--mono);-webkit-font-smoothing:antialiased;
-    padding:64px 22px 96px;line-height:1.5;
-  }
-  .wrap{max-width:1120px;margin:0 auto}
-  .top{display:flex;justify-content:space-between;align-items:baseline;gap:18px;flex-wrap:wrap;
-    font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);opacity:.7}
-  .top a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
-  .top a:hover{color:var(--accent)}
-  h1{font-family:"Arial Black","Inter",sans-serif;font-weight:900;font-size:clamp(30px,6.4vw,64px);
-    line-height:1;letter-spacing:-.03em;text-transform:uppercase;margin:26px 0 0}
-  h1 em{font-style:normal;color:var(--accent)}
-  .sub{margin-top:14px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;
-    color:var(--mute);opacity:.65}
-  .head,.row{display:grid;grid-template-columns:58px 112px 104px 1fr 128px;gap:16px;align-items:baseline}
-  .head{margin-top:54px;padding:0 0 10px;border-bottom:1px solid var(--line);
-    font-size:8px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);opacity:.75}
-  .row{
-    padding:16px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;
-    transition:color .18s ease,border-color .18s ease;
-  }
-  .row:hover{color:var(--accent);border-color:var(--accent)}
-  .row .idx{color:var(--accent);font-size:10px;letter-spacing:.18em;opacity:.9}
-  .row:hover .idx{opacity:1}
-  .row .date{font-size:10px;letter-spacing:.16em;opacity:.8}
-  .row .mod{font-size:9px;letter-spacing:.22em;text-transform:uppercase;opacity:.7}
-  .row .nm{font-size:14px;letter-spacing:.04em}
-  .row .nm i{font-style:normal;font-size:9px;letter-spacing:.18em;color:var(--mute);opacity:.8;margin-left:8px}
-  .row .go{font-size:8px;letter-spacing:.24em;text-transform:uppercase;text-align:right;opacity:.6}
-  .row:hover .go{opacity:1}
-  .foot{margin-top:46px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
-    font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);opacity:.6}
-  .empty{padding:60px 0;font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute);opacity:.6}
-
-  /* ---------------- 固定返回入口 ---------------- */
-  .back-home{
-    position:fixed;left:18px;top:16px;z-index:60;
-    display:inline-flex;align-items:center;gap:8px;
-    padding:7px 12px;background:var(--bg);border:1px solid rgba(245,246,244,.18);border-radius:0;
-    color:var(--ink);font-family:var(--mono);font-size:9px;letter-spacing:.22em;
-    text-transform:uppercase;text-decoration:none;white-space:nowrap;
-    transition:color .25s,border-color .25s,box-shadow .25s,background-color .25s;
-  }
-  .back-home::before{
-    content:"";position:absolute;left:0;bottom:-1px;width:0;height:1px;
-    background:var(--accent);transition:width .32s cubic-bezier(.2,.8,.2,1);
-  }
-  .back-home:hover,.back-home:focus-visible{
-    border-color:var(--accent);color:var(--accent);outline:none;
-    box-shadow:0 0 14px -6px var(--accent);
-  }
-  .back-home:hover::before,.back-home:focus-visible::before{width:100%}
-  @media(max-width:520px){
-    .back-home{left:10px;top:10px;font-size:8px;letter-spacing:.16em;padding:6px 9px}
-  }
-  @media(max-width:720px){
-    body{padding:40px 16px 72px}
-    .head{display:none}
-    .row{grid-template-columns:46px 1fr;gap:6px 12px;padding:14px 0}
-    .row .mod{grid-column:2;font-size:8px}
-    .row .go{display:none}
-  }
-</style>
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
 <link rel="stylesheet" href="styles/ambience.css">
 <link rel="stylesheet" href="styles/skin.css">
@@ -90,6 +16,7 @@
 <link rel="stylesheet" href="styles/v4-ui.css">
 <link rel="stylesheet" href="styles/site-nav.css">
 <link rel="stylesheet" href="styles/v41.css">
+<link rel="stylesheet" href="styles/gallery.css">
 <link rel="stylesheet" href="styles/site-quickbar.css">
 <script src="scripts/i18n.js" defer></script>
 <script src="scripts/site-nav.js" defer></script>
@@ -97,7 +24,7 @@
 <link rel="stylesheet" href="styles/cursor.css">
 <script src="scripts/cursor.js" defer></script>
 </head>
-<body class="archive-page has-site-nav has-quickbar">
+<body class="gal-page archive-page has-site-nav has-quickbar">
 <div class="site-quickbar" id="site-quickbar" role="group" aria-label="全局显示控制 / Global display controls">
   <button class="sq-btn sq-home" id="sq-home" type="button" aria-label="返回首页封面 / Back to cover" title="返回首页封面 / Back to cover">
     <svg class="sq-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10.4 12 4l8 6.4V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></svg>
@@ -124,80 +51,98 @@
     <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__en" data-i18n="nav_studio">STUDIO</span></a>
   </div>
 </nav>
+
 <div class="wrap">
-  <div class="top">
-    <span>HJ-POSTER · ARCHIVE MODE</span>
-  </div>
+  <header class="gal-head">
+    <div class="gal-meta">
+      <span>HJ-POSTER · <b>GALLERY</b> · V4.2</span>
+      <span id="gal-span">—</span>
+    </div>
+    <h1 class="gal-title">Gallery<em>/ 作品画廊 · DAILY WEATHER POSTERS</em></h1>
+    <p class="gal-lede">每一天的天气，生成一张海报；每一次生成，留下一个流派样本。这里是全部档案的策展视图——按年份、月份与流派进入，点击任意作品进入沉浸观展。</p>
 
-  <h1>Archive <em>/ 演化档案</em></h1>
-  <p class="sub">纯文字索引 · 全部历史作品 · 点击任一行进入详情</p>
+    <section class="gal-index" aria-label="筛选与检索 / Filters and search">
+      <div class="gal-row">
+        <span class="gal-row__k" id="k-year">YEAR</span>
+        <div class="gal-chips" id="gal-years" role="group" aria-labelledby="k-year"></div>
+      </div>
+      <div class="gal-row">
+        <span class="gal-row__k" id="k-month">MONTH</span>
+        <div class="gal-chips gal-chips--scroll" id="gal-months" role="group" aria-labelledby="k-month"></div>
+      </div>
+      <div class="gal-row">
+        <span class="gal-row__k" id="k-genre">GENRE</span>
+        <div class="gal-chips gal-chips--scroll" id="gal-genres" role="group" aria-labelledby="k-genre"></div>
+      </div>
+      <div class="gal-row">
+        <span class="gal-row__k" id="k-range">RANGE</span>
+        <div class="gal-row__flex">
+          <div class="gal-chips" id="gal-range" role="group" aria-labelledby="k-range"></div>
+          <label class="gal-search" for="gal-q"><span>FIND</span>
+            <input id="gal-q" type="search" autocomplete="off" spellcheck="false" placeholder="STYLE / 中文 / DATE" aria-label="搜索作品 / Search works">
+          </label>
+        </div>
+      </div>
+    </section>
 
-  <div class="head">
-    <span>IDX</span><span>DATE</span><span>MODULE</span><span>STYLE / 流派</span><span>ENTRY</span>
-  </div>
+    <div class="gal-count" id="gal-count">
+      <span><b id="gal-count-works">—</b> WORKS · <span id="gal-count-scope">ALL RECORDS</span></span>
+      <span id="gal-count-days">—</span>
+    </div>
+  </header>
 
-  <div id="list" aria-live="polite"><div class="empty">LOADING RECORDS…</div></div>
+  <div class="gal-grid" id="gal-grid" aria-live="polite"></div>
+  <div class="gal-empty" id="gal-empty" hidden><b>NO WORKS IN THIS SLICE</b>该筛选条件下暂无作品，调整年份、月份或流派。</div>
 
-  <div class="foot">
-    <span id="sum">— RECORDS</span>
-    <span>STATIC ARCHIVE · NEVER OVERWRITE</span>
-  </div>
+  <nav class="gal-pager" id="gal-pager" aria-label="分页 / Pagination"></nav>
+
+  <footer class="gal-foot">
+    <span id="gal-summary">— RECORDS</span>
+    <a href="index.html">← BACK TO LAB / 返回实验室</a>
+  </footer>
 </div>
 
-<script>
-(function () {
-  var CAT = { WEATHER: 'typo', SPATIAL: 'spatial', UI: 'ipui', IP: 'ipui', 'IP & UI': 'ipui' };
-  var list = document.getElementById('list');
-  var sum = document.getElementById('sum');
-
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
-    });
-  }
-
-  fetch('archive/manifest.json', { cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (doc) {
-      var rows = (doc && doc.entries) || [];
-      if (!rows.length) {
-        list.innerHTML = '<div class="empty">NO RECORDS FOUND</div>';
-        return;
-      }
-      rows.sort(function (a, b) {
-        var ia = parseInt(a.idx, 10) || 0, ib = parseInt(b.idx, 10) || 0;
-        if (ia !== ib) return ib - ia;
-        return String(b.date).localeCompare(String(a.date));
-      });
-      list.innerHTML = '';
-      rows.forEach(function (e) {
-        var cat = CAT[String(e.module || '').toUpperCase()] || 'typo';
-        var styleName = e.styleName || e.style || '';
-        var href = 'detail.html?p=' + encodeURIComponent('archive/' + e.file) +
-          '&cat=' + cat +
-          '&style=' + encodeURIComponent(styleName + (e.styleZh ? ' · ' + e.styleZh : '')) +
-          '&date=' + encodeURIComponent(e.date || '') +
-          '&module=' + encodeURIComponent(e.module || '');
-        var a = document.createElement('a');
-        a.className = 'row';
-        a.href = href;
-        a.innerHTML =
-          '<span class="idx">' + esc(e.idx || '---') + '</span>' +
-          '<span class="date">' + esc(e.date || '—') + '</span>' +
-          '<span class="mod">' + esc(e.module || '—') + '</span>' +
-          '<span class="nm">' + esc(styleName || 'UNTITLED') +
-            '<i>' + esc(e.styleZh || '') + '</i></span>' +
-          '<span class="go">OPEN →</span>';
-        list.appendChild(a);
-      });
-      sum.textContent = String(rows.length).padStart(2, '0') + ' RECORDS · ' +
-        (rows[rows.length - 1].date || '') + ' — ' + (rows[0].date || '');
-    })
-    .catch(function () {
-      list.innerHTML = '<div class="empty">LOAD FAILED — OPEN GALLERY</div>';
-    });
-})();
-</script>
+<div class="gal-viewer" id="gal-viewer" role="dialog" aria-modal="true" aria-label="作品查看 / Work viewer" hidden>
+  <div class="gv-stage" id="gv-stage">
+    <div class="gv-frame" id="gv-frame">
+      <iframe id="gv-poster" title="作品原件 / Poster artwork" loading="eager"></iframe>
+    </div>
+    <div class="gv-preload" id="gv-preload" aria-hidden="true"></div>
+    <button class="gv-arrow gv-arrow--prev" id="gv-prev" type="button" aria-label="上一张 / Previous work">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="gv-arrow gv-arrow--next" id="gv-next" type="button" aria-label="下一张 / Next work">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+  <aside class="gv-side" aria-label="作品信息 / Work details">
+    <div class="gv-top">
+      <span class="gv-count" id="gv-count">— / —</span>
+      <button class="gv-close" id="gv-close" type="button" aria-label="关闭 / Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="gv-scroll" id="gv-scroll">
+      <p class="gv-kicker" id="gv-kicker">—</p>
+      <h2 class="gv-title" id="gv-title">—</h2>
+      <p class="gv-zh" id="gv-zh"></p>
+      <dl class="gv-meta">
+        <div><dt>DATE</dt><dd id="gv-date">—</dd></div>
+        <div><dt>WEATHER</dt><dd id="gv-weather">—</dd></div>
+        <div><dt>GENRE</dt><dd id="gv-genre">—</dd></div>
+        <div><dt>MODULE</dt><dd id="gv-module">—</dd></div>
+        <div><dt>WORK NO.</dt><dd id="gv-index">—</dd></div>
+      </dl>
+      <p class="gv-desc" id="gv-desc"></p>
+      <p class="gv-source" id="gv-source"></p>
+      <a class="gv-open" id="gv-open" href="#">OPEN FULL RECORD / 完整记录 →</a>
+    </div>
+    <div class="gv-foot">
+      <span id="gv-foot-pos">—</span>
+      <span class="gv-foot__keys"><kbd>←</kbd> <kbd>→</kbd> NAVIGATE · <kbd>ESC</kbd> CLOSE</span>
+    </div>
+  </aside>
+</div>
 
 <!-- AMBIENCE · 环境音：原生 HTML5 Audio（隐藏 audio + 可点击状态条） -->
 <div id="ambience" aria-label="AMBIENCE / 环境音播放器">
@@ -215,6 +160,8 @@
 <script src="scripts/skin.js"></script>
 <script src="scripts/transition.js"></script>
 <script src="scripts/v41.js" defer></script>
+<script src="scripts/gallery-core.js" defer></script>
+<script src="scripts/gallery.js" defer></script>
 
 </body>
 </html>
