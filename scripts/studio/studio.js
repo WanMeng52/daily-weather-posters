@@ -23,8 +23,8 @@ import {
   randomizeArtwork,
   resolvePreset,
   sizeById
-} from './engine.js';
-import { paintScene, sceneToSVG } from './render.js';
+} from './engine.js?v=4.4.1a';
+import { paintScene, sceneToSVG } from './render.js?v=4.4.1a';
 
 const STORAGE_KEY = 'hjstudio.v1';
 

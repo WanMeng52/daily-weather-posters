@@ -30,7 +30,7 @@ import {
   resolvePreset,
   sizeById
 } from './engine.js';
-import { paintScene, sceneToSVG } from './render.js';
+import { paintScene, sceneToSVG, STROKE_REFERENCE, strokeWidthFor } from './render.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = resolve(HERE, '..', '..');
@@ -347,7 +347,7 @@ test('studio entry lives in resources.html and wires the module bundle', () => {
   ]) {
     assert.ok(html.includes(marker), 'resources.html lost ' + marker);
   }
-  assert.ok(html.includes('type="module" src="scripts/studio/studio.js"'));
+  assert.match(html, /type="module" src="scripts\/studio\/studio\.js\?v=[\w.-]+"/);
   for (const gone of ['fetchWeather', 'open-meteo', 'studio-poster', 'studio-city', 'Open-Meteo']) {
     assert.equal(html.toLowerCase().includes(gone.toLowerCase()), false, 'legacy studio remains: ' + gone);
   }
@@ -375,4 +375,105 @@ test('studio bundle has no network, AI or heavy dependencies', () => {
   // user-triggered "randomise" actions may, and those live in engine/studio.
   const renderSrc = readFileSync(resolve(HERE, 'render.js'), 'utf8');
   assert.ok(!/Math\.random/.test(renderSrc), 'render.js must be deterministic');
+});
+
+/* -------------------------------------------------------------------------- */
+/* Stroke units (V4.4.1 hotfix)                                                */
+/* -------------------------------------------------------------------------- */
+
+test('stroke widths are normalized to 0.5–2 px at the 1000 px reference', () => {
+  for (const algoId of ALGO_ORDER) {
+    for (const preset of presetList(algoId)) {
+      for (const sizeId of ['square', 'portrait', 'wide']) {
+        const s = buildScene({
+          algoId,
+          params: { ...defaultsFor(algoId).params, ...preset.params },
+          colors: defaultsFor(algoId).colors,
+          seed: preset.seed,
+          sizeId
+        });
+        for (const path of s.paths) {
+          assert.ok(path.width >= 0.5 && path.width <= 2,
+            `${algoId}/${preset.id}/${sizeId} stroke ${path.width} outside 0.5–2 px`);
+        }
+      }
+    }
+  }
+});
+
+test('preview, PNG and SVG strokes share one proportional unit', () => {
+  assert.equal(STROKE_REFERENCE, 1000);
+  const w = 1.2;
+  assert.equal(strokeWidthFor(w, 1000), w);
+  assert.equal(strokeWidthFor(w, 2000), 2.4);
+  assert.ok(Math.abs(strokeWidthFor(w, 500) - 0.6) < 1e-12);
+
+  const s = scene('flow', null, 4242, 'wide');
+  const svg = sceneToSVG(s);
+  const widths = [...svg.matchAll(/stroke-width="([\d.]+)"/g)].map((m) => Number(m[1]));
+  assert.ok(widths.length > 0, 'SVG must contain strokes');
+  assert.ok(Math.max(...widths) <= 2, 'SVG stroke widths must stay under 2 px at 1000 px height');
+  assert.ok(Math.min(...widths) >= 0.5, 'SVG stroke widths must stay above 0.5 px');
+
+  // SVG viewBox height is the reference height, so the numeric stroke width is
+  // exactly the normalized width (no second scaling).
+  const path = s.paths.find((p) => p.stroke);
+  assert.ok(svg.includes('stroke-width="' + Math.round(path.width * 100) / 100 + '"'));
+});
+
+test('no algorithm floods the canvas with stroke ink', () => {
+  for (const algoId of ALGO_ORDER) {
+    for (const preset of presetList(algoId)) {
+      for (const sizeId of ['square', 'portrait', 'wide']) {
+        const size = sizeById(sizeId);
+        const s = buildScene({
+          algoId,
+          params: { ...defaultsFor(algoId).params, ...preset.params },
+          colors: defaultsFor(algoId).colors,
+          seed: preset.seed,
+          sizeId
+        });
+        let ink = 0;
+        for (const path of s.paths) {
+          if (!path.stroke) continue;
+          for (const line of path.lines) {
+            for (let i = 1; i < line.length; i++) {
+              ink += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]) * size.h * path.width;
+            }
+          }
+        }
+        const coverage = ink / (size.w * size.h);
+        assert.ok(coverage < 0.25,
+          `${algoId}/${preset.id}/${sizeId} covers ${(coverage * 100).toFixed(1)}% with strokes`);
+      }
+    }
+  }
+});
+
+test('topography keeps every contour level on every size and extreme corner', () => {
+  for (const preset of presetList('topo')) {
+    for (const sizeId of ['square', 'portrait', 'wide']) {
+      const s = buildScene({
+        algoId: 'topo',
+        params: { ...defaultsFor('topo').params, ...preset.params },
+        colors: defaultsFor('topo').colors,
+        seed: preset.seed,
+        sizeId
+      });
+      assert.equal(s.stats.truncated, false, `topo/${preset.id}/${sizeId} was truncated`);
+      assert.ok(s.stats.paths >= 5, `topo/${preset.id}/${sizeId} lost contour levels`);
+    }
+  }
+  const d = defaultsFor('topo');
+  for (const sizeId of ['square', 'portrait', 'wide']) {
+    const s = buildScene({
+      algoId: 'topo',
+      params: { ...d.params, density: 100, complexity: 10, amplitude: 100, scale: 100 },
+      colors: d.colors,
+      seed: DEFAULT_SEED,
+      sizeId
+    });
+    assert.equal(s.stats.truncated, false, `extreme topo/${sizeId} was truncated`);
+    assert.ok(s.stats.points <= MAX_POINTS);
+  }
 });

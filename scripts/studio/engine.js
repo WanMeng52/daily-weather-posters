@@ -9,13 +9,22 @@
  * Coordinate space: art units where height = 1 and width = aspect (w / h).
  * Renderers multiply by the pixel height, so one scene stays sharp at any
  * export resolution and any device pixel ratio.
+ *
+ * Stroke width (`path.width`) is NOT in art units: it is expressed in pixels
+ * at a 1000 px reference height (all builders stay within 0.5–2). Renderers
+ * convert it with render.js `strokeWidthFor()`, so preview, PNG and SVG share
+ * one optical weight instead of scaling strokes by the full canvas height.
  */
 
 export const DEFAULT_SEED = 20261211;
 
 /** Hard complexity ceilings, enforced in buildScene(). */
-export const MAX_PATHS = 1200;
-export const MAX_POINTS = 48000;
+// Complexity ceilings. These are safety valves, not design limits: every
+// shipped preset and the extreme parameter corners (density 100, complexity 10,
+// 16:9) fit below them, so no contour level is silently dropped. If a future
+// algorithm needs more, raise the cap instead of breaking out mid-scene.
+export const MAX_PATHS = 2400;
+export const MAX_POINTS = 180000;
 
 export const ALGO_ORDER = ['flow', 'topo', 'modular'];
 

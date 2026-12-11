@@ -8,13 +8,23 @@
  * Both are pure: they never read layout, never mutate the scene.
  * Scene coordinates are art units (height = 1, width = aspect), so a single
  * scene renders consistently at any pixel size.
+ *
+ * Stroke widths are stored in "pixels at a 1000 px reference height" so the
+ * same path keeps the same optical weight on screen, in PNG export and in SVG.
  */
 
-const SVG_HEIGHT = 1000;
+export const STROKE_REFERENCE = 1000;
+
+/** Convert a scene stroke width to device pixels for a given render height. */
+export function strokeWidthFor(width, pixelHeight) {
+  return Math.max(0.1, width * (pixelHeight / STROKE_REFERENCE));
+}
 
 function round2(value) {
   return Math.round(value * 100) / 100;
 }
+
+const SVG_HEIGHT = STROKE_REFERENCE;
 
 function escapeAttr(value) {
   return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -57,7 +67,7 @@ export function paintScene(ctx, scene, width, height) {
     if (path.stroke) {
       ctx.globalAlpha = path.alpha;
       ctx.strokeStyle = scene.colors[path.stroke] || scene.colors.ink;
-      ctx.lineWidth = Math.max(0.4, path.width * scale);
+      ctx.lineWidth = strokeWidthFor(path.width, scale);
       ctx.stroke();
     }
   }
@@ -101,7 +111,7 @@ export function sceneToSVG(scene) {
       'd="' + d + '"',
       'fill="' + fill + '"',
       'stroke="' + stroke + '"',
-      'stroke-width="' + round2(path.width * H) + '"',
+      'stroke-width="' + round2(strokeWidthFor(path.width, H)) + '"',
       'stroke-linecap="round"',
       'stroke-linejoin="round"',
       'opacity="' + round2(path.alpha * 1000) / 1000 + '"'
