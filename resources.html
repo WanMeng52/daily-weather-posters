@@ -400,7 +400,7 @@
 <link rel="stylesheet" href="styles/v41.css">
 <link rel="stylesheet" href="styles/site-quickbar.css">
 <link rel="stylesheet" href="styles/ux.css">
-<link rel="stylesheet" href="styles/studio.css?v=4.4.3">
+<link rel="stylesheet" href="styles/studio.css?v=4.4.4">
 <script src="scripts/i18n.js" defer></script>
 <script src="scripts/site-nav.js" defer></script>
 <script src="scripts/site-quickbar.js" defer></script>
@@ -477,13 +477,24 @@
           <input id="studio-title" type="text" maxlength="64" value="Untitled Composition" autocomplete="off" spellcheck="false" aria-label="作品名称">
         </label>
         <div class="studio-top__actions">
+          <button class="studio-icon-btn" type="button" data-studio-action="undo" title="撤销 (Ctrl/⌘+Z)" aria-label="撤销" disabled>↶</button>
+          <button class="studio-icon-btn" type="button" data-studio-action="redo" title="重做 (Ctrl/⌘+Shift+Z)" aria-label="重做" disabled>↷</button>
           <button class="studio-btn" type="button" data-studio-action="randomize" title="随机生成参数、seed 与配色">随机生成</button>
           <button class="studio-btn" type="button" data-studio-action="reset" title="恢复到当前算法默认值">重置</button>
           <div class="studio-export" data-studio-export>
             <button class="studio-btn studio-btn--primary" type="button" data-studio-action="export-menu" aria-haspopup="true" aria-expanded="false" aria-controls="studio-export-menu" title="导出当前作品">导出</button>
             <div class="studio-export__menu" id="studio-export-menu" role="menu" aria-label="导出格式" hidden>
+              <div class="studio-export__sizes" role="group" aria-label="PNG 输出长边尺寸">
+                <span class="studio-export__label">PNG 长边 / EDGE</span>
+                <div class="studio-export__edge-row">
+                  <button type="button" data-studio-export-edge="1080" class="is-active" aria-pressed="true">1080</button>
+                  <button type="button" data-studio-export-edge="2048" aria-pressed="false">2048</button>
+                  <button type="button" data-studio-export-edge="3840" aria-pressed="false">3840</button>
+                </div>
+                <output id="studio-export-dim" class="studio-export__dim">—</output>
+              </div>
               <button type="button" role="menuitem" data-studio-action="export-svg">SVG · 矢量</button>
-              <button type="button" role="menuitem" data-studio-action="export-png">PNG · 高清位图</button>
+              <button type="button" role="menuitem" data-studio-action="export-png">PNG · 按上方尺寸重绘</button>
             </div>
           </div>
         </div>
@@ -546,6 +557,20 @@
               <button class="studio-btn studio-btn--small" type="button" data-studio-action="save-preset">保存</button>
             </div>
             <div class="studio-user-presets" id="studio-user-presets"></div>
+          </div>
+
+          <div class="studio-block">
+            <div class="studio-block__head"><span>作品库</span><span>Works</span></div>
+            <div class="studio-library-actions">
+              <button class="studio-btn studio-btn--small" type="button" data-studio-action="library-save" title="保存当前作品到本机 IndexedDB (Ctrl/⌘+S)">保存当前作品</button>
+              <button class="studio-btn studio-btn--small" type="button" data-studio-action="project-export" title="导出独立工程 JSON">导出工程</button>
+              <label class="studio-btn studio-btn--small studio-btn--file" for="studio-project-input" title="导入 Studio 工程 JSON">
+                <span>导入工程</span>
+                <input id="studio-project-input" type="file" accept=".json,application/json" hidden>
+              </label>
+            </div>
+            <div class="studio-library" id="studio-library" aria-live="polite"></div>
+            <p class="studio-note studio-note--small">保存在本机 IndexedDB，不经过服务器。工程 JSON 可独立备份与迁移。快捷键：Ctrl/⌘+Z 撤销 · Ctrl/⌘+Shift+Z 重做 · Ctrl/⌘+S 保存。</p>
           </div>
 
           <div class="studio-block studio-block--note">
@@ -951,7 +976,7 @@
 })();
 </script>
 
-<script type="module" src="scripts/studio/studio.js?v=4.4.3"></script>
+<script type="module" src="scripts/studio/studio.js?v=4.4.4"></script>
 <script>
 /* Tabs · 资源库 / 生成艺术工作室：极简 display 切换 */
 (function () {

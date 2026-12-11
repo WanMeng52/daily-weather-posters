@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HJ-POSTER STUDIO · V4.4.2
+   HJ-POSTER STUDIO · V4.4.4
    Independent stylesheet for the studio panel inside resources.html.
    Fixed dark viewing environment (作品观看环境) independent of site skins.
    Swiss international grid · restrained rules · clear type hierarchy.
@@ -1110,8 +1110,199 @@
 }
 
 /* --------------------------------------------------------------------------
-   Responsive
+   V4.4.4 · export sizes / work library / sticky workspace
    -------------------------------------------------------------------------- */
+
+.studio-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.studio-export__sizes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--studio-line);
+}
+
+.studio-export__label {
+  font-family: var(--studio-mono);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: var(--studio-mute);
+  text-transform: uppercase;
+}
+
+.studio-export__edge-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.studio-export__edge-row button {
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--studio-line);
+  background: transparent;
+  color: var(--studio-mute);
+  font-family: var(--studio-mono);
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.studio-export__edge-row button:hover {
+  border-color: var(--studio-line-strong);
+  color: var(--studio-ink);
+}
+
+.studio-export__edge-row button.is-active {
+  border-color: var(--studio-accent);
+  background: var(--studio-accent);
+  color: #08090a;
+  font-weight: 700;
+}
+
+.studio-export__dim {
+  font-family: var(--studio-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--studio-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-library-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.studio-library-actions .studio-btn--file {
+  position: relative;
+  grid-column: span 2;
+}
+
+.studio-library-actions .studio-btn {
+  justify-content: center;
+  text-align: center;
+}
+
+.studio-library {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 245, 245, 0.2) transparent;
+}
+
+.studio-library__empty {
+  margin: 0;
+  font-family: var(--studio-mono);
+  font-size: 8px;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  color: var(--studio-mute);
+}
+
+.studio-library__item {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  border: 1px solid var(--studio-line);
+}
+
+.studio-library__thumb {
+  flex: 0 0 54px;
+  width: 54px;
+  min-height: 42px;
+  background: #101214 center / cover no-repeat;
+  border-right: 1px solid var(--studio-line);
+}
+
+.studio-library__main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--studio-ink);
+  font-family: var(--studio-font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.studio-library__main:hover {
+  background: var(--studio-panel);
+}
+
+.studio-library__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.studio-library__meta {
+  font-family: var(--studio-mono);
+  font-size: 7px;
+  letter-spacing: 0.08em;
+  color: var(--studio-mute);
+  text-transform: uppercase;
+}
+
+.studio-library__del {
+  flex: 0 0 auto;
+  padding: 0 7px;
+  border: 0;
+  border-left: 1px solid var(--studio-line);
+  background: transparent;
+  color: var(--studio-mute);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.studio-library__del:hover {
+  color: #ff6b5c;
+}
+
+.studio-note--small {
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* Desktop: keep the canvas and the top bar in view while the side panels
+   scroll independently. Studio anchors already compensate the fixed nav. */
+@media (min-width: 961px) {
+  .studio-top {
+    position: sticky;
+    top: var(--site-nav-h, 58px);
+    z-index: 14;
+  }
+
+  .studio-col {
+    max-height: calc(100vh - var(--site-nav-h, 58px) - 44px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(245, 245, 245, 0.18) transparent;
+  }
+
+  .studio-stage-col {
+    position: sticky;
+    top: calc(var(--site-nav-h, 58px) + 1px);
+    align-self: start;
+  }
+}
+
+
 
 @media (max-width: 1180px) {
   .studio-body {

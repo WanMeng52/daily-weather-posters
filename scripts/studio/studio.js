@@ -3,8 +3,9 @@
  *
  * Browser entry for the studio panel inside resources.html.
  * Owns: parameter state, presets (curated + user), render mode, style controls,
- * local image asset, canvas fit/zoom, PNG + SVG export, persistence and
- * teardown-safe listeners.
+ * local image asset, canvas fit/zoom, PNG + SVG export, the IndexedDB work
+ * library, project JSON import/export, bounded undo/redo, shortcuts,
+ * persistence and teardown-safe listeners.
  *
  * All generation lives in engine.js (pure) and render.js (pure projections).
  * Colour, style and image edits only repaint; only geometry inputs rebuild.
@@ -36,13 +37,27 @@ import {
   resolvePreset,
   sanitizeUserPreset,
   sizeById
-} from './engine.js?v=4.4.3';
-import { paintScene, sceneToSVG } from './render.js?v=4.4.3';
+} from './engine.js?v=4.4.4';
+import { paintScene, sceneToSVG } from './render.js?v=4.4.4';
+import {
+  EXPORT_EDGES,
+  MAX_LIBRARY_WORKS,
+  MAX_PROJECT_CHARS,
+  exportDimensions,
+  parseProject,
+  projectCharSize,
+  projectFromState,
+  serialiseProject
+} from './project.js?v=4.4.4';
+import { createHistory } from './history.js?v=4.4.4';
 
 const STORAGE_KEY = 'hjstudio.v1';
 const PRESET_KEY = 'hjstudio.presets.v1';
+const LIBRARY_DB = 'hjstudio.library';
+const LIBRARY_STORE = 'works';
 const MAX_USER_PRESETS = 24;
 const MAX_IMAGE_BYTES = 3500000;
+const MAX_IMPORT_BYTES = 12500000;
 const presetThumbCache = new Map();
 
 /* -------------------------------------------------------------------------- */
@@ -61,7 +76,8 @@ function initialState() {
     renderModeByAlgo: { flow: 'wireframe' },
     presetByAlgo: { flow: 'flow-silk' },
     style: { ...DEFAULT_STYLE },
-    image: null
+    image: null,
+    exportEdge: EXPORT_EDGES[0]
   };
 }
 
@@ -96,6 +112,7 @@ function loadState() {
       }
     }
     if (saved.style) state.style = normalizeStyle(saved.style);
+    if (EXPORT_EDGES.includes(Number(saved.exportEdge))) state.exportEdge = Number(saved.exportEdge);
     const image = normalizeImage(saved.image);
     if (image) state.image = image;
   } catch (err) {
@@ -145,6 +162,15 @@ function readAsDataURL(file) {
   });
 }
 
+function readAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('read failed'));
+    reader.readAsText(file);
+  });
+}
+
 function decodeImage(dataUrl) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -152,6 +178,82 @@ function decodeImage(dataUrl) {
     img.onerror = () => reject(new Error('decode failed'));
     img.src = dataUrl;
   });
+}
+
+/* -------------------------------------------------------------------------- */
+/* IndexedDB work library                                                      */
+/* -------------------------------------------------------------------------- */
+
+function openLibraryDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error('当前浏览器不支持 IndexedDB'));
+      return;
+    }
+    let request;
+    try {
+      request = window.indexedDB.open(LIBRARY_DB, 1);
+    } catch (err) {
+      reject(err);
+      return;
+    }
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(LIBRARY_STORE)) {
+        db.createObjectStore(LIBRARY_STORE, { keyPath: 'id' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('IndexedDB 打开失败'));
+    request.onblocked = () => reject(new Error('IndexedDB 被其他页面占用'));
+  });
+}
+
+function dbRequest(mode, run) {
+  return openLibraryDb().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        let tx;
+        try {
+          tx = db.transaction(LIBRARY_STORE, mode);
+        } catch (err) {
+          reject(err);
+          return;
+        }
+        const store = tx.objectStore(LIBRARY_STORE);
+        let result;
+        try {
+          result = run(store);
+        } catch (err) {
+          reject(err);
+          return;
+        }
+        tx.oncomplete = () => {
+          db.close();
+          resolve(result && result.result !== undefined ? result.result : result);
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error || new Error('IndexedDB 事务失败'));
+        };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error || new Error('IndexedDB 事务取消'));
+        };
+      })
+  );
+}
+
+function readLibrary() {
+  return dbRequest('readonly', (store) => store.getAll());
+}
+
+function writeLibrary(record) {
+  return dbRequest('readwrite', (store) => store.put(record));
+}
+
+function deleteLibraryRecord(id) {
+  return dbRequest('readwrite', (store) => store.delete(id));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -223,7 +325,15 @@ function initStudio(root) {
     status: root.querySelector('#studio-status'),
     stats: root.querySelector('#studio-stats'),
     exportMenu: root.querySelector('#studio-export-menu'),
-    exportToggle: root.querySelector('[data-studio-action="export-menu"]')
+    exportToggle: root.querySelector('[data-studio-action="export-menu"]'),
+    exportDim: root.querySelector('#studio-export-dim'),
+    exportEdges: Array.from(root.querySelectorAll('[data-studio-export-edge]')),
+    undo: root.querySelector('[data-studio-action="undo"]'),
+    redo: root.querySelector('[data-studio-action="redo"]'),
+    library: root.querySelector('#studio-library'),
+    projectInput: root.querySelector('#studio-project-input'),
+    libSave: root.querySelector('[data-studio-action="library-save"]'),
+    projectExport: root.querySelector('[data-studio-action="project-export"]')
   };
 
   if (!dom.canvas || !dom.stage || !dom.wrap) return null;
@@ -252,6 +362,10 @@ function initStudio(root) {
   let lastNarrow = null;
   let userPresets = loadUserPresets();
   let imageEl = null;
+  let libraryWorks = [];
+  let libraryReady = false;
+  let libraryError = '';
+  const history = createHistory(30);
 
   /* ---------------- scene inputs ---------------- */
 
@@ -317,6 +431,115 @@ function initStudio(root) {
     } catch (err) {
       setStatus('无法保存预设：本地存储已满', 'error');
     }
+  }
+
+  /* ---------------- undo / redo ---------------- */
+
+  // Imported images are multi-megabyte data URLs, so history never clones them.
+  // Snapshots carry a compact key and one shared, bounded map keeps the image
+  // objects alive for undo/redo without multiplying memory by 30 steps.
+  const IMAGE_HISTORY_LIMIT = 16;
+  const imageHistory = new Map();
+
+  function imageKey(image) {
+    if (!image || !image.dataUrl) return null;
+    const source = image.dataUrl + '|' + image.fit + '|' + image.opacity + '|' + image.layer;
+    let hash = 2166136261;
+    for (let i = 0; i < source.length; i++) {
+      hash ^= source.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return 'img-' + (hash >>> 0).toString(36) + '-' + source.length;
+  }
+
+  function rememberImage(image) {
+    const key = imageKey(image);
+    if (!key) return null;
+    if (!imageHistory.has(key)) {
+      imageHistory.set(key, image);
+      if (imageHistory.size > IMAGE_HISTORY_LIMIT) {
+        imageHistory.delete(imageHistory.keys().next().value);
+      }
+    }
+    return key;
+  }
+
+  function historySnapshot() {
+    return {
+      algo: state.algo,
+      title: state.title,
+      seed: state.seed,
+      size: state.size,
+      paramsByAlgo: JSON.parse(JSON.stringify(state.paramsByAlgo)),
+      colorsByAlgo: JSON.parse(JSON.stringify(state.colorsByAlgo)),
+      renderModeByAlgo: { ...state.renderModeByAlgo },
+      style: { ...state.style },
+      imageKey: rememberImage(state.image)
+    };
+  }
+
+  function syncHistoryButtons() {
+    if (dom.undo) dom.undo.disabled = !history.canUndo();
+    if (dom.redo) dom.redo.disabled = !history.canRedo();
+  }
+
+  function recordHistory() {
+    if (history.push(historySnapshot())) syncHistoryButtons();
+  }
+
+  function applySnapshot(snapshot) {
+    state.algo = ALGORITHMS[snapshot.algo] ? snapshot.algo : state.algo;
+    state.title = typeof snapshot.title === 'string' ? snapshot.title.slice(0, 64) : state.title;
+    state.seed = normalizeSeed(snapshot.seed);
+    state.size = SIZE_OPTIONS.some((s) => s.id === snapshot.size) ? snapshot.size : 'square';
+    state.paramsByAlgo = JSON.parse(JSON.stringify(snapshot.paramsByAlgo || state.paramsByAlgo));
+    state.colorsByAlgo = JSON.parse(JSON.stringify(snapshot.colorsByAlgo || state.colorsByAlgo));
+    state.renderModeByAlgo = { ...(snapshot.renderModeByAlgo || state.renderModeByAlgo) };
+    state.style = normalizeStyle(snapshot.style || state.style);
+    state.image = snapshot.imageKey ? imageHistory.get(snapshot.imageKey) || null : null;
+    imageEl = null;
+    zoom = 1;
+    if (dom.title) dom.title.value = state.title;
+    if (dom.seed) dom.seed.value = String(state.seed);
+    if (dom.size) dom.size.value = state.size;
+    syncSliders();
+    syncColors();
+    syncStyle();
+    syncModes();
+    syncAlgoButtons();
+    syncExportEdge();
+    renderPresets();
+    syncImageUI();
+    lastSceneKey = '';
+    commit();
+    if (state.image) restoreImage();
+    else {
+      updateStats();
+      repaintOnly();
+    }
+    syncHistoryButtons();
+  }
+
+  function undo() {
+    const snapshot = history.undo();
+    if (!snapshot) {
+      syncHistoryButtons();
+      setStatus('没有可撤销的操作');
+      return;
+    }
+    applySnapshot(snapshot);
+    setStatus('已撤销 · UNDO');
+  }
+
+  function redo() {
+    const snapshot = history.redo();
+    if (!snapshot) {
+      syncHistoryButtons();
+      setStatus('没有可重做的操作');
+      return;
+    }
+    applySnapshot(snapshot);
+    setStatus('已重做 · REDO');
   }
 
   /* ---------------- status ---------------- */
@@ -746,6 +969,7 @@ function initStudio(root) {
     syncColors();
     syncModes();
     setStatus('已应用预设 · ' + preset.nameZh);
+    recordHistory();
     commit();
   }
 
@@ -773,6 +997,7 @@ function initStudio(root) {
     syncAlgoButtons();
     renderPresets();
     setStatus('算法 · ' + ALGORITHMS[algoId].nameZh);
+    recordHistory();
     commit();
   }
 
@@ -785,6 +1010,7 @@ function initStudio(root) {
     syncSliders();
     syncColors();
     setStatus('已随机生成');
+    recordHistory();
     commit();
   }
 
@@ -806,6 +1032,7 @@ function initStudio(root) {
     syncStyle();
     syncModes();
     setStatus('已重置');
+    recordHistory();
     commit();
   }
 
@@ -824,6 +1051,7 @@ function initStudio(root) {
     renderPresets();
     persist();
     repaintOnly();
+    recordHistory();
     setStatus('配色 · ' + palette.nameZh);
   }
 
@@ -846,6 +1074,7 @@ function initStudio(root) {
     syncModes();
     const meta = RENDER_MODES.find((m) => m.id === modeId);
     setStatus('渲染模式 · ' + (meta ? meta.zh : modeId));
+    recordHistory();
     commit();
   }
 
@@ -883,10 +1112,11 @@ function initStudio(root) {
     if (remove) remove.disabled = !image;
   }
 
-  function applyImageChange() {
+  function applyImageChange(record) {
     persist();
     repaintOnly();
     syncImageUI();
+    if (record !== false) recordHistory();
   }
 
   async function importImage(file) {
@@ -938,12 +1168,12 @@ function initStudio(root) {
     setStatus('素材图层 · ' + (layer === 'front' ? '前景' : '背景'));
   }
 
-  function setImageOpacity(raw) {
+  function setImageOpacity(raw, record) {
     if (!state.image) return;
     const value = Math.max(0.1, Math.min(1, Math.round(Number(raw) * 100) / 100));
     state.image = { ...state.image, opacity: value };
     if (dom.imageOpacityValue) dom.imageOpacityValue.textContent = Math.round(value * 100) + '%';
-    applyImageChange();
+    applyImageChange(record !== false);
   }
 
   function removeImage() {
@@ -1003,6 +1233,7 @@ function initStudio(root) {
     renderPresets();
     renderUserPresets();
     setStatus('已加载用户预设 · ' + preset.name);
+    recordHistory();
     commit();
   }
 
@@ -1051,6 +1282,27 @@ function initStudio(root) {
     if (dom.exportToggle) dom.exportToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
   }
 
+  function syncExportEdge() {
+    const dims = exportDimensions(sizeById(state.size).w / sizeById(state.size).h, state.exportEdge);
+    for (const btn of dom.exportEdges) {
+      const edge = Number(btn.getAttribute('data-studio-export-edge'));
+      const active = edge === state.exportEdge;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    if (dom.exportDim) dom.exportDim.textContent = dims.w + ' × ' + dims.h + ' px';
+    return dims;
+  }
+
+  function setExportEdge(edge) {
+    const value = Number(edge);
+    if (!EXPORT_EDGES.includes(value)) return;
+    state.exportEdge = value;
+    persist();
+    const dims = syncExportEdge();
+    setStatus('PNG 长边 · ' + dims.edge + 'px（输出 ' + dims.w + '×' + dims.h + '）');
+  }
+
   function exportSVG() {
     if (!scene) return;
     closeExportMenu();
@@ -1066,25 +1318,257 @@ function initStudio(root) {
   function exportPNG() {
     if (!scene) return;
     closeExportMenu();
-    const { w, h } = scene.size;
-    const out = document.createElement('canvas');
-    out.width = w;
-    out.height = h;
-    const outCtx = out.getContext('2d');
-    if (!outCtx) {
-      setStatus('PNG 导出失败：无法创建画布', 'error');
+    const dims = syncExportEdge();
+    setStatus('正在真实重绘 ' + dims.w + '×' + dims.h + ' PNG …');
+    let out;
+    let outCtx;
+    try {
+      out = document.createElement('canvas');
+      out.width = dims.w;
+      out.height = dims.h;
+      outCtx = out.getContext('2d');
+      if (!outCtx) throw new Error('no context');
+      paintScene(outCtx, scene, dims.w, dims.h);
+    } catch (err) {
+      out = null;
+      setStatus('PNG 导出失败：内存不足或画布不可用', 'error');
       return;
     }
-    paintScene(outCtx, scene, w, h);
-    setStatus('正在生成 PNG …');
-    out.toBlob((blob) => {
-      if (!blob) {
-        setStatus('PNG 导出失败', 'error');
-        return;
-      }
-      download(blob, fileBase() + '.png');
-      setStatus('PNG 已导出 · ' + w + '×' + h);
-    }, 'image/png');
+    try {
+      out.toBlob((blob) => {
+        if (!blob) {
+          setStatus('PNG 导出失败（未生成数据）', 'error');
+          return;
+        }
+        download(blob, fileBase() + '-' + dims.w + 'x' + dims.h + '.png');
+        setStatus('PNG 已导出 · ' + dims.w + '×' + dims.h);
+      }, 'image/png');
+    } catch (err) {
+      setStatus('PNG 导出失败：' + (err && err.name ? err.name : '未知错误'), 'error');
+    }
+  }
+
+  /* ---------------- work library (IndexedDB) ---------------- */
+
+  function formatChars(chars) {
+    if (!chars) return '0 KB';
+    return Math.max(1, Math.round(chars / 1024)) + ' KB';
+  }
+
+  function libraryThumbnail() {
+    if (!scene) return '';
+    const aspect = scene.size.w / scene.size.h;
+    const long = 320;
+    const w = aspect >= 1 ? long : Math.max(1, Math.round(long * aspect));
+    const h = aspect >= 1 ? Math.max(1, Math.round(long / aspect)) : long;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const tctx = canvas.getContext('2d');
+      if (!tctx) return '';
+      paintScene(tctx, scene, w, h);
+      return canvas.toDataURL('image/jpeg', 0.72);
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function renderLibrary() {
+    if (!dom.library) return;
+    dom.library.textContent = '';
+    if (!libraryReady) {
+      dom.library.append(createEl('p', 'studio-library__empty', '正在读取本机作品库 …'));
+      return;
+    }
+    if (libraryError) {
+      dom.library.append(createEl('p', 'studio-library__empty', libraryError));
+      return;
+    }
+    if (!libraryWorks.length) {
+      dom.library.append(createEl('p', 'studio-library__empty', '尚无作品 · SAVE YOUR FIRST'));
+      return;
+    }
+    for (const record of libraryWorks) {
+      const row = createEl('div', 'studio-library__item');
+      const thumb = createEl('span', 'studio-library__thumb');
+      if (record.thumbnail) thumb.style.backgroundImage = 'url("' + record.thumbnail + '")';
+      const main = createEl('button', 'studio-library__main');
+      main.type = 'button';
+      main.setAttribute('data-studio-library-load', record.id);
+      main.title = '加载「' + record.name + '」';
+      const name = createEl('span', 'studio-library__name', record.name || 'Untitled');
+      const algo = record.project && ALGORITHMS[record.project.algo];
+      const meta = createEl(
+        'span',
+        'studio-library__meta',
+        (algo ? algo.nameZh : 'Studio') + ' · ' +
+          new Date(record.updatedAt || Date.now()).toLocaleDateString('zh-CN')
+      );
+      main.append(name, meta);
+      const del = createEl('button', 'studio-library__del', '删除');
+      del.type = 'button';
+      del.setAttribute('data-studio-library-delete', record.id);
+      del.setAttribute('aria-label', '删除作品 ' + (record.name || 'Untitled'));
+      row.append(thumb, main, del);
+      dom.library.append(row);
+    }
+  }
+
+  async function refreshLibrary() {
+    try {
+      const all = await readLibrary();
+      libraryWorks = (Array.isArray(all) ? all : [])
+        .filter((record) => record && typeof record.id === 'string')
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      libraryError = '';
+    } catch (err) {
+      libraryWorks = [];
+      libraryError = '作品库不可用：' + (err && err.message ? err.message : '浏览器存储被禁用');
+    }
+    libraryReady = true;
+    renderLibrary();
+  }
+
+  async function saveToLibrary() {
+    if (libraryWorks.length >= MAX_LIBRARY_WORKS) {
+      setStatus('作品库已满（' + MAX_LIBRARY_WORKS + ' 件），请先删除旧作品', 'error');
+      return;
+    }
+    let project;
+    try {
+      project = projectFromState(state);
+    } catch (err) {
+      setStatus('无法序列化当前作品', 'error');
+      return;
+    }
+    const chars = projectCharSize(project);
+    if (chars > MAX_PROJECT_CHARS) {
+      setStatus('作品过大（' + formatChars(chars) + '），请移除图片后再保存', 'error');
+      return;
+    }
+    const record = {
+      id: 'w-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      name: (state.title || 'Untitled Composition').slice(0, 64),
+      updatedAt: Date.now(),
+      project,
+      thumbnail: libraryThumbnail()
+    };
+    setStatus('正在保存到本机作品库 …');
+    try {
+      await writeLibrary(record);
+      libraryWorks.unshift(record);
+      libraryError = '';
+      libraryReady = true;
+      renderLibrary();
+      setStatus('已保存到作品库 · ' + record.name + ' · ' + formatChars(chars));
+    } catch (err) {
+      setStatus('保存失败：本地存储可能已满或被禁用', 'error');
+    }
+  }
+
+  async function applyProject(project) {
+    state.algo = project.algo;
+    state.title = project.title;
+    state.seed = project.seed;
+    state.size = project.size;
+    state.paramsByAlgo[project.algo] = { ...project.params };
+    state.colorsByAlgo[project.algo] = { ...project.colors };
+    state.renderModeByAlgo[project.algo] = project.renderMode;
+    state.style = { ...project.style };
+    state.image = project.image ? { ...project.image } : null;
+    imageEl = null;
+    zoom = 1;
+    if (dom.title) dom.title.value = state.title;
+    if (dom.seed) dom.seed.value = String(state.seed);
+    if (dom.size) dom.size.value = state.size;
+    syncSliders();
+    syncColors();
+    syncStyle();
+    syncModes();
+    syncAlgoButtons();
+    syncExportEdge();
+    renderPresets();
+    syncImageUI();
+    lastSceneKey = '';
+    commit();
+    if (state.image) await restoreImage();
+    else {
+      updateStats();
+      repaintOnly();
+    }
+  }
+
+  async function loadLibraryWork(id) {
+    const record = libraryWorks.find((item) => item.id === id);
+    if (!record) return;
+    const parsed = parseProject(record.project);
+    if (!parsed.ok) {
+      setStatus('无法加载：' + parsed.error, 'error');
+      return;
+    }
+    try {
+      await applyProject(parsed.project);
+      recordHistory();
+      setStatus('已从作品库加载 · ' + (record.name || 'Untitled'));
+    } catch (err) {
+      setStatus('作品加载失败', 'error');
+    }
+  }
+
+  async function deleteLibraryWork(id) {
+    const record = libraryWorks.find((item) => item.id === id);
+    if (!record) return;
+    if (!window.confirm('删除作品「' + (record.name || 'Untitled') + '」？')) return;
+    try {
+      await deleteLibraryRecord(id);
+      libraryWorks = libraryWorks.filter((item) => item.id !== id);
+      renderLibrary();
+      setStatus('已从作品库删除');
+    } catch (err) {
+      setStatus('删除失败', 'error');
+    }
+  }
+
+  function exportProjectFile() {
+    let project;
+    try {
+      project = projectFromState(state);
+    } catch (err) {
+      setStatus('无法导出工程', 'error');
+      return;
+    }
+    const text = serialiseProject(project);
+    download(new Blob([text], { type: 'application/json;charset=utf-8' }), fileBase() + '.json');
+    setStatus('工程 JSON 已导出 · ' + formatChars(text.length));
+  }
+
+  async function importProjectFile(file) {
+    if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) {
+      setStatus('工程文件过大（上限约 12 MB）', 'error');
+      return;
+    }
+    setStatus('正在校验工程文件 …');
+    let text;
+    try {
+      text = typeof file.text === 'function' ? await file.text() : await readAsText(file);
+    } catch (err) {
+      setStatus('工程文件读取失败', 'error');
+      return;
+    }
+    const parsed = parseProject(text);
+    if (!parsed.ok) {
+      setStatus('工程校验失败：' + parsed.error, 'error');
+      return;
+    }
+    try {
+      await applyProject(parsed.project);
+      recordHistory();
+      setStatus('已导入工程 · ' + parsed.project.algo + ' · seed ' + parsed.project.seed);
+    } catch (err) {
+      setStatus('工程应用失败', 'error');
+    }
   }
 
   /* ---------------- responsive folding ---------------- */
@@ -1105,7 +1589,8 @@ function initStudio(root) {
       const target = event.target.closest(
         '[data-studio-algo],[data-studio-preset],[data-studio-action],[data-studio-zoom],' +
           '[data-studio-mode],[data-studio-palette],[data-studio-user-preset],[data-studio-user-delete],' +
-          '[data-studio-image-fit],[data-studio-image-layer]'
+          '[data-studio-image-fit],[data-studio-image-layer],[data-studio-export-edge],' +
+          '[data-studio-library-load],[data-studio-library-delete]'
       );
       if (!target || !root.contains(target)) return;
 
@@ -1120,6 +1605,15 @@ function initStudio(root) {
 
       const palette = target.getAttribute('data-studio-palette');
       if (palette) return applyPalette(palette);
+
+      const edge = target.getAttribute('data-studio-export-edge');
+      if (edge) return setExportEdge(edge);
+
+      const libraryLoad = target.getAttribute('data-studio-library-load');
+      if (libraryLoad) return loadLibraryWork(libraryLoad);
+
+      const libraryDelete = target.getAttribute('data-studio-library-delete');
+      if (libraryDelete) return deleteLibraryWork(libraryDelete);
 
       const userPreset = target.getAttribute('data-studio-user-preset');
       if (userPreset) return loadUserPreset(userPreset);
@@ -1147,10 +1641,14 @@ function initStudio(root) {
       if (!action) return;
       if (action === 'randomize') randomize();
       else if (action === 'reset') reset();
+      else if (action === 'undo') undo();
+      else if (action === 'redo') redo();
       else if (action === 'export-menu') toggleExportMenu();
       else if (action === 'export-svg') exportSVG();
       else if (action === 'export-png') exportPNG();
       else if (action === 'save-preset') saveUserPreset();
+      else if (action === 'library-save') saveToLibrary();
+      else if (action === 'project-export') exportProjectFile();
       else if (action === 'image-remove') removeImage();
     });
 
@@ -1160,7 +1658,28 @@ function initStudio(root) {
     });
 
     on(document, 'keydown', (event) => {
-      if (event.key === 'Escape') closeExportMenu();
+      if (event.key === 'Escape') {
+        closeExportMenu();
+        return;
+      }
+      const mod = event.metaKey || event.ctrlKey;
+      if (!mod || event.altKey) return;
+      const tag = (event.target && event.target.tagName ? event.target.tagName : '').toLowerCase();
+      const editing =
+        tag === 'input' || tag === 'textarea' || tag === 'select' || !!(event.target && event.target.isContentEditable);
+      if (editing) return;
+      const key = String(event.key || '').toLowerCase();
+      if (key === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+      } else if (key === 'y') {
+        event.preventDefault();
+        redo();
+      } else if (key === 's') {
+        event.preventDefault();
+        saveToLibrary();
+      }
     });
 
     on(dom.sliders, 'input', (event) => {
@@ -1180,7 +1699,10 @@ function initStudio(root) {
     });
 
     on(dom.sliders, 'change', (event) => {
-      if (event.target.closest('[data-studio-param]')) renderPresets();
+      if (event.target.closest('[data-studio-param]')) {
+        renderPresets();
+        recordHistory();
+      }
     });
 
     on(dom.advanced, 'input', (event) => {
@@ -1188,6 +1710,10 @@ function initStudio(root) {
       if (!input) return;
       setStyle(input.getAttribute('data-studio-style'), Number(input.value));
       syncStyle();
+    });
+
+    on(dom.advanced, 'change', (event) => {
+      if (event.target.closest('[data-studio-style]')) recordHistory();
     });
 
     on(dom.colors, 'input', (event) => {
@@ -1204,7 +1730,10 @@ function initStudio(root) {
     });
 
     on(dom.colors, 'change', (event) => {
-      if (event.target.closest('[data-studio-color]')) renderPresets();
+      if (event.target.closest('[data-studio-color]')) {
+        renderPresets();
+        recordHistory();
+      }
     });
 
     if (dom.imageInput) {
@@ -1215,8 +1744,17 @@ function initStudio(root) {
       });
     }
 
+    if (dom.projectInput) {
+      on(dom.projectInput, 'change', () => {
+        const file = dom.projectInput.files && dom.projectInput.files[0];
+        importProjectFile(file);
+        dom.projectInput.value = '';
+      });
+    }
+
     if (dom.imageOpacity) {
-      on(dom.imageOpacity, 'input', () => setImageOpacity(dom.imageOpacity.value));
+      on(dom.imageOpacity, 'input', () => setImageOpacity(dom.imageOpacity.value, false));
+      on(dom.imageOpacity, 'change', () => recordHistory());
     }
 
     if (dom.title) {
@@ -1227,6 +1765,7 @@ function initStudio(root) {
           dom.title.value = state.title;
           persist();
         }
+        recordHistory();
       });
     }
 
@@ -1235,6 +1774,7 @@ function initStudio(root) {
         state.seed = normalizeSeed(dom.seed.value);
         dom.seed.value = String(state.seed);
         setStatus('seed · ' + state.seed);
+        recordHistory();
         commit();
       });
     }
@@ -1244,6 +1784,7 @@ function initStudio(root) {
         state.seed = Math.floor(1 + Math.random() * 999999998);
         if (dom.seed) dom.seed.value = String(state.seed);
         setStatus('seed · ' + state.seed);
+        recordHistory();
         commit();
       });
     }
@@ -1254,7 +1795,9 @@ function initStudio(root) {
         state.size = dom.size.value;
         zoom = 1;
         syncAlgoButtons();
+        syncExportEdge();
         setStatus('画布 · ' + sizeById(state.size).label + ' ' + sizeById(state.size).w + '×' + sizeById(state.size).h);
+        recordHistory();
         commit();
       });
     }
@@ -1325,7 +1868,9 @@ function initStudio(root) {
     renderPresets();
     renderUserPresets();
     syncImageUI();
+    syncExportEdge();
     syncFolds();
+    syncHistoryButtons();
     bindEvents();
 
     scene = attachImage(buildScene(sceneOptions()));
@@ -1334,6 +1879,9 @@ function initStudio(root) {
     layoutCanvas();
     paint();
     restoreImage();
+    history.reset(historySnapshot());
+    syncHistoryButtons();
+    refreshLibrary();
 
     if (REDUCED_MOTION.matches) {
       root.classList.add('is-reduced-motion');
