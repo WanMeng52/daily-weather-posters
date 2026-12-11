@@ -1,70 +1,60 @@
 /* ==========================================================================
-   HJ-POSTER · tarot.js —— DAILY CYBER TAROT / 三重奏赛博塔罗
-   1) 数据源：manifest.json 中日期最新的 3 张海报（不足 3 张则取最近 3 张）
-      —— 每张海报的 HTML 以同源 iframe 静态渲染，作为对应牌面背景
-   2) 三张牌固定对应 爱情 / 事业 / 财运，取消“一天只翻一张”的限制，
-      但每张牌各自每天只能翻一次
-   3) localStorage 独立记录：taro_love_date / taro_career_date / taro_wealth_date
-   4) 三张全部翻开后，底部提示切换为 ALL DATA REVEALED
+   HJ-POSTER · tarot.js —— DAILY CYBER TAROT / 三重奏赛博塔罗 (V4.3)
+   --------------------------------------------------------------------------
+   1) Data: the three newest entries of manifest.json, rendered through a
+      same-origin iframe at the poster's fixed 560px canvas, then scaled to the
+      card. The poster keeps its original 9:16 composition, no crop.
+   2) Cards: LOVE / CAREER / WEALTH, one reveal per card per local day.
+   3) State: explicit back → flipping → front machine per card. A flip locks
+      the card until the animation settles, so rapid clicks cannot duplicate
+      a reveal, overwrite the day key or desynchronise the poster mapping.
+   4) Physics: pointer position drives tilt, specular highlight and holo turn;
+      damped interpolation returns every card to rest. One RAF loop, only
+      while there is motion, and paused offscreen / in background tabs.
+   5) Degrades to a plain CSS flip for reduced motion, touch and low-end
+      devices. Missing posters produce an explicit empty state — never fake
+      today's work.
    ========================================================================== */
 (function () {
   'use strict';
 
   var stage = document.getElementById('tarot-stage');
   var statusEl = document.getElementById('tarot-status');
-  if (!stage) return;
+  var freshEl = document.getElementById('tarot-fresh');
+  var section = document.getElementById('tarot-sec');
+  var core = window.HJTarot;
+  if (!stage || !section || !core) return;
 
-  /* ---------- 三张牌的固定设定（文案写死在前端，每日按日期随机抽一条） ---------- */
-  var CARDS = [
-    {
-      id: 'love',
-      key: 'taro_love_date',
-      en: 'LOVE',
-      zh: '爱情',
-      copies: [
-        '宜：端口开放，双向通信。忌：防御过高，逻辑死锁。在算法的洪流中，愿你遇到同频的变量。',
-        '宜：异步等待，心动加载。忌：死循环，盲目递归。今日气象微凉，宜破译一段加密的浪漫代码。',
-        '宜：色彩溢出，情感渲染。忌：灰度模式，冷漠拦截。给这段关系加上一点高对比度的暖色。'
-      ]
-    },
-    {
-      id: 'career',
-      key: 'taro_career_date',
-      en: 'CAREER',
-      zh: '事业',
-      copies: [
-        '宜：重构架构，突破瓶颈。忌：原地循环，自我内耗。打破常规的网格束缚，建立属于你的新坐标系。',
-        '宜：多线程并发，灵感爆发。忌：单点阻塞，优柔寡断。今日算力充沛，适合处理高复杂度的逻辑节点。',
-        '宜：向上兼容，跨界融合。忌：版本回退，错失良机。把每一次 Debug 都当成一次系统升级。'
-      ]
-    },
-    {
-      id: 'wealth',
-      key: 'taro_wealth_date',
-      en: 'WEALTH',
-      zh: '财运',
-      copies: [
-        '宜：资源回收，长期持有。忌：盲目堆叠，高频交易。保持底层数据的平稳流动，静待周期反转。',
-        '宜：精准渲染，价值变现。忌：内存泄漏，无意义消耗。留意身边微小变量带来的复利效应。',
-        '宜：低吸高抛，波段操作。忌：满仓梭哈，忽略风险。今日风向东，暗示着财富流向的微小偏移。'
-      ]
-    }
-  ];
-
+  var today = core.dateKey();
   var cards = [];
-  var today = todayKey();
+  var physics = [];
+  var currentPosters = [];
   var settled = false;
   var fallbackTimer = 0;
+  var midnightTimer = 0;
+  var rafId = 0;
+  var live = true;
+  var visible = !document.hidden;
+  var artObserver = null;
 
-  /* ---------- 基础工具 ---------- */
-  function pad2(n) {
-    return (n < 10 ? '0' : '') + n;
-  }
+  var motionQuery = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+  var reduced = !!(motionQuery && motionQuery.matches);
+  var lite = core.isLiteDevice({
+    reduced: reduced,
+    deviceMemory: navigator.deviceMemory,
+    hardwareConcurrency: navigator.hardwareConcurrency
+  });
 
-  /* 本地日期 YYYY-MM-DD，避免 toISOString() 的 UTC 跨日偏差 */
-  function todayKey() {
-    var d = new Date();
-    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  if (lite) section.classList.add('tarot-lite');
+
+  /* ------------------------------- helpers ------------------------------ */
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
   }
 
   function read(key) {
@@ -78,13 +68,7 @@
   function write(key, value) {
     try {
       if (window.localStorage) window.localStorage.setItem(key, value);
-    } catch (e) { /* 隐私模式忽略，本次会话内仍由 DOM 状态兜底 */ }
-  }
-
-  function esc(value) {
-    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
-    });
+    } catch (e) { /* private mode: DOM state still covers this session */ }
   }
 
   function setStatus(text, state) {
@@ -94,45 +78,123 @@
     else statusEl.removeAttribute('data-state');
   }
 
-  /* ---------- manifest.json → 最近 3 张海报 ---------- */
-  function posterUrlOf(entry) {
-    try {
-      return new URL('archive/' + entry.file, document.baseURI).href;
-    } catch (e) {
-      return 'archive/' + entry.file;
-    }
+  function setFresh(issue) {
+    if (!freshEl) return;
+    var text = issue && issue.text ? issue.text : '';
+    freshEl.textContent = text ? '[ ' + text + ' ]' : '';
+    if (issue && issue.state) freshEl.setAttribute('data-state', issue.state);
+    else freshEl.removeAttribute('data-state');
   }
 
-  function pickPosters(manifest) {
-    var list = manifest && Array.isArray(manifest.entries) ? manifest.entries.slice() : [];
-
-    list = list.filter(function (entry) {
-      return entry && typeof entry.file === 'string' && entry.file;
+  function updateStatus() {
+    var states = cards.map(function (card) {
+      return card.getAttribute('data-state') || 'back';
     });
-
-    /* 日期倒序；同日期保持 manifest 原始顺序（Array#sort 稳定） */
-    list.sort(function (a, b) {
-      var da = a.date || '';
-      var db = b.date || '';
-      if (da === db) return 0;
-      return da < db ? 1 : -1;
-    });
-
-    return list.slice(0, 3);
+    var revealed = core.revealCount(states);
+    setStatus(core.statusText(revealed, core.CARD_COUNT), revealed >= core.CARD_COUNT ? 'done' : (revealed ? 'partial' : ''));
   }
 
-  /* ---------- 每日随机抽一条文案（同一日期结果稳定，跨天自动切换） ---------- */
-  function pickCopy(list, salt) {
-    if (!list || !list.length) return '';
-    var seed = today + '#' + salt;
-    var hash = 0;
-    for (var i = 0; i < seed.length; i += 1) {
-      hash = (hash * 31 + seed.charCodeAt(i)) % 2147483647;
+  /* ---------------------------- parametric art -------------------------- */
+
+  /**
+   * Silver engraved astrolabe, generated from per-card parameters: ring radii,
+   * tick density, spoke count and ruler cadence differ, while the shared
+   * geometry (vertical axis, concentric rings, calibration edges) stays the
+   * same design language.
+   */
+  function geometrySvg(index) {
+    var cx = 150;
+    var cy = 350;
+    var rings = [104, 83, 61, 39];
+    var out = [];
+
+    out.push('<svg class="tarot-geo-svg" viewBox="0 0 300 700" aria-hidden="true" focusable="false">');
+    out.push('<defs><linearGradient id="tarot-silver-' + index + '" x1="0" y1="0" x2="0.32" y2="1">' +
+      '<stop offset="0" stop-color="#FBFCFE"/>' +
+      '<stop offset=".36" stop-color="#C9D0D9"/>' +
+      '<stop offset=".54" stop-color="#7C838D"/>' +
+      '<stop offset=".72" stop-color="#EDF1F6"/>' +
+      '<stop offset="1" stop-color="#8B929C"/>' +
+      '</linearGradient></defs>');
+    out.push('<g fill="none" stroke="url(#tarot-silver-' + index + ')" stroke-width="0.8" stroke-linecap="round">');
+
+    /* central axes */
+    out.push('<path d="M 150 48 V 652" opacity=".16" stroke-dasharray="1 7"/>');
+    out.push('<path d="M 32 350 H 268" opacity=".12" stroke-dasharray="1 9"/>');
+
+    /* concentric rings */
+    for (var r = 0; r < rings.length; r += 1) {
+      var radius = rings[r] - (r === 0 ? 0 : index * 2);
+      var opacity = r === 0 ? '.55' : (r === 1 ? '.3' : (r === 2 ? '.4' : '.62'));
+      var dash = r === 1 ? ' stroke-dasharray="1 5"' : (r === 3 ? ' stroke-dasharray="2 4"' : '');
+      out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + radius.toFixed(2) + '" opacity="' + opacity + '"' + dash + '/>');
     }
-    return list[hash % list.length];
+
+    /* outer tick ring: thinner ticks every 5°, longer every 30° */
+    var ticks = 72;
+    for (var i = 0; i < ticks; i += 1) {
+      var angle = (i * (360 / ticks) + index * 1.5) * Math.PI / 180;
+      var major = i % 6 === 0;
+      var inner = major ? 91 : 97;
+      var x1 = cx + Math.cos(angle) * rings[0];
+      var y1 = cy + Math.sin(angle) * rings[0];
+      var x2 = cx + Math.cos(angle) * inner;
+      var y2 = cy + Math.sin(angle) * inner;
+      out.push('<path d="M ' + x1.toFixed(2) + ' ' + y1.toFixed(2) +
+        ' L ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + '" opacity="' + (major ? '.5' : '.21') + '"/>');
+    }
+
+    /* radial spokes */
+    var spokes = 3 + index;
+    for (var s = 0; s < spokes; s += 1) {
+      var a = (-90 + s * (360 / spokes) + index * 7) * Math.PI / 180;
+      out.push('<path d="M ' + (cx + Math.cos(a) * rings[3]).toFixed(2) + ' ' + (cy + Math.sin(a) * rings[3]).toFixed(2) +
+        ' L ' + (cx + Math.cos(a) * rings[0]).toFixed(2) + ' ' + (cy + Math.sin(a) * rings[0]).toFixed(2) + '" opacity=".17"/>');
+    }
+
+    /* core crosshair */
+    out.push('<circle cx="' + cx + '" cy="' + cy + '" r="5.2" opacity=".78"/>');
+    out.push('<path d="M 138 350 H 162 M 150 338 V 362" opacity=".5"/>');
+    out.push('<circle cx="' + cx + '" cy="' + cy + '" r="1.5" fill="url(#tarot-silver-' + index + ')" stroke="none"/>');
+
+    /* four diamond markers on the diagonal */
+    var diag = Math.PI / 4;
+    for (var d = 0; d < 4; d += 1) {
+      var da = diag + d * Math.PI / 2;
+      var mx = cx + Math.cos(da) * rings[1];
+      var my = cy + Math.sin(da) * rings[1];
+      out.push('<path d="M ' + mx.toFixed(2) + ' ' + (my - 3).toFixed(2) +
+        ' L ' + (mx + 3).toFixed(2) + ' ' + my.toFixed(2) +
+        ' L ' + mx.toFixed(2) + ' ' + (my + 3).toFixed(2) +
+        ' L ' + (mx - 3).toFixed(2) + ' ' + my.toFixed(2) + ' Z" opacity=".6"/>');
+    }
+
+    /* side rulers */
+    var step = 24 + index * 2;
+    out.push('<path d="M 20 86 V 614" opacity=".24"/>');
+    out.push('<path d="M 280 86 V 614" opacity=".24"/>');
+    var tickIndex = 0;
+    for (var y = 98; y <= 602; y += step) {
+      var long = tickIndex % 3 === 0;
+      out.push('<path d="M 20 ' + y + ' H ' + (long ? 31 : 26) + '" opacity="' + (long ? '.42' : '.2') + '"/>');
+      out.push('<path d="M 280 ' + y + ' H ' + (long ? 269 : 274) + '" opacity="' + (long ? '.42' : '.2') + '"/>');
+      tickIndex += 1;
+    }
+
+    /* top / bottom calibration rules */
+    out.push('<path d="M 46 38 H 254" opacity=".2"/>');
+    out.push('<path d="M 46 662 H 254" opacity=".2"/>');
+    for (var x = 60; x <= 240; x += 30) {
+      out.push('<path d="M ' + x + ' 34 V 42" opacity=".26"/>');
+      out.push('<path d="M ' + x + ' 658 V 666" opacity=".26"/>');
+    }
+
+    out.push('</g></svg>');
+    return out.join('');
   }
 
-  /* ---------- 渲染 ---------- */
+  /* ------------------------------- render ------------------------------- */
+
   function buildCard(def, index, poster) {
     var card = document.createElement('div');
     card.className = 'tarot-card';
@@ -141,104 +203,360 @@
     card.setAttribute('aria-pressed', 'false');
     card.setAttribute('aria-label', def.zh + ' / ' + def.en + ' 赛博塔罗，点击翻开');
     card.setAttribute('data-id', def.id);
+    card.setAttribute('data-state', 'back');
+    card.__def = def;
+    card.__poster = poster || null;
 
-    var styleName = poster ? (poster.styleName || poster.style || 'UNKNOWN') : 'NO DATA';
-    var styleText = String(styleName).toUpperCase();
-    var posterUrl = poster ? posterUrlOf(poster) : '';
+    var styleName = poster ? (poster.styleName || poster.style || 'UNKNOWN') : '';
+    var styleText = styleName ? String(styleName).toUpperCase() : 'NO SIGNAL';
     var label = '[ ' + def.en + ' / ' + def.zh + ' ]';
-    var copyText = pickCopy(def.copies, def.id);
+    var copyText = core.pickCopy(def.copies, today, def.id);
+    var metaDate = poster && poster.date ? String(poster.date).replace(/-/g, '.') : 'NO DATE';
+    var wx = core.weatherLine(poster);
 
     card.innerHTML =
-      '<span class="tarot-inner">' +
-        '<span class="tarot-face tarot-back" aria-hidden="true">' +
-          '<span class="tarot-back-k">HJ—TAROT / ' + pad2(index + 1) + '</span>' +
-          '<span class="tarot-sigil"><i></i></span>' +
-          '<span class="tarot-back-n">' + esc(label) + '</span>' +
-        '</span>' +
-        '<span class="tarot-face tarot-front" aria-hidden="true">' +
-          '<span class="tarot-art">' +
-            (posterUrl
-              ? '<iframe src="' + esc(posterUrl) + '" scrolling="no" sandbox="" tabindex="-1" title="今日海报 · ' + esc(styleText) + '"></iframe>'
-              : '<span class="tarot-art-empty">NO POSTER SIGNAL /*/</span>') +
-          '</span>' +
-          '<span class="tarot-info">' +
-            '<span class="tarot-info-head">' +
-              '<b class="tarot-code">' + esc(label) + '</b>' +
-              '<span class="tarot-style">STYLE: ' + esc(styleText) + '</span>' +
+      '<span class="tarot-tilt">' +
+        '<span class="tarot-float">' +
+          '<span class="tarot-inner">' +
+            '<span class="tarot-face tarot-back" aria-hidden="false">' +
+              '<span class="tarot-back-frame"></span>' +
+              '<span class="tarot-geo">' + geometrySvg(index) + '</span>' +
+              '<span class="tarot-holo"></span>' +
+              '<span class="tarot-glare"></span>' +
+              '<span class="tarot-back-row tarot-back-top"><b>HJ—TAROT</b><i>NO. ' + core.pad2(index + 1) + '</i></span>' +
+              '<span class="tarot-back-row tarot-back-bot"><b>' + esc(label) + '</b><i>LATENT / ' + core.pad2(index + 1) + '·03</i></span>' +
             '</span>' +
-            '<span class="tarot-text">' + esc(copyText) + '</span>' +
+            '<span class="tarot-face tarot-front" aria-hidden="true">' +
+              '<span class="tarot-art"></span>' +
+              '<span class="tarot-info">' +
+                '<span class="tarot-info-top">' +
+                  '<b class="tarot-code">' + esc(label) + '</b>' +
+                  '<span class="tarot-card-no">' + core.pad2(index + 1) + ' / 03</span>' +
+                '</span>' +
+                '<span class="tarot-meta">' +
+                  '<span class="tarot-date">' + esc(metaDate) + '</span>' +
+                  (wx ? '<span class="tarot-wx">' + esc(wx) + '</span>' : '<span class="tarot-wx is-empty">WEATHER / N/A</span>') +
+                '</span>' +
+                '<span class="tarot-text">' + esc(copyText) + '</span>' +
+                '<span class="tarot-style">STYLE / ' + esc(styleText) + '</span>' +
+              '</span>' +
+            '</span>' +
           '</span>' +
         '</span>' +
       '</span>';
 
-    card.addEventListener('click', function () {
+    card.__tilt = card.querySelector('.tarot-tilt');
+    card.__art = card.querySelector('.tarot-art');
+    card.__front = card.querySelector('.tarot-front');
+    card.__back = card.querySelector('.tarot-back');
+
+    bindCard(card, def);
+    return card;
+  }
+
+  function bindCard(card, def) {
+    card.addEventListener('pointerdown', function (event) {
+      card.__downX = event.clientX;
+      card.__downY = event.clientY;
+    });
+
+    card.addEventListener('click', function (event) {
+      if (event.detail !== 0 && card.__downX != null) {
+        var dx = event.clientX - card.__downX;
+        var dy = event.clientY - card.__downY;
+        card.__downX = null;
+        if (Math.abs(dx) > 14 || Math.abs(dy) > 14) return;
+      }
+      card.__downX = null;
       flipCard(card, def, true);
     });
 
     card.addEventListener('keydown', function (event) {
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
         event.preventDefault();
-        card.click();
+        flipCard(card, def, true);
       }
     });
-
-    return card;
   }
 
   function setFaceAccessibility(card, flipped) {
-    var back = card.querySelector('.tarot-back');
-    var front = card.querySelector('.tarot-front');
-    if (back) back.setAttribute('aria-hidden', flipped ? 'true' : 'false');
-    if (front) front.setAttribute('aria-hidden', flipped ? 'false' : 'true');
+    if (card.__back) card.__back.setAttribute('aria-hidden', flipped ? 'true' : 'false');
+    if (card.__front) card.__front.setAttribute('aria-hidden', flipped ? 'false' : 'true');
   }
 
-  function flipCard(card, def, persist) {
-    if (!card || card.classList.contains('is-flipped')) return;
+  /* ------------------------------ poster -------------------------------- */
 
+  function scaleArt(art) {
+    if (!art) return;
+    var width = art.clientWidth;
+    if (width > 0) art.style.setProperty('--tarot-scale', (width / core.POSTER_CANVAS_WIDTH).toFixed(4));
+  }
+
+  function ensurePoster(card) {
+    var art = card.__art;
+    var poster = card.__poster;
+    if (!art) return;
+
+    if (!poster) {
+      if (!art.querySelector('.tarot-art-empty')) {
+        var empty = document.createElement('span');
+        empty.className = 'tarot-art-empty';
+        empty.textContent = 'NO POSTER SIGNAL · 今日作品未生成';
+        art.appendChild(empty);
+      }
+      return;
+    }
+
+    if (art.querySelector('iframe')) return;
+
+    var pending = document.createElement('span');
+    pending.className = 'tarot-art-pending';
+    pending.textContent = 'DECODING POSTER /*';
+    art.appendChild(pending);
+
+    var frame = document.createElement('iframe');
+    frame.setAttribute('src', core.posterHref(poster));
+    frame.setAttribute('scrolling', 'no');
+    frame.setAttribute('sandbox', '');
+    frame.setAttribute('tabindex', '-1');
+    frame.setAttribute('loading', 'eager');
+    frame.setAttribute('title', '今日海报 · ' + String(poster.styleName || poster.style || 'POSTER').toUpperCase());
+    frame.addEventListener('load', function () {
+      art.classList.add('is-ready');
+    });
+    frame.addEventListener('error', function () {
+      art.classList.add('is-error');
+    });
+    art.appendChild(frame);
+    scaleArt(art);
+  }
+
+  /* ------------------------------- state -------------------------------- */
+
+  function flipCard(card, def, persist) {
+    if (!card) return;
+    var next = core.flipNext(card.getAttribute('data-state'), reduced);
+    if (next === null) return;
+
+    card.setAttribute('data-state', next);
     card.classList.add('is-flipped');
     card.setAttribute('aria-pressed', 'true');
     card.setAttribute('aria-label', def.zh + ' / ' + def.en + ' 赛博塔罗，已翻开');
     setFaceAccessibility(card, true);
+    ensurePoster(card);
 
     if (persist) write(def.key, today);
     updateStatus();
-  }
 
-  function updateStatus() {
-    var revealed = 0;
-    cards.forEach(function (card) {
-      if (card.classList.contains('is-flipped')) revealed += 1;
-    });
-
-    if (revealed >= 3) {
-      setStatus('ALL DATA REVEALED / 今日数据已全部解析', 'done');
-    } else if (revealed === 0) {
-      setStatus('AWAITING DRAW · 爱情 / 事业 / 财运 各一次', '');
+    if (next === 'flipping') {
+      if (card.__settleTimer) window.clearTimeout(card.__settleTimer);
+      card.__settleTimer = window.setTimeout(function () {
+        card.__settleTimer = 0;
+        if (card.getAttribute('data-state') === 'flipping') {
+          card.setAttribute('data-state', 'front');
+          card.classList.add('is-settled');
+        }
+      }, 920);
     } else {
-      setStatus('DATA ' + pad2(revealed) + ' / 03 REVEALED · 继续翻开剩余卡牌', 'partial');
+      card.classList.add('is-settled');
     }
   }
 
-  function restoreSaved() {
-    cards.forEach(function (card, index) {
-      var def = CARDS[index];
-      if (!def) return;
-      if (read(def.key) === today) flipCard(card, def, false);
-    });
-    updateStatus();
+  /** Restore an already-revealed card without replaying the 3D animation. */
+  function restoreCard(card, def) {
+    card.classList.add('no-anim', 'is-flipped', 'is-settled');
+    card.setAttribute('data-state', 'front');
+    card.setAttribute('aria-pressed', 'true');
+    card.setAttribute('aria-label', def.zh + ' / ' + def.en + ' 赛博塔罗，已翻开');
+    setFaceAccessibility(card, true);
+    ensurePoster(card);
+    window.setTimeout(function () {
+      card.classList.remove('no-anim');
+    }, 80);
   }
+
+  /* ------------------------------ physics ------------------------------- */
+
+  function setupPhysics(card) {
+    if (!card.__tilt) return;
+    physics.push({
+      card: card,
+      el: card.__tilt,
+      rx: 0, ry: 0, gx: 50, gy: 50, turn: 0,
+      trx: 0, try_: 0, tgx: 50, tgy: 50, tturn: 0
+    });
+  }
+
+  function applyTilt(p) {
+    p.el.style.transform = 'rotateX(' + p.rx.toFixed(2) + 'deg) rotateY(' + p.ry.toFixed(2) + 'deg)';
+    p.el.style.setProperty('--gx', p.gx.toFixed(2) + '%');
+    p.el.style.setProperty('--gy', p.gy.toFixed(2) + '%');
+    p.el.style.setProperty('--holo-turn', p.turn.toFixed(2) + 'deg');
+    p.el.style.setProperty('--geo-x', ((p.gx - 50) / 50 * 3).toFixed(2) + 'px');
+    p.el.style.setProperty('--geo-y', ((p.gy - 50) / 50 * -2).toFixed(2) + 'px');
+  }
+
+  function frame() {
+    rafId = 0;
+    var moving = false;
+
+    physics.forEach(function (p) {
+      var k = 0.16;
+      p.rx += (p.trx - p.rx) * k;
+      p.ry += (p.try_ - p.ry) * k;
+      p.gx += (p.tgx - p.gx) * k;
+      p.gy += (p.tgy - p.gy) * k;
+      p.turn += (p.tturn - p.turn) * k;
+
+      if (Math.abs(p.trx - p.rx) > 0.02 || Math.abs(p.try_ - p.ry) > 0.02 ||
+          Math.abs(p.tgx - p.gx) > 0.12 || Math.abs(p.tgy - p.gy) > 0.12 ||
+          Math.abs(p.tturn - p.turn) > 0.12) {
+        moving = true;
+      }
+
+      applyTilt(p);
+    });
+
+    if (moving) {
+      rafId = window.requestAnimationFrame(frame);
+    } else {
+      physics.forEach(function (p) { p.card.classList.remove('is-tilting'); });
+    }
+  }
+
+  function startRaf() {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(frame);
+  }
+
+  function stopRaf(immediate) {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    if (!immediate) return;
+    physics.forEach(function (p) {
+      p.rx = 0; p.ry = 0; p.gx = 50; p.gy = 50; p.turn = 0;
+      p.trx = 0; p.try_ = 0; p.tgx = 50; p.tgy = 50; p.tturn = 0;
+      p.el.style.transform = '';
+      p.el.style.removeProperty('--gx');
+      p.el.style.removeProperty('--gy');
+      p.el.style.removeProperty('--holo-turn');
+      p.el.style.removeProperty('--geo-x');
+      p.el.style.removeProperty('--geo-y');
+      p.card.classList.remove('is-tilting');
+    });
+  }
+
+  function resetTilt() {
+    physics.forEach(function (p) {
+      p.trx = 0;
+      p.try_ = 0;
+      p.tgx = 50;
+      p.tgy = 50;
+      p.tturn = 0;
+    });
+    startRaf();
+  }
+
+  function onPointerMove(event) {
+    if (lite || reduced || !live || !visible || event.pointerType === 'touch') return;
+
+    var any = false;
+    physics.forEach(function (p) {
+      var rect = p.card.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      var dx = (event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+      var dy = (event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+      var target = core.tiltTarget(dx, dy, p.card.classList.contains('is-flipped'));
+      p.trx = target.rx;
+      p.try_ = target.ry;
+      p.tgx = target.gx;
+      p.tgy = target.gy;
+      p.tturn = target.turn;
+      p.card.classList.add('is-tilting');
+      any = true;
+    });
+
+    if (any) startRaf();
+  }
+
+  /* --------------------------- visibility / day ------------------------- */
+
+  function applyPause() {
+    var paused = !live || !visible || lite;
+    section.classList.toggle('is-paused', paused);
+    if (paused) stopRaf(true);
+  }
+
+  function resetCards() {
+    cards.forEach(function (card) {
+      if (card.__settleTimer) window.clearTimeout(card.__settleTimer);
+    });
+    cards = [];
+    physics = [];
+    stopRaf(true);
+  }
+
+  function scheduleMidnight() {
+    window.clearTimeout(midnightTimer);
+    var now = new Date();
+    var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 4);
+    var delay = Math.min(Math.max(next.getTime() - now.getTime(), 1000), 2147480000);
+    midnightTimer = window.setTimeout(function () {
+      if (core.dateKey() !== today) refreshDay();
+      else scheduleMidnight();
+    }, delay);
+  }
+
+  function refreshDay() {
+    today = core.dateKey();
+    resetCards();
+    settled = false;
+    boot();
+    scheduleMidnight();
+  }
+
+  function checkDay() {
+    if (core.dateKey() !== today) refreshDay();
+  }
+
+  /* ------------------------------- boot --------------------------------- */
 
   function render(posters) {
+    currentPosters = posters || [];
     stage.innerHTML = '';
-    cards = CARDS.map(function (def, index) {
-      return buildCard(def, index, posters[index] || null);
+    resetCards();
+
+    var saved = {};
+    core.CARD_DEFS.forEach(function (def) {
+      saved[def.id] = read(def.key);
     });
-    cards.forEach(function (card) { stage.appendChild(card); });
+    var states = core.initialStates(saved, today);
+
+    core.CARD_DEFS.forEach(function (def, index) {
+      var card = buildCard(def, index, currentPosters[index] || null);
+      stage.appendChild(card);
+      cards.push(card);
+      setupPhysics(card);
+      scaleArt(card.__art);
+      if (states[index] === 'front') restoreCard(card, def);
+    });
+
+    if (artObserver) artObserver.disconnect();
+    if (typeof ResizeObserver === 'function') {
+      artObserver = new ResizeObserver(function () {
+        cards.forEach(function (card) { scaleArt(card.__art); });
+      });
+      cards.forEach(function (card) { artObserver.observe(card.__art); });
+    }
+
     stage.setAttribute('aria-busy', 'false');
-    restoreSaved();
+    setFresh(core.freshness(currentPosters, today));
+    updateStatus();
+    applyPause();
   }
 
-  /* ---------- 启动：先渲染骨架，再同步 manifest ---------- */
   function settle(posters) {
     if (settled) return;
     settled = true;
@@ -253,8 +571,8 @@
     stage.innerHTML = '<span class="tarot-loading">SYNCING MANIFEST /*/</span>';
     stage.setAttribute('aria-busy', 'true');
     setStatus('SYNCING MANIFEST · 读取今日海报', '');
+    setFresh({ state: 'sync', text: 'SYNCING /*' });
 
-    /* 网络异常或长时间无响应时，仍允许用空牌面完成占卜 */
     fallbackTimer = window.setTimeout(function () { settle([]); }, 6000);
 
     if (typeof window.fetch !== 'function') {
@@ -262,17 +580,51 @@
       return;
     }
 
-    fetch(new URL('manifest.json', document.baseURI).href, { cache: 'no-store' })
+    window.fetch(new URL('manifest.json', document.baseURI).href, { cache: 'no-store' })
       .then(function (response) {
         return response.ok ? response.json() : null;
       })
       .then(function (manifest) {
-        settle(pickPosters(manifest));
+        settle(core.pickPosters(manifest));
       })
       .catch(function () {
         settle([]);
       });
   }
 
+  /* ------------------------------- wiring ------------------------------- */
+
+  stage.addEventListener('pointermove', onPointerMove, { passive: true });
+  stage.addEventListener('pointerleave', resetTilt);
+  stage.addEventListener('pointercancel', resetTilt);
+
+  if (typeof IntersectionObserver === 'function') {
+    new IntersectionObserver(function (entries) {
+      live = !!(entries[0] && entries[0].isIntersecting);
+      applyPause();
+    }, { threshold: 0.04 }).observe(section);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    visible = !document.hidden;
+    if (visible) checkDay();
+    applyPause();
+  });
+
+  window.addEventListener('focus', checkDay);
+  window.addEventListener('resize', function () {
+    cards.forEach(function (card) { scaleArt(card.__art); });
+  }, { passive: true });
+
+  if (motionQuery && typeof motionQuery.addEventListener === 'function') {
+    motionQuery.addEventListener('change', function () {
+      reduced = !!motionQuery.matches;
+      stopRaf(true);
+      applyPause();
+    });
+  }
+
   boot();
+  scheduleMidnight();
+  applyPause();
 })();
