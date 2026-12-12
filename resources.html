@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,follow">
-<title>STUDIO / 资源与生成艺术 — HJ-POSTER</title>
+<title>工作室 — 资源与生成艺术 · Daily Weather Posters</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="styles/style.css">
 <style>
@@ -117,11 +117,11 @@
   /* ---------------- 区块骨架 ---------------- */
   .rs-sec{margin-top:66px;scroll-margin-top:calc(var(--site-nav-h,58px) + 16px)}
   .rs-sec-head{
-    display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:14px;align-items:baseline;
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:baseline;
     padding-top:14px;border-top:1px solid var(--line-color);margin-bottom:22px;
     scroll-margin-top:calc(var(--site-nav-h,58px) + 16px);
   }
-  .rs-sec-head .rs-num{font-size:10px;letter-spacing:.2em;color:var(--accent-color)}
+  .rs-sec-head .rs-num{display:none}
   .rs-sec-head h2{
     margin:0;font-family:var(--rs-sans);font-weight:800;text-transform:uppercase;
     font-size:clamp(16px,2.1vw,22px);letter-spacing:-.01em;line-height:1.2;
@@ -395,13 +395,13 @@
   }
 </style>
 <link rel="stylesheet" href="styles/skin.css">
-<link rel="stylesheet" href="styles/v4-ui.css?v=451">
-<link rel="stylesheet" href="styles/site-nav.css?v=451">
-<link rel="stylesheet" href="styles/v41.css?v=451">
-<link rel="stylesheet" href="styles/site-quickbar.css?v=451">
+<link rel="stylesheet" href="styles/v4-ui.css?v=453">
+<link rel="stylesheet" href="styles/site-nav.css?v=453">
+<link rel="stylesheet" href="styles/v41.css?v=453">
+<link rel="stylesheet" href="styles/site-quickbar.css?v=453">
 <link rel="stylesheet" href="styles/ux.css">
-<link rel="stylesheet" href="styles/studio.css?v=451">
-<script src="scripts/i18n.js" defer></script>
+<link rel="stylesheet" href="styles/studio.css?v=453">
+<script src="scripts/i18n.js?v=523" defer></script>
 <script src="scripts/site-nav.js" defer></script>
 <script src="scripts/site-quickbar.js" defer></script>
 <link rel="stylesheet" href="styles/cursor.css">
@@ -438,26 +438,26 @@
 <main class="wrap">
   <header class="rs-head">
     <div class="rs-top">
-      <span class="rs-mode"><i aria-hidden="true"></i>HJ-POSTER · STUDIO MODE</span>
+      <span class="rs-mode"><i aria-hidden="true"></i>长沙 · 每日海报工作室</span>
     </div>
 
-    <p class="rs-kicker">DESIGN ASSETS <span>/ 资源库与生成艺术</span></p>
-    <h1>Studio <em>/ 资源 &amp; 生成艺术</em></h1>
+    <p class="rs-kicker">资源与生成艺术</p>
+    <h1>Studio <em>/ 工作室</em></h1>
     <p class="rs-lede">
-      四枚可直接复制的内联 SVG 组件、三套免费商用的字体标本，以及三条被反复验证过的学习路径。
-      生成艺术工作室在浏览器本地合成流场、地形、模块几何、丝绸曲面、雕塑地貌与参数化建筑作品：六种算法、实时参数调校、确定性 seed 与 SVG / PNG 导出，没有 API、没有 AI 调用、没有第三方库。
+      四枚可直接复制的内联 SVG 组件、三套免费商用的字体标本，以及三条学习路径。
+      生成艺术工作室在浏览器本地合成流场、地形、模块几何、丝绸曲面、雕塑地貌与参数化建筑：六种算法、实时参数、确定性 seed，并支持 SVG / PNG 导出。
     </p>
     <ul class="rs-facts">
-      <li><b>04</b><span>UI Components</span></li>
-      <li><b>03</b><span>Typefaces</span></li>
-      <li><b>03</b><span>Learning Paths</span></li>
-      <li><b>00</b><span>Iframe / 第三方库</span></li>
+      <li><b>04</b><span>界面组件</span></li>
+      <li><b>03</b><span>字体</span></li>
+      <li><b>03</b><span>学习路径</span></li>
+      <li><b>00</b><span>外部依赖</span></li>
     </ul>
   </header>
 
   <div class="rs-tabs" role="tablist" aria-label="资源库与生成艺术工作室切换">
-    <button class="rs-tab is-on" id="tab-assets" type="button" role="tab" aria-selected="true" aria-controls="panel-assets" data-panel="assets">[ ASSETS / 资源库 ]</button>
-    <button class="rs-tab" id="tab-studio" type="button" role="tab" aria-selected="false" aria-controls="panel-studio" data-panel="studio">[ STUDIO / 生成艺术 ]</button>
+    <button class="rs-tab is-on" id="tab-assets" type="button" role="tab" aria-selected="true" aria-controls="panel-assets" data-panel="assets">资源库</button>
+    <button class="rs-tab" id="tab-studio" type="button" role="tab" aria-selected="false" aria-controls="panel-studio" data-panel="studio">生成艺术</button>
   </div>
 
   <div class="rs-panel" id="panel-studio" role="tabpanel" aria-labelledby="tab-studio" hidden>
@@ -466,8 +466,8 @@
   <section class="rs-sec rs-studio" id="studio" aria-labelledby="sec-studio">
     <div class="rs-sec-head">
       <span class="rs-num">00</span>
-      <h2 id="sec-studio">生成艺术工作室 <em>/ GENERATIVE STUDIO</em></h2>
-      <span class="rs-sec-note">LIVE · BROWSER-SIDE · NO API</span>
+      <h2 id="sec-studio">生成艺术工作室</h2>
+      <span class="rs-sec-note">浏览器本地运行</span>
     </div>
 
     <div class="studio-chrome" data-studio-root>
@@ -679,8 +679,8 @@
   <section class="rs-sec" id="components" aria-labelledby="sec-components">
     <div class="rs-sec-head">
       <span class="rs-num">01</span>
-      <h2 id="sec-components">UI 组件库 <em>/ COPY-PASTE KIT</em></h2>
-      <span class="rs-sec-note">4 ITEMS · CURRENTCOLOR</span>
+      <h2 id="sec-components">界面组件</h2>
+      <span class="rs-sec-note">4 个组件</span>
     </div>
 
     <div class="rs-grid">
@@ -782,7 +782,7 @@
   <section class="rs-sec" id="typography" aria-labelledby="sec-typography">
     <div class="rs-sec-head">
       <span class="rs-num">02</span>
-      <h2 id="sec-typography">排版与字体标本 <em>/ TYPOGRAPHY</em></h2>
+      <h2 id="sec-typography">字体与排版</h2>
       <span class="rs-sec-note">SIL OFL 1.1 · 免费商用</span>
     </div>
 
@@ -855,8 +855,8 @@
   <section class="rs-sec" id="learning" aria-labelledby="sec-learning">
     <div class="rs-sec-head">
       <span class="rs-num">03</span>
-      <h2 id="sec-learning">精选学习路径 <em>/ LEARNING PATH</em></h2>
-      <span class="rs-sec-note">3 PATHS · 总监推荐</span>
+      <h2 id="sec-learning">学习路径</h2>
+      <span class="rs-sec-note">3 条路径</span>
     </div>
 
     <div class="rs-paths">

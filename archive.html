@@ -13,12 +13,12 @@
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/ui-kit.css">
-<link rel="stylesheet" href="styles/v4-ui.css?v=451">
-<link rel="stylesheet" href="styles/site-nav.css?v=451">
-<link rel="stylesheet" href="styles/v41.css?v=451">
-<link rel="stylesheet" href="styles/gallery.css?v=451">
-<link rel="stylesheet" href="styles/site-quickbar.css?v=451">
-<script src="scripts/i18n.js" defer></script>
+<link rel="stylesheet" href="styles/v4-ui.css?v=453">
+<link rel="stylesheet" href="styles/site-nav.css?v=453">
+<link rel="stylesheet" href="styles/v41.css?v=453">
+<link rel="stylesheet" href="styles/gallery.css?v=453">
+<link rel="stylesheet" href="styles/site-quickbar.css?v=453">
+<script src="scripts/i18n.js?v=523" defer></script>
 <script src="scripts/site-nav.js" defer></script>
 <script src="scripts/site-quickbar.js" defer></script>
 <link rel="stylesheet" href="styles/cursor.css">
@@ -55,16 +55,16 @@
 <div class="wrap">
   <header class="gal-head">
     <div class="gal-meta">
-      <span>HJ-POSTER · <b>GALLERY</b> · V4.2</span>
+      <span>长沙 · 每日海报档案</span>
       <span id="gal-span">—</span>
     </div>
-    <h1 class="gal-title">Gallery<em>/ 作品画廊 · DAILY WEATHER POSTERS</em></h1>
+    <h1 class="gal-title">Gallery<em>/ 作品画廊 · 每日海报</em></h1>
     <p class="gal-lede">每一天的天气，生成 3 张海报；每一次生成，留下一个流派样本。这里是全部档案的策展视图——按年份、月份与流派进入，点击任意作品进入沉浸观展。</p>
 
     <!-- PREVIEW / 实验作品：独立目录 lab/ + 独立索引，不计入正式归档 -->
     <section class="gal-lab" id="gal-lab" aria-label="实验作品 / Experimental previews" hidden>
       <button class="gal-lab__head" id="gal-lab-toggle" type="button" aria-expanded="false" aria-controls="gal-lab-body">
-        <span class="gal-lab__k"><b>PREVIEW</b> / 实验作品</span>
+        <span class="gal-lab__k">实验作品</span>
         <span class="gal-lab__n" id="gal-lab-count">—</span>
         <span class="gal-lab__tags">素材实验 · 模拟天气 · 不计入归档</span>
         <svg class="gal-lab__chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
@@ -76,48 +76,48 @@
     </section>
 
     <button class="gal-filter-toggle" id="gal-filter-toggle" type="button" aria-expanded="false" aria-controls="gal-index">
-      <span>FILTERS / 筛选</span><b id="gal-filter-count">—</b>
+      <span>筛选</span><b id="gal-filter-count">—</b>
     </button>
 
     <section class="gal-index" id="gal-index" aria-label="筛选与检索 / Filters and search">
       <div class="gal-row">
-        <span class="gal-row__k" id="k-year">YEAR</span>
+        <span class="gal-row__k" id="k-year">年份</span>
         <div class="gal-chips" id="gal-years" role="group" aria-labelledby="k-year"></div>
       </div>
       <div class="gal-row">
-        <span class="gal-row__k" id="k-month">MONTH</span>
+        <span class="gal-row__k" id="k-month">月份</span>
         <div class="gal-chips gal-chips--scroll" id="gal-months" role="group" aria-labelledby="k-month"></div>
       </div>
       <div class="gal-row">
-        <span class="gal-row__k" id="k-genre">GENRE</span>
+        <span class="gal-row__k" id="k-genre">流派</span>
         <div class="gal-chips gal-chips--scroll" id="gal-genres" role="group" aria-labelledby="k-genre"></div>
       </div>
       <div class="gal-row">
-        <span class="gal-row__k" id="k-range">RANGE</span>
+        <span class="gal-row__k" id="k-range">时间</span>
         <div class="gal-row__flex">
           <div class="gal-chips" id="gal-range" role="group" aria-labelledby="k-range"></div>
-          <label class="gal-search" for="gal-q"><span>FIND</span>
-            <input id="gal-q" type="search" autocomplete="off" spellcheck="false" placeholder="STYLE / 中文 / DATE" aria-label="搜索作品 / Search works">
+          <label class="gal-search" for="gal-q"><span>搜索</span>
+            <input id="gal-q" type="search" autocomplete="off" spellcheck="false" placeholder="风格 / 中文 / 日期" aria-label="搜索作品 / Search works">
           </label>
         </div>
       </div>
     </section>
 
     <div class="gal-count" id="gal-count">
-      <span><b id="gal-count-works">—</b> WORKS · <span id="gal-count-scope">ALL RECORDS</span></span>
+      <span><b id="gal-count-works">—</b> 件作品 · <span id="gal-count-scope">全部</span></span>
       <span id="gal-count-days">—</span>
     </div>
   </header>
 
   <div class="gal-grid" id="gal-grid" aria-live="polite"></div>
 
-  <div class="gal-empty" id="gal-empty" hidden><b>NO WORKS IN THIS SLICE</b>该筛选条件下暂无作品，调整年份、月份或流派。</div>
+  <div class="gal-empty" id="gal-empty" hidden><b>这一范围内没有作品</b>调整年份、月份或流派后再试。</div>
 
   <nav class="gal-pager" id="gal-pager" aria-label="分页 / Pagination"></nav>
 
   <footer class="gal-foot">
-    <span id="gal-summary">— RECORDS</span>
-    <a href="index.html">← BACK TO LAB / 返回实验室</a>
+    <span id="gal-summary">—</span>
+    <a href="index.html">← 返回首页</a>
   </footer>
 </div>
 
@@ -146,19 +146,19 @@
       <h2 class="gv-title" id="gv-title">—</h2>
       <p class="gv-zh" id="gv-zh"></p>
       <dl class="gv-meta">
-        <div><dt>DATE</dt><dd id="gv-date">—</dd></div>
-        <div><dt>WEATHER</dt><dd id="gv-weather">—</dd></div>
-        <div><dt>GENRE</dt><dd id="gv-genre">—</dd></div>
-        <div><dt>MODULE</dt><dd id="gv-module">—</dd></div>
-        <div><dt>WORK NO.</dt><dd id="gv-index">—</dd></div>
+        <div><dt>日期</dt><dd id="gv-date">—</dd></div>
+        <div><dt>天气</dt><dd id="gv-weather">—</dd></div>
+        <div><dt>流派</dt><dd id="gv-genre">—</dd></div>
+        <div><dt>模块</dt><dd id="gv-module">—</dd></div>
+        <div><dt>编号</dt><dd id="gv-index">—</dd></div>
       </dl>
       <p class="gv-desc" id="gv-desc"></p>
       <p class="gv-source" id="gv-source"></p>
-      <a class="gv-open" id="gv-open" href="#">DETAIL PAGE / 独立详情页 →</a>
+      <a class="gv-open" id="gv-open" href="#">独立详情页 →</a>
     </div>
     <div class="gv-foot">
       <span id="gv-foot-pos">—</span>
-      <span class="gv-foot__keys"><kbd>←</kbd> <kbd>→</kbd> NAVIGATE · <kbd>ESC</kbd> CLOSE</span>
+      <span class="gv-foot__keys"><kbd>←</kbd> <kbd>→</kbd> 切换 · <kbd>Esc</kbd> 关闭</span>
     </div>
   </aside>
 </div>
@@ -171,7 +171,7 @@
       <svg class="ico ico-pause" viewBox="0 0 24 24" focusable="false"><path d="M9 6v12M15 6v12"/></svg>
     </span>
     <span class="amb-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="amb-state" id="amb-state" aria-live="polite">STANDBY</span>
+    <span class="amb-state" id="amb-state" aria-live="polite">环境音</span>
   </div>
   <audio id="amb-audio" loop preload="none"></audio>
 </div>
@@ -179,9 +179,9 @@
 <script src="scripts/skin.js"></script>
 <script src="scripts/transition.js"></script>
 <script src="scripts/v41.js" defer></script>
-<script src="scripts/gallery-core.js?v=512" defer></script>
-<script src="scripts/poster-frame.js?v=512" defer></script>
-<script src="scripts/gallery.js?v=512" defer></script>
+<script src="scripts/gallery-core.js?v=522" defer></script>
+<script src="scripts/poster-frame.js?v=522" defer></script>
+<script src="scripts/gallery.js?v=522" defer></script>
 
 </body>
 </html>

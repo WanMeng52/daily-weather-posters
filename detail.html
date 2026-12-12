@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块），1080×1920 竖版机能风排版，免费下载源文件。">
-<meta name="keywords" content="每日海报,气象海报,视觉排版,鹰角风,机能风,长沙天气,设计实验,瑞士风格,数据可视化,免费海报,Hypergryph">
+<meta name="description" content="每日生成的气象数据视觉海报：以长沙天气为起点，记录数据、图形与排版的设计过程。">
+<meta name="keywords" content="每日海报,气象海报,视觉排版,长沙天气,设计实验,瑞士风格,数据可视化,免费海报">
 <meta name="author" content="HJ-POSTER">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Daily Weather Posters">
 <meta property="og:title" content="Poster Detail — 海报详情">
-<meta property="og:description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块），1080×1920 竖版机能风排版，免费下载源文件。">
+<meta property="og:description" content="以长沙的每日天气为起点，探索数据、图形与排版之间的关系。">
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
 <meta property="og:url" content="https://wanmeng52.github.io/daily-weather-posters/detail.html">
 <meta name="twitter:card" content="summary_large_image">
@@ -18,17 +18,17 @@
 <title data-i18n="title_detail">Poster Detail — 海报详情</title>
 <link rel="stylesheet" href="styles/style.css">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="styles/detail.css?v=451">
+<link rel="stylesheet" href="styles/detail.css?v=453">
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
 <link rel="stylesheet" href="styles/ambience.css">
 <link rel="stylesheet" href="styles/i18n.css">
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/ui-kit.css">
-<link rel="stylesheet" href="styles/v4-ui.css?v=451">
-<link rel="stylesheet" href="styles/site-nav.css?v=451">
-<link rel="stylesheet" href="styles/v41.css?v=451">
-<link rel="stylesheet" href="styles/site-quickbar.css?v=451">
+<link rel="stylesheet" href="styles/v4-ui.css?v=453">
+<link rel="stylesheet" href="styles/site-nav.css?v=453">
+<link rel="stylesheet" href="styles/v41.css?v=453">
+<link rel="stylesheet" href="styles/site-quickbar.css?v=453">
 <script src="scripts/site-nav.js" defer></script>
 <script src="scripts/site-quickbar.js" defer></script>
 <link rel="stylesheet" href="styles/cursor.css">
@@ -104,13 +104,13 @@
     <div class="frame" id="frame">
       <iframe id="poster" src="" loading="eager" scrolling="no" title="poster"></iframe>
     </div>
-    <div class="hint" id="hint" data-i18n="hint">CLICK TO ZOOM · 点击放大</div>
+    <div class="hint" id="hint" data-i18n="hint">点击放大</div>
   </section>
 
   <aside class="notes">
     <div class="notes-head">
       <span class="dot"></span>
-      <span data-i18n="notes_head">DESIGN NOTES / 设计说明</span>
+      <span data-i18n="notes_head">设计说明</span>
     </div>
 
     <h2 class="doc-title" id="doc-title">—</h2>
@@ -118,30 +118,30 @@
     <!-- 设计系统解析：从海报 DOM / CSS 变量抽取色板、网格、字体 -->
     <section class="design-system" id="design-system" aria-label="设计系统解析 / Design system analysis">
       <div class="ds-head">
-        <span class="ds-title" data-i18n="sys_title">[ 设计解析 / DESIGN SYSTEM ]</span>
+        <span class="ds-title" data-i18n="sys_title">设计解析</span>
         <span class="ds-no" id="sys-no">—</span>
       </div>
       <div class="ds-block">
-        <div class="ds-k" data-i18n="sys_palette">[ COLOR PALETTE ]</div>
+        <div class="ds-k" data-i18n="sys_palette">色彩</div>
         <div class="swatches" id="sys-swatches"></div>
       </div>
       <div class="ds-row">
-        <div class="ds-k" data-i18n="sys_grid">[ GRID SYSTEM ]</div>
+        <div class="ds-k" data-i18n="sys_grid">网格</div>
         <div class="ds-v" id="sys-grid">—</div>
         <div class="ds-sub" id="sys-grid-sub"></div>
       </div>
       <div class="ds-row">
-        <div class="ds-k" data-i18n="sys_type">[ TYPOGRAPHY ]</div>
+        <div class="ds-k" data-i18n="sys_type">字体</div>
         <div class="ds-v" id="sys-type">—</div>
         <div class="ds-sub" id="sys-type-sub"></div>
       </div>
-      <p class="ds-foot" id="sys-foot">STATIC FALLBACK PALETTE</p>
+      <p class="ds-foot" id="sys-foot">自动提取的色板</p>
     </section>
 
     <!-- 今日运势：1px 荧光绿虚线框，按日期取模从 10 条极客 / 设计格言中取一条 -->
     <section class="luck" id="luck" data-i18n-aria="luck_aria" aria-label="今日运势">
       <div class="luck-head">
-        <span class="luck-title" data-i18n="luck_title">[ 🎲 LUCK FORECAST / 今日运势 ]</span>
+        <span class="luck-title" data-i18n="luck_title">今日运势</span>
         <span class="luck-day" id="luck-day">—</span>
       </div>
       <p class="luck-text" id="luck-text">—</p>
@@ -256,11 +256,11 @@
 </button>
 <div class="toast" id="toast" role="status" data-i18n="toast_copied">链接已复制，快去分享吧</div>
 
-<script src="scripts/i18n.js" defer></script>
-<script src="scripts/main.js" defer></script>
+<script src="scripts/i18n.js?v=523" defer></script>
+<script src="scripts/main.js?v=523" defer></script>
 <script src="scripts/static-mode.js" defer></script>
-<script src="scripts/gallery-core.js?v=512" defer></script>
-<script src="scripts/poster-frame.js?v=512" defer></script>
+<script src="scripts/gallery-core.js?v=522" defer></script>
+<script src="scripts/poster-frame.js?v=522" defer></script>
 <script src="scripts/detail.js" defer></script>
 
 <!-- AMBIENCE · 环境音：原生 HTML5 Audio（隐藏 audio + 可点击状态条） -->

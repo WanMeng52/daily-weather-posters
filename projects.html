@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="个人作品集 / Selected Works —— 生成式排版、空间图形与机能风界面实验的静态索引页。">
+<meta name="description" content="个人作品集 — 生成式排版、空间图形与界面设计的静态索引。">
 <meta name="author" content="HJ-POSTER">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Selected Works — HJ-POSTER">
-<meta property="og:description" content="个人作品集：生成式排版、空间图形与机能风界面实验。">
+<meta property="og:title" content="作品集 — Daily Weather Posters">
+<meta property="og:description" content="个人作品集：生成式排版、空间图形与界面设计。">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<title>WORKS · 作品集 — HJ-POSTER</title>
+<title>作品集 — Daily Weather Posters</title>
 <link rel="stylesheet" href="styles/style.css">
 <link rel="stylesheet" href="styles/skin.css">
 <style>
@@ -145,7 +145,7 @@
   }
   /* 图片缺失 / 读取失败时的深色兜底 */
   .work-media.is-missing::before{
-    content:"[ IMAGE UNAVAILABLE ]";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    content:"图片暂不可用";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--mute);
     background:
       repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,255,255,.05) 22px 23px),
@@ -254,11 +254,11 @@
     .work:hover{transform:none}
   }
 </style>
-<link rel="stylesheet" href="styles/v4-ui.css?v=451">
-<link rel="stylesheet" href="styles/site-nav.css?v=451">
-<link rel="stylesheet" href="styles/v41.css?v=451">
-<link rel="stylesheet" href="styles/site-quickbar.css?v=451">
-<script src="scripts/i18n.js" defer></script>
+<link rel="stylesheet" href="styles/v4-ui.css?v=453">
+<link rel="stylesheet" href="styles/site-nav.css?v=453">
+<link rel="stylesheet" href="styles/v41.css?v=453">
+<link rel="stylesheet" href="styles/site-quickbar.css?v=453">
+<script src="scripts/i18n.js?v=523" defer></script>
 <script src="scripts/site-nav.js" defer></script>
 <script src="scripts/site-quickbar.js" defer></script>
 <link rel="stylesheet" href="styles/cursor.css">
@@ -298,19 +298,19 @@
 
   <header>
     <div class="top">
-      <span class="chip">WORKS INDEX</span>
+      <span class="chip">作品索引</span>
     </div>
 
     <div class="masthead">
-      <span class="kicker">[ SELECTED WORKS / 精选作品 ]</span>
-      <h1>SELECTED&nbsp;WORKS<span class="zh">个人作品集</span></h1>
+      <span class="kicker">精选作品</span>
+      <h1>WORKS<span class="zh">个人作品集</span></h1>
       <p class="mast-sub">
-        生成式排版、空间图形与机能风界面的实验索引。数据源为同目录的
-        <code>projects.json</code>，纯静态读取，无任何后端请求。
+        生成式排版、空间图形与界面设计的项目索引。数据来自同目录的
+        <code>projects.json</code>，纯静态读取。
       </p>
     </div>
 
-    <span class="state" id="works-state" role="status" aria-live="polite">[ LOADING projects.json ... ]</span>
+    <span class="state" id="works-state" role="status" aria-live="polite">正在读取作品…</span>
   </header>
 
   <main class="works" id="works-grid" aria-label="作品列表"></main>
@@ -320,31 +320,31 @@
       <img src="logo.svg" alt="WanMeng 品牌标记" width="132" height="132" loading="lazy">
     </div>
     <div class="about-body">
-      <p class="about-kicker">[ PROFILE ] <b>/</b> 关于 / ABOUT</p>
+      <p class="about-kicker">关于</p>
       <h2 class="about-name" id="about-name">WAN<em>MENG</em></h2>
-      <span class="about-role">Design Technologist / 视觉设计师</span>
+      <span class="about-role">视觉设计师</span>
       <p class="about-bio">
-        主理人 挽梦（WanMeng）。这里是每日气象海报实验室：用代码与气象数据生成独一无二的视觉海报，
-        关注生成式排版、空间图形与机能风界面。欢迎交流、合作，也欢迎支持独立开发者的持续创作。
+        主理人挽梦（WanMeng）。这里是每日气象海报的创作档案：用代码与天气数据生成海报，
+        也持续做空间图形与排版练习。欢迎交流与合作。
       </p>
       <ul class="about-meta">
-        <li><span>EMAIL</span><a href="mailto:2035131832@qq.com">2035131832@qq.com</a></li>
-        <li><span>GITHUB</span><a href="https://github.com/WanMeng52" target="_blank" rel="noopener">github.com/WanMeng52</a></li>
-        <li><span>WECHAT</span><b>H-jh050706</b></li>
+        <li><span>邮箱</span><a href="mailto:2035131832@qq.com">2035131832@qq.com</a></li>
+        <li><span>GitHub</span><a href="https://github.com/WanMeng52" target="_blank" rel="noopener">github.com/WanMeng52</a></li>
+        <li><span>微信</span><b>H-jh050706</b></li>
       </ul>
     </div>
   </section>
 
   <footer>
-    <span>HJ-POSTER · WORKS MODULE</span>
-    <span><a href="index.html">GALLERY</a> · <a href="mailto:2035131832@qq.com">CONTACT</a></span>
+    <span>Daily Weather Posters · 作品</span>
+    <span><a href="index.html">首页</a> · <a href="mailto:2035131832@qq.com">联系</a></span>
   </footer>
 
 </div>
 
 <noscript>
   <div class="wrap">
-    <div class="empty">[ JS DISABLED ] 作品列表需要启用 JavaScript 才能读取 projects.json。</div>
+    <div class="empty">作品列表需要启用 JavaScript 才能读取。</div>
   </div>
 </noscript>
 
@@ -430,20 +430,20 @@
   function render(list) {
     grid.innerHTML = '';
     if (!Array.isArray(list) || !list.length) {
-      emptyBox('[ EMPTY ] projects.json 里还没有作品，按字段 id / title / category / image / link / desc 添加即可。');
-      setState('[ 0 WORKS · 空数组模板 ]');
+      emptyBox('作品清单里还没有内容，可按 id / title / category / image / link / desc 字段添加。');
+      setState('0 件作品');
       return;
     }
     list.forEach(function (item, index) {
       if (item && typeof item === 'object') grid.appendChild(makeCard(item, index));
     });
-    setState('[ ' + list.length + ' WORKS LOADED · 读取完成 ]');
+    setState(list.length + ' 件作品');
   }
 
   /* 纯静态数据读取：同目录 projects.json，无后端 */
   if (!window.fetch) {
-    emptyBox('[ FETCH UNSUPPORTED ] 当前浏览器不支持 fetch，无法读取 projects.json。');
-    setState('[ ERROR ]');
+    emptyBox('当前浏览器不支持 fetch，无法读取作品清单。');
+    setState('读取失败');
     return;
   }
   fetch('projects.json', { cache: 'no-store' })
@@ -453,9 +453,9 @@
     })
     .then(render)
     .catch(function (err) {
-      emptyBox('[ LOAD FAILED ] 无法读取 projects.json（' + (err && err.message ? err.message : 'unknown') +
+      emptyBox('无法读取作品清单（' + (err && err.message ? err.message : '未知错误') +
         '）。若用 file:// 直接打开，请改用本地静态服务器预览。');
-      setState('[ ERROR · 数据未加载 ]');
+      setState('读取失败');
     });
 })();
 </script>

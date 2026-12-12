@@ -2518,9 +2518,9 @@ function statsHTML(entries) {
   const style = latest.styleName || '—';
   const pad = n => String(n).padStart(2, '0');
   return [
-    `<div class="stat"><span class="k">UPTIME</span><div class="v" data-stat="days">${pad(days)}</div><span class="u">DAYS SINCE 001</span></div>`,
-    `<div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">${pad(total)}</div><span class="u">ARCHIVED WORKS</span></div>`,
-    `<div class="stat"><span class="k">CURRENT_STYLE</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">${style}</div><span class="u">LATEST EXPERIMENT · ${last.replace(/-/g, '.')}</span></div>`,
+    `<div class="stat"><span class="k">持续创作</span><div class="v" data-stat="days">${pad(days)}</div><span class="u">天</span></div>`,
+    `<div class="stat"><span class="k">海报</span><div class="v" data-stat="total">${pad(total)}</div><span class="u">件归档作品</span></div>`,
+    `<div class="stat"><span class="k">最近风格</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">${style}</div><span class="u">最后更新 · ${last.replace(/-/g, '.')}</span></div>`,
   ].join('\n    ');
 }
 

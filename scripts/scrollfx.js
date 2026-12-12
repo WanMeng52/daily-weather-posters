@@ -59,8 +59,7 @@
       // 视差降幅：背景墙位移系数收敛至 0.18（0.15–0.2 区间）
       if (wall) wall.style.transform = 'translateY(' + (y * 0.18).toFixed(1) + 'px)';
       if (title) {
-        var h1Skew = title.tagName === 'H1' ? ' skewX(-6deg)' : '';
-        title.style.transform = 'translateY(' + (y * -0.2).toFixed(1) + 'px)' + h1Skew;
+        title.style.transform = 'translateY(' + (y * -0.2).toFixed(1) + 'px)';
       }
     }
     var max = Math.max(1, html.scrollHeight - window.innerHeight);

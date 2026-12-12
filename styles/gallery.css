@@ -1168,3 +1168,59 @@ body.gal-viewing #ambience {
     scroll-behavior: auto;
   }
 }
+
+/* ==========================================================================
+   EDITORIAL PASS · 作品信息回到画面下方
+   ========================================================================== */
+.g-card__idx,
+.g-card__no,
+.g-card__badge { display: none; }
+
+.g-card__cap {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  padding-top: 11px;
+  color: var(--dim, #83898D);
+  font-family: var(--v4-sans, var(--sans));
+  font-size: 12px;
+  letter-spacing: .01em;
+  line-height: 1.45;
+  text-transform: none;
+}
+
+.g-card__cap b {
+  flex: none;
+  color: var(--mute, #B3B7B8);
+  font-family: var(--v4-mono, var(--mono));
+  font-size: 10px;
+  letter-spacing: .04em;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.g-card__cap span {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: visible;
+  color: var(--ink, #F5F6F4);
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.g-card__sim {
+  color: var(--dim, #83898D);
+  font-family: var(--v4-mono, var(--mono));
+  font-size: 9px;
+  font-style: normal;
+  letter-spacing: .04em;
+}
+
+.g-card:hover .g-card__cap b,
+.g-card:focus-visible .g-card__cap b { color: var(--accent, #CCFF00); }
+
+@media (max-width: 560px) {
+  .g-card__cap { font-size: 11px; letter-spacing: .01em; }
+  .g-card__cap b { font-size: 9px; }
+}

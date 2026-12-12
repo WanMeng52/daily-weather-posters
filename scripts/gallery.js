@@ -200,13 +200,13 @@
 
   function renderChrome() {
     var years = CORE.years(entries);
-    var yearItems = [chip('year', 'ALL', 'ALL', entries.length, state.year === 'ALL')];
+    var yearItems = [chip('year', 'ALL', '全部', entries.length, state.year === 'ALL')];
     years.forEach(function (y) {
       yearItems.push(chip('year', y.key, y.key, y.count, state.year === y.key));
     });
     chipsInto(el.years, yearItems);
 
-    var monthItems = [chip('month', 'ALL', 'ALL', null, state.month === 'ALL')];
+    var monthItems = [chip('month', 'ALL', '全部', null, state.month === 'ALL')];
     CORE.months(entries, state.year).forEach(function (m) {
       monthItems.push(chip('month', m.key, m.label, m.count, state.month === m.key));
     });
@@ -216,7 +216,7 @@
       year: state.year, month: state.month, page: 1
     }, { anchor: anchor });
     var genreList = CORE.genres(scope, manifesto);
-    var genreItems = [chip('genre', 'ALL', 'ALL', scope.length, state.genre === 'ALL')];
+    var genreItems = [chip('genre', 'ALL', '全部', scope.length, state.genre === 'ALL')];
     var shown = genreExpanded ? genreList.slice() : genreList.slice(0, GENRE_LIMIT);
     if (state.genre !== 'ALL' && !shown.some(function (g) { return g.key === state.genre; })) {
       var active = genreList.filter(function (g) { return g.key === state.genre; })[0];
@@ -232,9 +232,9 @@
     chipsInto(el.genres, genreItems);
 
     var rangeItems = [
-      chip('range', 'ALL', 'ALL TIME', null, state.range === 'ALL'),
-      chip('range', '30', '30D', null, state.range === '30'),
-      chip('range', '7', '7D', null, state.range === '7')
+      chip('range', 'ALL', '全部', null, state.range === 'ALL'),
+      chip('range', '30', '近 30 天', null, state.range === '30'),
+      chip('range', '7', '近 7 天', null, state.range === '7')
     ];
     chipsInto(el.range, rangeItems);
 
@@ -252,21 +252,21 @@
     if (state.year !== 'ALL') scopeBits.push(state.year);
     if (state.month !== 'ALL') scopeBits.push(monthLabel(state.month));
     if (state.genre !== 'ALL') scopeBits.push(genreLabel(state.genre));
-    if (state.range !== 'ALL') scopeBits.push(state.range === '7' ? 'LAST 7 DAYS' : 'LAST 30 DAYS');
+    if (state.range !== 'ALL') scopeBits.push(state.range === '7' ? '近 7 天' : '近 30 天');
     if (state.q) scopeBits.push('“' + state.q + '”');
 
     el.countWorks.textContent = String(filtered.length).padStart(2, '0');
-    if (el.filterCount) el.filterCount.textContent = filtered.length + ' WORKS';
-    el.countScope.textContent = scopeBits.length ? scopeBits.join(' · ') : 'ALL RECORDS';
-    el.countDays.textContent = days.days + ' DAYS · ' +
+    if (el.filterCount) el.filterCount.textContent = filtered.length + ' 件';
+    el.countScope.textContent = scopeBits.length ? scopeBits.join(' · ') : '全部';
+    el.countDays.textContent = days.days + ' 天 · ' +
       (days.days ? CORE.formatDate(days.first) + ' — ' + CORE.formatDate(days.last) : '—');
 
     /* header span + footer summary */
     var all = CORE.summary(entries);
     el.span.textContent = CORE.formatDate(all.first) + ' — ' + CORE.formatDate(all.last) +
-      ' · ' + all.works + ' WORKS';
-    el.summary.textContent = all.works + ' RECORDS · ' + all.days + ' DAYS · ' +
-      CORE.genres(entries, manifesto).length + ' GENRES · STATIC ARCHIVE · NEVER OVERWRITE';
+      ' · ' + all.works + ' 件';
+    el.summary.textContent = all.works + ' 件作品 · ' + all.days + ' 天 · ' +
+      CORE.genres(entries, manifesto).length + ' 种流派 · 静态归档';
 
     /* wall */
     teardownWall();
@@ -321,18 +321,6 @@
     var media = document.createElement('div');
     media.className = 'g-card__media';
 
-    var idx = document.createElement('span');
-    idx.className = 'g-card__idx';
-    idx.textContent = '#' + (entry.idx || '—');
-    media.appendChild(idx);
-
-    if (entry.lab) {
-      var badge = document.createElement('span');
-      badge.className = 'g-card__badge';
-      badge.textContent = 'PREVIEW';
-      media.appendChild(badge);
-    }
-
     var frame = document.createElement('iframe');
     frame.setAttribute('title', label + ' · ' + entry.date);
     frame.setAttribute('data-src', srcOf(entry));
@@ -351,18 +339,14 @@
     cap.className = 'g-card__cap';
     var date = document.createElement('b');
     date.textContent = CORE.formatDate(entry.date);
-    var no = document.createElement('i');
-    no.className = 'g-card__no';
-    no.textContent = entry.idx ? '#' + entry.idx : '';
     var style = document.createElement('span');
     style.textContent = label;
     cap.appendChild(date);
-    cap.appendChild(no);
     cap.appendChild(style);
     if (entry.lab) {
       var sim = document.createElement('em');
       sim.className = 'g-card__sim';
-      sim.textContent = '模拟天气';
+      sim.textContent = '实验 · 模拟天气';
       cap.appendChild(sim);
     }
 
@@ -381,7 +365,7 @@
       return;
     }
     el.lab.hidden = false;
-    el.labCount.textContent = labEntries.length + ' WORKS';
+    el.labCount.textContent = labEntries.length + ' 件';
     el.labGrid.innerHTML = '';
     var frag = document.createDocumentFragment();
     labEntries.forEach(function (entry) {

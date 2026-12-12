@@ -300,10 +300,11 @@ header h1 img {
   height: var(--site-nav-h);
   padding: 0 14px;
   color: var(--mute);
-  font-family: var(--v4-mono);
-  font-size: 10px;
+  font-family: var(--v4-sans);
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: .22em;
+  letter-spacing: .04em;
+  text-transform: none;
   background-size: 0 1px;
 }
 
@@ -585,6 +586,17 @@ header .loc { margin-bottom: clamp(16px, 2vw, 24px); }
 header h1 .hero-title { display: inline-block; }
 
 header h1 .hero-title em { color: var(--accent); }
+
+html[data-lang="zh"] header h1 {
+  line-height: 1.15;
+  letter-spacing: -.012em;
+}
+
+html[data-lang="zh"] header h1 .hero-title {
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: .015em;
+}
 
 header .sub { max-width: 72ch; }
 
@@ -1624,4 +1636,82 @@ body[data-mode="light"] .head {
   .work-title { font-size: 20px; }
   .rs-tabs { gap: 6px; }
   .rs-tab { flex: 1 1 100%; text-align: center; }
+}
+
+/* ===== V4.5.2 · 卡片回到作品本身 =========================================
+   作品图上不再压分类标签、模块缩写或渐变遮罩；作品信息统一放在下方。
+   实际流派仍由 gallery-core 的 genreLabel 提供，分类只负责筛选。 */
+.grid .card .tag,
+.grid .card .cap .mch { display: none !important; }
+
+.grid .card .shot::before,
+.grid .card .shot::after { display: none !important; }
+
+.grid .card .shot {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.grid .card .cap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--v4-sans);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.grid .card .cap > span:first-child {
+  color: var(--mute);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+.grid .card .cap .cap-title {
+  color: var(--ink);
+  font-family: var(--v4-sans);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: .01em;
+  text-transform: none;
+  white-space: normal;
+}
+.grid .card:hover .cap {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+
+/* 筛选网格：作品图完整呈现，日期与标题放在图下，不再用底部渐变盖住作品 */
+.filter-grid > .card {
+  width: 200px;
+  height: auto;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+.filter-grid > .card .shot {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  border: 1px solid var(--line);
+}
+.filter-grid > .card .cap {
+  position: static;
+  margin-top: 10px;
+  padding: 0;
+  background: none;
+}
+.filter-grid > .card .cap > span:first-child { color: var(--mute); }
+.filter-grid > .card .cap > span:last-child { color: var(--ink); opacity: 1; }
+
+@media (max-width: 520px) {
+  .filter-grid > .card { aspect-ratio: auto; }
 }

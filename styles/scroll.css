@@ -119,8 +119,7 @@ html.reveal-ready .poster-card.visible {
 @media (prefers-reduced-motion: reduce) {
   #bg-wall { display: none; }
   [data-parallax] { transform: none !important; }
-  /* 静态斜切是版式特征而非动效，减少动态时也要保留 */
-  header h1 { transform: skewX(-6deg) !important; }
+  header h1 { transform: none !important; }
   html.reveal-ready .poster-card,
   html.reveal-ready .poster-card.visible {
     opacity: 1; transform: none; transition: none;

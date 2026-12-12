@@ -14,20 +14,20 @@
   } catch (e) { /* 隐私模式忽略 */ }
 })();
 </script>
-<meta name="description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块），1080×1920 竖版机能风排版，免费下载源文件。">
-<meta name="keywords" content="每日海报,气象海报,视觉排版,鹰角风,机能风,长沙天气,设计实验,瑞士风格,数据可视化,免费海报,Hypergryph">
+<meta name="description" content="每日生成的气象数据视觉海报：以长沙天气为起点，探索数据、图形与排版。1080×1920 竖版，可免费下载图片。">
+<meta name="keywords" content="每日海报,气象海报,视觉排版,长沙天气,设计实验,数据可视化,免费海报">
 <meta name="author" content="HJ-POSTER">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Daily Weather Posters">
-<meta property="og:title" content="Daily Weather Posters — 每日气象与视觉排版研究">
-<meta property="og:description" content="每日自动生成的气象数据视觉海报：长沙天气 × 节气 × 随机设计流派（30 种风格 / 4 模块），1080×1920 竖版机能风排版，免费下载源文件。">
+<meta property="og:title" content="Daily Weather Posters — 每日气象与排版实验">
+<meta property="og:description" content="以长沙的每日天气为起点，探索数据、图形与排版之间的关系。每日三张海报，另有一件读取你所在城市实时天气的三维装置。">
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
 <meta property="og:url" content="https://wanmeng52.github.io/daily-weather-posters/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Daily Weather Posters — 每日气象与视觉排版研究">
+<meta name="twitter:title" content="Daily Weather Posters — 每日气象与排版实验">
 <meta name="twitter:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<title data-i18n="title_index">Daily Weather Posters — 每日气象与视觉排版研究</title>
+<title data-i18n="title_index">Daily Weather Posters — 每日气象与排版实验</title>
 <link rel="stylesheet" href="styles/style.css">
 <style>
   :root{
@@ -53,17 +53,11 @@
   }
   /* 点阵底噪 */
   body::before{
-    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
-    background-image:radial-gradient(currentColor 1px,transparent 1px);
-    background-size:4px 4px;opacity:.025;color:var(--ink);
+    content:none;
   }
   /* 全局极细网格 */
   body::after{
-    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
-    background-image:
-      repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 80px),
-      repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 80px);
-    opacity:.07;
+    content:none;
   }
   .wrap{position:relative;z-index:1;width:100%;max-width:calc(var(--content-max) + 80px);margin:0 auto;padding:0 40px;overflow-x:hidden}
 
@@ -74,30 +68,32 @@
   header{padding:56px 0 34px;border-bottom:1px solid var(--line);position:relative}
   .top{
     display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
-    font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);
+    font-family:var(--sans);font-size:11px;letter-spacing:.04em;text-transform:none;color:var(--mute);
     margin-bottom:42px;
   }
   .chip{
     display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);
-    padding:4px 9px;font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink);
+    padding:4px 9px;font-family:var(--sans);font-size:10.5px;letter-spacing:.04em;text-transform:none;color:var(--ink);
   }
-  .chip::before{content:"";width:5px;height:5px;background:var(--accent);animation:flicker 3.4s steps(1,end) infinite}
-  @keyframes flicker{0%,84%,100%{opacity:.4}86%{opacity:1}88%{opacity:.12}91%{opacity:.85}}
+  .chip::before{content:"";width:5px;height:5px;background:var(--accent)}
 
-  .loc{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px;
+  .loc{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px;
        border-left:3px solid var(--accent);padding-left:12px}
-  .loc .cn{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--mute);text-transform:uppercase}
-  .loc .en{font-family:var(--black);font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+  .loc .cn{font-family:var(--v4-sans);font-size:12px;letter-spacing:.02em;color:var(--mute);text-transform:none}
+  .loc .en{font-family:var(--black);font-size:15px;letter-spacing:.03em;text-transform:none}
+  .loc-note{font-family:var(--mono);font-size:9px;line-height:1.5;letter-spacing:.02em;color:var(--dim);
+            border-left:1px solid var(--line);padding-left:12px}
 
-  h1{
+  header h1.index-title{
     font-family:var(--black);font-weight:900;text-transform:uppercase;
-    /* 视觉层级：主标题 = 原字号 ×1.8；保持干净的字面，不再倾斜或叠加 */
-    font-size:clamp(76px,14.8vw,187px);line-height:.82;letter-spacing:-.05em;
+    /* 按容器宽度收缩，保证英文标题在窄屏也不裁切 */
+    font-size:clamp(32px,9.8vw,136px);line-height:.94;letter-spacing:-.045em;
   }
   h1 em{font-style:normal;color:var(--accent)}
+  header h1.index-title img{display:block;height:32px;width:32px;margin:0 0 14px;filter:none}
   .sub{
-    margin-top:22px;font-family:var(--mono);font-size:11px;letter-spacing:.2em;
-    text-transform:uppercase;color:var(--mute);
+    margin-top:20px;font-family:var(--v4-sans);font-size:12px;letter-spacing:.03em;
+    text-transform:none;line-height:1.7;color:var(--mute);
   }
   .sub b{color:var(--ink);font-weight:400}
 
@@ -215,6 +211,7 @@
   }
 
   /* 去 AI 感：无意义英文小字压暗，仅作背景暗纹；功能文字保持可读 */
+  #hud,#syslog{display:none!important}
   .top .chip,.sub,.loc .cn,.rail .k,
   .wheel-head,.legalnote,.wc-hex,
   .stats .k,.stats .u,
@@ -281,13 +278,13 @@
   .wheel-head b{color:var(--ink);font-weight:400}
   /* 分类过滤器 */
   .filters{display:flex;gap:16px;flex-wrap:wrap;margin:22px 0 26px}
-  .fbtn{font-family:var(--black);font-size:18px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;
+  .fbtn{font-family:var(--v4-sans);font-size:13px;font-weight:500;letter-spacing:.02em;text-transform:none;
         color:var(--mute);background:transparent;border:0;border-bottom:1px solid transparent;
         padding:6px 2px;line-height:1.2;cursor:pointer;opacity:1;
         transition:color .18s ease,border-color .18s ease}
   .fbtn:hover{color:var(--ink)}
   /* 选中项：恢复品牌荧光绿，并以底线与字重强化 */
-  .fbtn.on{color:var(--accent);border-bottom-color:currentColor;font-weight:900}
+  .fbtn.on{color:var(--accent);border-bottom-color:currentColor;font-weight:600}
   .fbtn b{font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.06em;opacity:.55;margin-left:7px}
   /* 分类网格：默认只展示 2 排（约 8–10 张），VIEW ALL 展开全部 */
   .filter-grid:not(.is-expanded) > .card.view-clip{display:none!important}
@@ -398,7 +395,7 @@
     header{padding:26px 0 22px}
     .top{font-size:10px;letter-spacing:.16em;gap:10px}
     /* 移动端收敛标题，保证 768px 以下无横向溢出 */
-    h1{font-size:clamp(40px,11vw,92px);letter-spacing:-.06em}
+    header h1.index-title{font-size:clamp(30px,9.8vw,92px);letter-spacing:-.045em}
     .sub{font-size:10px;display:none}
     .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 14px}
     /* 移动端取消首图跨列放大，保持单列自适应 */
@@ -475,12 +472,12 @@
      跨列会占两个 200px 轨道却只画 200px 宽，右侧必然留空，这里取消跨列 */
   .filter-grid > .card:first-child{grid-column:auto}
   .filter-grid > .card{
-    width:200px;height:300px;margin:0;overflow:hidden;
-    border:1px solid var(--line);background:var(--panel);
+    width:200px;height:auto;margin:0;overflow:visible;
+    border:0;background:none;
   }
   .filter-grid > .card .shot{
-    position:absolute;inset:0;width:100%;height:100%;
-    max-height:none;aspect-ratio:auto;border:0;
+    position:relative;inset:auto;width:100%;height:auto;
+    max-height:none;aspect-ratio:2/3;border:1px solid var(--line);
   }
   .filter-grid > .card .shot iframe{
     top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);
@@ -488,22 +485,26 @@
   }
   .filter-grid > .card .shot img{width:100%;height:100%;object-fit:cover;display:block}
   .filter-grid > .card .cap{
-    position:absolute;left:0;right:0;bottom:0;z-index:2;
-    margin:0;padding:9px 9px 8px;border:0;
-    background:linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--panel-color) 90%,transparent) 62%);
+    position:static;left:auto;right:auto;bottom:auto;z-index:auto;
+    display:block;margin:10px 0 0;padding:0;border:0;background:none;
+    font-family:var(--sans);font-size:11px;line-height:1.5;letter-spacing:0;
+    text-transform:none;color:var(--mute);
   }
-  .filter-grid > .card .cap > span:first-child{color:var(--accent);font-size:10px}
-  .filter-grid > .card .cap > span:last-child{font-size:10px;color:var(--ink);opacity:.75}
+  .filter-grid > .card .cap > span:first-child{color:var(--mute);font-size:10px;letter-spacing:.04em}
+  .filter-grid > .card .cap > span:last-child{
+    display:block;margin-top:4px;overflow:visible;white-space:normal;
+    color:var(--ink);font-size:12px;line-height:1.45;letter-spacing:0;
+  }
   .filter-grid > .card .cap b{font-size:11px}
-  .filter-grid > .card .cap .mch{font-size:9px;padding:0 3px}
-  .filter-grid > .card .tag{top:8px;right:8px;font-size:9px;padding:2px 5px}
+  .filter-grid > .card .cap .mch,
+  .filter-grid > .card .tag{display:none}
 
   @media(max-width:768px){
     .timeline-foot{margin-top:0}
   }
   @media(max-width:520px){
     .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}
-    .filter-grid > .card{width:100%;height:auto;aspect-ratio:2/3}
+    .filter-grid > .card{width:100%;height:auto;aspect-ratio:auto}
   }
 
   /* ================================================================
@@ -710,16 +711,16 @@
 <link rel="stylesheet" href="styles/effects.css">
 <link rel="stylesheet" href="styles/hud.css">
 <link rel="stylesheet" href="styles/scroll.css">
-<link rel="stylesheet" href="styles/tarot.css?v=451">
+<link rel="stylesheet" href="styles/tarot.css?v=453">
 <link rel="stylesheet" href="styles/cursor.css">
 <link rel="stylesheet" href="styles/i18n.css">
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/day-archive.css">
-<script src="scripts/i18n.js" defer></script>
+<script src="scripts/i18n.js?v=523" defer></script>
 <script src="scripts/gallery-core.js?v=522" defer></script>
 <script src="scripts/weather-location.js" defer></script>
-<script src="scripts/city-picker.js" defer></script>
+<script src="scripts/city-picker.js?v=523" defer></script>
 <script src="scripts/tarot-core.js" defer></script>
 <script src="scripts/tarot.js" defer></script>
 <script src="scripts/cursor.js" defer></script>
@@ -727,16 +728,16 @@
 <link rel="stylesheet" href="styles/ambience.css">
 <!-- UI KIT · 启动台 / 故障标题 / 全站图标按钮（最后加载以覆盖旧按钮语言） -->
 <link rel="stylesheet" href="styles/ui-kit.css">
-<link rel="stylesheet" href="styles/site-nav.css?v=451">
+<link rel="stylesheet" href="styles/site-nav.css?v=453">
 <!-- COVER · 封面层：实时三维气象装置 / 电影级排版 / 系统索引 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="styles/v4-ui.css?v=451">
-<link rel="stylesheet" href="styles/v41.css?v=451">
+<link rel="stylesheet" href="styles/v4-ui.css?v=453">
+<link rel="stylesheet" href="styles/v41.css?v=453">
 <!-- GALLERY · 作品画廊入口样式（仅用于首页入口链接） -->
-<link rel="stylesheet" href="styles/gallery.css?v=451">
-<link rel="stylesheet" href="styles/cover.css?v=451">
+<link rel="stylesheet" href="styles/gallery.css?v=453">
+<link rel="stylesheet" href="styles/cover.css?v=453">
 <!-- QUICK BAR · 全局固定悬浮控制栏（语言 / 明暗） -->
-<link rel="stylesheet" href="styles/site-quickbar.css?v=451">
+<link rel="stylesheet" href="styles/site-quickbar.css?v=453">
 <script src="scripts/site-nav.js" defer></script>
 <script src="scripts/site-quickbar.js" defer></script>
 </head>
@@ -759,11 +760,11 @@
       <span class="v4-brand__sub">WEATHER ART LAB</span>
     </a>
     <nav class="v4-nav__links" aria-label="首屏导航 / Primary">
-      <a href="index.html" data-nav="lab" class="is-active"><i>01</i><span data-i18n="nav_lab">实验室</span></a>
-      <a href="projects.html" data-nav="projects"><i>02</i><span data-i18n="nav_projects">作品集</span></a>
-      <a href="archive.html" data-nav="archive"><i>03</i><span data-i18n="nav_archive">归档</span></a>
-      <a href="resources.html" data-nav="studio"><i>04</i><span data-i18n="nav_studio">工作室</span></a>
-      <a href="projects.html#about" data-nav="about"><i>05</i><span data-i18n="nav_about">关于</span></a>
+      <a href="index.html" data-nav="lab" class="is-active"><span data-i18n="nav_lab">实验室</span></a>
+      <a href="projects.html" data-nav="projects"><span data-i18n="nav_projects">作品集</span></a>
+      <a href="archive.html" data-nav="archive"><span data-i18n="nav_archive">归档</span></a>
+      <a href="resources.html" data-nav="studio"><span data-i18n="nav_studio">工作室</span></a>
+      <a href="projects.html#about" data-nav="about"><span data-i18n="nav_about">关于</span></a>
     </nav>
     <div class="v4-nav__meta">
       <span class="v4-clock" id="v4-clock" aria-label="本地时间 / Local time">--:--:--</span>
@@ -782,28 +783,27 @@
   <div class="v4-main">
     <div class="v4-copy">
       <p class="v4-eyebrow">
-        <span>METEOROLOGICAL ART LAB</span>
-        <span>EST. 2024 — 2026</span>
+        <span>长沙 · 每日海报</span>
+        <span>数据 / 图形 / 排版</span>
       </p>
 
       <h1 class="v4-title" aria-label="Daily Weather Posters">
-        <span class="v4-title__line l1"><i aria-hidden="true">01</i><b>DAILY</b></span>
-        <span class="v4-title__line l2"><i aria-hidden="true">02</i><b>WEATHER</b></span>
-        <span class="v4-title__line l3"><i aria-hidden="true">03</i><b>POSTERS</b></span>
+        <span class="v4-title__line l1"><b>DAILY</b></span>
+        <span class="v4-title__line l2"><b>WEATHER</b></span>
+        <span class="v4-title__line l3"><b>POSTERS</b></span>
       </h1>
 
       <div class="v4-rule" aria-hidden="true">
-        <span></span><em>DAILY WEATHER × TYPOGRAPHY × SPACE</em>
+        <span></span><em>每日三张 · 长沙当日天气</em>
       </div>
 
       <p class="v4-lede">
-        <span data-i18n="v4_lede_a">每日一件气象作品：把温度、湿度与风，转译为排版、材质与光。</span>
-        <span data-i18n="v4_lede_b">实时天气驱动的沉浸式数字艺术实验。</span>
+        <span data-i18n="v4_lede_a">以长沙的每日天气为起点，探索数据、图形与排版之间的关系。</span>
+        <span data-i18n="v4_lede_b">下方三维装置读取你所在城市的实时天气。</span>
       </p>
 
       <div class="v4-actions">
         <button type="button" class="v4-btn v4-btn--primary v4-magnetic" id="force-enter-btn">
-          <span class="v4-btn__idx" aria-hidden="true">01</span>
           <span class="v4-btn__label" data-i18n="cover_enter">进入实验室</span>
           <svg class="v4-btn__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
         </button>
@@ -811,11 +811,6 @@
           <span class="v4-btn__label" data-i18n="cover_archive">归档</span>
           <span class="v4-btn__count" id="v4-archive-count">/ —</span>
         </a>
-      </div>
-
-      <div class="v4-ticker" aria-hidden="true">
-        <span class="v4-ticker__tag">SYS.LIVE</span>
-        <div class="v4-ticker__win"><div class="v4-ticker__run" id="v4-ticker-run">CHANGSHA · WEATHER DATA STANDBY · 28.19°N / 112.98°E ·</div></div>
       </div>
     </div>
 
@@ -828,28 +823,19 @@
         <div class="v4-fallback__ring r2"></div>
         <div class="v4-fallback__ring r3"></div>
       </div>
-      <div class="v4-stage__meta" aria-hidden="true">
-        <span class="v4-k">SCENE</span><span class="v4-v" id="v4-stage-scene">DEFAULT / CALIBRATING</span>
-        <span class="v4-k">ENGINE</span><span class="v4-v" id="v4-engine">WEBGL2 · —</span>
-      </div>
-      <div class="v4-stage__hud" aria-hidden="true">
-        <span class="v4-stage__coord" id="v4-coord">28.19°N / 112.98°E</span>
-        <span class="v4-stage__fig">FIG. 01 — ENERGY FIELD</span>
-      </div>
       <div class="v4-stage__status" id="v4-stage-status" role="status">
         <span class="v4-dot" aria-hidden="true"></span>
-        <span id="v4-stage-note">INITIALISING 3D FIELD</span>
+        <span id="v4-stage-note">正在生成三维气象</span>
       </div>
       <button class="v4-perf-toggle v4-magnetic" id="v4-perf-toggle" type="button" aria-expanded="false" aria-controls="v4-perf">
-        <span class="v4-perf-toggle__glyph" aria-hidden="true">◇</span>
-        <span>PERF</span>
+        <span>画质</span>
       </button>
     </div>
   </div>
 
-  <div class="v4-index" role="group" aria-label="系统索引 / System index">
+  <div class="v4-index" role="group" aria-label="你所在城市的实时天气">
     <div class="v4-index__cell">
-      <span class="v4-k" data-i18n="v4_i_loc">位置</span>
+      <span class="v4-k">实时天气</span>
       <b id="v4-city">CHANGSHA</b>
       <small id="v4-coords">28.19°N / 112.98°E</small>
     </div>
@@ -868,19 +854,7 @@
       <b><span id="v4-hum">—</span><em>%</em></b>
       <small id="v4-hum-note" data-i18n="v4_fog">雾化密度</small>
     </div>
-    <div class="v4-index__cell">
-      <span class="v4-k" data-i18n="v4_i_scene">场景</span>
-      <b class="is-small" id="v4-scene">DEFAULT / CALIBRATING</b>
-      <small data-i18n="v4_form">天气 → 形态</small>
-    </div>
-    <div class="v4-index__cell">
-      <span class="v4-k" data-i18n="v4_i_render">渲染</span>
-      <b><span id="v4-fps">—</span><em>FPS</em></b>
-      <small><span id="v4-res">— × —</span> · <span id="v4-tier-tag">AUTO</span></small>
-    </div>
   </div>
-
-  <p class="v4-hint" aria-hidden="true">[ SCROLL TO SHIFT CAMERA · CLICK TO RELEASE ENERGY ]</p>
 
   <aside class="v4-perf" id="v4-perf" aria-label="性能监视器 / Performance monitor" hidden>
     <header class="v4-perf__head">
@@ -931,10 +905,10 @@
 <nav class="site-nav" aria-label="站点导航 / Site navigation">
   <a class="site-nav__brand" href="index.html" aria-label="HJ-POSTER 首页"><i aria-hidden="true"></i>HJ<em>—</em>POSTER</a>
   <div class="site-nav__links">
-    <a class="site-nav__link" data-nav="lab" href="index.html"><span class="site-nav__en" data-i18n="nav_lab">LAB</span></a>
-    <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__en" data-i18n="nav_projects">PROJECTS</span></a>
-    <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__en" data-i18n="nav_archive">ARCHIVE</span></a>
-    <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__en" data-i18n="nav_studio">STUDIO</span></a>
+    <a class="site-nav__link" data-nav="lab" href="index.html"><span class="site-nav__en" data-i18n="nav_lab">实验室</span></a>
+    <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__en" data-i18n="nav_projects">作品集</span></a>
+    <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__en" data-i18n="nav_archive">归档</span></a>
+    <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__en" data-i18n="nav_studio">工作室</span></a>
   </div>
 </nav>
 
@@ -942,100 +916,101 @@
 
   <header>
     <div class="top">
-      <span class="chip">SYNC ACTIVE</span>
+      <span class="chip">长沙 · 每日三张</span>
     </div>
 
     <nav class="topnav" id="topnav" aria-label="分类与时间筛选">
-      <label class="navsel"><span data-i18n="nav_type">TYPE</span>
+      <label class="navsel"><span data-i18n="nav_type">类型</span>
         <select id="nav-cat">
-          <option value="ALL" data-i18n="opt_all_types">ALL TYPES</option>
-          <option value="typo">Typography</option>
-          <option value="spatial">Spatial</option>
-          <option value="ipui">IP / UI</option>
-          <option value="color">Color Experiment</option>
-          <option value="arch">Architecture</option>
-          <option value="texture">Texture</option>
+          <option value="ALL" data-i18n="opt_all_types">全部</option>
+          <option value="typo">排版</option>
+          <option value="spatial">空间</option>
+          <option value="ipui">界面</option>
+          <option value="color">色彩</option>
+          <option value="arch">建筑</option>
+          <option value="texture">材质</option>
         </select>
       </label>
-      <label class="navsel"><span data-i18n="nav_year">YEAR</span>
-        <select id="nav-year"><option value="ALL" data-i18n="opt_all_years">ALL YEARS</option></select>
+      <label class="navsel"><span data-i18n="nav_year">年份</span>
+        <select id="nav-year"><option value="ALL" data-i18n="opt_all_years">全部</option></select>
       </label>
-      <label class="navsel"><span data-i18n="nav_month">MONTH</span>
-        <select id="nav-month"><option value="ALL" data-i18n="opt_all_months">ALL MONTHS</option></select>
+      <label class="navsel"><span data-i18n="nav_month">月份</span>
+        <select id="nav-month"><option value="ALL" data-i18n="opt_all_months">全部</option></select>
       </label>
       <label class="navsearch" for="q">
-        <span class="qpre">[SYS_SEARCH: ]</span>
+        <span class="qpre">搜索</span>
         <input id="q" type="search" inputmode="search" autocomplete="off" spellcheck="false"
                data-i18n-placeholder="search_ph" data-i18n-aria="search_aria"
                aria-label="搜索标题、分类或日期"
-               placeholder="搜索标题 / 分类 / 日期...">
+               placeholder="标题 / 分类 / 日期">
       </label>
     </nav>
 
     <div class="loc">
-      <span class="cn" data-i18n="loc_label">地点 /</span>
+      <span class="cn" data-i18n="loc_label">实时天气 /</span>
       <span class="en" data-i18n="loc_city">长沙</span>
       <button class="loc-switch" id="loc-switch" type="button"
               aria-haspopup="dialog" aria-expanded="false" aria-controls="city-panel"
-              aria-label="切换城市，当前长沙" title="切换城市 / Change city">切换</button>
+              aria-label="切换实时天气城市，当前长沙" title="切换实时天气城市">切换</button>
+      <span class="loc-note">每日海报取景长沙</span>
     </div>
 
-    <h1><img src="logo.svg" alt="logo" style="height: 36px; width: 36px; vertical-align: middle; margin-right: 8px;"><span class="hero-title" data-i18n="hero_title" data-i18n-html>DAILY WEATHER<br><em>POSTERS</em></span></h1>
-    <p class="sub" data-i18n="sub" data-i18n-html>每日视觉实验 · 30 种流派随机演化 · <b>结构强制不重复</b></p>
+    <h1 class="index-title"><img class="hero-mark" src="logo.svg" alt="" width="32" height="32"><span class="hero-title" data-i18n="hero_title" data-i18n-html>DAILY WEATHER<br><em>POSTERS</em></span></h1>
+    <p class="sub" data-i18n="sub" data-i18n-html>每日三张 · 长沙当日天气 · 视觉流派轮换</p>
   </header>
 
-  <!-- DAILY CYBER TAROT · 三重奏赛博塔罗：爱情/事业/财运 3D 翻牌 + 每张各自每日一次 -->
+  <!-- 每日三重塔罗：爱情 / 事业 / 财运，各限一次 -->
   <section class="tarot-sec" id="tarot-sec" aria-labelledby="tarot-title">
     <div class="tarot-head">
-      <span class="tarot-kicker">[ MODULE 00 / INTERACTIVE ]</span>
-      <h2 class="tarot-title" id="tarot-title">[ 🔮 DAILY CYBER TAROT / 三重奏赛博塔罗 ]</h2>
-      <p class="tarot-hint">[ LOVE / CAREER / WEALTH · 各限一次 ]</p>
-      <p class="tarot-fresh" id="tarot-fresh" role="note">[ SYNCING ]</p>
+      <span class="tarot-kicker">每日互动</span>
+      <h2 class="tarot-title" id="tarot-title">今日塔罗</h2>
+      <p class="tarot-hint">爱情 · 事业 · 财运，各抽一次</p>
+      <p class="tarot-fresh" id="tarot-fresh" role="note">正在读取今日牌面</p>
     </div>
     <div class="tarot-stage" id="tarot-stage" aria-busy="true"></div>
-    <p class="tarot-status" id="tarot-status" role="status" aria-live="polite">[ SYNCING MANIFEST · 读取今日海报 ]</p>
-    <noscript><p class="tarot-noscript">[ SYS_OFFLINE ] 启用 JavaScript 后开启今日占卜。</p></noscript>
+    <p class="tarot-status" id="tarot-status" role="status" aria-live="polite">正在读取今日海报…</p>
+    <noscript><p class="tarot-noscript">启用 JavaScript 后即可进行今日抽牌。</p></noscript>
   </section>
 
   <div class="module-head">
-    <span>01 / WEATHER TIMELINE</span>
-    <span>LATEST 5 DAYS · 点击展开当天全部</span>
+    <span>最近五天</span>
+    <span>点击某一天，展开当天全部海报</span>
   </div>
 
-  <!-- HUD · 时间筛选：只切换已渲染档案盒的可见性，最新 5 天为首屏上限 -->
-  <nav class="hud-filter" id="hud-filter" aria-label="按时间筛选 / Filter by time range">
-    <span class="hud-filter-k">TIME <b>/ RANGE</b></span>
+  <!-- 时间筛选：只切换已渲染档案盒的可见性，最新 5 天为首屏上限 -->
+  <nav class="hud-filter" id="hud-filter" aria-label="按时间筛选">
+    <span class="hud-filter-k">时间范围</span>
     <div class="hud-filter-btns" role="group" aria-label="时间范围">
-      <button type="button" class="hud-fbtn is-on" data-range="7" aria-pressed="true">[ LAST 7 DAYS ]</button>
-      <button type="button" class="hud-fbtn" data-range="30" aria-pressed="false">[ LAST 30 DAYS ]</button>
-      <button type="button" class="hud-fbtn" data-range="ALL" aria-pressed="false">[ ALL TIME ]</button>
+      <button type="button" class="hud-fbtn is-on" data-range="7" aria-pressed="true">近 7 天</button>
+      <button type="button" class="hud-fbtn" data-range="30" aria-pressed="false">近 30 天</button>
+      <button type="button" class="hud-fbtn" data-range="ALL" aria-pressed="false">全部</button>
     </div>
-    <span class="hud-filter-state" id="hud-filter-state">00 / 00 DAYS</span>
+    <span class="hud-filter-state" id="hud-filter-state">0 天</span>
   </nav>
 
-  <main class="day-archive" id="timeline" aria-label="按天分组的档案盒" aria-busy="true">
-    <div class="day-state" id="day-state"><b>LOADING</b> /*/ MANIFEST.JSON</div>
+  <main class="day-archive" id="timeline" aria-label="按天分组的档案" aria-busy="true">
+    <div class="day-state" id="day-state">正在读取…</div>
   </main>
 
   <div class="timeline-foot">
-    <span class="timeline-count" id="timeline-count">— DAYS · — FILES</span>
-    <a class="gal-entry" href="archive.html">OPEN FULL GALLERY / 完整画廊 →</a>
+    <span class="timeline-count" id="timeline-count">— 天 · — 张</span>
+    <a class="gal-entry" href="archive.html">查看完整画廊 →</a>
   </div>
 
   <!-- 演化档案：由 scripts/generate_daily.mjs 扫描 archive/ 后按日期倒序写入 -->
   <section class="wheel-sec filter-sec" id="filter-sec">
     <div class="wheel-head">
-      <span>CATEGORY FILTER / <b>QUICK PREVIEW</b></span>
-      <span>200 × 300 · 7 MODULES</span>
+      <span>按类型浏览</span>
+      <span>最近的实验</span>
     </div>
     <div class="filters" id="filters">
-      <button type="button" class="fbtn on" data-f="ALL">ALL <b>—</b></button>
-      <button type="button" class="fbtn" data-f="typo">TYPOGRAPHY <b>—</b></button>
-      <button type="button" class="fbtn" data-f="spatial">SPATIAL <b>—</b></button>
-      <button type="button" class="fbtn" data-f="ipui">IP &amp; UI <b>—</b></button>
-      <button type="button" class="fbtn" data-f="color">COLOR_EXPERIMENT <b>—</b></button>
-      <button type="button" class="fbtn" data-f="arch">ARCHITECTURE <b>—</b></button>
-      <button type="button" class="fbtn" data-f="texture">TEXTURE <b>—</b></button>
+      <button type="button" class="fbtn on" data-f="ALL">全部 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="typo">排版 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="spatial">空间 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="ipui">界面 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="color">色彩 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="arch">建筑 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="texture">材质 <b>—</b></button>
     </div>
     <div class="grid filter-grid" id="archive-grid">
 <!-- ARCHIVE_CARDS -->
@@ -1117,17 +1092,17 @@
     <!-- /ARCHIVE_CARDS -->
     </div>
     <div class="grid-foot" id="archive-grid-foot" hidden>
-      <button type="button" class="day-more" id="archive-view-all" aria-expanded="false">[ 查看全部作品 / VIEW ALL ]</button>
+      <button type="button" class="day-more" id="archive-view-all" aria-expanded="false">查看全部作品</button>
     </div>
-    <div class="nomatch" id="no-match" hidden><b>ERR:</b> NO_MATCHING_LOGS_FOUND</div>
+    <div class="nomatch" id="no-match" hidden>没有找到匹配的作品。</div>
   </section>
 
   <!-- 数据看板：由 scripts/generate_daily.mjs 在 rebuildIndex 时重写 -->
   <section class="stats" id="stats">
 <!-- STATS -->
-    <div class="stat"><span class="k">UPTIME</span><div class="v" data-stat="days">12</div><span class="u">DAYS SINCE 001</span></div>
-    <div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">57</div><span class="u">ARCHIVED WORKS</span></div>
-    <div class="stat"><span class="k">CURRENT_STYLE</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">Oriental Minimal</div><span class="u">LATEST EXPERIMENT · 2026.12.12</span></div>
+    <div class="stat"><span class="k">持续创作</span><div class="v" data-stat="days">12</div><span class="u">天</span></div>
+    <div class="stat"><span class="k">海报</span><div class="v" data-stat="total">57</div><span class="u">件归档作品</span></div>
+    <div class="stat"><span class="k">最近风格</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">Oriental Minimal</div><span class="u">最后更新 · 2026.12.12</span></div>
 <!-- /STATS -->
   </section>
 
@@ -1168,8 +1143,8 @@
   <!-- 12 色环 / 12 月 / 四季：由 scripts/generate_daily.mjs 写入 -->
   <section class="wheel-sec">
     <div class="wheel-head">
-      <span>LIGHTNESS SYSTEM / <b>12-STEP</b></span>
-      <span data-i18n="wheel_sub">12 MONTHS · 4 SEASONS · SINGLE ACCENT · 单一荧光绿明度阶</span>
+      <span>12 级明度</span>
+      <span data-i18n="wheel_sub">四时 · 十二个月 · 单一荧光绿</span>
     </div>
     <div class="wheel">
 <!-- COLOR_WHEEL -->
@@ -1286,7 +1261,7 @@
   </section>
 
   <footer>
-    <span>HYPERGRYPH-SYSTEM · STATIC BUILD</span>
+    <span>Daily Weather Posters · 长沙</span>
     <!-- 打赏入口：爱发电主页 -->
     <a href="https://ifdian.net/a/weatherposter" data-slot="SPONSOR_LINK" target="_blank" rel="noopener" data-i18n="sponsor">❤️ 赞助支持本站</a>
     <p class="legalnote" data-i18n="legalnote" data-i18n-html>
@@ -1330,7 +1305,7 @@
   addEventListener('resize', queueFit, { passive: true });
   queueFit();
 </script>
-<script src="scripts/main.js" defer></script>
+<script src="scripts/main.js?v=523" defer></script>
 <script>
 /* 画廊筛选：分类 + 年份/月份 + 搜索 + 2 排限量 + 历史海报动态并入 */
 (function () {
@@ -1350,11 +1325,6 @@
   var dynCards = [];
   var expanded = false;
   var visibleNow = [];
-
-  var CAT_LABEL = {
-    typo: 'TYPOGRAPHY', spatial: 'SPATIAL', ipui: 'IP & UI',
-    arch: 'ARCHITECTURE', texture: 'TEXTURE', color: 'COLOR EXP.'
-  };
 
   /* 旧 manifest 没有新分类：按 style / name / motif 关键词做前端映射 */
   var CAT_RULES = [
@@ -1541,8 +1511,8 @@
     if (viewBtn) {
       viewBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
       viewBtn.textContent = expanded
-        ? '[ 收起作品 / COLLAPSE ]'
-        : '[ 查看全部作品 / VIEW ALL ]' + (over ? ' · ' + visibleNow.length : '');
+        ? '收起作品'
+        : '查看全部作品' + (over ? ' · ' + visibleNow.length : '');
     }
   }
 
@@ -1581,14 +1551,14 @@
     syncURL(cat, y, mm, q);
   }
 
-  /* ---------- 历史海报并入：读取 manifest，把 30 张历史作品按标签映射分类 ---------- */
+  /* ---------- 历史海报并入：读取 manifest，按标签映射分类 ---------- */
   function buildHistoryCard(e) {
     var file = e.file || '';
     if (!file) return null;
     var p = e.path || ('archive/' + file);
     var date = e.date || '';
     var cat = mapEntry(e);
-    var title = (window.HJGallery && window.HJGallery.genreLabel(e)) || e.styleName || e.style || 'POSTER';
+    var title = (window.HJGallery && window.HJGallery.genreLabel(e)) || e.styleName || e.style || '海报';
     var zh = (window.HJGallery && window.HJGallery.genreZh(e)) || e.styleZh || '';
     var inspiration = (window.HJGallery && window.HJGallery.isV5(e) && e.styleName) ? String(e.styleName) : '';
     if (inspiration && inspiration.toLowerCase() !== String(title).toLowerCase()) {
@@ -1611,10 +1581,8 @@
     a.setAttribute('data-src-path', p);
     a.setAttribute('style', '--cat:' + (cat === 'arch' ? '#ACE600' : cat === 'texture' ? '#91C200' : cat === 'color' ? '#DDFF75' : '#CCFF00'));
     a.innerHTML =
-      '<span class="tag">' + esc(CAT_LABEL[cat] || 'WEATHER') + '</span>' +
       '<div class="shot" data-src="' + esc(p) + '" data-title="' + esc(full + (inspiration ? ' · ' + inspiration : '')) + '"></div>' +
       '<div class="cap"><span class="cap-date"><b>' + esc(date.replace(/-/g, '.')) + '</b></span>' +
-      '<span class="mch">' + esc(module) + '</span>' +
       '<span class="cap-title">' + esc(full) + '</span></div>';
     a.__dyn = true;
     return a;
@@ -1808,20 +1776,7 @@
   </div>
 </div>
 
-<!-- SYSTEM LOG HUD：首页右下角固定终端框（近 3 天） -->
-<aside id="syslog" aria-label="SYSTEM LOG / 系统更新日志">
-  <div class="sys-head">
-    <span><i class="sys-dot"></i>[SYSTEM LOG]</span>
-    <span class="win">WINDOW 72H</span>
-  </div>
-  <ol>
-    <li><span class="ts">2026.12.04 08:00</span><span class="msg"><b>&gt;</b>GENERATED: TYPOGRAPHY</span></li>
-    <li><span class="ts">2026.12.05 08:00</span><span class="msg"><b>&gt;</b>GENERATED: SPATIAL</span></li>
-    <li><span class="ts">2026.12.06 08:05</span><span class="msg"><b>&gt;</b>ARCHIVED: 12 FILES</span></li>
-    <li><span class="ts">2026.12.06 19:40</span><span class="msg"><b>&gt;</b>GENERATED: 5 PANELS</span></li>
-  </ol>
-  <div class="sys-foot"><span>SYS_LOG: ONLINE</span><span class="caret">▌</span></div>
-</aside>
+<!-- 系统日志浮层已移除：保留作品与天气信息，不再模拟终端状态。 -->
 
 <script>
 /* ===== 12 个月份日历：2026—2027 节日/节气字典 + manifest 海报筛选 ===== */
@@ -2052,7 +2007,7 @@
   function renderPosters(mm) {
     currentMonth = mm;
     if (monthIO) { monthIO.disconnect(); monthIO = null; }
-    gridEl.innerHTML = '<div class="month-state"><b>LOADING</b> /*/ MANIFEST.JSON</div>';
+    gridEl.innerHTML = '<div class="month-state">正在读取本月海报…</div>';
     posterCountEl.textContent = 'FILTER: ' + mm;
     loadManifest().then(function (doc) {
       if (currentMonth !== mm) return;
@@ -2093,7 +2048,7 @@
         var d = document.createElement('b');
         d.textContent = String(e.date || '').slice(5).replace('-', '.');
         var s = document.createElement('span');
-        s.textContent = styleLabel || e.module || 'POSTER';
+        s.textContent = styleLabel || e.module || '海报';
         cap.appendChild(d);
         cap.appendChild(s);
 
@@ -2365,11 +2320,8 @@
     a.href = href;
     a.title = title + ' · ' + date;
     a.innerHTML =
-      '<span class="day-shot" data-src="' + esc(p) + '" data-title="' + esc(title) + '">' +
-        '<span class="day-idx">' + pad2(i + 1) + '</span>' +
-        '<span class="day-shot-veil"></span>' +
-      '</span>' +
-      '<span class="day-cap"><b>' + esc(title) + '</b><em>' + esc(mod) + '</em></span>';
+      '<span class="day-shot" data-src="' + esc(p) + '" data-title="' + esc(title) + '"></span>' +
+      '<span class="day-cap"><b>' + esc(title) + '</b></span>';
     return a;
   }
 
@@ -2409,7 +2361,7 @@
         esc(date.slice(5, 7)) + '.' + esc(date.slice(8, 10)) + '</span>' +
       '<span class="day-mid"><span class="day-rule"></span></span>' +
       '<span class="day-meta">' +
-        '<span class="day-files">[ ' + pad2(entries.length) + ' FILES ]</span>' +
+      '<span class="day-files">' + pad2(entries.length) + ' 张</span>' +
         '<span class="day-plus" aria-hidden="true"></span>' +
       '</span>';
 
@@ -2442,8 +2394,8 @@
       expandBtn.setAttribute('aria-expanded', 'false');
       expandBtn.__total = entries.length;
       expandBtn.innerHTML =
-        '<span class="day-expand-t">[ 展开全部 / SHOW ALL ]</span>' +
-        '<b class="day-expand-count">[ ' + pad2(FIRST_VISIBLE) + ' / ' + pad2(entries.length) + ' ]</b>';
+        '<span class="day-expand-t">展开全部</span>' +
+        '<b class="day-expand-count">' + pad2(FIRST_VISIBLE) + ' / ' + pad2(entries.length) + '</b>';
 
       expandBtn.addEventListener('click', function () {
         toggleExtra(box, panel, extra, expandBtn, entries, date);
@@ -2705,7 +2657,7 @@
     box.classList.add('is-expanded');
     extra.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
-    btn.querySelector('.day-expand-t').textContent = '[ 收起 / COLLAPSE ]';
+    btn.querySelector('.day-expand-t').textContent = '收起';
     btn.querySelector('.day-expand-count').textContent =
       '[ ' + pad2(entries.length) + ' / ' + pad2(entries.length) + ' ]';
   }
@@ -2722,7 +2674,7 @@
     if (btn) {
       btn.setAttribute('aria-expanded', 'false');
       var total = btn.__total || 0;
-      btn.querySelector('.day-expand-t').textContent = '[ 展开全部 / SHOW ALL ]';
+      btn.querySelector('.day-expand-t').textContent = '展开全部';
       btn.querySelector('.day-expand-count').textContent =
         '[ ' + pad2(Math.min(FIRST_VISIBLE, total)) + ' / ' + pad2(total) + ' ]';
     }
@@ -2746,7 +2698,7 @@
     extra.hidden = !on;
     btn.setAttribute('aria-expanded', on ? 'true' : 'false');
     btn.querySelector('.day-expand-t').textContent = on
-      ? '[ 收起 / COLLAPSE ]' : '[ 展开全部 / SHOW ALL ]';
+      ? '收起' : '展开全部';
     btn.querySelector('.day-expand-count').textContent =
       '[ ' + pad2(on ? entries.length : Math.min(FIRST_VISIBLE, entries.length)) +
       ' / ' + pad2(entries.length) + ' ]';
@@ -2877,8 +2829,8 @@
     var left = days.length - rendered;
     /* 支持 IntersectionObserver 时隐藏按钮，改由不可见触发点自动加载 */
     moreBtn.hidden = left <= 0 || ('IntersectionObserver' in window);
-    moreBtn.innerHTML = '[ LOAD MORE ]' +
-      (left > 0 ? '<em>' + pad2(left) + ' DAYS LEFT</em>' : '');
+    moreBtn.innerHTML = '加载更多' +
+      (left > 0 ? '<em>还有 ' + left + ' 天</em>' : '');
   }
 
   function ensureMore() {
@@ -3095,7 +3047,7 @@
     if (countEl) countEl.textContent = '00 DAYS · 00 FILES';
     if (stateEl) {
       stateEl.className = 'day-state err';
-      stateEl.innerHTML = '<b>ERR:</b> MANIFEST_UNREACHABLE';
+      stateEl.innerHTML = '作品清单暂时无法读取，请稍后再试。';
     } else if (root) {
       root.innerHTML = '<div class="day-state err"><b>ERR:</b> MANIFEST_UNREACHABLE</div>';
     }
@@ -3229,7 +3181,7 @@
     panelEl = document.createElement('aside');
     panelEl.className = 'lightbox-panel';
     panelEl.innerHTML =
-      '<span class="lightbox-kicker">POSTER PREVIEW / 作品预览</span>' +
+      '<span class="lightbox-kicker">作品预览</span>' +
       '<h2 class="lightbox-title">—</h2>' +
       '<div class="lightbox-tags"></div>' +
       '<dl class="lightbox-meta"></dl>' +
@@ -3328,7 +3280,7 @@
     var complete = !!(meta.href && meta.title && meta.date && meta.module);
     var file = (src || '').split('?')[0].split('/').pop();
 
-    titleEl.textContent = meta.title || '未命名作品 / UNTITLED';
+    titleEl.textContent = meta.title || '未命名作品';
 
     tagsEl.innerHTML = '';
     addTag(meta.module || meta.tag, false);

@@ -335,8 +335,7 @@
         var ty = (y * -0.2).toFixed(1);
         if (ty !== lastTitleY) {
           lastTitleY = ty;
-          var h1Skew = title.tagName === 'H1' ? ' skewX(-6deg)' : '';
-          title.style.transform = 'translateY(' + ty + 'px)' + h1Skew;
+          title.style.transform = 'translateY(' + ty + 'px)';
         }
       }
       var fh = (p * 100).toFixed(2) + '%';

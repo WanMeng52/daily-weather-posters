@@ -72,9 +72,9 @@
     var cn = doc.querySelector('.loc .cn');
     var c = city || currentCity();
     if (en) en.textContent = isEn() ? W.tabName(c) : W.displayName(c);
-    if (cn) cn.textContent = isEn() ? 'LOCATION /' : '地点 /';
+    if (cn) cn.textContent = isEn() ? 'LIVE WEATHER /' : '实时天气 /';
     btn.setAttribute('aria-label',
-      T('切换城市，当前 ' + W.displayName(c), 'Change city, current ' + W.tabName(c)));
+      T('切换实时天气城市，当前 ' + W.displayName(c), 'Change live-weather city, current ' + W.tabName(c)));
   }
 
   function setNote(text, isErr) {
@@ -199,12 +199,12 @@
     panel.setAttribute('aria-modal', 'false');
     panel.setAttribute('aria-labelledby', 'city-panel-title');
     panel.innerHTML = [
-      '<div class="city-panel__hd"><span id="city-panel-title">CITY / 城市</span>',
+      '<div class="city-panel__hd"><span id="city-panel-title">城市 · 实时天气</span>',
       '<button class="city-panel__close" type="button" aria-label="关闭">×</button></div>',
       '<div class="city-panel__search">',
       '<input id="city-q" type="search" autocomplete="off" spellcheck="false"',
-      ' placeholder="搜索城市 / Search city" aria-label="搜索城市">',
-      '<button class="city-panel__locate" id="city-locate" type="button">◎ 定位</button>',
+      ' placeholder="搜索城市" aria-label="搜索城市">',
+      '<button class="city-panel__locate" id="city-locate" type="button">定位</button>',
       '</div>',
       '<ul class="city-panel__list" id="city-list" aria-label="城市列表"></ul>',
       '<p class="city-panel__note" id="city-note" role="status" aria-live="polite"></p>'
@@ -247,7 +247,7 @@
     panel.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
     renderList(W.CITIES.slice(0, 12));
-    setNote(T('默认长沙；可选择或定位，选择会记住。', 'Default: Changsha. Pick or locate — choice is remembered.'), false);
+    setNote(T('默认长沙。切换只影响三维装置的实时天气，每日海报始终取景长沙。', 'Default: Changsha. Switching affects the live installation only; the daily posters always use Changsha.'), false);
     input.value = '';
     if (input) setTimeout(function () { input.focus({ preventScroll: true }); }, 0);
   }

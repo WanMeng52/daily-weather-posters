@@ -16,8 +16,8 @@
   var DICT = {
     /* ---------- 首页 / 通用 ---------- */
     title_index: {
-      zh: 'Daily Weather Posters — 每日气象与视觉排版研究',
-      en: 'Daily Weather Posters — Daily Weather × Typography Lab'
+      zh: 'Daily Weather Posters — 每日气象与排版实验',
+      en: 'Daily Weather Posters — A Daily Weather & Typography Study'
     },
     /* ---------- 独立首屏（boot screen） ---------- */
     cover_title: { zh: '每日气象', en: 'DAILY WEATHER' },
@@ -29,22 +29,22 @@
     cover_studio: { zh: '工作室', en: 'STUDIO' },
     /* ---------- V4 首屏 / 实时三维气象装置 ---------- */
     v4_lede_a: {
-      zh: '每日一件气象作品：把温度、湿度与风，转译为排版、材质与光。',
-      en: 'One weather study a day: temperature, humidity and wind translated into type, material and light.'
+      zh: '以长沙的每日天气为起点，探索数据、图形与排版之间的关系。',
+      en: 'Starting from the daily weather in Changsha, an ongoing study of data, form and typography.'
     },
     v4_lede_b: {
-      zh: '实时天气驱动的沉浸式数字艺术实验。',
-      en: 'An immersive digital-art experiment driven by live weather.'
+      zh: '下方三维装置读取你所在城市的实时天气。',
+      en: 'The installation below responds to live weather in your city.'
     },
-    v4_live_default: { zh: '默认视觉', en: 'DEFAULT VISUAL' },
-    v4_live_live: { zh: '实时数据', en: 'LIVE DATA' },
-    v4_i_loc: { zh: '位置', en: 'LOCATION' },
+    v4_live_default: { zh: '默认天气', en: 'DEFAULT WEATHER' },
+    v4_live_live: { zh: '实时天气', en: 'LIVE WEATHER' },
+    v4_i_loc: { zh: '实时天气', en: 'LIVE WEATHER' },
     v4_i_temp: { zh: '温度', en: 'TEMPERATURE' },
     v4_i_wind: { zh: '风', en: 'WIND' },
     v4_i_hum: { zh: '湿度', en: 'HUMIDITY' },
     v4_i_scene: { zh: '场景', en: 'SCENE' },
     v4_i_render: { zh: '渲染', en: 'RENDER' },
-    v4_await: { zh: '等待数据', en: 'AWAITING DATA' },
+    v4_await: { zh: '正在读取', en: 'READING' },
     v4_dir_na: { zh: '方向 —', en: 'DIR —' },
     v4_fog: { zh: '雾化密度', en: 'FOG DENSITY' },
     v4_form: { zh: '天气 → 形态', en: 'WEATHER → FORM' },
@@ -54,12 +54,12 @@
     v4_warm: { zh: '暖', en: 'WARM' },
     v4_hot: { zh: '炙热', en: 'HOT' },
     v4_scene_default: { zh: '默认 / 校准中', en: 'DEFAULT / CALIBRATING' },
-    v4_stage_loading: { zh: '初始化三维场', en: 'INITIALISING 3D FIELD' },
-    v4_stage_live: { zh: '实时场 · 已就绪', en: 'FIELD ONLINE' },
-    v4_stage_static: { zh: '静态视觉 · WEBGL 不可用', en: 'STATIC VISUAL · WEBGL OFFLINE' },
-    v4_stage_reduced: { zh: '静态模式 · 减少动态', en: 'STILL MODE · REDUCED MOTION' },
-    v4_perf: { zh: '性能', en: 'PERFORMANCE' },
-    v4_gov_note: { zh: '自适应调节：开启 · 依据真实帧耗时', en: 'Adaptive governor: ON · driven by measured frame time' },
+    v4_stage_loading: { zh: '正在生成三维气象', en: 'GENERATING THE WEATHER FIELD' },
+    v4_stage_live: { zh: '实时天气 · 已就绪', en: 'LIVE WEATHER · READY' },
+    v4_stage_static: { zh: '当前设备以静态方式呈现', en: 'STATIC VIEW ON THIS DEVICE' },
+    v4_stage_reduced: { zh: '已按系统设置减少动态', en: 'MOTION REDUCED BY SYSTEM SETTING' },
+    v4_perf: { zh: '画质', en: 'QUALITY' },
+    v4_gov_note: { zh: '根据实际帧率自动调节', en: 'Adjusted automatically from measured frame time' },
     /* ---------- 站点导航 ---------- */
     nav_lab: { zh: '实验室', en: 'LAB' },
     nav_projects: { zh: '作品集', en: 'PROJECTS' },
@@ -67,8 +67,8 @@
     nav_studio: { zh: '工作室', en: 'STUDIO' },
     nav_about: { zh: '关于', en: 'ABOUT' },
     sub: {
-      zh: '每日视觉实验 · 30 种流派随机演化 · <b>结构强制不重复</b>',
-      en: 'DAILY VISUAL EXPERIMENTS · 30 GENRES, RANDOMIZED · <b>STRUCTURE NEVER REPEATS</b>'
+      zh: '每日三张 · 长沙当日天气 · 视觉流派轮换',
+      en: 'THREE POSTERS A DAY · CHANGSHA WEATHER · ROTATING VISUAL GENRES'
     },
     /* 巨型主标题：中文两行排版，保持与英文版相近的标题块高度 */
     hero_title: {
@@ -76,8 +76,8 @@
       en: 'DAILY WEATHER<br><em>POSTERS</em>'
     },
     loc_label: {
-      zh: '地点 /',
-      en: 'LOCATION /'
+      zh: '实时天气 /',
+      en: 'LIVE WEATHER /'
     },
     loc_city: {
       zh: '长沙',
@@ -108,8 +108,8 @@
     opt_all_months: { zh: '全部月份', en: 'ALL MONTHS' },
     enter_archive: { zh: '/ 进入归档', en: '' },
     wheel_sub: {
-      zh: '12 MONTHS · 4 SEASONS · SINGLE ACCENT · 单一荧光绿明度阶',
-      en: '12 MONTHS · 4 SEASONS · SINGLE ACCENT · LIME LIGHTNESS SCALE'
+      zh: '四时 · 十二个月 · 单一荧光绿',
+      en: 'FOUR SEASONS · TWELVE MONTHS · ONE LIME ACCENT'
     },
     season_winter: { zh: '冬', en: 'WIN' },
     season_spring: { zh: '春', en: 'SPR' },
@@ -163,30 +163,30 @@
     title_detail: { zh: 'Poster Detail — 海报详情', en: 'Poster Detail — Design Notes' },
     back_label: { zh: '返回画廊', en: 'BACK TO GALLERY' },
     hint: { zh: 'CLICK TO ZOOM · 点击放大', en: 'CLICK TO ZOOM' },
-    notes_head: { zh: 'DESIGN NOTES / 设计说明', en: 'DESIGN NOTES' },
-    teach_data: { zh: '当天数据 / DATA', en: 'DATA OF THE DAY' },
-    teach_genre: { zh: '流派风格 / GENRE', en: 'GENRE' },
-    teach_grid: { zh: '核心排版法则 / GRID LAW', en: 'GRID LAW' },
-    profile_label: { zh: '风格档案 / STYLE PROFILE', en: 'STYLE PROFILE' },
-    sys_title: { zh: '[ 设计解析 / DESIGN SYSTEM ]', en: '[ DESIGN SYSTEM / DESIGN ANALYSIS ]' },
-    sys_palette: { zh: '[ COLOR PALETTE ]', en: '[ COLOR PALETTE ]' },
-    sys_grid: { zh: '[ GRID SYSTEM ]', en: '[ GRID SYSTEM ]' },
-    sys_type: { zh: '[ TYPOGRAPHY ]', en: '[ TYPOGRAPHY ]' },
+    notes_head: { zh: '设计说明', en: 'Design notes' },
+    teach_data: { zh: '当天数据', en: 'Weather data' },
+    teach_genre: { zh: '流派', en: 'Genre' },
+    teach_grid: { zh: '排版法则', en: 'Grid law' },
+    profile_label: { zh: '风格档案', en: 'Style profile' },
+    sys_title: { zh: '设计解析', en: 'Design analysis' },
+    sys_palette: { zh: '色彩', en: 'Colour' },
+    sys_grid: { zh: '网格', en: 'Grid' },
+    sys_type: { zh: '字体', en: 'Type' },
     reading_title: { zh: '延伸阅读', en: '' },
-    reading_aria: { zh: '延伸阅读', en: 'FURTHER READING' },
-    btn_download: { zh: '免费下载图片', en: 'FREE DOWNLOAD' },
-    btn_download_em: { zh: 'FREE PNG · 一键下载 · 不可编辑', en: 'FREE PNG · ONE-CLICK · NOT EDITABLE' },
-    btn_download_note: { zh: '(仅供学习)', en: '(FOR STUDY ONLY)' },
-    btn_source: { zh: '获取源文件 (PSD/Figma)', en: 'GET SOURCE FILE (PSD/FIGMA)' },
-    btn_source_em: { zh: 'SOURCE FILE · 爱发电', en: 'SOURCE FILE · AFDIAN' },
-    btn_source_note: { zh: '(可商用授权)', en: '(COMMERCIAL LICENSE)' },
+    reading_aria: { zh: '延伸阅读', en: 'Further reading' },
+    btn_download: { zh: '免费下载图片', en: 'Free download' },
+    btn_download_em: { zh: '免费 PNG · 一键下载 · 不可编辑', en: 'Free PNG · one click · not editable' },
+    btn_download_note: { zh: '（仅供学习）', en: '(For study only)' },
+    btn_source: { zh: '获取源文件（PSD / Figma）', en: 'Get source file (PSD / Figma)' },
+    btn_source_em: { zh: '源文件 · 爱发电', en: 'Source file · Afdian' },
+    btn_source_note: { zh: '（可商用授权）', en: '(Commercial licence)' },
     share_zh: { zh: '分享', en: 'SHARE' },
     kbd_hint: { zh: '← / → 切换上一张 / 下一张', en: '← / → PREV / NEXT' },
     toast_copied: { zh: '链接已复制，快去分享吧', en: 'Link copied — go share it' },
     like_aria: { zh: '点赞', en: 'Like' },
     luck_title: {
-      zh: '[ 🎲 LUCK FORECAST / 今日运势 ]',
-      en: '[ 🎲 LUCK FORECAST / DAILY FORTUNE ]'
+      zh: '今日运势',
+      en: 'Daily fortune'
     },
     luck_aria: { zh: '今日运势', en: 'Luck forecast' }
   };
