@@ -331,7 +331,7 @@ function termLabel(t) {
 async function weather() {
   const url = 'https://api.open-meteo.com/v1/forecast'
     + `?latitude=${CITY.lat}&longitude=${CITY.lon}`
-    + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m'
+    + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,cloud_cover'
     + '&daily=temperature_2m_max,temperature_2m_min'
     + '&timezone=Asia%2FShanghai&forecast_days=1';
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
@@ -343,6 +343,9 @@ async function weather() {
     feels: Math.round(c.apparent_temperature * 10) / 10,
     hum: c.relative_humidity_2m,
     wind: Math.round(c.wind_speed_10m),
+    windDeg: c.wind_direction_10m ?? null,
+    precip: c.precipitation ?? null,
+    cloudCover: c.cloud_cover ?? null,
     code: c.weather_code,
     max: Math.round(d.temperature_2m_max[0] * 10) / 10,
     min: Math.round(d.temperature_2m_min[0] * 10) / 10,
@@ -2613,7 +2616,7 @@ async function archiveWeather(dateStr) {
   const url = 'https://archive-api.open-meteo.com/v1/archive'
     + `?latitude=${CITY.lat}&longitude=${CITY.lon}`
     + `&start_date=${dateStr}&end_date=${dateStr}`
-    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,wind_speed_10m_max'
+    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,wind_speed_10m_max,wind_direction_10m_dominant,precipitation_sum,cloud_cover_mean'
     + '&timezone=Asia%2FShanghai';
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`archive HTTP ${res.status}`);
@@ -2633,6 +2636,9 @@ async function archiveWeather(dateStr) {
     hum: d.relative_humidity_2m_mean ? d.relative_humidity_2m_mean[0] : null,
     wind: d.wind_speed_10m_max && d.wind_speed_10m_max[0] != null
       ? Math.round(d.wind_speed_10m_max[0]) : null,
+    windDeg: d.wind_direction_10m_dominant ? d.wind_direction_10m_dominant[0] : null,
+    precip: d.precipitation_sum ? d.precipitation_sum[0] : null,
+    cloudCover: d.cloud_cover_mean ? d.cloud_cover_mean[0] : null,
     code: code == null ? null : code,
   };
 }

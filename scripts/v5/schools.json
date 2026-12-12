@@ -1,5 +1,5 @@
 {
-  "version": "5.2.0",
+  "version": "5.3.0",
   "note": "V5 设计流派知识库。每个流派独立声明构图、字体、色彩、图形、材质与信息层级；生成器只从这里取规则，不再用换色代替换设计。",
   "schools": [
     {
@@ -183,8 +183,8 @@
       "displayTitle": "RISO",
       "compositions": ["modular-collage", "editorial-grid", "minimal-void"],
       "primaryComposition": "modular-collage",
-      "artKinds": ["halftone-gradient", "block-field", "riso-plates", "vapor-horizon"],
-      "primaryArt": "riso-plates",
+      "artKinds": ["photo-collage", "riso-plates", "halftone-gradient", "block-field", "vapor-horizon"],
+      "primaryArt": "photo-collage",
       "typography": {
         "display": "Georgia, \"Times New Roman\", serif",
         "body": "\"Helvetica Neue\", Arial, sans-serif",
@@ -398,7 +398,7 @@
       "displayTitle": "PARAM",
       "compositions": ["graphic-sculpture", "spatial-perspective", "minimal-void"],
       "primaryComposition": "graphic-sculpture",
-      "artKinds": ["param-shell", "param-flow", "param-terrain", "isometric-surface", "dot-field", "orbital", "noise-ridges", "glass-stacks", "glass-shards", "glass-orbit"],
+      "artKinds": ["param-shell", "param-ribbon", "param-flow", "param-terrain", "param-strata", "isometric-surface", "dot-field", "orbital", "noise-ridges", "glass-stacks", "glass-shards", "glass-orbit"],
       "primaryArt": "param-shell",
       "typography": {
         "display": "ui-monospace, Menlo, Consolas, monospace",

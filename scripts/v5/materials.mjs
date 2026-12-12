@@ -354,6 +354,15 @@ export function resolveMaterialSlots({ styleId, seed = '', sig = {}, used = new 
       seen.add(second.id);
     }
   }
+
+  // V5.3：摄影拼贴流派需要每张候选都带真实素材，继续补足不同 id 的本地板。
+  // 池子耗尽时留空，不重复同一张照片。
+  for (let i = 2; i < count; i++) {
+    const next = buildLocalMaterial(plan, `${baseSeed}:c${i}`, sig, seen);
+    if (!next || seen.has(next.id)) break;
+    out[i] = next;
+    seen.add(next.id);
+  }
   return out;
 }
 

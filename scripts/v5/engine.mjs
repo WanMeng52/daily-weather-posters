@@ -18,7 +18,7 @@ import { join, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const V5_VERSION = '5.2.0';
+export const V5_VERSION = '5.3.0';
 export const ROOT = join(HERE, '..', '..');
 
 import {
@@ -224,6 +224,10 @@ export function weatherSignature(wx, meta = {}) {
   const min = numOrNull(wx && wx.min);
   const code = numOrNull(wx && wx.code);
   const cond = (wx && wx.cond) || '';
+  // V5.3：风向 / 降水 / 云量进入签名，形态随真实气象结构变化。
+  const windDeg = numOrNull(wx && wx.windDeg);
+  const precip = numOrNull(wx && wx.precip);
+  const cloudCover = numOrNull(wx && wx.cloudCover);
 
   const hasData = [temp, hum, wind, code].some((v) => v != null);
   const sky = skyFromCode(code) || skyFromCond(cond) || 'partly';
@@ -240,9 +244,16 @@ export function weatherSignature(wx, meta = {}) {
     rain: 0.75, snow: 0.55, storm: 0.9,
   }[sky] ?? 0.4;
 
+  const windRad = windDeg == null ? null : (((windDeg + 180) % 360) * Math.PI) / 180;
+
   return {
     hasData,
     temp, feels, hum, wind, max, min, code,
+    windDeg,
+    windRad,
+    precip,
+    cloudCover,
+    rain: precip == null ? null : round1(clamp(precip / 8, 0, 1) * 100) / 100,
     cond: cond || SKY_LABEL[sky],
     sky,
     tempBand,
@@ -944,188 +955,604 @@ function artInkWash(sig, pal, o = {}) {
 }
 
 /* ------------------------------------------------------------------ *
- * 4b. V5.2 新构图：曲面 / 线束 / 地貌 / 孔版 / 玻璃 / 蒸汽 / 立轴
+ * 4b. V5.3 气象形态学：空间曲面 / 流场 / 地貌 / 层叠 / 摄影拼贴
  * ------------------------------------------------------------------
- * 规则：每个函数只从 sig 读取真实天气量，形态差异来自结构而不是换色；
- * 参数全部写进 params，供跨日签名比较；节点数保持在自测预算内。
+ * 规则：每个函数只从 sig 读取真实天气量（温度/湿度/风速/风向/降水/云量），
+ * 结构差异来自几何、投影与场，而不是换色；参数全部写进 params 供跨日签名比较。
  */
 
-/** PARAMETRIC · 参数化曲面：温度抬升/压低地平线，湿度决定层数，风速扭曲母线。 */
-function artParamShell(sig, pal, o = {}) {
-  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
-  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
+// 天气归一化：缺失字段按可声明的方式降级（不使用随机数伪造观测）。
+function climate(sig) {
   const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const wind = clamp((sig.wind ?? 8) / 32, 0, 1);
+  const sky = String(sig.sky || 'partly');
+  const cloudBySky = { clear: 0.05, partly: 0.3, overcast: 0.7, fog: 0.6, rain: 0.75, snow: 0.55, storm: 0.9 }[sky] ?? 0.4;
+  const cloud = clamp(sig.cloudCover != null ? sig.cloudCover : cloudBySky, 0, 1);
+  const precipKnown = Number.isFinite(sig.precip);
+  const rain = precipKnown
+    ? clamp(sig.precip / 7.5, 0, 1)
+    : (/rain|storm|雨|雷/.test(sky) ? 0.42 : /snow|雪/.test(sky) ? 0.2 : 0);
+  const warm = clamp(temp * 0.72 + 0.28 - cloud * 0.12, 0, 1);
+  const dir = Number.isFinite(sig.windRad) ? sig.windRad : null;
+  return { temp, hum, wind, cloud, rain, precipKnown, warm, dir, sky, precip: precipKnown ? sig.precip : null };
+}
+
+const vec3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross3 = (a, b) => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function norm3(v) {
+  const m = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / m, v[1] / m, v[2] / m];
+}
+
+/**
+ * 文字静区：从构图标题盒推导图形可用区域，让雕塑/地貌/拼贴主动避开标题，
+ * 而不是把整张海报当成画布后靠遮罩补救。
+ */
+function artZone(o = {}) {
+  const tb = o.titleBox || { x: 44, y: 160, w: 420, h: 300 };
+  const topLimit = 96;
+  const bottomLimit = 992 - 118;
+  const gap = 32;
+  const belowTop = tb.y + tb.h + gap;
+  const belowH = bottomLimit - belowTop;
+  const aboveH = tb.y - gap - topLimit;
+  if (belowH >= 300 || belowH >= aboveH) {
+    return { x: 28, y: belowTop, w: 504, h: Math.max(210, belowH), side: 'below' };
+  }
+  return { x: 28, y: topLimit, w: 504, h: Math.max(240, aboveH), side: 'above' };
+}
+
+/** 轻量透视相机：yaw 由真实风向决定，pitch 由云量决定；返回世界→海报坐标。 */
+function makeCamera(zone, sig, o = {}) {
+  const dir = Number.isFinite(sig.windRad) ? sig.windRad : null;
+  const yaw = o.yaw ?? (-0.42 + (dir == null ? 0.12 : Math.cos(dir) * 0.34) + (sig.gust ?? 0.2) * 0.3);
+  const pitch = o.pitch ?? (0.34 + clamp(sig.cloud ?? 0.35, 0, 1) * 0.16);
+  const scale = o.scale ?? Math.min(zone.w * 0.44, zone.h * 0.42);
+  const ox = zone.x + zone.w / 2;
+  const oy = zone.y + zone.h * 0.55;
+  const cy = Math.cos(yaw);
+  const sy = Math.sin(yaw);
+  const cp = Math.cos(pitch);
+  const sp = Math.sin(pitch);
+  const fov = o.fov ?? 0.42;
+  const project = (x, y, z) => {
+    const X = x * cy - z * sy;
+    const Z0 = x * sy + z * cy;
+    const Y = y * cp - Z0 * sp;
+    const Z = y * sp + Z0 * cp;
+    const k = 1 / (1 + Z * fov);
+    return { x: ox + X * scale * k, y: oy - Y * scale * k, z: Z, k };
+  };
+  return { project, yaw, pitch, scale, fov };
+}
+
+/** 参数化曲面：绕竖轴连续扭转的壳体，画家排序 + 法线明暗 + 深度雾化。 */
+function artParamShell(sig, pal, o = {}) {
+  const cl = climate(sig);
   const seed = o.seed || 1;
-  const bands = 10 + Math.round(hum * 12);
-  const top = 170 + temp * 80;
-  const gap = 560 / bands;
-  const skew = wind * 96;
-  const amp = 22 + hum * 52;
-  const paths = [];
-  const ribs = [];
+  const zone = artZone(o);
+  const cam = makeCamera(zone, sig, { pitch: 0.34 + cl.cloud * 0.16 });
+  const stack = 13 + Math.round(cl.hum * 7); // 层叠截面数：湿度抬升 → 更多截面
+  const segs = 16;
+  const twist = (0.55 + cl.wind * 1.85) * (0.72 + cl.temp * 0.6);
+  const baseR = 0.6 + cl.temp * 0.2 + cl.rain * 0.05;
+  const lightAng = (cl.dir ?? 0.9) + 1.15;
+  const L = norm3([Math.cos(lightAng) * 0.62, 0.74, Math.sin(lightAng) * 0.62]);
+  const secs = [];
+
+  for (let i = 0; i < stack; i++) {
+    const v = i / (stack - 1);
+    const yy = -0.92 + 1.84 * v;
+    // 温度决定体量，湿度决定截面摆动：同一天气不同天仍是同一台“雕塑”。
+    const rr = baseR
+      * (0.58 + 0.42 * Math.cos((v - 0.5) * Math.PI * 1.08))
+      * (1 + (fbm2D(v * 4.1 + seed * 0.001, seed * 0.01, seed, 2) - 0.5) * 0.16);
+    const tw = twist * v;
+    const ring = [];
+    for (let j = 0; j <= segs; j++) {
+      const a = (j / segs) * Math.PI * 2 + tw;
+      ring.push([rr * Math.cos(a), yy, rr * Math.sin(a)]);
+    }
+    secs.push(ring);
+  }
+
+  const quads = [];
   let accentArea = 0;
-
-  for (let i = 0; i < bands; i++) {
-    const y0 = top + i * gap;
-    const pts = [];
-    for (let k = 0; k <= 20; k++) {
-      const x = (k / 20) * 560;
-      const n = fbm2D(k * 0.31, i * 0.57, seed, 3) - 0.5;
-      const y = y0
-        + Math.sin(k * 0.34 + i * 0.42 + seed * 0.01) * amp * (0.35 + 0.65 * Math.sin((Math.PI * i) / bands))
-        + n * amp * 0.9
-        + ((x - 280) / 560) * skew;
-      pts.push(`${f1(x)},${f1(y)}`);
+  for (let i = 0; i < stack - 1; i++) {
+    for (let j = 0; j < segs; j++) {
+      const a = secs[i][j];
+      const b = secs[i][j + 1];
+      const c = secs[i + 1][j + 1];
+      const d = secs[i + 1][j];
+      const pa = cam.project(...a);
+      const pb = cam.project(...b);
+      const pc = cam.project(...c);
+      const pd = cam.project(...d);
+      const n = norm3(cross3(vec3(b, a), vec3(d, a)));
+      const shade = clamp(0.14 + Math.abs(dot3(n, L)) * 0.86, 0, 1);
+      const depth = (pa.z + pb.z + pc.z + pd.z) / 4;
+      const fog = clamp(0.06 + (depth + 1) * 0.11, 0, 0.32);
+      let fill = mixHex(pal.bg, pal.ink, clamp(0.08 + shade * 0.52 - fog * 0.3, 0.05, 0.82));
+      fill = mixHex(fill, pal.bg, fog * 0.52);
+      const accent = i === Math.round(stack * 0.44) && j >= 1 && j <= 4 && pal.accentBudget > 0;
+      if (accent) {
+        fill = mixHex(pal.accent, pal.bg, 0.16);
+        accentArea = 0.03;
+      }
+      quads.push({
+        z: depth,
+        d: `M${f1(pa.x)} ${f1(pa.y)}L${f1(pb.x)} ${f1(pb.y)}L${f1(pc.x)} ${f1(pc.y)}L${f1(pd.x)} ${f1(pd.y)}Z`,
+        fill,
+        accent,
+      });
     }
-    const accent = i === Math.round(bands * 0.34) && pal.accentBudget > 0;
-    if (accent) accentArea = 0.05;
-    const stroke = accent ? pal.accent : (i % 3 === 0 ? pal.ink : pal.accent2);
-    paths.push(`<path d="M${pts.join(' L')}" fill="none" stroke="${stroke}" stroke-width="${f2(accent ? 3.4 : 1.1)}" opacity="${accent ? 0.92 : f2(0.22 + (i / bands) * 0.24)}"/>`);
   }
+  quads.sort((x, y) => y.z - x.z); // 远 → 近
+  const body = quads.map((q) => `<path d="${q.d}" fill="${q.fill}" stroke="${q.fill}" stroke-width=".45"/>`);
 
-  // 横向肋线：与母线同一条数学曲面，形成经纬结构而不是装饰线。
-  for (let k = 1; k < 8; k++) {
-    const x = (k / 8) * 560;
-    const pts = [];
-    for (let i = 0; i <= bands; i++) {
-      const y0 = top + i * gap;
-      const n = fbm2D(k * 1.1, i * 0.31, seed + 3, 2) - 0.5;
-      const y = y0
-        + Math.sin(k * 1.6 + i * 0.42) * amp * 0.3
-        + n * amp * 0.5
-        + ((x - 280) / 560) * skew;
-      pts.push(`${f1(x)},${f1(y)}`);
-    }
-    ribs.push(`<path d="M${pts.join(' L')}" fill="none" stroke="${pal.ink}" stroke-width=".5" opacity=".14"/>`);
+  // 截面轮廓：每隔一节描一条闭合曲线，像实体模型的等高切片。
+  const rings = [];
+  for (let i = 1; i < stack - 1; i += 2) {
+    const pts = secs[i].map((p) => cam.project(...p)).map((p) => `${f1(p.x)} ${f1(p.y)}`).join('L');
+    rings.push(`<path d="M${pts}Z" fill="none" stroke="${pal.ink}" stroke-width=".55" opacity=".18"/>`);
   }
+  const accRing = Math.round(stack * 0.44);
+  const accPts = secs[accRing].map((p) => cam.project(...p)).map((p) => `${f1(p.x)} ${f1(p.y)}`).join('L');
+  rings.push(`<path d="M${accPts}Z" fill="none" stroke="${pal.accent}" stroke-width="1.6" opacity=".82"/>`);
 
-  const floorY = top + bands * gap + 28;
+  const basePts = [];
+  for (let j = 0; j <= 40; j++) {
+    const a = (j / 40) * Math.PI * 2;
+    const p = cam.project(baseR * 1.02 * Math.cos(a), -0.98, baseR * 1.02 * Math.sin(a));
+    basePts.push(`${f1(p.x)} ${f1(p.y)}`);
+  }
+  const axisA = cam.project(0, 1.02, 0);
+  const axisB = cam.project(0, -0.98, 0);
+  const projected = `<path d="M${basePts.join('L')}Z" fill="none" stroke="${pal.ink}" stroke-width=".8" opacity=".28" stroke-dasharray="3 5"/>
+    <line x1="${f1(axisA.x)}" y1="${f1(axisA.y)}" x2="${f1(axisB.x)}" y2="${f1(axisB.y)}" stroke="${pal.accent2}" stroke-width=".7" opacity=".4" stroke-dasharray="2 6"/>`;
+
   return {
     kind: 'param-shell',
     svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
-      <line x1="36" y1="${f1(floorY)}" x2="524" y2="${f1(floorY)}" stroke="${pal.ink}" stroke-width="1" opacity=".22"/>
-      ${ribs.join('')}
-      ${paths.join('')}
-      <path d="M36 ${f1(floorY + 6)} L524 ${f1(floorY + 10)}" stroke="${pal.accent}" stroke-width="1" opacity=".5"/>`),
-    coverage: 0.5,
+      ${body.join('')}
+      ${rings.join('')}
+      ${projected}`),
+    coverage: 0.46,
     accentArea,
-    mapping: { temp: true, hum: true, wind: true, sky: false },
+    mapping: { temp: true, hum: true, wind: true, sky: true },
     params: {
-      bands, top: f1(top), gap: f1(gap), skew: f1(skew), amp: f1(amp), floorY: f1(floorY),
+      stack, segs, twist: f1(twist), baseR: f2(baseR), yaw: f2(cam.yaw), pitch: f2(cam.pitch), fog: f2(cl.cloud),
+    },
+    linkage: 0.92,
+    shapes: [],
+  };
+}
+
+/** PARAMETRIC · 扭转丝带：一条连续带体在三维中翻滚，宽度由降水收紧，辊转角由湿度决定。 */
+
+function artParamRibbon(sig, pal, o = {}) {
+  const cl = climate(sig);
+  const seed = o.seed || 1;
+  const zone = artZone(o);
+  const cam = makeCamera(zone, sig, {
+    pitch: 0.28 + cl.cloud * 0.12,
+    yaw: -0.95 + cl.wind * 0.5 + (cl.dir == null ? 0 : Math.cos(cl.dir) * 0.2),
+  });
+  const cols = 26;
+  const wsegs = 5;
+  const turns = 1.15 + cl.wind * 0.85; // 风速 → 单位高度的扭转圈数
+  const rollTurns = (0.5 + cl.hum * 0.9) * (0.75 + cl.rain * 0.4);
+  const halfW = 0.19 + cl.rain * 0.05 + cl.temp * 0.03;
+  const L = norm3([0.46, 0.76, 0.46]);
+  const centerAt = (t) => {
+    const th = t * Math.PI * 2 * turns + (cl.dir ?? 0.4) * 0.5;
+    const R = 0.58 + 0.24 * Math.sin(t * Math.PI);
+    return [R * Math.cos(th), -0.85 + 1.7 * t, R * Math.sin(th)];
+  };
+  const rows = [];
+  const rails = [[], [], []];
+  for (let c = 0; c < cols; c++) {
+    const t = c / (cols - 1);
+    const c0 = centerAt(t);
+    const t1 = centerAt(Math.min(1, t + 0.01));
+    const t0 = centerAt(Math.max(0, t - 0.01));
+    const T = norm3(vec3(t1, t0));
+    const S = norm3(cross3(T, [0, 1, 0]));
+    const U = norm3(cross3(S, T));
+    const roll = t * rollTurns * Math.PI * 2 + cl.wind * 0.8;
+    const row = [];
+    for (let k = 0; k <= wsegs; k++) {
+      const u = (k / wsegs) * 2 - 1;
+      const sx = S[0] * Math.cos(roll) + U[0] * Math.sin(roll);
+      const sy = S[1] * Math.cos(roll) + U[1] * Math.sin(roll);
+      const sz = S[2] * Math.cos(roll) + U[2] * Math.sin(roll);
+      const p = [c0[0] + sx * u * halfW, c0[1] + sy * u * halfW, c0[2] + sz * u * halfW];
+      row.push(p);
+      if (k === 0 || k === Math.round(wsegs / 2) || k === wsegs) rails[k === 0 ? 0 : k === wsegs ? 2 : 1].push(p);
+    }
+    rows.push(row);
+  }
+
+  const quads = [];
+  let accentArea = 0;
+  for (let c = 0; c < cols - 1; c++) {
+    for (let k = 0; k < wsegs; k++) {
+      const a = rows[c][k];
+      const b = rows[c][k + 1];
+      const d = rows[c + 1][k + 1];
+      const e = rows[c + 1][k];
+      const pa = cam.project(...a);
+      const pb = cam.project(...b);
+      const pd = cam.project(...d);
+      const pe = cam.project(...e);
+      const n = norm3(cross3(vec3(b, a), vec3(e, a)));
+      const shade = clamp(0.18 + Math.abs(dot3(n, L)) * 0.82, 0, 1);
+      const depth = (pa.z + pb.z + pd.z + pe.z) / 4;
+      let fill = mixHex(pal.bg, pal.ink, clamp(0.1 + shade * 0.54, 0.06, 0.8));
+      fill = mixHex(fill, pal.bg, clamp(0.06 + (depth + 1) * 0.08, 0, 0.24));
+      const accent = k === 2 && c % 9 === 4 && pal.accentBudget > 0;
+      if (accent) {
+        fill = mixHex(pal.accent, pal.bg, 0.18);
+        accentArea = 0.03;
+      }
+      quads.push({
+        z: depth,
+        d: `M${f1(pa.x)} ${f1(pa.y)}L${f1(pb.x)} ${f1(pb.y)}L${f1(pd.x)} ${f1(pd.y)}L${f1(pe.x)} ${f1(pe.y)}Z`,
+        fill,
+      });
+    }
+  }
+  quads.sort((x, y) => y.z - x.z);
+  const body = quads.map((q) => `<path d="${q.d}" fill="${q.fill}" stroke="${q.fill}" stroke-width=".5"/>`);
+
+  const railPaths = rails.map((rail, i) => {
+    const pts = rail.map((p) => cam.project(...p)).map((p) => `${f1(p.x)} ${f1(p.y)}`).join('L');
+    return `<path d="M${pts}" fill="none" stroke="${i === 1 ? pal.accent2 : pal.ink}" stroke-width="${i === 1 ? 1.1 : 0.8}" opacity="${i === 1 ? 0.42 : 0.5}"/>`;
+  });
+
+  return {
+    kind: 'param-ribbon',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      ${body.join('')}
+      ${railPaths.join('')}`),
+    coverage: 0.4,
+    accentArea,
+    mapping: { temp: true, hum: true, wind: true, sky: true },
+    params: {
+      cols, wsegs, turns: f2(turns), roll: f2(rollTurns), width: f2(halfW), yaw: f2(cam.yaw), pitch: f2(cam.pitch),
     },
     linkage: 0.9,
     shapes: [],
   };
 }
 
-/** PARAMETRIC · 流场线束：湿度决定线数/密度，风速与云量决定弯曲与断流。 */
+/** PARAMETRIC · 流场：真实方向场 + 涡旋/汇点积分流线，疏密与粗细反映局地流速。 */
 function artParamFlow(sig, pal, o = {}) {
-  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
-  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
-  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const cl = climate(sig);
   const seed = o.seed || 1;
-  const vec = weatherVector(sig);
-  const lines = 24 + Math.round(hum * 18);
-  const steps = 26;
-  const bend = 0.55 + wind * 1.5;
-  const reach = 18 + wind * 26;
+  const zone = artZone(o);
+  const cx = zone.x + zone.w / 2;
+  const cy = zone.y + zone.h / 2;
+  const base = cl.dir != null ? cl.dir : 0.55 + cl.wind * 0.9;
+  const vortices = [
+    {
+      x: zone.x + zone.w * (0.24 + 0.3 * hash2(1, 2, seed)),
+      y: cy - zone.h * (0.1 + 0.12 * hash2(3, 4, seed)),
+      s: (0.5 + cl.hum * 1.2) * (hash2(5, 6, seed) > 0.5 ? 1 : -1),
+    },
+    {
+      x: zone.x + zone.w * (0.66 + 0.16 * hash2(7, 8, seed)),
+      y: cy + zone.h * (0.14 + 0.12 * hash2(9, 10, seed)),
+      s: -(0.3 + cl.cloud * 1.0),
+    },
+  ];
+  const sink = {
+    x: cx + (hash2(11, 12, seed) - 0.5) * zone.w * 0.5,
+    y: cy + (hash2(13, 14, seed) - 0.5) * zone.h * 0.4,
+  };
+  const conv = 0.22 + (1 - cl.temp) * 0.55 + cl.cloud * 0.3;
+  const raw = (x, y) => {
+    let ux = Math.cos(base);
+    let uy = Math.sin(base);
+    for (const v of vortices) {
+      const dx = x - v.x;
+      const dy = y - v.y;
+      const r = Math.hypot(dx, dy) + 24;
+      const f = (v.s * 900) / (r * r * 0.055 + 260);
+      ux += (-dy / r) * f * 5.4;
+      uy += (dx / r) * f * 5.4;
+    }
+    const sx = sink.x - x;
+    const sy = sink.y - y;
+    const sr = Math.hypot(sx, sy) + 20;
+    ux += (sx / sr) * conv * 1.15;
+    uy += (sy / sr) * conv * 1.15;
+    return { ux, uy, m: Math.hypot(ux, uy) };
+  };
+
+  const lines = 26 + Math.round(cl.hum * 14);
+  const steps = 52;
+  const stepLen = 4.4 + cl.wind * 3.2;
+  const rows = Math.ceil(lines / 7);
   const strokes = [];
   let accentArea = 0;
+  let sinkBest = 0;
 
   for (let l = 0; l < lines; l++) {
-    const startX = -40 + hash2(l, 3, seed) * 220;
-    const startY = 70 + ((l + 0.5) / lines) * 860;
+    const gx = (l % 7) + 0.16 + hash2(l, 1, seed) * 0.68;
+    const gy = Math.floor(l / 7) + 0.16 + hash2(l, 2, seed) * 0.68;
+    let x = zone.x + (gx / 7) * zone.w;
+    let y = zone.y + (gy / rows) * zone.h;
     const pts = [];
-    let x = startX;
-    let y = startY;
+    let speed = 0;
     for (let s = 0; s < steps; s++) {
-      pts.push(`${f1(x)},${f1(y)}`);
-      const flow = fbm2D(x * 0.009 + seed * 0.001, y * 0.01, seed + l, 3);
-      x += reach * (0.7 + temp * 0.5);
-      y += (flow - 0.5) * 16 * bend + Math.sin(s * 0.42 + l * 0.7) * 2.4 + (wind - 0.4) * 3.2;
-      if (y < 40 || y > 956) break;
+      const f0 = raw(x, y);
+      const m0 = f0.m || 1;
+      const xm = x + (f0.ux / m0) * stepLen * 0.5;
+      const ym = y + (f0.uy / m0) * stepLen * 0.5;
+      const f1v = raw(xm, ym);
+      const m1 = f1v.m || 1;
+      x += (f1v.ux / m1) * stepLen;
+      y += (f1v.uy / m1) * stepLen;
+      if (x < zone.x - 34 || x > zone.x + zone.w + 34 || y < zone.y - 34 || y > zone.y + zone.h + 34) break;
+      pts.push(`${f1(x)} ${f1(y)}`);
+      speed += m1;
+      sinkBest = Math.max(sinkBest, m1);
     }
-    if (pts.length < 4) continue;
-    const accent = l === Math.round(lines * 0.22) && pal.accentBudget > 0;
-    if (accent) accentArea = 0.04;
-    strokes.push(`<path d="M${pts.join(' L')}" fill="none" stroke="${accent ? pal.accent : (l % 4 === 0 ? pal.ink : pal.accent2)}" stroke-width="${f2(accent ? 2.6 : 0.75 + hum * 0.6)}" opacity="${accent ? 0.9 : f2(0.16 + (l / lines) * 0.3)}"/>`);
+    if (pts.length < 5) continue;
+    speed /= pts.length;
+    const accent = l === Math.round(lines * 0.18) && pal.accentBudget > 0;
+    if (accent) accentArea = 0.02;
+    const w = clamp(0.55 + (speed - 0.9) * 0.7, 0.45, 1.9);
+    strokes.push(`<path d="M${pts.join('L')}" fill="none" stroke="${accent ? pal.accent : (l % 5 === 0 ? pal.ink : pal.accent2)}" stroke-width="${f2(accent ? 2.1 : w)}" opacity="${accent ? 0.9 : f2(0.1 + clamp(speed / 2.6, 0, 1) * 0.28)}" stroke-linecap="round"/>`);
   }
 
-  // 起始刻度：让线束与数据侧对齐，而不是漂浮的纹理。
+  // 方向场取样短线：让“场”可见，而不是只看到被场推动的线。
   const ticks = [];
-  for (let i = 1; i < 6; i++) {
-    ticks.push(`<line x1="36" y1="${f1(80 + i * 150)}" x2="${f1(36 + 14 + wind * 12)}" y2="${f1(80 + i * 150)}" stroke="${pal.ink}" stroke-width=".8" opacity=".3"/>`);
+  for (let i = 0; i < 12; i++) {
+    const tx = zone.x + ((i % 4) + 0.5) * (zone.w / 4);
+    const ty = zone.y + (Math.floor(i / 4) + 0.5) * (zone.h / 3);
+    const f = raw(tx, ty);
+    const m = f.m || 1;
+    ticks.push(`<line x1="${f1(tx)}" y1="${f1(ty)}" x2="${f1(tx + (f.ux / m) * 9)}" y2="${f1(ty + (f.uy / m) * 9)}" stroke="${pal.ink}" stroke-width=".8" opacity=".3"/>`);
   }
+  const glyph = `<circle cx="${f1(sink.x)}" cy="${f1(sink.y)}" r="3.2" fill="none" stroke="${pal.accent}" stroke-width="1.2" opacity=".85"/>`;
 
   return {
     kind: 'param-flow',
     svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
       ${strokes.join('')}
       ${ticks.join('')}
-      <path d="M${f1(vec.magnitude * 0 + 36)} 956 L524 956" stroke="${pal.ink}" stroke-width="1" opacity=".2"/>`),
-    coverage: 0.48,
+      ${glyph}`),
+    coverage: 0.5,
     accentArea,
     mapping: { temp: true, hum: true, wind: true, sky: true },
     params: {
-      lines, steps, bend: f1(bend), reach: f1(reach), angle: f1(vec.angle),
+      lines, steps, base: f2(base), conv: f2(conv), speed: f2(sinkBest), step: f2(stepLen),
+    },
+    linkage: 0.88,
+    shapes: [],
+  };
+}
+
+/** PARAMETRIC · 地貌：斜投影高度场 + 真实等高线（marching squares）+ 剖面与基底投影。 */
+function artParamTerrain(sig, pal, o = {}) {
+  const cl = climate(sig);
+  const seed = o.seed || 1;
+  const zone = artZone(o);
+  const nx = 20;
+  const nz = 13;
+  const yaw = -0.55 + (cl.dir == null ? 0.12 : Math.sin(cl.dir) * 0.32) + cl.wind * 0.24;
+  const cam = makeCamera(zone, sig, { yaw, pitch: 0.52 + cl.cloud * 0.1, fov: 0.4 });
+  const duneDir = cl.dir != null ? cl.dir : 0.8;
+  const relief = 0.3 + cl.hum * 0.34 + cl.rain * 0.12;
+  const baseY = -0.52 + cl.temp * 0.14;
+  const H = [];
+  const levels = 7;
+
+  for (let iz = 0; iz < nz; iz++) {
+    for (let ix = 0; ix < nx; ix++) {
+      const u = (ix / (nx - 1)) * 2 - 1;
+      const v = (iz / (nz - 1)) * 2 - 1;
+      const n = fbm2D(u * 2.4 + 3.1, v * 2.1 - 1.7, seed, 3) - 0.5;
+      const ridge = 1 - Math.abs(fbm2D(u * 1.7 + 1.3, v * 1.9 + 2.2, seed + 9, 2) - 0.5) * 2;
+      // 风向决定沙脊走向：同一地点换风向，地貌纹理随之转向。
+      const dune = Math.sin((u * Math.cos(duneDir) + v * Math.sin(duneDir)) * 4.2 + n * 2.4) * 0.5 + 0.5;
+      H.push(clamp(0.5 + n * 1.5 * relief + ridge * relief * 0.5 + (dune - 0.5) * relief * 0.46, 0.08, 0.98));
+    }
+  }
+  const at = (ix, iz) => H[iz * nx + ix];
+  const world = (ix, iz) => {
+    const u = (ix / (nx - 1)) * 2 - 1;
+    const v = (iz / (nz - 1)) * 2 - 1;
+    return [u * 1.05, baseY + at(ix, iz) * 0.62, v];
+  };
+  const L = norm3([Math.cos(duneDir + Math.PI) * 0.5, 0.78, Math.sin(duneDir + Math.PI) * 0.5]);
+
+  const quads = [];
+  let accentArea = 0;
+  for (let iz = 0; iz < nz - 1; iz++) {
+    for (let ix = 0; ix < nx - 1; ix++) {
+      const a = world(ix, iz);
+      const b = world(ix + 1, iz);
+      const c = world(ix + 1, iz + 1);
+      const d = world(ix, iz + 1);
+      const pa = cam.project(...a);
+      const pb = cam.project(...b);
+      const pc = cam.project(...c);
+      const pd = cam.project(...d);
+      const n = norm3(cross3(vec3(b, a), vec3(d, a)));
+      const shade = clamp(0.14 + Math.abs(dot3(n, L)) * 0.86, 0, 1);
+      const depth = (pa.z + pb.z + pc.z + pd.z) / 4;
+      let fill = mixHex(pal.bg, pal.ink, clamp(0.1 + shade * 0.48, 0.06, 0.72));
+      fill = mixHex(fill, pal.bg, clamp(0.08 + (depth + 1) * 0.12, 0, 0.3));
+      quads.push({
+        z: depth,
+        d: `M${f1(pa.x)} ${f1(pa.y)}L${f1(pb.x)} ${f1(pb.y)}L${f1(pc.x)} ${f1(pc.y)}L${f1(pd.x)} ${f1(pd.y)}Z`,
+        fill,
+      });
+    }
+  }
+  quads.sort((x, y) => y.z - x.z);
+  const body = quads.map((q) => `<path d="${q.d}" fill="${q.fill}" stroke="${q.fill}" stroke-width=".5"/>`);
+
+  // Marching squares：在网格空间取等高线，再投影到斜视空间。
+  const contourSegs = [];
+  for (let li = 0; li < levels; li++) {
+    const lv = 0.12 + (li / (levels - 1)) * 0.82;
+    for (let iz = 0; iz < nz - 1; iz++) {
+      for (let ix = 0; ix < nx - 1; ix++) {
+        const h00 = at(ix, iz);
+        const h10 = at(ix + 1, iz);
+        const h11 = at(ix + 1, iz + 1);
+        const h01 = at(ix, iz + 1);
+        const pts = [];
+        const edge = (x1, z1, x2, z2, hA, hB) => {
+          if ((hA < lv) === (hB < lv) || hA === hB) return;
+          const t = (lv - hA) / (hB - hA);
+          pts.push([x1 + (x2 - x1) * t, z1 + (z2 - z1) * t]);
+        };
+        edge(ix, iz, ix + 1, iz, h00, h10);
+        edge(ix + 1, iz, ix + 1, iz + 1, h10, h11);
+        edge(ix + 1, iz + 1, ix, iz + 1, h11, h01);
+        edge(ix, iz + 1, ix, iz, h01, h00);
+        if (pts.length === 2) contourSegs.push([lv, pts[0], pts[1]]);
+        else if (pts.length === 4) {
+          contourSegs.push([lv, pts[0], pts[1]]);
+          contourSegs.push([lv, pts[2], pts[3]]);
+        }
+      }
+    }
+  }
+  const levelPaths = [];
+  for (let li = 0; li < levels; li++) {
+    const lv = 0.12 + (li / (levels - 1)) * 0.82;
+    const segs = contourSegs.filter((s) => Math.abs(s[0] - lv) < 1e-9);
+    if (!segs.length) continue;
+    const d = segs.map((s) => {
+      const p = (pt) => cam.project((pt[0] / (nx - 1)) * 2 - 1, baseY + lv * 0.62, (pt[1] / (nz - 1)) * 2 - 1);
+      const p1 = p(s[1]);
+      const p2 = p(s[2]);
+      return `M${f1(p1.x)} ${f1(p1.y)}L${f1(p2.x)} ${f1(p2.y)}`;
+    }).join('');
+    const accent = li === levels - 2 && pal.accentBudget > 0;
+    if (accent) accentArea = 0.03;
+    levelPaths.push(`<path d="${d}" fill="none" stroke="${accent ? pal.accent : pal.ink}" stroke-width="${accent ? 2.1 : 0.65}" opacity="${accent ? 0.86 : 0.26}"/>`);
+  }
+
+  // 基底投影：同一组等高线压到基准面，形成空间感而不只是贴图。
+  const shadowSegs = contourSegs.filter((s, i) => i % 2 === 0).map((s) => {
+    const p = (pt) => cam.project((pt[0] / (nx - 1)) * 2 - 1, baseY - 0.03, (pt[1] / (nz - 1)) * 2 - 1);
+    const p1 = p(s[1]);
+    const p2 = p(s[2]);
+    return `M${f1(p1.x)} ${f1(p1.y)}L${f1(p2.x)} ${f1(p2.y)}`;
+  }).join('');
+  const shadow = `<path d="${shadowSegs}" fill="none" stroke="${pal.ink}" stroke-width=".55" opacity=".12" stroke-dasharray="3 6"/>`;
+
+  // 剖面：沿一条网格线向下切，露出地层。
+  const cutZ = Math.round(nz * 0.62);
+  const profile = [];
+  for (let ix = 0; ix < nx; ix++) profile.push(cam.project((ix / (nx - 1)) * 2 - 1, baseY + at(ix, cutZ) * 0.62, (cutZ / (nz - 1)) * 2 - 1));
+  const floor = profile.map((p, ix) => cam.project((ix / (nx - 1)) * 2 - 1, baseY - 0.32, (cutZ / (nz - 1)) * 2 - 1));
+  const sectionD = `M${profile.map((p) => `${f1(p.x)} ${f1(p.y)}`).join('L')}L${floor.slice().reverse().map((p) => `${f1(p.x)} ${f1(p.y)}`).join('L')}Z`;
+  const section = `<path d="${sectionD}" fill="${pal.ink}" opacity=".06"/>
+    <path d="M${profile.map((p) => `${f1(p.x)} ${f1(p.y)}`).join('L')}" fill="none" stroke="${pal.accent}" stroke-width="1.3" opacity=".7"/>`;
+
+  return {
+    kind: 'param-terrain',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      ${shadow}
+      ${body.join('')}
+      ${levelPaths.join('')}
+      ${section}`),
+    coverage: 0.52,
+    accentArea,
+    mapping: { temp: true, hum: true, wind: true, sky: true },
+    params: {
+      nx, nz, relief: f2(relief), baseY: f2(baseY), levels, yaw: f2(cam.yaw), pitch: f2(cam.pitch), cutZ,
+    },
+    linkage: 0.9,
+    shapes: [],
+  };
+}
+
+/** PARAMETRIC · 层叠截面：水平地层沿风向错位堆叠，厚度与起伏由湿度/温度决定。 */
+function artParamStrata(sig, pal, o = {}) {
+  const cl = climate(sig);
+  const seed = o.seed || 1;
+  const zone = artZone(o);
+  const layers = 9 + Math.round(cl.hum * 5);
+  const skew = (cl.wind - 0.35) * 0.9 + (cl.dir == null ? 0 : Math.sin(cl.dir) * 0.35);
+  const amp = 0.16 + cl.temp * 0.22 + cl.rain * 0.12;
+  const thick = Math.max(6, zone.h * (0.02 + cl.hum * 0.012));
+  const freq = 2.2 + cl.wind * 1.8;
+  const xs = 16;
+  const cx = zone.x + zone.w / 2;
+  const bands = [];
+  let accentArea = 0;
+
+  for (let i = 0; i < layers; i++) {
+    const t = i / (layers - 1);
+    const baseY = zone.y + zone.h * (0.14 + 0.68 * t);
+    const shift = (1 - t) * 7 + skew * 12;
+    const top = [];
+    const bot = [];
+    for (let k = 0; k <= xs; k++) {
+      const x = zone.x + (k / xs) * zone.w;
+      const n = fbm2D(k * 0.22 + i * 0.17, i * 0.31 + seed * 0.001, seed + 5, 2) - 0.5;
+      const y = baseY
+        + Math.sin(((x - zone.x) / zone.w) * Math.PI * 2 * freq + i * 0.62 + (cl.dir ?? 0)) * amp * zone.h * 0.22
+        + n * amp * zone.h * 0.3
+        + skew * ((x - cx) / zone.w) * 12;
+      top.push([x, y]);
+      bot.push([x + shift * (layerEdge(k, xs) ? 1 : 0.35), y + thick]);
+    }
+    // 侧壁：右端向里收进厚度，形成实体切片。
+    const side = `M${f1(top[xs][0])} ${f1(top[xs][1])}L${f1(top[xs][0] + shift)} ${f1(top[xs][1] - thick * 0.35)}L${f1(top[xs][0] + shift)} ${f1(bot[xs][1] - thick * 0.35)}L${f1(bot[xs][0])} ${f1(bot[xs][1])}Z`;
+    const shade = clamp(0.1 + t * 0.22 + (i % 2 ? 0.03 : 0), 0.05, 0.5);
+    let fill = mixHex(pal.bg, pal.ink, shade);
+    const accent = i === Math.round(layers * 0.58) && pal.accentBudget > 0;
+    if (accent) {
+      fill = mixHex(pal.accent, pal.bg, 0.55);
+      accentArea = 0.03;
+    }
+    bands.push(`<path d="M${top.map((p) => `${f1(p[0])} ${f1(p[1])}`).join('L')}L${bot.slice().reverse().map((p) => `${f1(p[0])} ${f1(p[1])}`).join('L')}Z" fill="${fill}" stroke="${accent ? pal.accent : pal.ink}" stroke-width="${accent ? 1.1 : 0.45}" opacity="${accent ? 0.95 : 0.92}"/>`);
+    bands.push(`<path d="${side}" fill="${mixHex(pal.bg, pal.ink, Math.min(0.7, shade + 0.12))}" stroke="${pal.ink}" stroke-width=".4" opacity=".8"/>`);
+  }
+
+  // 左缘岩芯标尺，给“层叠截面”一个测量参照。
+  const ruler = [];
+  const rx = zone.x + 8;
+  ruler.push(`<line x1="${f1(rx)}" y1="${f1(zone.y + zone.h * 0.1)}" x2="${f1(rx)}" y2="${f1(zone.y + zone.h * 0.9)}" stroke="${pal.ink}" stroke-width=".8" opacity=".3"/>`);
+  for (let i = 0; i <= layers; i += 2) {
+    const y = zone.y + zone.h * (0.1 + (i / layers) * 0.8);
+    ruler.push(`<line x1="${f1(rx)}" y1="${f1(y)}" x2="${f1(rx + 8)}" y2="${f1(y)}" stroke="${pal.ink}" stroke-width=".7" opacity=".3"/>`);
+  }
+
+  return {
+    kind: 'param-strata',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      ${bands.join('')}
+      ${ruler.join('')}`),
+    coverage: 0.5,
+    accentArea,
+    mapping: { temp: true, hum: true, wind: true, sky: false },
+    params: {
+      layers, amp: f2(amp), skew: f2(skew), thick: f1(thick), freq: f2(freq), xs,
     },
     linkage: 0.86,
     shapes: [],
   };
 }
 
-/** PARAMETRIC · 等高线地貌：温度决定基准面，湿度决定起伏，风决定切面位置。 */
-function artParamTerrain(sig, pal, o = {}) {
-  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
-  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
-  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
-  const seed = o.seed || 1;
-  const contours = 12 + Math.round(hum * 8);
-  const base = 250 + temp * 110;
-  const step = 34 + hum * 10;
-  const relief = 52 + hum * 74;
-  const paths = [];
-  let accentArea = 0;
-
-  for (let i = 0; i < contours; i++) {
-    const y0 = base + i * step;
-    const pts = [];
-    for (let k = 0; k <= 24; k++) {
-      const x = 36 + (k / 24) * 488;
-      const n = fbm2D(k * 0.28 + i * 0.06, i * 0.36, seed + 11, 3) - 0.5;
-      const y = y0 + n * relief * (0.5 + i / contours * 0.7) + Math.sin(k * 0.42 + i * 0.6) * 6;
-      pts.push(`${f1(x)},${f1(y)}`);
-    }
-    const accent = i === Math.round(contours * 0.58) && pal.accentBudget > 0;
-    if (accent) accentArea = 0.06;
-    paths.push(`<path d="M${pts.join(' L')}" fill="none" stroke="${accent ? pal.accent : pal.ink}" stroke-width="${f2(accent ? 2.8 : 0.8)}" opacity="${accent ? 0.92 : f2(0.16 + (i / contours) * 0.26)}"/>`);
-    if (i % 3 === 0) {
-      paths.push(`<path d="M${pts.join(' L')} L524 ${f1(y0 + step * 0.9)} L36 ${f1(y0 + step * 0.9)} Z" fill="${pal.ink}" opacity=".035"/>`);
-    }
-  }
-
-  const cutX = 120 + wind * 300;
-  const survey = [];
-  for (let x = 36; x <= 524; x += 56) {
-    survey.push(`<line x1="${x}" y1="150" x2="${x}" y2="906" stroke="${pal.ink}" stroke-width=".5" opacity=".07"/>`);
-  }
-  survey.push(`<line x1="${f1(cutX)}" y1="150" x2="${f1(cutX)}" y2="906" stroke="${pal.accent}" stroke-width="1" opacity=".6"/>`);
-  survey.push(`<text x="${f1(cutX + 8)}" y="168" fill="${pal.accent}" font-family="monospace" font-size="10" opacity=".8">SECTION</text>`);
-
-  return {
-    kind: 'param-terrain',
-    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
-      ${survey.join('')}
-      ${paths.join('')}`),
-    coverage: 0.46,
-    accentArea,
-    mapping: { temp: true, hum: true, wind: true, sky: false },
-    params: {
-      contours, base: f1(base), step: f1(step), relief: f1(relief), cutX: f1(cutX),
-    },
-    linkage: 0.84,
-    shapes: [],
-  };
+function layerEdge(k, xs) {
+  return k === 0 || k === xs;
 }
 
 /** RISOGRAPH · 三块错版：孔版网点 + 双色错位，套印偏移由风速决定。 */
@@ -1185,6 +1612,100 @@ function artRisoPlates(sig, pal, o = {}) {
     },
     linkage: 0.8,
     shapes: [],
+  };
+}
+
+/**
+ * RISOGRAPH · 摄影拼贴：同一张真实素材做 2–4 个实验裁切面板，
+ * 双色调 / 半调网点进入孔版油墨体系；单份 base64 用 <use> 复用，不重复内联。
+ * 面板主动落在标题静区之外，避免把照片当成文字底图。
+ */
+function artPhotoCollage(sig, pal, o = {}) {
+  const cl = climate(sig);
+  const seed = o.seed || 1;
+  const mat = o.material || null;
+  const uri = mat && photoDataUri(mat.file);
+  // 没有可用素材时退回孔版图形，而不是伪造一张“照片”。
+  if (!uri) return artRisoPlates(sig, pal, o);
+
+  const zone = artZone(o);
+  const n = 2 + (cl.wind > 0.42 ? 1 : 0) + (cl.hum > 0.62 ? 1 : 0);
+  const pid = `pc${(seed % 99991).toString(36)}`;
+  const defs = [`<image id="${pid}-img" href="${uri}" width="560" height="996" preserveAspectRatio="xMidYMid slice"/>`];
+  const groups = [];
+  const panels = [];
+  const dark = String(pal.mode) !== 'paper';
+  let accentArea = 0;
+
+  for (let i = 0; i < n; i++) {
+    const w = clamp(zone.w * (0.56 + 0.12 * hash2(i, 21, seed)), 150, zone.w);
+    const h = clamp(zone.h * (0.42 + 0.12 * hash2(i, 22, seed)), 150, zone.h);
+    const px = clamp(zone.x + zone.w * (0.02 + 0.5 * (i / Math.max(1, n - 1))) + (hash2(i, 23, seed) - 0.5) * 24, zone.x, zone.x + zone.w - w);
+    const py = clamp(zone.y + zone.h * (0.06 + 0.34 * (i % 2)) + (hash2(i, 24, seed) - 0.5) * 30, zone.y, zone.y + zone.h - h);
+    const cut = Math.min(w, h) * (0.18 + 0.1 * hash2(i, 25, seed));
+    const pts = [
+      [px + cut, py], [px + w, py], [px + w, py + h - cut],
+      [px + w - cut, py + h], [px, py + h], [px, py + cut],
+    ];
+    const poly = pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join(' ');
+    const rot = (hash2(i, 26, seed) - 0.5) * 2 * (2.5 + cl.wind * 7);
+    const cx = px + w / 2;
+    const cy = py + h / 2;
+    const z = 1.12 + 0.42 * hash2(i, 27, seed);
+    const tx = -(z - 1) * 560 * (0.2 + 0.6 * hash2(i, 28, seed));
+    const ty = -(z - 1) * 996 * (0.2 + 0.6 * hash2(i, 29, seed));
+    defs.push(`<pattern id="${pid}-p${i}" width="560" height="996" patternUnits="userSpaceOnUse"><g transform="translate(${f1(tx)} ${f1(ty)}) scale(${f2(z)})"><use href="#${pid}-img"/></g></pattern>`);
+    defs.push(`<clipPath id="${pid}-c${i}"><polygon points="${poly}"/></clipPath>`);
+    groups.push(`<g transform="rotate(${f1(rot)} ${f1(cx)} ${f1(cy)})"><g clip-path="url(#${pid}-c${i})">
+      <rect x="${f1(px)}" y="${f1(py)}" width="${f1(w)}" height="${f1(h)}" fill="url(#${pid}-p${i})" style="filter:grayscale(1) contrast(1.14)"/>
+      <rect x="${f1(px)}" y="${f1(py)}" width="${f1(w)}" height="${f1(h)}" fill="${pal.accent}" style="mix-blend-mode:${dark ? 'screen' : 'multiply'}" opacity="${f2(0.2 + cl.hum * 0.22)}"/>
+      <rect x="${f1(px)}" y="${f1(py)}" width="${f1(w)}" height="${f1(h)}" fill="${pal.accent2}" style="mix-blend-mode:${dark ? 'screen' : 'multiply'}" opacity=".13"/>
+      <rect x="${f1(px)}" y="${f1(py)}" width="${f1(w)}" height="${f1(h)}" fill="${pal.bg}" opacity=".3"/>
+    </g></g>`);
+    if (i === 0 && pal.accentBudget > 0) accentArea = 0.035;
+    const rad = (rot * Math.PI) / 180;
+    const bw = Math.abs(w * Math.cos(rad)) + Math.abs(h * Math.sin(rad));
+    const bh = Math.abs(w * Math.sin(rad)) + Math.abs(h * Math.cos(rad));
+    panels.push({ x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh });
+  }
+
+  // 半调网点压在最靠前的一块面板上：印刷肌理只加在局部，不盖住整张照片。
+  const dot = 4.2 + cl.cloud * 2.2;
+  defs.push(`<pattern id="${pid}-dots" width="${f1(dot)}" height="${f1(dot)}" patternUnits="userSpaceOnUse"><circle cx="${f1(dot / 2)}" cy="${f1(dot / 2)}" r="${f2(0.65 + cl.hum * 0.85)}" fill="${pal.ink}" opacity=".55"/></pattern>`);
+  const last = panels[panels.length - 1];
+  const halftone = `<rect x="${f1(last.x)}" y="${f1(last.y)}" width="${f1(last.w)}" height="${f1(last.h)}" fill="url(#${pid}-dots)" opacity=".34" style="mix-blend-mode:multiply"/>`;
+
+  const marks = [];
+  for (let i = 0; i < 3; i++) {
+    const mx = 44 + i * 236;
+    const my = 986;
+    marks.push(`<path d="M${mx - 5} ${my}H${mx + 5}M${mx} ${my - 5}V${my + 5}" stroke="${pal.ink}" stroke-width=".7" opacity=".35"/>`);
+  }
+  const scale = `<line x1="44" y1="${f1(zone.y + 4)}" x2="${f1(44 + 90 + cl.rain * 90)}" y2="${f1(zone.y + 4)}" stroke="${pal.accent}" stroke-width="1.1" opacity=".6"/>`;
+
+  const coverage = clamp(panels.reduce((a, p) => a + p.w * p.h, 0) / (560 * 996), 0.2, 0.55);
+  return {
+    kind: 'photo-collage',
+    svg: svgWrap(`<defs>${defs.join('')}</defs>
+      <rect width="560" height="996" fill="${pal.bg}"/>
+      ${groups.join('')}
+      ${halftone}
+      ${marks.join('')}
+      ${scale}`),
+    coverage,
+    accentArea,
+    mapping: { temp: true, hum: true, wind: true, sky: true },
+    params: {
+      panels: n,
+      crop: f2(1.12 + cl.rain * 0.3),
+      dot: f1(dot),
+      rotation: f1(2.5 + cl.wind * 7),
+      yaw: f1(cl.dir == null ? 0 : (cl.dir * 180) / Math.PI),
+    },
+    linkage: 0.88,
+    shapes: panels.map((p) => ({ type: 'rect', x: p.x, y: p.y, w: p.w, h: p.h, fill: pal.bg, opacity: 0.32 })),
+    photoBoxes: panels,
+    photoCoverage: coverage,
   };
 }
 
@@ -1456,9 +1977,12 @@ export const ART_KINDS = {
   'ink-wash': artInkWash,
   // V5.2：结构差异型构图（曲面 / 线束 / 地貌 / 孔版 / 透视 / 立轴 / 玻璃）
   'param-shell': artParamShell,
+  'param-ribbon': artParamRibbon,
   'param-flow': artParamFlow,
   'param-terrain': artParamTerrain,
+  'param-strata': artParamStrata,
   'riso-plates': artRisoPlates,
+  'photo-collage': artPhotoCollage,
   'vapor-horizon': artVaporHorizon,
   'zen-scroll': artZenScroll,
   'glass-stacks': artGlassStacks,
@@ -1468,11 +1992,11 @@ export const ART_KINDS = {
 
 /** V5.2 流派 → 首选艺术构造（按结构优先，避免所有流派共用 dot/block 场）。 */
 export const STYLE_ART_PREFERENCE = {
-  parametric: ['param-shell', 'param-flow', 'param-terrain'],
+  parametric: ['param-shell', 'param-ribbon', 'param-flow', 'param-terrain', 'param-strata'],
   glassmorphism: ['glass-stacks', 'glass-shards', 'glass-orbit'],
   vaporwave: ['vapor-horizon', 'riso-plates'],
   'vaporwave-vhs': ['vapor-horizon', 'riso-plates'],
-  risograph: ['riso-plates', 'vapor-horizon', 'halftone-gradient'],
+  risograph: ['photo-collage', 'riso-plates', 'vapor-horizon', 'halftone-gradient'],
   'oriental-min': ['zen-scroll', 'ink-wash', 'noise-ridges'],
   'neo-chinese': ['zen-scroll', 'ink-wash'],
   constructivism: ['constructivist-axis', 'block-field', 'noise-ridges'],
@@ -1492,6 +2016,7 @@ export function buildArt(kind, sig, pal, seed, opts = {}) {
     rng: mulberry32(s),
     titleBox: opts.titleBox,
     safeArea: opts.safeArea,
+    material: opts.material || null,
   });
   art.kind = art.kind || kind;
   art.css = ART_CSS;
@@ -2599,6 +3124,43 @@ const REQUIRED_MARKERS = [
   /data-score-kind="static-structure"/,
 ];
 
+/**
+ * 摄影拼贴安全区：用拼贴面板的实际外接矩形核对文字盒，
+ * 与满版素材层的角色矩形不是同一件事。
+ */
+function photoCollageSafety(art, boxes, pal, masks = []) {
+  const texts = (boxes || []).filter((b) => b.type !== 'decor');
+  const exposed = [];
+  const masked = [];
+  for (const b of texts) {
+    let overlap = false;
+    for (const p of art.photoBoxes || []) {
+      const ox = Math.max(0, Math.min(b.x + b.w, p.x + p.w) - Math.max(b.x, p.x));
+      const oy = Math.max(0, Math.min(b.y + b.h, p.y + p.h) - Math.max(b.y, p.y));
+      if ((ox * oy) / Math.max(1, b.w * b.h) > 0.12) {
+        overlap = true;
+        break;
+      }
+    }
+    if (!overlap) continue;
+    // 拼贴面板在文字下时，只有既有保护遮罩确实盖住文字才算安全；
+    // 遮罩是引擎对局部对比的兜底，不是给“把照片垫在标题下”开后门。
+    const covered = (masks || []).some((m) => {
+      const mx = Math.max(0, Math.min(b.x + b.w, m.x + m.w) - Math.max(b.x, m.x));
+      const my = Math.max(0, Math.min(b.y + b.h, m.y + m.h) - Math.max(b.y, m.y));
+      return (mx * my) / Math.max(1, b.w * b.h) > 0.85;
+    });
+    (covered ? masked : exposed).push(b);
+  }
+  return {
+    safe: exposed.length === 0,
+    exposed,
+    coverage: Number(art.photoCoverage ?? art.coverage ?? 0),
+    worstContrast: exposed.length ? 3.1 : contrastRatio(pal.bg, pal.ink),
+    masked: masked.length,
+  };
+}
+
 export function analyzeCandidate(c) {
   const html = c.html;
   const required = REQUIRED_MARKERS.map((re) => re.test(html));
@@ -2639,9 +3201,11 @@ export function analyzeCandidate(c) {
 
   const matPlan = materialPlan(c.styleId);
   const matLayer = c.materialLayer || (c.material ? renderMaterialLayer(c.material, c.palette) : null);
-  const matSafety = c.material
-    ? materialTextSafe(c.material, c.built.boxes || [], c.built.protection?.masks || [], c.palette)
-    : null;
+  const matSafety = c.art && Array.isArray(c.art.photoBoxes)
+    ? photoCollageSafety(c.art, c.built.boxes || [], c.palette, c.built.protection?.masks || [])
+    : (c.material
+      ? materialTextSafe(c.material, c.built.boxes || [], c.built.protection?.masks || [], c.palette)
+      : null);
   const material = c.material ? {
     id: c.material.id,
     kind: c.material.kind,
@@ -2890,6 +3454,8 @@ function hardRejects(c, used, history, relax = false) {
   if (used.arts.has(c.art.kind)) reasons.push('same-day-art');
   if (used.palettes.has(c.palette.id)) reasons.push('same-day-palette');
   if (c.material && used.materials && used.materials.has(c.material.id)) reasons.push('same-day-material');
+  // 摄影拼贴没有真实素材就不能叫拼贴：硬性拒绝，不做“无照片的拼贴”。
+  if (c.art.kind === 'photo-collage' && !c.material) reasons.push('photo-collage-needs-material');
 
   const sig = c.signature;
 
@@ -2952,7 +3518,8 @@ function pickOptions(school, variant, used, dateKey = '', styleId = '', history 
   // 首选图形排在前面保证流派辨识度；其余只允许「中性图形」作为次级选项——
   // 不能把 parametric 的曲面塞给 glassmorphism，否则多样性会变成流派标签漂移。
   const GENRE_ARTS = new Set([
-    'param-shell', 'param-flow', 'param-terrain',
+    'param-shell', 'param-ribbon', 'param-flow', 'param-terrain', 'param-strata',
+    'photo-collage',
     'glass-stacks', 'glass-shards', 'glass-orbit',
     'riso-plates', 'vapor-horizon', 'zen-scroll', 'ink-wash',
     'constructivist-axis', 'swiss-field', 'swiss-dots',
@@ -3012,11 +3579,31 @@ function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, for
   const art = buildArt(artKind, sig, pal, `${dateKey}:${school.id}:${variant}:${artKind}`, {
     titleBox: def.titleBox,
     safeArea: { x: 20, y: 26, w: 520, h: 950 },
+    material,
   });
   const built = def.build({ content, typo, art, school, pal, ctx });
 
   // 结构后处理：图文局部对比、保护遮罩、最大连通留白。
   built.protection = computeProtection(built.boxes, art, pal);
+  // 摄影拼贴的合成色无法用少量 shape 精确采样：文字若落在面板上，
+  // 直接套用引擎既有的 0.96 背景保护板，而不是降低拼贴面积或让文字悬在照片上。
+  if (Array.isArray(art.photoBoxes)) {
+    const photoSafe = photoCollageSafety(art, built.boxes || [], pal, built.protection.masks);
+    if (!photoSafe.safe) {
+      for (const b of photoSafe.exposed) {
+        const pad = 10;
+        built.protection.masks.push({
+          x: clamp(b.x - pad, 0, 560),
+          y: clamp(b.y - pad, 0, 996),
+          w: clamp(b.w + pad * 2, 0, 560),
+          h: clamp(b.h + pad * 2, 0, 996),
+        });
+      }
+      built.protection.effectiveContrast = round1(contrastRatio(pal.bg, pal.ink));
+      built.protection.minContrast = round1(contrastRatio(pal.bg, pal.ink));
+      built.protection.photoMasks = photoSafe.exposed.length;
+    }
+  }
   built.negativeSpace = measureNegativeSpace(built.boxes, art);
   built.whitespace = built.negativeSpace;
 
@@ -3032,7 +3619,8 @@ function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, for
     built,
     content,
     material,
-    materialLayer: material ? renderMaterialLayer(material, pal) : null,
+    // 摄影拼贴已经把素材嵌进艺术层：不再叠一张满版素材层，避免双重曝光。
+    materialLayer: material && art.kind !== 'photo-collage' ? renderMaterialLayer(material, pal) : null,
     html: '',
     report: null,
     score: null,

@@ -15,7 +15,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { V5_VERSION, measureTitleLine, planV5Slot } from './v5/engine.mjs';
+import { V5_VERSION, buildArt, measureTitleLine, planV5Slot, weatherSignature } from './v5/engine.mjs';
 import { signatureFromEntry, similarity, SIGNATURE_THRESHOLDS } from './v5/signature.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -96,8 +96,8 @@ function localResources(html) {
 }
 
 /* 1. 引擎版本与预期 */
-test('engine version is 5.2.0', () => {
-  assert.equal(V5_VERSION, '5.2.0');
+test('engine version is 5.3.0', () => {
+  assert.equal(V5_VERSION, '5.3.0');
 });
 
 /* 2. 同参数两次生成完全一致（无随机数冒充审美） */
@@ -160,7 +160,7 @@ test('hard structural constraints hold', () => {
     assert.ok(c.built.accentArea <= 0.12 + 1e-9, 'accent area <= 0.12');
     assert.ok(c.score.completeness >= 99, 'completeness score');
     assert.ok(c.html.includes('data-note-px="11"'), 'note 11px marker');
-    assert.ok(c.html.includes('data-engine="5.2.0"'), 'engine marker');
+    assert.ok(c.html.includes('data-engine="5.3.0"'), 'engine marker');
     assert.ok(c.html.includes('data-composition='), 'composition marker');
     for (const line of c.typography.lines) {
       assert.ok(
@@ -424,10 +424,44 @@ test('style taxonomy and key genres are structurally distinct', () => {
   const styleIds = new Set(styles.map((s) => s.id));
   for (const styleId of styleIds) assert.ok(styleOwners.has(styleId), `${styleId} not mapped to a school`);
   const engineSrc = readFileSync(join(ROOT, 'scripts', 'v5', 'engine.mjs'), 'utf8');
-  for (const art of ['param-shell', 'param-flow', 'param-terrain', 'glass-shards', 'glass-orbit',
-    'riso-plates', 'vapor-horizon', 'zen-scroll']) {
+  for (const art of ['param-shell', 'param-ribbon', 'param-flow', 'param-terrain', 'param-strata',
+    'photo-collage', 'glass-shards', 'glass-orbit', 'riso-plates', 'vapor-horizon', 'zen-scroll']) {
     assert.ok(engineSrc.includes(`'${art}': art`), `${art} art missing`);
   }
+});
+
+/* 19. 气象 → 形态：同一流派在平静/风暴数据下结构参数必须变化，而不是只换颜色 */
+test('weather morphology changes structure, not only colour', () => {
+  const pal = { bg: '#101014', ink: '#ece7dc', accent: '#f2603c', accent2: '#4c9ea8', mode: 'dark', accentBudget: 0.06 };
+  const calm = weatherSignature({ temp: 23, hum: 38, wind: 2, windDeg: 20, precip: 0, cloudCover: 8, code: 1, cond: '晴' });
+  const storm = weatherSignature({ temp: 9, hum: 93, wind: 24, windDeg: 205, precip: 6.4, cloudCover: 97, code: 63, cond: '雨' });
+  assert.ok(calm.precip === 0, 'dry day precip');
+  assert.ok(storm.rain > 0.5 && calm.rain === 0, 'precip maps to rain strength');
+  assert.ok(storm.windRad !== null && calm.windRad !== null, 'wind direction maps to radians');
+  const box = { x: 28, y: 96, w: 504, h: 260 };
+  for (const kind of ['param-shell', 'param-ribbon', 'param-flow', 'param-terrain', 'param-strata']) {
+    const a = buildArt(kind, calm, pal, `wx:${kind}`, { titleBox: box });
+    const b = buildArt(kind, storm, pal, `wx:${kind}`, { titleBox: box });
+    assert.equal(a.kind, kind);
+    assert.ok(a.svg.startsWith('<svg') && a.svg.length > 700, `${kind} draws something`);
+    assert.notDeepEqual(a.params, b.params, `${kind} params ignore weather`);
+    for (const [k, v] of Object.entries(a.params)) assert.ok(Number.isFinite(v), `${kind}.${k} not finite`);
+    for (const svg of [a.svg, b.svg]) {
+      assert.ok(!/\b(NaN|undefined|Infinity)\b/.test(svg), `${kind} emits invalid numbers`);
+      assert.ok(!/(?:src|href)="https?:/i.test(svg), `${kind} links external media`);
+    }
+  }
+  // 摄影拼贴：没素材 → 退回孔版，不伪造照片；有素材 → 真正的裁切拼贴。
+  const noMat = buildArt('photo-collage', calm, pal, 'wx:pc', { titleBox: box });
+  assert.equal(noMat.kind, 'riso-plates', 'no material must degrade to riso, not fake a photo');
+  const withMat = buildArt('photo-collage', storm, pal, 'wx:pc', {
+    titleBox: box,
+    material: { id: 'arch-skyline', file: 'assets/materials/architecture/arch-skyline.webp' },
+  });
+  assert.equal(withMat.kind, 'photo-collage');
+  assert.ok(withMat.photoBoxes.length >= 2, 'collage has panels');
+  assert.ok(withMat.svg.includes('preserveAspectRatio="xMidYMid slice"'), 'photo is cropped, not stretched');
+  assert.ok(withMat.svg.includes('mix-blend-mode'), 'duotone lives in the print system');
 });
 
 if (failures.length) {

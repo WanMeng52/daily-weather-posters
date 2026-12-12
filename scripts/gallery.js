@@ -171,7 +171,7 @@
     return Promise.all([
       fetchJSON('archive/manifest.json'),
       fetchJSON('manifesto.json').catch(function () { return null; }),
-      fetchJSON('lab/index.json').catch(function () { return null; })
+      fetchJSON('lab/index.json?v=530').catch(function () { return null; })
     ]).then(function (res) {
       if (token !== runToken) return;
       var doc = res[0];

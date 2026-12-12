@@ -327,9 +327,9 @@ test('material preview index links point at existing files', () => {
 
 test('lab index is a separate, self-describing dataset outside the manifest', () => {
   const lab = JSON.parse(readFileSync(join(root, 'lab/index.json'), 'utf8'));
-  assert.equal(lab.version, '5.2.0');
+  assert.equal(lab.version, '5.3.0');
   assert.equal(lab.simulatedWeather, true);
-  assert.equal(lab.items.length, 6);
+  assert.equal(lab.items.length, 15);
 
   assert.ok(manifest.entries.length > 0);
   assert.ok(manifest.entries.every((e) => !String(e.file).startsWith('lab/') && !String(e.src || '').includes('lab/posters')),
@@ -344,19 +344,29 @@ test('lab index is a separate, self-describing dataset outside the manifest', ()
     assert.ok(item.style && item.styleZh);
   }
   assert.deepEqual(lab.items.map((i) => i.style),
-    ['parametric', 'parametric', 'risograph', 'glassmorphism', 'oriental-min', 'vaporwave']);
+    ['parametric', 'parametric', 'risograph', 'glassmorphism', 'oriental-min', 'vaporwave',
+      'parametric', 'parametric', 'parametric', 'parametric', 'parametric', 'parametric',
+      'risograph', 'risograph', 'risograph']);
   assert.deepEqual(lab.items.map((i) => i.art),
-    ['param-shell', 'param-terrain', 'riso-plates', 'glass-shards', 'zen-scroll', 'vapor-horizon']);
+    ['param-shell', 'param-terrain', 'riso-plates', 'glass-shards', 'zen-scroll', 'vapor-horizon',
+      'param-shell', 'param-ribbon', 'param-flow', 'param-flow', 'param-terrain', 'param-strata',
+      'photo-collage', 'photo-collage', 'photo-collage']);
+  assert.deepEqual([...new Set(lab.items.slice(6).map((i) => i.direction))],
+    ['参数化曲面', '气象流场', '空间地貌', '摄影拼贴']);
+  assert.ok(lab.items.slice(6).filter((i) => i.art === 'photo-collage').every((i) => i.material),
+    'every collage keeps a real material attribution');
 });
 
-test('lab publish replaces the folder instead of accumulating files', () => {
+test('lab publish appends without deleting history', () => {
   const script = readFileSync(join(root, 'scripts/v5_lab_showcase.mjs'), 'utf8');
-  assert.ok(script.includes("readdirSync(OUT)") && script.includes('unlinkSync'),
-    'showcase must clear old lab posters so experiments never pile up');
+  assert.ok(!script.includes('unlinkSync') && !script.includes('readdirSync(OUT)'),
+    'showcase must not delete existing lab posters');
+  assert.ok(script.includes("readFileSync(INDEX") && script.includes('...old, ...fresh'),
+    'showcase merges previous lab items instead of replacing them');
   assert.ok(script.includes("writeFileSync(INDEX"),
     'showcase owns lab/index.json');
   const files = readdirSync(join(root, 'lab/posters')).filter((n) => n.endsWith('.html'));
-  assert.equal(files.length, 6);
+  assert.equal(files.length, 15);
 });
 
 test('archive page exposes the collapsible preview entry and versioned assets', () => {
@@ -365,12 +375,12 @@ test('archive page exposes the collapsible preview entry and versioned assets', 
   assert.ok(html.includes('id="gal-lab-grid"'));
   assert.ok(/id="gal-lab-body"[^>]*hidden/.test(html), 'preview body starts collapsed');
   assert.ok(html.includes('styles/gallery.css?v=453'), 'gallery css is cache-versioned');
-  assert.ok(html.includes('scripts/gallery.js?v=522'));
+  assert.ok(html.includes('scripts/gallery.js?v=526'));
   assert.ok(html.includes('scripts/gallery-core.js?v=522'));
   assert.ok(html.includes('scripts/poster-frame.js?v=522'));
 
   const js = readFileSync(join(root, 'scripts/gallery.js'), 'utf8');
-  assert.ok(js.includes("fetchJSON('lab/index.json')"));
+  assert.ok(js.includes("fetchJSON('lab/index.json?v=530')"));
   assert.ok(js.includes('viewer.list'), 'viewer navigates whichever list opened it');
   assert.ok(js.includes('{ list: labEntries }'), 'lab cards open the shared viewer');
   assert.ok(js.includes('function srcOf'), 'lab src and archive src share one resolver');
