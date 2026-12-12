@@ -618,9 +618,30 @@
     if (reduce) boot.classList.add('is-reduced');
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
+  /* 由 page-shell 以 iframe 打开时（站内软导航）：首页封面已经看过一次，
+     直接把封面收起，避免每次切换回首页都要求再次点击进入。 */
+  function skipCover() {
+    visible = false;
+    entering = false;
+    clearTimeout(hideTimer);
+    boot.classList.add('is-hidden');
+    boot.setAttribute('aria-hidden', 'true');
+    boot.classList.remove('is-leaving');
+    body.classList.remove('is-booting');
+    body.classList.remove('boot-open');
+    lockMain(false);
+    if (engine && engineReady) engine.exit();
+    if (engine) engine.setActive(false);
+  }
+
+  function start() {
     init();
+    if (window.HJ_EMBED) skipCover();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
   }
 })();
