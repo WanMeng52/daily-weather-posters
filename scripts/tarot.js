@@ -98,6 +98,46 @@
   /* ---------------------------- parametric art -------------------------- */
 
   /**
+   * Original geometric sigils — one per reading, never a shared stock glyph.
+   * LOVE: two interlocking orbits around a vertical axis.
+   * CAREER: a stepped monolith / ziggurat cross-section.
+   * WEALTH: nested diamonds with four fixed nodes.
+   * Drawn in the same silver hairline language as the astrolabe.
+   */
+  function sigilSvg(index, scale, opacity, width) {
+    var g = 'tarot-silver-' + index;
+    var out = ['<g transform="translate(150 350) scale(' + scale + ')" opacity="' + opacity +
+      '" fill="none" stroke="url(#' + g + ')" stroke-width="' + width +
+      '" stroke-linecap="round" stroke-linejoin="round">'];
+
+    if (index === 0) {
+      out.push('<circle cx="-8" cy="0" r="13" opacity=".7"/>');
+      out.push('<circle cx="8" cy="0" r="13" opacity=".7"/>');
+      out.push('<path d="M 0 -20 V 20" opacity=".34"/>');
+      out.push('<path d="M 0 -4.5 L 4.5 0 L 0 4.5 L -4.5 0 Z" fill="url(#' + g + ')" stroke="none" opacity=".9"/>');
+      out.push('<circle cx="0" cy="-20" r="1.4" fill="url(#' + g + ')" stroke="none"/>');
+      out.push('<circle cx="0" cy="20" r="1.4" fill="url(#' + g + ')" stroke="none"/>');
+    } else if (index === 1) {
+      out.push('<circle r="23" opacity=".26" stroke-dasharray="1 4"/>');
+      out.push('<path d="M 0 -18 L 11 -12 L 11 -3 L 18 1 L 18 9 L 11 9 L 11 17 L 0 21 L -11 17 L -11 9 L -18 9 L -18 1 L -11 -3 L -11 -12 Z" opacity=".72"/>');
+      out.push('<path d="M 0 -18 V 21 M -11 9 H 11" opacity=".32"/>');
+      out.push('<path d="M -6 -9 L 0 -13 L 6 -9" opacity=".55"/>');
+      out.push('<circle cx="0" cy="0" r="1.7" fill="url(#' + g + ')" stroke="none" opacity=".9"/>');
+    } else {
+      out.push('<path d="M 0 -20 L 20 0 L 0 20 L -20 0 Z" opacity=".7"/>');
+      out.push('<path d="M 0 -11 L 11 0 L 0 11 L -11 0 Z" opacity=".46"/>');
+      out.push('<path d="M 0 -20 V 20 M -20 0 H 20" opacity=".16"/>');
+      out.push('<circle cx="0" cy="-20" r="2" fill="url(#' + g + ')" stroke="none" opacity=".9"/>');
+      out.push('<circle cx="20" cy="0" r="2" fill="url(#' + g + ')" stroke="none" opacity=".9"/>');
+      out.push('<circle cx="0" cy="20" r="2" fill="url(#' + g + ')" stroke="none" opacity=".9"/>');
+      out.push('<circle cx="-20" cy="0" r="2" fill="url(#' + g + ')" stroke="none" opacity=".9"/>');
+    }
+
+    out.push('</g>');
+    return out.join('');
+  }
+
+  /**
    * Silver engraved astrolabe, generated from per-card parameters: ring radii,
    * tick density, spoke count and ruler cadence differ, while the shared
    * geometry (vertical axis, concentric rings, calibration edges) stays the
@@ -131,6 +171,19 @@
       out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + radius.toFixed(2) + '" opacity="' + opacity + '"' + dash + '/>');
     }
 
+    /* micro-guilloché: hair-fine dashed rings read as lathe engraving, not UI */
+    var micro = [
+      [89.6, '.20', '0.55 2.1'],
+      [87.7, '.13', '1.1 2.6'],
+      [66.4, '.17', '0.5 1.8'],
+      [64.5, '.11', '1.4 3.2']
+    ];
+    for (var m = 0; m < micro.length; m += 1) {
+      out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + micro[m][0] +
+        '" stroke-width="0.45" stroke-dasharray="' + micro[m][2] +
+        '" opacity="' + micro[m][1] + '"/>');
+    }
+
     /* outer tick ring: thinner ticks every 5°, longer every 30° */
     var ticks = 72;
     for (var i = 0; i < ticks; i += 1) {
@@ -153,10 +206,10 @@
         ' L ' + (cx + Math.cos(a) * rings[0]).toFixed(2) + ' ' + (cy + Math.sin(a) * rings[0]).toFixed(2) + '" opacity=".17"/>');
     }
 
-    /* core crosshair */
-    out.push('<circle cx="' + cx + '" cy="' + cy + '" r="5.2" opacity=".78"/>');
-    out.push('<path d="M 138 350 H 162 M 150 338 V 362" opacity=".5"/>');
-    out.push('<circle cx="' + cx + '" cy="' + cy + '" r="1.5" fill="url(#tarot-silver-' + index + ')" stroke="none"/>');
+    /* core: a ghost sigil for depth, then the engraved reading glyph */
+    out.push(sigilSvg(index, 2.45, .075, .55));
+    out.push('<circle cx="' + cx + '" cy="' + cy + '" r="27" opacity=".2"/>');
+    out.push(sigilSvg(index, 1, .86, .9));
 
     /* four diamond markers on the diagonal */
     var diag = Math.PI / 4;
@@ -343,6 +396,7 @@
 
     card.setAttribute('data-state', next);
     card.classList.add('is-flipped');
+    if (next === 'flipping') card.classList.add('is-drawing');
     card.setAttribute('aria-pressed', 'true');
     card.setAttribute('aria-label', def.zh + ' / ' + def.en + ' 赛博塔罗，已翻开');
     setFaceAccessibility(card, true);
@@ -359,14 +413,17 @@
           card.setAttribute('data-state', 'front');
           card.classList.add('is-settled');
         }
+        card.classList.remove('is-drawing');
       }, 920);
     } else {
       card.classList.add('is-settled');
+      card.classList.remove('is-drawing');
     }
   }
 
   /** Restore an already-revealed card without replaying the 3D animation. */
   function restoreCard(card, def) {
+    card.classList.remove('is-drawing');
     card.classList.add('no-anim', 'is-flipped', 'is-settled');
     card.setAttribute('data-state', 'front');
     card.setAttribute('aria-pressed', 'true');

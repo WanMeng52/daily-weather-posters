@@ -239,6 +239,7 @@
   justify-content: space-between;
   padding: 18px;
   background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .016) 0 1px, transparent 1px 4px),
     radial-gradient(120% 82% at 50% 6%, rgba(238, 245, 255, .075), transparent 56%),
     radial-gradient(90% 70% at 50% 102%, rgba(178, 214, 255, .05), transparent 60%),
     var(--t-black);
@@ -246,6 +247,7 @@
   box-shadow:
     inset 0 0 0 1px rgba(0, 0, 0, .82),
     inset 0 1px 0 rgba(255, 255, 255, .1),
+    inset 0 0 80px rgba(0, 0, 0, .5),
     0 18px 46px -30px rgba(0, 0, 0, .9);
   color: var(--t-ink);
   font-family: var(--t-mono);
@@ -307,21 +309,38 @@
   z-index: 3;
   display: block;
   pointer-events: none;
-  opacity: .42;
+  opacity: .38;
   mix-blend-mode: screen;
   background:
-    conic-gradient(from calc(205deg + var(--holo-turn, 0deg)) at 50% 42%,
-      transparent 0 15%,
-      rgba(158, 205, 255, .20) 21%,
-      rgba(236, 170, 255, .16) 29%,
-      transparent 37%,
-      rgba(160, 255, 225, .15) 58%,
-      transparent 68%,
-      rgba(255, 219, 168, .13) 84%,
-      transparent 94%),
-    linear-gradient(112deg, transparent 34%, rgba(255, 255, 255, .11) 49%, transparent 64%);
+    conic-gradient(from calc(200deg + var(--holo-turn, 0deg)) at 50% 42%,
+      transparent 0 13%,
+      rgba(150, 198, 255, .22) 19%,
+      rgba(236, 168, 255, .17) 27%,
+      transparent 35%,
+      rgba(255, 214, 160, .10) 44%,
+      transparent 51%,
+      rgba(152, 255, 225, .16) 61%,
+      transparent 69%,
+      rgba(185, 168, 255, .11) 78%,
+      transparent 87%,
+      rgba(160, 215, 255, .09) 93%,
+      transparent 100%),
+    linear-gradient(108deg, transparent 34%, rgba(255, 255, 255, .12) 49%, transparent 64%);
   -webkit-mask-image: radial-gradient(130% 96% at var(--gx, 50%) var(--gy, 50%), #000 0 32%, rgba(0, 0, 0, .38) 66%, transparent 92%);
   mask-image: radial-gradient(130% 96% at var(--gx, 50%) var(--gy, 50%), #000 0 32%, rgba(0, 0, 0, .38) 66%, transparent 92%);
+}
+
+/* ultra-fine diffraction grating, kept subordinate to the broad film */
+.tarot-holo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(calc(102deg + var(--holo-turn, 0deg)),
+    rgba(220, 240, 255, .16) 0 1px,
+    transparent 1px 3px);
+  opacity: .42;
+  mix-blend-mode: screen;
+  pointer-events: none;
 }
 
 .tarot-card[data-id="career"] .tarot-holo {
@@ -339,12 +358,15 @@
   z-index: 4;
   display: block;
   pointer-events: none;
-  opacity: .62;
+  opacity: .58;
   mix-blend-mode: screen;
-  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 42%),
-    rgba(255, 255, 255, .15),
-    rgba(255, 255, 255, .05) 26%,
-    transparent 54%);
+  background:
+    radial-gradient(ellipse 34% 15% at var(--gx, 50%) var(--gy, 42%),
+      rgba(255, 255, 255, .28),
+      transparent 66%),
+    radial-gradient(circle at var(--gx, 50%) var(--gy, 42%),
+      rgba(255, 255, 255, .10),
+      transparent 56%);
 }
 
 .tarot-sec.tarot-lite .tarot-holo {
@@ -353,6 +375,22 @@
 
 .tarot-sec.tarot-lite .tarot-glare {
   display: none;
+}
+
+/* one restrained diffraction flare while the card turns */
+.tarot-card.is-drawing .tarot-holo {
+  animation: tarot-holo-draw .92s cubic-bezier(.16, .74, .16, 1) both;
+}
+
+@keyframes tarot-holo-draw {
+  0% { opacity: .30; }
+  22% { opacity: .62; }
+  100% { opacity: .38; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tarot-card:not(.is-flipped):hover .tarot-holo { opacity: .46; }
+  .tarot-card:not(.is-flipped):hover .tarot-glare { opacity: .68; }
 }
 
 /* engraved labels */
@@ -391,6 +429,9 @@
   transform: rotateY(180deg);
   background: var(--t-black);
   border: 1px solid rgba(226, 233, 242, .3);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .035),
+    0 28px 60px -40px rgba(0, 0, 0, .95);
   color: #FFFFFF;
   font-family: var(--t-mono);
 }
@@ -413,7 +454,8 @@
   position: absolute;
   inset: 0;
   z-index: 4;
-  border: 1px solid rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5);
   pointer-events: none;
 }
 
@@ -477,7 +519,9 @@
   min-height: 0;
   padding: 13px 15px 15px;
   overflow-y: auto;
-  background: linear-gradient(180deg, #0A0B0D 0%, #050506 100%);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .028), transparent 22%),
+    linear-gradient(180deg, #0A0B0D 0%, #050506 100%);
   border-top: 1px solid color-mix(in srgb, var(--accent-color, #CCFF00) 52%, transparent);
   scrollbar-width: none;
 }
@@ -497,7 +541,7 @@
   font-size: 13px;
   font-weight: 700;
   line-height: 1.45;
-  letter-spacing: .04em;
+  letter-spacing: .025em;
   color: var(--accent-color, #CCFF00);
   white-space: normal;
 }
@@ -518,6 +562,8 @@
   line-height: 1.5;
   letter-spacing: .1em;
   color: var(--t-silver-2);
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, .06);
 }
 
 .tarot-date {
@@ -554,6 +600,7 @@
   line-height: 1.5;
   letter-spacing: .14em;
   color: var(--t-silver-3);
+  padding-top: 2px;
   overflow-wrap: anywhere;
 }
 
@@ -712,6 +759,10 @@
 
   .tarot-holo {
     opacity: .26;
+  }
+
+  .tarot-card.is-drawing .tarot-holo {
+    animation: none;
   }
 
   .tarot-glare {
