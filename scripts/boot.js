@@ -59,6 +59,7 @@
   var reduce = reducedMQ.matches;
   var engine = null;
   var engineReady = false;
+  var clockTimer = 0;
   var desiredMode = null;
   var envState = null;
   var activeTier = null;
@@ -470,7 +471,7 @@
   /* ---------------- clock ---------------- */
 
   function startClock() {
-    if (!el.clock) return;
+    if (!el.clock || clockTimer) return;
     var fmt = null;
     try {
       fmt = new Intl.DateTimeFormat('en-GB', {
@@ -490,7 +491,7 @@
       setText(el.clock, text);
     }
     tick();
-    setInterval(tick, 1000);
+    clockTimer = setInterval(tick, 1000);
   }
 
   /* ---------------- archive counter ---------------- */
@@ -633,6 +634,23 @@
     if (engine && engineReady) engine.exit();
     if (engine) engine.setActive(false);
   }
+
+  /* page-shell 覆盖宿主时（文档仍 visible）显式停掉 Three.js 渲染循环，
+     返回宿主时若封面已收起则恢复。 */
+  document.addEventListener('hj:shell', function (event) {
+    var hidden = !!(event.detail && event.detail.hidden);
+    if (hidden) {
+      if (clockTimer) { clearInterval(clockTimer); clockTimer = 0; }
+    } else if (!clockTimer) {
+      startClock();
+    }
+    if (!engine || !engineReady) return;
+    if (hidden) {
+      engine.setActive(false);
+    } else if (!visible) {
+      engine.setActive(true);
+    }
+  });
 
   function start() {
     init();

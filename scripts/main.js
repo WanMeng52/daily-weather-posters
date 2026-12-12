@@ -213,6 +213,12 @@
       if (document.hidden && t) { clearInterval(t); t = null; }
       else if (!document.hidden && !t) { t = setInterval(tick, 1000); }
     });
+    /* page-shell 覆盖宿主时文档仍 visible：显式停掉每秒 HUD 时钟 */
+    document.addEventListener('hj:shell', function (event) {
+      var hidden = !!(event.detail && event.detail.hidden);
+      if (hidden && t) { clearInterval(t); t = null; }
+      else if (!hidden && !t && !document.hidden) { tick(); t = setInterval(tick, 1000); }
+    });
   }
 
   /* ============================================================

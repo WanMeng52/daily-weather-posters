@@ -37,6 +37,17 @@
   var timer = 0;
   var loadSeq = 0;
   var pendingUrl = '';
+  var hostPaused = false;
+
+  /* 宿主被 iframe 覆盖时通知各渲染模块暂停（文档仍是 visible，浏览器不会自动停） */
+  function setHostPaused(paused) {
+    if (paused === hostPaused) return;
+    hostPaused = paused;
+    window.HJ_SHELL_HIDDEN = paused;
+    try {
+      document.dispatchEvent(new CustomEvent('hj:shell', { detail: { hidden: paused } }));
+    } catch (err) { /* 老浏览器无 CustomEvent */ }
+  }
 
   function softPath(pathname) {
     var name = String(pathname || '').split('/').pop() || 'index.html';
@@ -91,6 +102,7 @@
     frame.style.pointerEvents = 'auto';
     document.documentElement.classList.add('hj-frame-open');
     document.documentElement.style.overflow = 'hidden';
+    setHostPaused(true);
   }
 
   function hideFrame() {
@@ -100,6 +112,16 @@
     document.documentElement.classList.remove('hj-frame-open');
     document.documentElement.style.overflow = '';
     if (hostTitle) document.title = hostTitle;
+    setHostPaused(false);
+    /* 释放隐藏 iframe 的文档与渲染资源，返回宿主时不留后台页面 */
+    try {
+      if (frame.contentWindow && typeof frame.contentWindow.HJ_EMBED_DETACH === 'function') {
+        frame.contentWindow.HJ_EMBED_DETACH();
+      }
+    } catch (err) { /* noop */ }
+    try { frame.contentWindow.location.replace('about:blank'); } catch (err) {}
+    frameUrl = '';
+    clearLoadTimer();
   }
 
   function clearLoadTimer() {

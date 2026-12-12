@@ -35,6 +35,7 @@
   var rafId = 0;
   var live = true;
   var visible = !document.hidden;
+  var shellHidden = false;
   var artObserver = null;
 
   var motionQuery = typeof window.matchMedia === 'function'
@@ -486,7 +487,7 @@
   /* --------------------------- visibility / day ------------------------- */
 
   function applyPause() {
-    var paused = !live || !visible || lite;
+    var paused = !live || !visible || lite || shellHidden;
     section.classList.toggle('is-paused', paused);
     if (paused) stopRaf(true);
   }
@@ -611,6 +612,13 @@
     visible = !document.hidden;
     if (visible) checkDay();
     applyPause();
+  });
+
+  /* page-shell 用 iframe 覆盖首页时，文档仍 visible：显式暂停卡牌物理 */
+  document.addEventListener('hj:shell', function (event) {
+    shellHidden = !!(event.detail && event.detail.hidden);
+    applyPause();
+    if (!shellHidden) startRaf();
   });
 
   window.addEventListener('focus', checkDay);

@@ -268,6 +268,45 @@ test('ambience exposes CC-BY credit for every track', () => {
   }
 });
 
+test('ambience releases iframe subscriptions and listeners on detach', () => {
+  const ctx = audioContext();
+  run(ctx, 'scripts/ambience.js');
+
+  const docEvents = {};
+  const winEvents = {};
+  const doc = {
+    addEventListener(type, fn) { (docEvents[type] ||= []).push(fn); },
+    removeEventListener(type, fn) {
+      const list = docEvents[type] || [];
+      const at = list.indexOf(fn);
+      if (at >= 0) list.splice(at, 1);
+    },
+    dispatchEvent() {}
+  };
+  const win = {
+    CustomEvent: ctx.CustomEvent,
+    addEventListener(type, fn) { (winEvents[type] ||= []).push(fn); },
+    removeEventListener(type, fn) {
+      const list = winEvents[type] || [];
+      const at = list.indexOf(fn);
+      if (at >= 0) list.splice(at, 1);
+    }
+  };
+
+  const detach = ctx.HJ_AMBIENCE.attachWindow(win, doc);
+  assert.equal(typeof detach, 'function');
+  assert.equal(docEvents.click.length, 1);
+  assert.equal(winEvents.pagehide.length, 1);
+
+  docEvents.click[0]({ target: { closest: () => ({}) }, preventDefault() {} });
+  assert.equal(ctx.__created[0].paused, false, 'iframe #amb-toggle delegates to the single controller');
+
+  detach();
+  assert.equal(docEvents.click.length, 0, 'click listener removed');
+  assert.equal(winEvents.pagehide.length, 0, 'pagehide listener removed');
+  detach(); // idempotent
+});
+
 /* --------------------------------------------------------------------------
    3 · 生命周期幂等：无对应 DOM 时 mount 不抛错、destroy 可重复
    -------------------------------------------------------------------------- */
@@ -328,6 +367,7 @@ function shellContext(pathname) {
     };
   };
   ctx.document.body.appendChild = () => {};
+  ctx.document.dispatchEvent = (ev) => { (ctx.__dispatched ||= []).push({ type: ev.type, detail: ev.detail }); };
   ctx.top = ctx;
   ctx.__calls = calls;
   return ctx;
@@ -363,6 +403,10 @@ test('page-shell loads soft pages into the embed iframe and updates history', ()
   assert.match(ctx.__frameSrc, /resources\.html\?hj_embed=1#studio$/);
   assert.equal(ctx.__calls.push.length, 1);
   assert.equal(ctx.__calls.push[0].url, '/resources.html#studio');
+  assert.equal(ctx.HJ_SHELL_HIDDEN, true, 'host render loops are told to pause');
+  const shellEvents = (ctx.__dispatched || []).filter((e) => e.type === 'hj:shell');
+  assert.equal(shellEvents.length, 1);
+  assert.equal(shellEvents[0].detail.hidden, true);
 });
 
 test('page-shell returns to the host document without reloading it', () => {
@@ -375,6 +419,10 @@ test('page-shell returns to the host document without reloading it', () => {
   assert.equal(event.defaultPrevented, true);
   assert.equal(ctx.__calls.push.length, before + 1, 'host navigation is recorded');
   assert.equal(ctx.__calls.push[before].url, '/archive.html');
+  assert.equal(ctx.HJ_SHELL_HIDDEN, false, 'host resumes when it is uncovered');
+  assert.equal(ctx.__frameSrc, 'about:blank', 'hidden iframe document is released');
+  const lastShell = (ctx.__dispatched || []).filter((e) => e.type === 'hj:shell').pop();
+  assert.equal(lastShell.detail.hidden, false);
 });
 
 test('page-shell leaves excluded and external links alone', () => {

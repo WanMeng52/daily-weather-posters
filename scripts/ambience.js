@@ -24,7 +24,7 @@
     window.HJ_EMBED = true;
     window.HJ_AMBIENCE = window.parent.HJ_AMBIENCE;
     if (typeof window.HJ_AMBIENCE.attachWindow === 'function') {
-      window.HJ_AMBIENCE.attachWindow(window, document);
+      window.HJ_EMBED_DETACH = window.HJ_AMBIENCE.attachWindow(window, document);
     }
     return;
   }
@@ -193,19 +193,31 @@
   /* iframe 内的文档无法收到宿主 document 上的事件：把状态转发过去，并把
      内嵌文档里的 #amb-toggle 委托回唯一的控制器。 */
   function attachWindow(win, doc) {
-    if (!win || !doc || !doc.addEventListener) return;
-    subscribe(function (detail) {
+    if (!win || !doc || !doc.addEventListener) return function () {};
+    var unsub = subscribe(function (detail) {
       try {
         doc.dispatchEvent(new win.CustomEvent('hj:ambience', { detail: detail }));
       } catch (e) { /* noop */ }
     });
-    doc.addEventListener('click', function (event) {
+    function onToggle(event) {
       var target = event.target;
       if (!target || !target.closest) return;
       if (!target.closest('#amb-toggle, [data-hj-audio-toggle]')) return;
       event.preventDefault();
       toggle();
-    });
+    }
+    doc.addEventListener('click', onToggle);
+    var released = false;
+    function detach() {
+      if (released) return;
+      released = true;
+      try { unsub(); } catch (e) { /* noop */ }
+      try { doc.removeEventListener('click', onToggle); } catch (e) { /* noop */ }
+      try { win.removeEventListener('pagehide', detach); } catch (e) { /* noop */ }
+    }
+    /* iframe 文档销毁前解除订阅，避免宿主控制器长期持有已卸载文档 */
+    try { win.addEventListener('pagehide', detach); } catch (e) { /* noop */ }
+    return detach;
   }
 
   function setStatus(next) {
