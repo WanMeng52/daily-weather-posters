@@ -718,6 +718,8 @@
 <link rel="stylesheet" href="styles/day-archive.css">
 <script src="scripts/i18n.js" defer></script>
 <script src="scripts/gallery-core.js?v=522" defer></script>
+<script src="scripts/weather-location.js" defer></script>
+<script src="scripts/city-picker.js" defer></script>
 <script src="scripts/tarot-core.js" defer></script>
 <script src="scripts/tarot.js" defer></script>
 <script src="scripts/cursor.js" defer></script>
@@ -973,6 +975,9 @@
     <div class="loc">
       <span class="cn" data-i18n="loc_label">地点 /</span>
       <span class="en" data-i18n="loc_city">长沙</span>
+      <button class="loc-switch" id="loc-switch" type="button"
+              aria-haspopup="dialog" aria-expanded="false" aria-controls="city-panel"
+              aria-label="切换城市，当前长沙" title="切换城市 / Change city">切换</button>
     </div>
 
     <h1><img src="logo.svg" alt="logo" style="height: 36px; width: 36px; vertical-align: middle; margin-right: 8px;"><span class="hero-title" data-i18n="hero_title" data-i18n-html>DAILY WEATHER<br><em>POSTERS</em></span></h1>

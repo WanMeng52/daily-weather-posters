@@ -27,6 +27,8 @@ import { materialPlan } from './v5/materials.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ARCDIR = join(ROOT, 'archive');
+/* V5.2.1 固定城市：每日海报只取长沙真实天气，不做 IP 定位 */
+const CITY = { id: 'changsha', zh: '长沙', en: 'CHANGSHA', lat: 28.1941, lon: 112.9823, tz: 'Asia/Shanghai' };
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=')[1] || d;
 const DRY = process.argv.includes('--dry');
 
@@ -328,7 +330,7 @@ function termLabel(t) {
 
 async function weather() {
   const url = 'https://api.open-meteo.com/v1/forecast'
-    + '?latitude=28.1941&longitude=112.9823'
+    + `?latitude=${CITY.lat}&longitude=${CITY.lon}`
     + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m'
     + '&daily=temperature_2m_max,temperature_2m_min'
     + '&timezone=Asia%2FShanghai&forecast_days=1';
@@ -1749,6 +1751,11 @@ async function main() {
   if (!DRY && !previewPath) {
     writeFileSync(join(ROOT, 'environment.json'), JSON.stringify({
       date: dateStr,
+      city: CITY.zh,
+      cityId: CITY.id,
+      lat: CITY.lat,
+      lon: CITY.lon,
+      timezone: CITY.tz,
       wx: WX_CLASS(w ? w.code : null),
       temp: w ? w.temp : null,
       cond: w ? (w.cond || (w.code != null && WMO[w.code] ? WMO[w.code][0] : '')) : '',
@@ -2604,7 +2611,7 @@ function readPosterMeta(file) {
 
 async function archiveWeather(dateStr) {
   const url = 'https://archive-api.open-meteo.com/v1/archive'
-    + '?latitude=28.1941&longitude=112.9823'
+    + `?latitude=${CITY.lat}&longitude=${CITY.lon}`
     + `&start_date=${dateStr}&end_date=${dateStr}`
     + '&daily=weather_code,temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,wind_speed_10m_max'
     + '&timezone=Asia%2FShanghai';

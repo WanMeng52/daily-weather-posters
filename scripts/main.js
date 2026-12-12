@@ -433,75 +433,52 @@
   }
 
   /* ============================================================
-     1.5 访客实时天气：IP 定位（ipwho.is）→ Open-Meteo 实时数据
-         纯静态站点可用：两个接口均免 API Key 且开放 CORS
+     1.5 访客实时天气：默认长沙，不做 IP 定位
+         城市来源：localStorage 记忆 / 手动选择 / 浏览器授权定位
+         失败时静默回退 environment.json（长沙）
      ============================================================ */
-  function cityOf(loc) {
-    var c = loc.city || loc.region || loc.country || '';
-    return String(c).toUpperCase().slice(0, 14) || 'CHANGSHA';
+  function cityWeatherUrl(city) {
+    return 'https://api.open-meteo.com/v1/forecast?latitude=' + city.lat +
+      '&longitude=' + city.lon +
+      '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code' +
+      '&hourly=temperature_2m&forecast_days=2&timezone=auto';
   }
 
-  /* IP → 经纬度 / 城市（主：ipwho.is，备：ipapi.co；两者均免密钥 + CORS） */
-  function fetchLocation() {
-    return fetch('https://ipwho.is/?lang=zh-CN', { cache: 'no-store' })
+  function refreshCityWeather(city) {
+    var W = window.HJ_WEATHER;
+    if (isIframe || !W || !city) return;
+    var c = W.normalizeCity(city) || W.defaultCity();
+    var url = W.weatherUrl ? W.weatherUrl(c) : cityWeatherUrl(c);
+    fetch(url, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (d && d.success !== false && d.latitude != null) {
-          return { lat: d.latitude, lon: d.longitude, city: d.city || d.region || '', region: d.region || '' };
-        }
-        throw new Error('ipwho');
-      })
-      .catch(function () {
-        return fetch('https://get.geojs.io/v1/ip/geo.json', { cache: 'no-store' })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (d) {
-            if (!d) return null;
-            var lat = parseFloat(d.latitude), lon = parseFloat(d.longitude);
-            if (isNaN(lat) || isNaN(lon)) return null;
-            return { lat: lat, lon: lon, city: d.city || d.region || '', region: d.region || '' };
-          })
-          .catch(function () { return null; });
-      });
-  }
-
-  function bootVisitorWeather() {
-    if (isIframe) return;
-    fetchLocation()
-      .then(function (loc) {
-        if (!loc) return null;
-        var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat +
-          '&longitude=' + loc.lon +
-          '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code' +
-          '&hourly=temperature_2m&forecast_days=2&timezone=auto';
-        return fetch(url, { cache: 'no-store' })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (w) {
-            var c = (w && w.current) || {};
-            if (c.temperature_2m == null) return null;
-            /* 未来 24h 温度：hourly 从当日 00:00 开始，取当前小时起 24 个点 */
-            var hourly = [];
-            if (w.hourly && w.hourly.temperature_2m && w.hourly.temperature_2m.length) {
-              var from = new Date().getHours();
-              hourly = w.hourly.temperature_2m.slice(from, from + 24).map(function (v) {
-                return Math.round(v * 10) / 10;
-              });
-            }
-            return {
-              wx: wxOf(c.weather_code),
-              code: c.weather_code,
-              temp: Math.round(c.temperature_2m * 10) / 10,
-              hum: c.relative_humidity_2m != null ? Math.round(c.relative_humidity_2m) : null,
-              wind: c.wind_speed_10m != null ? Math.round(c.wind_speed_10m) : null,
-              dir: c.wind_direction_10m != null ? Math.round(c.wind_direction_10m) : null,
-              cond: condOf(c.weather_code),
-              city: cityOf({ city: loc.city, region: loc.region }),
-              cityRaw: String(loc.city || loc.region || '').trim(),
-              lat: loc.lat,
-              lon: loc.lon,
-              hourly: hourly,
-              source: 'open-meteo'
-            };
+      .then(function (w) {
+        var cur = (w && w.current) || {};
+        if (cur.temperature_2m == null) return null;
+        /* 未来 24h 温度：hourly 从当日 00:00 开始，取当前小时起 24 个点 */
+        var hourly = [];
+        if (w.hourly && w.hourly.temperature_2m && w.hourly.temperature_2m.length) {
+          var from = new Date().getHours();
+          hourly = w.hourly.temperature_2m.slice(from, from + 24).map(function (v) {
+            return Math.round(v * 10) / 10;
           });
+        }
+        return {
+          wx: wxOf(cur.weather_code),
+          code: cur.weather_code,
+          temp: Math.round(cur.temperature_2m * 10) / 10,
+          hum: cur.relative_humidity_2m != null ? Math.round(cur.relative_humidity_2m) : null,
+          wind: cur.wind_speed_10m != null ? Math.round(cur.wind_speed_10m) : null,
+          dir: cur.wind_direction_10m != null ? Math.round(cur.wind_direction_10m) : null,
+          cond: condOf(cur.weather_code),
+          city: W.tabName(c),
+          cityRaw: W.displayName(c),
+          cityId: c.id,
+          lat: c.lat,
+          lon: c.lon,
+          timezone: (w && w.timezone) || c.tz || 'Asia/Shanghai',
+          hourly: hourly,
+          source: 'open-meteo'
+        };
       })
       .then(function (env) {
         if (!env) return;
@@ -509,6 +486,16 @@
         applyEnvironment(env);
       })
       .catch(function () { /* 静默回退到 environment.json（长沙） */ });
+  }
+
+  function bootCityWeather() {
+    var W = window.HJ_WEATHER;
+    var city = W ? W.resolveCity() : null;
+    if (city) refreshCityWeather(city);
+    document.addEventListener('hj:citychange', function (ev) {
+      var next = ev && ev.detail && ev.detail.city;
+      if (next) refreshCityWeather(next);
+    });
   }
 
   /* ============================================================
@@ -783,7 +770,7 @@
      ============================================================ */
   function boot() {
     bootHud();
-    bootVisitorWeather();
+    bootCityWeather();
     window.addEventListener('hj:langchange', function () {
       if (document.querySelector('.loc')) renderHud();
     });

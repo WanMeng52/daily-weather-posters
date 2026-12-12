@@ -236,6 +236,28 @@ header h1 img {
   text-transform: uppercase;
 }
 
+/* 城市切换：地点条末尾的小按钮，沿用单一荧光绿强调 */
+.loc-switch {
+  align-self: center;
+  margin-left: 2px;
+  padding: 2px 7px;
+  border: 1px solid rgba(245, 246, 244, .22);
+  background: transparent;
+  color: var(--dim);
+  font-family: var(--v4-mono);
+  font-size: 9px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color .2s, color .2s;
+}
+.loc-switch:hover,
+.loc-switch:focus-visible {
+  border-color: #CCFF00;
+  color: var(--ink);
+  outline: none;
+}
+
 /* ==========================================================================
    3 · SITE NAV
    ========================================================================== */
