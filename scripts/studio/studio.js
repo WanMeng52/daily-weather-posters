@@ -19,6 +19,7 @@ import {
   DEFAULT_SEED,
   DEFAULT_STYLE,
   PARAM_DEFS,
+  PARAM_HINTS,
   RENDER_MODES,
   SIZE_OPTIONS,
   STYLE_DEFS,
@@ -37,8 +38,8 @@ import {
   resolvePreset,
   sanitizeUserPreset,
   sizeById
-} from './engine.js?v=4.4.4';
-import { paintScene, sceneToSVG } from './render.js?v=4.4.4';
+} from './engine.js?v=4.8.0';
+import { paintScene, sceneToSVG } from './render.js?v=4.8.0';
 import {
   EXPORT_EDGES,
   MAX_LIBRARY_WORKS,
@@ -48,8 +49,8 @@ import {
   projectCharSize,
   projectFromState,
   serialiseProject
-} from './project.js?v=4.4.4';
-import { createHistory } from './history.js?v=4.4.4';
+} from './project.js?v=4.8.0';
+import { createHistory } from './history.js?v=4.8.0';
 
 const STORAGE_KEY = 'hjstudio.v1';
 const PRESET_KEY = 'hjstudio.presets.v1';
@@ -349,6 +350,7 @@ function initStudio(root) {
   };
 
   const sliderRefs = new Map();
+  let sliderNote = null;
   const styleRefs = new Map();
   let colorRefs = new Map();
   let modeRefs = [];
@@ -569,6 +571,8 @@ function initStudio(root) {
   function buildSliders() {
     dom.sliders.textContent = '';
     sliderRefs.clear();
+    sliderNote = createEl('p', 'studio-sliders__note');
+    dom.sliders.append(sliderNote);
 
     for (const def of PARAM_DEFS) {
       const row = createEl('div', 'studio-slider');
@@ -590,19 +594,27 @@ function initStudio(root) {
       input.step = String(def.step);
       input.setAttribute('data-studio-param', def.key);
 
-      row.append(head, input);
+      const hint = createEl('p', 'studio-slider__hint');
+      hint.id = 'studio-param-hint-' + def.key;
+
+      row.append(head, input, hint);
       dom.sliders.append(row);
-      sliderRefs.set(def.key, { input, value, def });
+      sliderRefs.set(def.key, { input, value, hint, def });
     }
   }
 
   function syncSliders() {
     const params = currentParams();
+    const hints = PARAM_HINTS[state.algo] || {};
+    if (sliderNote) sliderNote.textContent = hints.summary || '';
     for (const [key, ref] of sliderRefs) {
       const value = params[key];
       ref.input.value = String(value);
       ref.value.textContent = String(value) + (ref.def.unit || '');
       ref.input.setAttribute('aria-valuetext', ref.def.zh + ' ' + value + (ref.def.unit || ''));
+      ref.hint.textContent = hints[key] || '';
+      ref.hint.hidden = !hints[key];
+      ref.input.setAttribute('aria-describedby', 'studio-param-hint-' + key);
     }
   }
 

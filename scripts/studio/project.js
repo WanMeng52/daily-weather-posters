@@ -18,7 +18,7 @@ import {
   normalizeRenderMode,
   normalizeSeed,
   normalizeStyle
-} from './engine.js?v=4.4.4';
+} from './engine.js?v=4.8.0';
 
 export const PROJECT_FORMAT = 'hj-poster-studio';
 export const PROJECT_VERSION = 1;

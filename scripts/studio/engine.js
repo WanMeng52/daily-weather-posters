@@ -42,6 +42,62 @@ export const COLOR_DEFS = [
   { key: 'accent', zh: '强调', en: 'ACCENT' }
 ];
 
+/**
+ * Per-algorithm parameter meaning. The five sliders are shared across all six
+ * algorithms, but each one drives a different structural quantity; the studio
+ * surfaces these notes so a change can be made with intent instead of by trial.
+ */
+export const PARAM_HINTS = {
+  flow: {
+    summary: '势流场：漂移角决定整体方向，涡核形成局部聚散与流线束。',
+    density: '流线数量与种子密度',
+    amplitude: '涡旋强度与流线弯曲',
+    scale: '漂移速度与涡核间距',
+    rotation: '主方向角',
+    complexity: '涡核数量与积分步数'
+  },
+  topo: {
+    summary: '等值线地图：域扭曲塑造山脊与谷地，每五级索引曲线加粗。',
+    density: '等高线级数',
+    amplitude: '高差与域扭曲强度',
+    scale: '地形频率与尺度',
+    rotation: '地形旋转',
+    complexity: '采样网格与八度'
+  },
+  modular: {
+    summary: '构成场：旋涡角度统一模块朝向，场区决定模块家族与尺度层级。',
+    density: '网格密度',
+    amplitude: '场扰动与摆位偏移',
+    scale: '模块尺度',
+    rotation: '整体旋转',
+    complexity: '模块家族数与结构复杂度'
+  },
+  silk: {
+    summary: '三股共享螺距的连续带束，截面卷曲形成张力与空间雕塑。',
+    density: '截面数量',
+    amplitude: '带束摆幅与褶皱',
+    scale: '整体尺度',
+    rotation: '初始扭转角',
+    complexity: '扭转圈数与截面细分'
+  },
+  terrain: {
+    summary: '等轴测地貌：域扭曲高度场、分层剖切与索引等高线。',
+    density: '等高线层数',
+    amplitude: '高差与山脊强度',
+    scale: '地貌频率',
+    rotation: '地貌朝向',
+    complexity: '网格精度、八度与剖切位置'
+  },
+  arch: {
+    summary: '连续体量：环院基座、受扭塔楼、退台层次与参数化表皮。',
+    density: '塔楼数量与层数',
+    amplitude: '塔楼高度与倾斜',
+    scale: '场地与体量尺度',
+    rotation: '场地朝向与扭转方向',
+    complexity: '平面边数、层数与表皮密度'
+  }
+};
+
 export const SIZE_OPTIONS = [
   { id: 'square', label: '1:1', zh: '方形', w: 1600, h: 1600 },
   { id: 'portrait', label: '4:5', zh: '竖版', w: 1440, h: 1800 },
@@ -217,7 +273,7 @@ export const ALGORITHMS = {
         nameEn: 'SILVER VEIL',
         params: { density: 48, amplitude: 24, scale: 62, rotation: 0, complexity: 6 },
         colors: { bg: '#08090a', ink: '#efece3', accent: '#ccff00' },
-        renderMode: 'hybrid'
+        renderMode: 'wireframe'
       },
       {
         id: 'silk-glacier',
@@ -264,7 +320,7 @@ export const ALGORITHMS = {
         nameEn: 'GLACIER FIELD',
         params: { density: 78, amplitude: 54, scale: 70, rotation: 28, complexity: 8 },
         colors: { bg: '#050a0d', ink: '#dce9f1', accent: '#7fd4ff' },
-        renderMode: 'hybrid'
+        renderMode: 'wireframe'
       },
       {
         id: 'terrain-cinnabar',
@@ -311,7 +367,7 @@ export const ALGORITHMS = {
         nameEn: 'ACID PLATEAU',
         params: { density: 54, amplitude: 62, scale: 46, rotation: 45, complexity: 7 },
         colors: { bg: '#0a0b08', ink: '#f4f4ee', accent: '#ccff00' },
-        renderMode: 'solid'
+        renderMode: 'wireframe'
       }
     ]
   }
@@ -401,6 +457,60 @@ function fbm(x, y, seed, octaves) {
     freq *= 2.02;
   }
   return sum / norm;
+}
+
+/**
+ * Shrink (never enlarge) a finished composition so it keeps a deliberate margin
+ * inside the frame. Builders work in their own natural units; this is the last
+ * guard that no projection change can push a composition into the bleed.
+ */
+function fitComposition(paths, aspect, bounds) {
+  const box = bounds || {};
+  const left = box.left == null ? 0.05 : box.left;
+  const right = aspect - (box.right == null ? 0.05 : box.right);
+  const top = box.top == null ? 0.13 : box.top;
+  const bottom = box.bottom == null ? 0.91 : box.bottom;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  for (const path of paths) {
+    for (const line of path.lines) {
+      for (const point of line) {
+        if (point[0] < minX) minX = point[0];
+        if (point[0] > maxX) maxX = point[0];
+        if (point[1] < minY) minY = point[1];
+        if (point[1] > maxY) maxY = point[1];
+      }
+    }
+  }
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return paths;
+
+  const width = maxX - minX;
+  const height = maxY - minY;
+  const roomW = Math.max(1e-6, right - left);
+  const roomH = Math.max(1e-6, bottom - top);
+  let scale = 1;
+  if (width > roomW) scale = Math.min(scale, roomW / width);
+  if (height > roomH) scale = Math.min(scale, roomH / height);
+
+  const outside = minX < left || maxX > right || minY < top || maxY > bottom;
+  if (!outside && scale >= 1) return paths;
+
+  const sourceX = (minX + maxX) / 2;
+  const sourceY = (minY + maxY) / 2;
+  const targetX = (left + right) / 2;
+  const targetY = (top + bottom) / 2;
+  for (const path of paths) {
+    for (const line of path.lines) {
+      for (const point of line) {
+        point[0] = targetX + (point[0] - sourceX) * scale;
+        point[1] = targetY + (point[1] - sourceY) * scale;
+      }
+    }
+  }
+  return paths;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -600,50 +710,113 @@ function buildGeometry(algoId, params, seed, aspect, renderMode) {
 /* 01 · Flow Field                                                             */
 /* -------------------------------------------------------------------------- */
 
-function buildFlow(p, seed, aspect) {
-  const rng = createRng((seed ^ 0x51ed270b) >>> 0);
-  const count = Math.min(300, Math.round(26 + p.density * 2.7));
-  const steps = Math.round(48 + p.complexity * 6);
-  const stepLen = 0.0062 + p.complexity * 0.00072;
-  const field = 1.4 + p.scale * 0.075;
-  const amp = 0.3 + (p.amplitude / 100) * 1.5;
-  const rot = (p.rotation * Math.PI) / 180;
+function buildFlow(p, seed, aspect, mode = 'wireframe') {
   const paths = [];
+  const rng = createRng(seed ^ 0x9e3779b9);
+  const rot = (p.rotation * Math.PI) / 180;
+  const cosR = Math.cos(rot);
+  const sinR = Math.sin(rot);
+  const freq = 1.15 + p.scale * 0.026;
+  const warp = 0.55 + p.amplitude * 0.0085;
+  const count = Math.min(300, Math.round(30 + p.density * 2.6));
+  const steps = Math.round(52 + p.complexity * 10);
+  const stepLen = 0.0046 + p.scale * 0.000026;
+  const margin = 0.025;
+  const top = 0.135;
+  const bottom = 0.945;
+  const fieldSeed = (seed ^ 0x85ebca6b) >>> 0;
+  const eddyRng = createRng((seed ^ 0x27d4eb2f) >>> 0);
+  const eddyCount = 2 + Math.round(p.complexity * 0.45);
+  const eddies = [];
+  for (let i = 0; i < eddyCount; i++) {
+    eddies.push({
+      x: margin + eddyRng() * (aspect - margin * 2),
+      y: top + eddyRng() * (bottom - top),
+      r: 0.05 + eddyRng() * 0.15,
+      strength: (0.6 + eddyRng() * 1.6) * (0.5 + p.amplitude * 0.012),
+      sign: eddyRng() < 0.5 ? -1 : 1
+    });
+  }
 
-  for (let i = 0; i < count; i++) {
-    let x = rng() * aspect;
-    let y = rng();
-    const points = [[x, y]];
-    const accent = rng() < 0.06;
-    const width = 0.55 + rng() * 0.75;
-    const alpha = accent ? 0.82 : 0.42 + rng() * 0.36;
+  const potential = (x, y) => fbm(x * freq + 4.7, y * freq - 2.3, fieldSeed, 3);
+  const eps = 0.008;
 
-    for (let k = 0; k < steps; k++) {
-      let a = Math.sin(x * field * 1.9 + 1.7) * Math.cos(y * field * 1.55 - 0.8);
-      if (p.complexity > 2) a += 0.55 * Math.sin((x - y) * field * 2.7 + 2.1);
-      if (p.complexity > 4) a += 0.38 * Math.sin(x * field * 4.3 + y * field * 3.7 - 1.2);
-      if (p.complexity > 7) a += 0.27 * Math.cos(x * field * 6.6 - y * field * 5.4 + 0.7);
-
-      a = a * amp * Math.PI * 0.75 + rot;
-      x += Math.cos(a) * stepLen;
-      y += Math.sin(a) * stepLen;
-
-      if (x < -0.03 || x > aspect + 0.03 || y < -0.03 || y > 1.03) break;
-      points.push([x, y]);
+  // Velocity = curl of a scalar potential (so streamlines never pile up) plus a
+  // rotation-driven drift and a handful of eddies for local convergence.
+  function velocity(x, y) {
+    let vx = (potential(x, y + eps) - potential(x, y - eps)) / (2 * eps);
+    let vy = -(potential(x + eps, y) - potential(x - eps, y)) / (2 * eps);
+    const drift = 0.5 + warp * 0.6;
+    vx = vx * 0.55 + cosR * drift;
+    vy = vy * 0.55 + sinR * drift * 0.72;
+    for (const eddy of eddies) {
+      const dx = x - eddy.x;
+      const dy = y - eddy.y;
+      const d2 = dx * dx + dy * dy;
+      const fall = Math.exp(-d2 / (2 * eddy.r * eddy.r));
+      const inv = 1 / (Math.sqrt(d2) + 0.012);
+      vx += -dy * inv * eddy.strength * fall * eddy.sign;
+      vy += dx * inv * eddy.strength * fall * eddy.sign;
     }
+    return [vx, vy];
+  }
 
-    if (points.length < 3) continue;
+  // Seeds come in small bundles: neighbouring streamlines read as one ribbon
+  // instead of a dusting of unrelated marks.
+  const starts = [];
+  let baseX = margin + rng() * (aspect - margin * 2);
+  let baseY = top + rng() * (bottom - top);
+  for (let i = 0; i < count; i++) {
+    if (i % 3 === 0 || !starts.length) {
+      if (i % 7 === 0 && eddies.length) {
+        const eddy = eddies[i % eddies.length];
+        const a = rng() * Math.PI * 2;
+        const rr = eddy.r * (0.25 + rng() * 1.05);
+        baseX = eddy.x + Math.cos(a) * rr;
+        baseY = eddy.y + Math.sin(a) * rr;
+      } else {
+        baseX = margin + rng() * (aspect - margin * 2);
+        baseY = top + rng() * (bottom - top);
+      }
+    }
+    const jitter = 0.012 + rng() * 0.02;
+    starts.push([
+      clamp(baseX + (rng() - 0.5) * jitter, margin, aspect - margin),
+      clamp(baseY + (rng() - 0.5) * jitter, top, bottom)
+    ]);
+  }
+
+  for (let i = 0; i < starts.length; i++) {
+    let x = starts[i][0];
+    let y = starts[i][1];
+    const line = [[x, y]];
+    let speed = 0;
+    for (let s = 0; s < steps; s++) {
+      const v = velocity(x, y);
+      const m = Math.hypot(v[0], v[1]) || 1e-6;
+      const len = stepLen * (0.85 + Math.min(1.6, m) * 0.35);
+      x += (v[0] / m) * len;
+      y += (v[1] / m) * len;
+      if (x < margin || x > aspect - margin || y < top || y > bottom) break;
+      line.push([x, y]);
+      speed += m;
+    }
+    if (line.length < 8) continue;
+    const avg = speed / (line.length - 1);
+    const accent = rng() < 0.08;
     paths.push({
-      lines: [points],
-      stroke: accent ? 'accent' : 'ink',
+      lines: [line],
+      closed: false,
       fill: null,
-      width,
-      alpha
+      stroke: accent ? 'accent' : 'ink',
+      width: clamp(0.55 + (1 - Math.min(1, avg / 2.2)) * 0.6 + rng() * 0.25, 0.35, 1.9),
+      alpha: clamp(0.26 + rng() * 0.32 + (accent ? 0.28 : 0), 0.22, 0.92)
     });
   }
 
   return paths;
 }
+
 
 /* -------------------------------------------------------------------------- */
 /* 02 · Topography                                                             */
@@ -696,30 +869,64 @@ function edgePoint(edge, v0, v1, v2, v3, level, x0, x1, y0, y1) {
 
 function buildTopo(p, seed, aspect) {
   const G = Math.round(84 + p.complexity * 6);
-  const freq = 1.1 + p.scale * 0.085;
-  const octaves = clamp(Math.round(1 + p.complexity * 0.75), 2, 7);
-  const levels = Math.max(9, Math.round(6 + p.density * 0.28));
+  const freq = 1.05 + p.scale * 0.082;
+  const octaves = clamp(2 + Math.round(p.complexity * 0.65), 2, 7);
+  const levels = clamp(Math.round(10 + p.density * 0.15), 12, 25);
   const rot = (p.rotation * Math.PI) / 180;
-  const ampK = 0.45 + (p.amplitude / 100) * 1.25;
   const cosR = Math.cos(rot);
   const sinR = Math.sin(rot);
-  const cx = aspect / 2;
-  const cy = 0.5;
-  const values = new Float64Array((G + 1) * (G + 1));
+  const seedA = (seed ^ 0x51ed270b) >>> 0;
+  const seedB = (seed ^ 0x2545f491) >>> 0;
+  const peakRng = createRng((seed ^ 0x7f4a7c15) >>> 0);
+  const peakU = -0.22 + peakRng() * 0.36;
+  const peakV = -0.22 + peakRng() * 0.36;
+  const peakR = 0.16 + peakRng() * 0.2;
+  const warp = 0.03 + p.amplitude * 0.0016;
+  const amp = 0.42 + p.amplitude * 0.009;
+  const left = 0.03;
+  const right = aspect - 0.03;
+  const top = 0.13;
+  const bottom = 0.94;
 
-  for (let j = 0; j <= G; j++) {
-    for (let i = 0; i <= G; i++) {
-      let x = (i / G) * aspect;
-      let y = j / G;
-      if (rot) {
-        const rx = x - cx;
-        const ry = y - cy;
-        x = rx * cosR - ry * sinR + cx;
-        y = rx * sinR + ry * cosR + cy;
-      }
-      let v = fbm(x * freq + 3.17, y * freq + 8.41, seed, octaves);
-      v = 0.5 + (v - 0.5) * ampK;
-      values[j * (G + 1) + i] = v;
+  // Height field: warped domain + anisotropic sampling so ridges have a real
+  // direction, plus one massif and one basin for a legible landform.
+  const grid = [];
+  let maxH = -Infinity;
+  let minH = Infinity;
+  for (let j = 0; j < G; j++) {
+    const row = [];
+    const v0 = j / (G - 1);
+    for (let i = 0; i < G; i++) {
+      const u0 = i / (G - 1);
+      let u = u0 - 0.5;
+      let v = v0 - 0.5;
+      const wx = fbm(u * 1.9 + 13.7, v * 1.8 - 5.1, seedA, 3) - 0.5;
+      const wy = fbm(u * 1.7 - 9.3, v * 2.1 + 7.9, seedB, 3) - 0.5;
+      u += wx * warp * 2.4;
+      v += wy * warp * 2.4;
+      const cs = u * cosR - v * sinR;
+      const sn = u * sinR + v * cosR;
+      const stretch = 0.72 + 0.4 * Math.sin(rot + 1.1);
+      const n1 = fbm(cs * freq, sn * freq * stretch, seedA, octaves);
+      const raw = fbm(cs * freq * 2.3 + 11.2, sn * freq * 1.6 - 3.4, seedB, Math.max(2, octaves - 1));
+      const ridge = Math.pow(1 - Math.abs(raw * 2 - 1), 1.65);
+      const du = u - peakU;
+      const dv = v - peakV;
+      const peak = Math.exp(-(du * du + dv * dv) / (2 * peakR * peakR));
+      const bowl = -Math.exp(-((u + peakU) * (u + peakU) + (v + peakV) * (v + peakV)) /
+        (2 * (peakR * 1.5) * (peakR * 1.5))) * 0.3;
+      const h = 0.12 + amp * (0.52 * n1 + 0.4 * ridge + 0.42 * peak + bowl);
+      row.push(h);
+      if (h > maxH) maxH = h;
+      if (h < minH) minH = h;
+    }
+    grid.push(row);
+  }
+
+  const span = Math.max(1e-6, maxH - minH);
+  for (let j = 0; j < G; j++) {
+    for (let i = 0; i < G; i++) {
+      grid[j][i] = 0.05 + ((grid[j][i] - minH) / span) * 0.92;
     }
   }
 
@@ -727,29 +934,24 @@ function buildTopo(p, seed, aspect) {
   for (let li = 0; li < levels; li++) {
     const level = 0.08 + (li / (levels - 1)) * 0.84;
     const lines = [];
-
-    for (let j = 0; j < G; j++) {
-      const y0 = j / G;
-      const y1 = (j + 1) / G;
-      for (let i = 0; i < G; i++) {
-        const idx = j * (G + 1) + i;
-        const v0 = values[idx];
-        const v1 = values[idx + 1];
-        const v2 = values[idx + G + 2];
-        const v3 = values[idx + G + 1];
-
+    for (let j = 0; j < G - 1; j++) {
+      const y0 = top + (j / G) * (bottom - top);
+      const y1 = top + ((j + 1) / G) * (bottom - top);
+      for (let i = 0; i < G - 1; i++) {
+        const v0 = grid[j][i];
+        const v1 = grid[j][i + 1];
+        const v2 = grid[j + 1][i + 1];
+        const v3 = grid[j + 1][i];
         let code = 0;
         if (v0 >= level) code |= 1;
         if (v1 >= level) code |= 2;
         if (v2 >= level) code |= 4;
         if (v3 >= level) code |= 8;
         if (code === 0 || code === 15) continue;
-
         const pairs = MARCHING_SQUARES[code];
         if (!pairs.length) continue;
-        const x0 = (i / G) * aspect;
-        const x1 = ((i + 1) / G) * aspect;
-
+        const x0 = left + (i / G) * (right - left);
+        const x1 = left + ((i + 1) / G) * (right - left);
         for (let s = 0; s < pairs.length; s++) {
           const a = edgePoint(pairs[s][0], v0, v1, v2, v3, level, x0, x1, y0, y1);
           const b = edgePoint(pairs[s][1], v0, v1, v2, v3, level, x0, x1, y0, y1);
@@ -757,20 +959,46 @@ function buildTopo(p, seed, aspect) {
         }
       }
     }
-
     if (!lines.length) continue;
-    const accent = li % 7 === 4;
+    const index = li % 5 === 0;
+    const accent = li % 6 === 3;
     paths.push({
       lines,
+      closed: false,
       stroke: accent ? 'accent' : 'ink',
       fill: null,
-      width: accent ? 0.9 : 0.62,
-      alpha: accent ? 0.82 : 0.3 + 0.24 * (li / Math.max(1, levels - 1))
+      width: accent ? 0.95 : index ? 0.82 : 0.58,
+      alpha: accent ? 0.86 : 0.24 + 0.34 * (li / Math.max(1, levels - 1))
     });
   }
 
+  // A surveyor's cross on the summit: one structural accent, not decoration.
+  let peakI = 0;
+  let peakJ = 0;
+  let best = -Infinity;
+  for (let j = 0; j < G; j++) {
+    for (let i = 0; i < G; i++) {
+      if (grid[j][i] > best) {
+        best = grid[j][i];
+        peakI = i;
+        peakJ = j;
+      }
+    }
+  }
+  const px = left + (peakI / (G - 1)) * (right - left);
+  const py = top + (peakJ / (G - 1)) * (bottom - top);
+  paths.push({
+    lines: [[[px - 0.014, py], [px + 0.014, py]], [[px, py - 0.014], [px, py + 0.014]]],
+    closed: false,
+    stroke: 'accent',
+    fill: null,
+    width: 0.75,
+    alpha: 0.9
+  });
+
   return paths;
 }
+
 
 /* -------------------------------------------------------------------------- */
 /* 03 · Modular Geometry                                                       */
@@ -816,225 +1044,303 @@ function arcPoints(cx, cy, r, start, end, segments = 14) {
 }
 
 function buildModular(p, seed, aspect) {
-  const rng = createRng((seed ^ 0x2c1b3d4e) >>> 0);
-  const cols = clamp(Math.round(4 + p.density / 7), 5, 18);
-  const cw = aspect / cols;
-  const rows = Math.max(3, Math.ceil(1 / cw));
-  const ch = 1 / rows;
-  const sizeRatio = 0.3 + (p.scale / 100) * 0.62;
-  const rotBase = (p.rotation * Math.PI) / 180;
-  const jitter = (p.amplitude / 100) * 0.24;
-  const kinds = clamp(Math.round(2 + p.complexity * 0.8), 3, 8);
-  const emptyChance = 0.08 + (1 - p.complexity / 10) * 0.12;
   const paths = [];
+  const rot = (p.rotation * Math.PI) / 180;
+  const cols = clamp(Math.round(5 + p.density / 7), 5, 18);
+  const areaX0 = 0.06;
+  const areaX1 = aspect - 0.06;
+  const areaY0 = 0.14;
+  const areaY1 = 0.92;
+  const areaW = areaX1 - areaX0;
+  const areaH = areaY1 - areaY0;
+  const rows = clamp(Math.round(cols * (areaH / areaW)), 4, 18);
+  const cw = areaW / cols;
+  const ch = areaH / rows;
+  const local = Math.min(cw, ch);
+  const rng = createRng((seed ^ Math.round(p.density * 7919 + p.complexity * 104729 +
+    p.scale * 1299709)) >>> 0);
+  const seedA = (seed ^ 0xdeadbeef) >>> 0;
+  const regionSeed = (seed ^ 0x1b873593) >>> 0;
 
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      if (rng() < emptyChance) continue;
+  const field = (u, v) => {
+    const n = fbm(u * 2.3 + 0.7, v * 2.1 - 1.3, seedA, 3);
+    const swirl = Math.sin((u * 0.9 + v * 1.2) * Math.PI * 2 + rot) * 0.5 + 0.5;
+    const radial = Math.hypot(u - 0.5, v - 0.52) * 1.55;
+    return clamp(0.5 * swirl + 0.35 * (1 - radial) + 0.35 * (n - 0.5) + 0.25, 0, 1);
+  };
 
-      const kind = Math.floor(rng() * kinds);
-      const accent = rng() < 0.14;
-      const cx = (c + 0.5) * cw + (rng() - 0.5) * jitter * cw;
-      const cy = (r + 0.5) * ch + (rng() - 0.5) * jitter * ch;
-      const s = Math.min(cw, ch) * sizeRatio * (0.82 + rng() * 0.36);
-      const rot = rotBase + (rng() - 0.5) * jitter * Math.PI;
-      const color = accent ? 'accent' : 'ink';
-      const width = 0.85 + rng() * 0.5;
-      const alpha = accent ? 0.9 : 0.62 + rng() * 0.3;
-      let lines = [];
-      let fill = null;
-      let stroke = color;
-      let closed = true;
+  const sets = [
+    ['circle', 'ring', 'triangle'],
+    ['rect', 'bar', 'frame'],
+    ['polygon', 'arc', 'ring'],
+    ['circle', 'bar', 'polygon'],
+    ['rect', 'triangle', 'circle']
+  ];
+  const familyA = sets[Math.floor(rng() * sets.length)];
+  const familyB = sets[Math.floor(rng() * sets.length)];
+  const threshold = 0.2 + ((regionSeed % 10) / 10) * 0.12 + (1 - p.density / 100) * 0.12;
+  const centers = [];
 
-      switch (kind) {
-        case 0:
-          lines = [circlePoints(cx, cy, s * 0.62, 44)];
-          break;
-        case 1:
-          lines = [circlePoints(cx, cy, s * 0.62, 44)];
-          fill = color;
-          stroke = null;
-          break;
-        case 2:
-          lines = [rectPoints(cx, cy, s * 0.5, s * 0.5, rot)];
-          break;
-        case 3:
-          lines = [rectPoints(cx, cy, s * 0.52, s * 0.52, rot)];
-          fill = color;
-          stroke = null;
-          break;
-        case 4:
-          lines = [arcPoints(cx, cy, s * 0.62, rot, rot + Math.PI * 0.5)];
-          closed = false;
-          break;
-        case 5: {
-          const n = clamp(Math.round(2 + rng() * 2), 2, 4);
-          for (let i = 0; i < n; i++) {
-            const off = (i - (n - 1) / 2) * s * 0.22;
-            const dx = Math.cos(rot + Math.PI / 2) * off;
-            const dy = Math.sin(rot + Math.PI / 2) * off;
-            const dx2 = Math.cos(rot) * s * 0.62;
-            const dy2 = Math.sin(rot) * s * 0.62;
-            lines.push([
-              [cx + dx - dx2, cy + dy - dy2],
-              [cx + dx + dx2, cy + dy + dy2]
-            ]);
-          }
-          closed = false;
-          break;
-        }
-        case 6:
-          lines = [polygonPoints(cx, cy, s * 0.68, 3, rot)];
-          break;
-        default:
-          lines = [polygonPoints(cx, cy, s * 0.7, 4, rot + Math.PI / 4)];
-          fill = accent ? 'accent' : null;
-          stroke = fill ? null : 'ink';
-          break;
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const u = (i + 0.5) / cols;
+      const v = (j + 0.5) / rows;
+      const f = field(u, v) + (rng() - 0.5) * 0.08;
+      if (f < threshold) continue;
+      if (rng() < 0.04) continue;
+      const jitter = 0.26 + p.amplitude * 0.004;
+      const cx = areaX0 + (i + 0.5 + (rng() - 0.5) * jitter) * cw;
+      const cy = areaY0 + (j + 0.5 + (rng() - 0.5) * jitter) * ch;
+      let size = local * (0.24 + p.scale * 0.0035) * (0.72 + f * 0.55);
+      size *= 0.9 + 0.2 * hash2(i * 7 + 3, j * 11 + 5, regionSeed);
+      size = Math.min(size, local * 0.52);
+      const angle = rot * 0.4 + Math.atan2(v - 0.52, u - 0.5) * 0.85 + (rng() - 0.5) * 0.5;
+      const famSet = f > 0.58 ? familyA : familyB;
+      const fam = famSet[(i + j * 3 + Math.floor(f * 3)) % 3];
+      const accent = rng() < 0.12;
+      const stroke = accent ? 'accent' : 'ink';
+      const alpha = clamp(0.5 + f * 0.38, 0.3, 0.92);
+      const complexity = p.complexity;
+      centers.push([cx, cy]);
+
+      const line = (pts, closed = false, extra = {}) => {
+        paths.push({
+          lines: [[...pts]],
+          closed,
+          fill: null,
+          stroke,
+          width: extra.width == null ? 0.9 : extra.width,
+          alpha: extra.alpha == null ? alpha : extra.alpha
+        });
+      };
+
+      if (fam === 'circle') {
+        line(circlePoints(cx, cy, size, 40), true);
+        if (complexity >= 5) line(circlePoints(cx, cy, size * 0.52, 32), true, { width: 0.6, alpha: alpha * 0.6 });
+      } else if (fam === 'ring') {
+        line(circlePoints(cx, cy, size, 40), true);
+        line(circlePoints(cx, cy, size * 0.6, 36), true, { width: 0.7, alpha: alpha * 0.8 });
+      } else if (fam === 'triangle') {
+        line(polygonPoints(cx, cy, size, 3, angle), true);
+        if (complexity >= 6) line(polygonPoints(cx, cy, size * 0.45, 3, angle + Math.PI), true, { width: 0.6, alpha: alpha * 0.6 });
+      } else if (fam === 'polygon') {
+        const sides = 4 + ((i + j) % 4);
+        line(polygonPoints(cx, cy, size, sides, angle), true);
+        if (complexity >= 7) line(polygonPoints(cx, cy, size * 0.5, sides, angle + 0.3), true, { width: 0.55, alpha: alpha * 0.5 });
+      } else if (fam === 'rect') {
+        line(rectPoints(cx, cy, size * 1.15, size * 0.8, angle), true);
+      } else if (fam === 'bar') {
+        line(rectPoints(cx, cy, size * 1.9, size * 0.32, angle), true);
+        if (complexity >= 6) line(rectPoints(cx, cy, size * 1.9, size * 0.09, angle), true, { width: 0.55, alpha: alpha * 0.55 });
+      } else if (fam === 'arc') {
+        line(arcPoints(cx, cy, size * 1.1, angle, angle + 2.35, 22));
+        line(arcPoints(cx, cy, size * 0.74, angle + Math.PI, angle + Math.PI + 2.05, 18), false, { width: 0.6, alpha: alpha * 0.7 });
+      } else {
+        line(rectPoints(cx, cy, size * 1.2, size, angle), true);
+        line(rectPoints(cx, cy, size * 0.62, size * 0.5, angle), true, { width: 0.62, alpha: alpha * 0.65 });
       }
+    }
+  }
 
-      paths.push({ lines, stroke, fill, width, alpha, closed });
+  // A few measured connections turn the field of modules into one composition.
+  if (p.complexity >= 6 && centers.length >= 4) {
+    const links = Math.min(6, 2 + Math.floor(p.complexity / 2));
+    for (let k = 0; k < links; k++) {
+      const a = centers[Math.floor(rng() * centers.length)];
+      const b = centers[Math.floor(rng() * centers.length)];
+      if (!a || !b || a === b) continue;
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const d = Math.hypot(dx, dy);
+      if (d < local || d > local * 3.2) continue;
+      const nx = -dy / d;
+      const ny = dx / d;
+      paths.push({
+        lines: [[
+          [a[0] + nx * 0.02, a[1] + ny * 0.02],
+          [b[0] + nx * 0.02, b[1] + ny * 0.02]
+        ]],
+        closed: false,
+        fill: null,
+        stroke: 'ink',
+        width: 0.5,
+        alpha: 0.22
+      });
     }
   }
 
   return paths;
 }
+
 
 /* -------------------------------------------------------------------------- */
 /* 04 · Silk Sculpture                                                         */
 /* -------------------------------------------------------------------------- */
 
 function buildSilk(p, seed, aspect, mode = 'wireframe') {
-  const rng = createRng((seed ^ 0x7a1c51d3) >>> 0);
-  const sections = clamp(Math.round(34 + p.density * 2.3), 38, 250);
-  const across = clamp(Math.round(24 + p.complexity * 5), 24, 74);
-  // "scale" zooms the whole sculpture around its centre without changing the
-  // composition; the upper bound keeps the ribbon inside the frame margins.
-  const sizeK = 0.72 + (p.scale / 100) * 0.28;
-  const halfH = 0.33 * sizeK;
-  const cx = aspect / 2;
-  const halfW = Math.min(aspect * 0.28, 0.42) * sizeK;
-  const amp = 0.012 + (p.amplitude / 100) * 0.072;
-  const rot = (p.rotation * Math.PI) / 180;
-  const turns = 0.35 + (p.complexity / 10) * 1.55 + rng() * 0.2;
-  const phase = rng() * Math.PI * 2;
-  const swayFreq = 1.05 + (p.complexity / 10) * 1.6;
+  const rng = createRng(seed ^ 0x243f6a88);
   const paths = [];
+  const sizeK = 0.66 + p.scale * 0.0032;
+  const sections = clamp(Math.round(34 + p.density * 1.9), 36, 200);
+  const turns = 0.45 + p.complexity * 0.17 + (seed % 7) * 0.03;
+  const twistTurns = 0.9 + p.complexity * 0.24;
+  const phase0 = (p.rotation * Math.PI) / 180;
+  const amp = 0.016 + p.amplitude * 0.0011;
+  const rx = Math.min(aspect, 1.15) * 0.28 * sizeK;
+  const ry = 0.27 * sizeK;
+  const cx = aspect / 2;
+  const cy = 0.52;
+  const band = 0.05 * sizeK;
+  const lightX = -0.42;
+  const lightY = -0.91;
+  const strands = [];
 
-  function pointAt(v, u) {
-    const env = Math.pow(Math.sin(Math.PI * (v * 0.5 + 0.5)), 0.55);
-    const w = halfW * (0.12 + 0.88 * env);
-    const angle = turns * Math.PI * v + rot + phase;
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    const sway = Math.sin(v * swayFreq * Math.PI + phase) * amp;
-    const fold = Math.sin(u * 1.6 + v * 2.7 + phase * 0.6) * amp * 0.55;
-    return [
-      cx + sway + u * w * cos,
-      0.5 + v * halfH + u * w * sin * 0.26 + fold * 0.35
-    ];
-  }
-
-  const sectionsPts = [];
-  for (let s = 0; s < sections; s++) {
-    const v = -1 + (2 * s) / (sections - 1);
-    const line = [];
-    for (let i = 0; i < across; i++) {
-      line.push(pointAt(v, -1 + (2 * i) / (across - 1)));
+  for (let k = 0; k < 3; k++) {
+    const phase = phase0 + (k * Math.PI * 2) / 3;
+    const rMul = 1 + (k - 1) * 0.07;
+    const pts = [];
+    for (let i = 0; i <= sections; i++) {
+      const s = i / sections;
+      const th = phase + s * turns * Math.PI * 2;
+      const env = Math.pow(Math.max(0.001, Math.sin(Math.PI * s)), 0.5);
+      const px = cx + Math.cos(th) * rx * rMul + Math.sin(s * 5.7 + k * 1.3) * amp * env;
+      const py = cy + Math.sin(th) * ry + Math.cos(s * 4.3 + k) * amp * 1.6 * env;
+      pts.push({ x: px, y: py, th, s, env });
     }
-    sectionsPts.push(line);
-  }
-
-  if (mode === 'solid' || mode === 'hybrid') {
-    // The ribbon is filled band by band. Each band's shade comes from the
-    // screen-space normal against a fixed upper-left key light, which creates
-    // the sculptural highlight/shadow roll instead of a flat silhouette.
-    const strips = [];
-    for (let s = 0; s < sections - 1; s++) {
-      const a = sectionsPts[s];
-      const b = sectionsPts[s + 1];
-      const poly = a.concat(b.slice().reverse());
-      let sy = 0;
-      for (let k = 0; k < poly.length; k++) sy += poly[k][1];
-      sy /= poly.length;
-      const wdx = a[across - 1][0] - a[0][0];
-      const wdy = a[across - 1][1] - a[0][1];
-      const wl = Math.hypot(wdx, wdy) || 1;
-      const nx = -wdy / wl;
-      const ny = wdx / wl;
-      const light = nx * -0.42 + ny * -0.91;
-      const bright = 0.5 + 0.5 * light;
-      const shade = 0.26 + 0.74 * bright;
-      strips.push({
-        lines: [poly],
-        stroke: 'ink',
-        strokeShade: Math.max(0.18, shade - 0.26),
-        fill: 'ink',
-        fillShade: shade,
-        width: 0.42,
-        alpha: 0.97,
-        closed: true,
-        depth: sy,
-        bright
+    const sectionsData = [];
+    for (let i = 0; i <= sections; i++) {
+      const cur = pts[i];
+      const prev = pts[Math.max(0, i - 1)];
+      const next = pts[Math.min(sections, i + 1)];
+      let tx = next.x - prev.x;
+      let ty = next.y - prev.y;
+      const tl = Math.hypot(tx, ty) || 1;
+      tx /= tl;
+      ty /= tl;
+      const nx = -ty;
+      const ny = tx;
+      const fold = phase * 0.6 + cur.s * twistTurns * Math.PI * 2 + k * 1.7;
+      const half = band * (0.5 + 0.5 * Math.sin(Math.PI * cur.s + 0.4)) * cur.env +
+        band * 0.12;
+      const off = half * Math.cos(fold);
+      const edge1 = [cur.x + nx * off, cur.y + ny * off];
+      const edge2 = [cur.x - nx * off, cur.y - ny * off];
+      sectionsData.push({
+        edge1,
+        edge2,
+        mid: [cur.x, cur.y],
+        depth: Math.sin(cur.th) + Math.sin(fold) * 0.6,
+        alpha: 0.35 + 0.6 * Math.abs(Math.cos(fold))
       });
     }
-    strips.sort((a, b) => a.depth - b.depth);
-    let best = null;
-    for (const strip of strips) {
-      if (!best || strip.bright > best.bright) best = strip;
-    }
-    if (best) {
-      best.fill = 'accent';
-      best.fillShade = 0.94;
-      best.stroke = 'accent';
-      best.strokeShade = 0.66;
-    }
-    for (const strip of strips) {
-      delete strip.bright;
-      paths.push(strip);
-    }
-    if (mode === 'hybrid') {
-      // Sparse construction lines ride on top of the surface: just enough to
-      // read the twist, never the dense wireframe again.
-      for (let s = 0; s < sections; s += 3) {
-        paths.push({ lines: [sectionsPts[s]], stroke: 'ink', fill: null, width: 0.5, alpha: 0.26, closed: false });
+    strands.push({ sectionsData, k, phase });
+  }
+
+  if (mode === 'wireframe') {
+    for (const strand of strands) {
+      const accent = strand.k === 1;
+      const pts = strand.sectionsData.map((d) => d.mid);
+      paths.push({
+        lines: [pts],
+        closed: false,
+        fill: null,
+        stroke: accent ? 'accent' : 'ink',
+        width: accent ? 1.15 : 0.95,
+        alpha: accent ? 0.9 : 0.78
+      });
+      for (const key of ['edge1', 'edge2']) {
+        const edge = strand.sectionsData.map((d) => d[key]);
+        for (let part = 0; part < 3; part++) {
+          const a = Math.floor((part / 3) * (edge.length - 1));
+          const b = Math.floor(((part + 1) / 3) * (edge.length - 1)) + 1;
+          paths.push({
+            lines: [edge.slice(a, b + 1)],
+            closed: false,
+            fill: null,
+            stroke: accent && part === 2 ? 'accent' : 'ink',
+            width: 0.45 + part * 0.16,
+            alpha: 0.34 + part * 0.12
+          });
+        }
       }
-      for (const u of [-0.72, -0.36, 0, 0.36, 0.72]) {
-        const line = [];
-        for (let i = 0; i < 120; i++) line.push(pointAt(-1 + (2 * i) / 119, u));
-        paths.push({ lines: [line], stroke: 'ink', fill: null, width: 0.5, alpha: 0.3, closed: false });
-      }
-      for (let s = 5; s < sections; s += 11) {
-        paths.push({ lines: [sectionsPts[s]], stroke: 'accent', fill: null, width: 0.68, alpha: 0.5, closed: false });
+      const step = Math.max(1, Math.round(sections / 14));
+      for (let i = 0; i <= sections; i += step) {
+        const d = strand.sectionsData[i];
+        paths.push({
+          lines: [[d.edge1, d.edge2]],
+          closed: false,
+          fill: null,
+          stroke: accent && i % (step * 4) === 0 ? 'accent' : 'ink',
+          width: 0.55,
+          alpha: 0.32
+        });
       }
     }
+    fitComposition(paths, aspect, { left: 0.05, right: 0.05, top: 0.13, bottom: 0.91 });
     return paths;
   }
 
-  // Wireframe: dense cross-sections read as one twisted surface, not noise.
-  for (let s = 0; s < sections; s++) {
-    const v = -1 + (2 * s) / (sections - 1);
-    const accent = s % 11 === 5;
-    const env = Math.pow(Math.sin(Math.PI * (v * 0.5 + 0.5)), 0.55);
-    paths.push({
-      lines: [sectionsPts[s]],
-      stroke: accent ? 'accent' : 'ink',
-      fill: null,
-      width: accent ? 0.72 : 0.5 + rng() * 0.22,
-      alpha: accent ? 0.68 : 0.2 + env * 0.42,
-      closed: false
-    });
+  // Solid: one continuous quad strip per strand, ordered front-to-back by the
+  // pseudo-depth of the helical axis so the three strands interleave.
+  const faces = [];
+  for (const strand of strands) {
+    const data = strand.sectionsData;
+    for (let i = 0; i < data.length - 1; i++) {
+      const a = data[i];
+      const b = data[i + 1];
+      const quad = [a.edge1, a.edge2, b.edge2, b.edge1];
+      const ex = a.edge2[0] - a.edge1[0];
+      const ey = a.edge2[1] - a.edge1[1];
+      const el = Math.hypot(ex, ey) || 1;
+      const bright = Math.abs((ex * lightX + ey * lightY) / el);
+      const alpha = clamp(0.18 + 0.62 * bright + 0.16 * (a.alpha - 0.35), 0.12, 0.96);
+      const accent = strand.k === 1 && i % 53 === 17;
+      faces.push({
+        lines: [quad],
+        closed: true,
+        fill: accent ? 'accent' : 'ink',
+        stroke: null,
+        width: 0.35,
+        alpha: accent ? 0.9 : alpha,
+        depth: (a.depth + b.depth) / 2
+      });
+    }
+  }
+  faces.sort((l, r) => l.depth - r.depth);
+  for (const face of faces) paths.push(face);
+
+  if (mode === 'hybrid') {
+    for (const strand of strands) {
+      const data = strand.sectionsData;
+      for (const key of ['edge1', 'edge2']) {
+        paths.push({
+          lines: [data.map((d) => d[key])],
+          closed: false,
+          fill: null,
+          stroke: 'ink',
+          width: 0.5,
+          alpha: 0.4
+        });
+      }
+      const step = Math.max(1, Math.round(sections / 10));
+      for (let i = 0; i <= sections; i += step) {
+        const d = data[i];
+        paths.push({
+          lines: [[d.edge1, d.edge2]],
+          closed: false,
+          fill: null,
+          stroke: 'ink',
+          width: 0.4,
+          alpha: 0.24
+        });
+      }
+    }
   }
 
-  // Longitudinal strands reveal the curvature of the surface.
-  for (const u of [-0.72, -0.36, 0, 0.36, 0.72]) {
-    const line = [];
-    for (let i = 0; i < 120; i++) line.push(pointAt(-1 + (2 * i) / 119, u));
-    paths.push({ lines: [line], stroke: 'ink', fill: null, width: 0.55, alpha: 0.28, closed: false });
-  }
-
+  fitComposition(paths, aspect, { left: 0.05, right: 0.05, top: 0.13, bottom: 0.91 });
   return paths;
 }
+
 
 /* -------------------------------------------------------------------------- */
 /* 05 · Terrain Sculpture                                                      */
@@ -1043,492 +1349,674 @@ function buildSilk(p, seed, aspect, mode = 'wireframe') {
 const ISO_COS = Math.sqrt(3) / 2;
 const ISO_SIN = 0.5;
 
+// Section walls along the excavation cut: a solid ink face in filled modes, a
+// bare profile line in wireframe. Both sides of the corner are drawn so the
+// cut reads as an actual removed volume.
+function drawTerrainWalls(paths, sampleHeight, project, cutU, cutV, wireOnly) {
+  for (const side of [0, 1]) {
+    const samples = 28;
+    const top = [];
+    const bottom = [];
+    for (let s = 0; s <= samples; s++) {
+      const t = cutU + (0.5 - cutU) * (s / samples);
+      const u = side === 0 ? t : cutU;
+      const v = side === 0 ? cutV : t;
+      const h = sampleHeight(u, v);
+      top.push(project(u, v, h));
+      bottom.push(project(u, v, 0));
+    }
+    if (!wireOnly) {
+      const profile = [];
+      for (let s = 0; s < top.length; s++) profile.push(top[s]);
+      for (let s = bottom.length - 1; s >= 0; s--) profile.push(bottom[s]);
+      paths.push({
+        lines: [profile],
+        closed: true,
+        fill: 'ink',
+        stroke: null,
+        width: 0.35,
+        alpha: 0.24
+      });
+      for (let s = 2; s < bottom.length; s += 4) {
+        paths.push({
+          lines: [[top[s], bottom[s]]],
+          closed: false,
+          fill: null,
+          stroke: 'ink',
+          width: 0.4,
+          alpha: 0.16
+        });
+      }
+    }
+    paths.push({
+      lines: [top],
+      closed: false,
+      fill: null,
+      stroke: 'accent',
+      width: 0.85,
+      alpha: 0.72
+    });
+    if (wireOnly) {
+      for (let s = 2; s < bottom.length; s += 4) {
+        paths.push({
+          lines: [[top[s], bottom[s]]],
+          closed: false,
+          fill: null,
+          stroke: 'ink',
+          width: 0.4,
+          alpha: 0.3
+        });
+      }
+    }
+  }
+}
+
 function buildTerrain(p, seed, aspect, mode = 'wireframe') {
-  const rng = createRng((seed ^ 0x3f5a91c7) >>> 0);
-  const G = Math.round(70 + p.complexity * 5);
-  const freq = 1.15 + p.scale * 0.028;
-  const octaves = clamp(Math.round(2 + p.complexity * 0.7), 3, 8);
+  const rng = createRng(seed ^ 0x6a09e667);
+  const paths = [];
+  const ISO_COS = Math.sqrt(3) / 2;
+  const ISO_SIN = 0.5;
+  const G = Math.round(74 + p.complexity * 5);
+  const freq = 1.02 + p.scale * 0.031;
+  const octaves = clamp(2 + Math.round(p.complexity * 0.68), 3, 8);
   const levels = clamp(Math.round(10 + p.density * 0.15), 12, 25);
-  const ampK = 0.5 + (p.amplitude / 100) * 0.85;
-  const K = 0.28 + (p.amplitude / 100) * 0.62;
+  const ampK = 0.45 + (p.amplitude / 100) * 1.15;
   const rot = (p.rotation * Math.PI) / 180;
   const cosR = Math.cos(rot);
   const sinR = Math.sin(rot);
-  const peakU = 0.06 + (rng() - 0.5) * 0.14;
-  const peakV = 0.02 + (rng() - 0.5) * 0.14;
-  const peakR = 0.26 + rng() * 0.1;
-  const seed2 = (seed ^ 0x9e3779b9) >>> 0;
-  const H = new Float64Array((G + 1) * (G + 1));
-  let maxH = 0;
+  const seedA = (seed ^ 0xbb67ae85) >>> 0;
+  const seedB = (seed ^ 0x3c6ef372) >>> 0;
+  const seedC = (seed ^ 0xa54ff53a) >>> 0;
+  const rngPeak = createRng(seedC);
+  const peakU = -0.28 + rngPeak() * 0.5;
+  const peakV = -0.28 + rngPeak() * 0.5;
+  const peakR = 0.16 + rngPeak() * 0.2;
+  const warp = 0.02 + p.amplitude * 0.0013;
+  const K = 0.3 + p.amplitude * 0.0062;
+  const S = Math.min((aspect * 0.8) / (2 * ISO_COS), 0.76 / (1 + K));
+  const cx = aspect / 2;
+  const cy = 0.56;
+  const grid = [];
+  let maxH = -Infinity;
+  let minH = Infinity;
 
-  for (let j = 0; j <= G; j++) {
-    const v = j / G - 0.5;
-    for (let i = 0; i <= G; i++) {
-      const u = i / G - 0.5;
-      const ru = u * cosR - v * sinR;
-      const rv = u * sinR + v * cosR;
-      const hills = fbm(ru * freq + 13.1, rv * freq + 7.7, seed, octaves);
-      let ridge = fbm(ru * freq * 1.42 + 41.3, rv * freq * 1.42 + 23.9, seed2, octaves);
-      ridge = 1 - Math.abs(ridge * 2 - 1);
-      ridge = Math.pow(ridge, 1.7);
-      const du = ru - peakU;
-      const dv = rv - peakV;
-      const peak = Math.exp(-((du * du + dv * dv) / (peakR * peakR)) * 2.1);
-      const h = 0.1 + 0.34 * hills + 0.3 * ridge + 0.46 * peak * ampK;
-      H[j * (G + 1) + i] = h;
+  for (let j = 0; j < G; j++) {
+    const row = [];
+    const v0 = j / (G - 1) - 0.5;
+    for (let i = 0; i < G; i++) {
+      const u0 = i / (G - 1) - 0.5;
+      const wx = fbm(u0 * 2.1 + 5.3, v0 * 2.3 - 8.1, seedA, 3) - 0.5;
+      const wy = fbm(u0 * 2.4 - 3.7, v0 * 1.9 + 6.2, seedB, 3) - 0.5;
+      const u = u0 + wx * warp * 3;
+      const v = v0 + wy * warp * 3;
+      const cs = u * cosR - v * sinR;
+      const sn = u * sinR + v * cosR;
+      const base = fbm(cs * freq + 1.7, sn * freq * (0.75 + 0.35 * Math.sin(rot + 0.7)) + 4.1, seedA, octaves);
+      const detail = fbm(cs * freq * 3.1 - 9.3, sn * freq * 2.7 + 2.2, seedB, 3);
+      const ridge = Math.pow(1 - Math.abs(base * 2 - 1), 2.1);
+      const du = u - peakU;
+      const dv = v - peakV;
+      const peak = Math.exp(-(du * du + dv * dv) / (2 * peakR * peakR));
+      const grain = Math.abs(Math.sin((cs * 1.4 + sn * 0.9) * 5.4 + (seed % 997) * 0.01)) * 0.05;
+      const h = 0.1 + ampK * (0.34 * base + 0.3 * ridge + 0.34 * peak + 0.08 * detail + grain);
+      row.push(h);
       if (h > maxH) maxH = h;
+      if (h < minH) minH = h;
     }
+    grid.push(row);
   }
 
-  // Normalise so the primary peak anchors the composition.
-  const scaleH = maxH > 1e-6 ? 0.97 / maxH : 1;
-  for (let k = 0; k < H.length; k++) H[k] *= scaleH;
+  const span = Math.max(1e-6, maxH - minH);
+  for (let j = 0; j < G; j++) {
+    for (let i = 0; i < G; i++) grid[j][i] = 0.06 + ((grid[j][i] - minH) / span) * 0.92;
+  }
 
-  const S = Math.min((aspect * 0.86) / (2 * ISO_COS), 0.84 / (1 + K));
-  const cx = aspect / 2;
-  const cyOffset = (K / 2) * S;
+  function sampleHeight(u, v) {
+    const fx = clamp((u + 0.5) * (G - 1), 0, G - 1.0001);
+    const fy = clamp((v + 0.5) * (G - 1), 0, G - 1.0001);
+    const x0 = Math.floor(fx);
+    const y0 = Math.floor(fy);
+    const tx = fx - x0;
+    const ty = fy - y0;
+    const h00 = grid[y0][x0];
+    const h10 = grid[y0][x0 + 1];
+    const h01 = grid[y0 + 1][x0];
+    const h11 = grid[y0 + 1][x0 + 1];
+    return (h00 * (1 - tx) + h10 * tx) * (1 - ty) + (h01 * (1 - tx) + h11 * tx) * ty;
+  }
 
   function project(u, v, h) {
-    return [
-      cx + (u - v) * ISO_COS * S,
-      0.5 + (u + v) * ISO_SIN * S - h * K * S + cyOffset
-    ];
+    return [cx + (u - v) * ISO_COS * S, cy + (u + v) * ISO_SIN * S - h * K * S];
   }
 
-  const paths = [];
+  const cutU = 0.06 + rng() * 0.1;
+  const cutV = 0.06 + rng() * 0.1;
+  const insideCut = (u, v) => u > cutU && v > cutV;
 
-  if (mode === 'solid' || mode === 'hybrid') {
-    // Solid terrain is a stratified relief: the heightfield is sampled into
-    // facets and grouped into elevation bands, each with its own ink shade.
-    // Peaks therefore sit above the shoulders as stacked plates, and the
-    // lowest band reads as a dark mass instead of loose contour lines.
-    const Gs = Math.min(G, 56);
-    const stride = G / Gs;
-    const BANDS = 10;
-    const buckets = [];
-    for (let b = 0; b < BANDS; b++) buckets.push({ faces: [] });
-    let accent = null;
-    let accentH = -1;
-
-    for (let j = 0; j < Gs; j++) {
-      const j0 = Math.round(j * stride);
-      const j1 = Math.round((j + 1) * stride);
-      const v0 = j0 / G - 0.5;
-      const v1 = j1 / G - 0.5;
-      for (let i = 0; i < Gs; i++) {
-        const i0 = Math.round(i * stride);
-        const i1 = Math.round((i + 1) * stride);
-        const u0 = i0 / G - 0.5;
-        const u1 = i1 / G - 0.5;
-        const h00 = H[j0 * (G + 1) + i0];
-        const h10 = H[j0 * (G + 1) + i1];
-        const h11 = H[j1 * (G + 1) + i1];
-        const h01 = H[j1 * (G + 1) + i0];
-        const avg = (h00 + h10 + h11 + h01) / 4;
-        const quad = [
-          project(u0, v0, h00),
-          project(u1, v0, h10),
-          project(u1, v1, h11),
-          project(u0, v1, h01)
-        ];
-        const depth = (u0 + u1 + v0 + v1) / 2;
-        const band = clamp(Math.floor(((avg - 0.1) / 0.87) * BANDS), 0, BANDS - 1);
-        buckets[band].faces.push({ quad, depth });
-        if (avg > accentH) {
-          accentH = avg;
-          accent = quad;
-        }
-      }
-    }
-
-    for (let b = 0; b < BANDS; b++) {
-      const faces = buckets[b].faces;
-      if (!faces.length) continue;
-      faces.sort((a, c) => a.depth - c.depth);
-      const t = b / (BANDS - 1);
-      const shade = 0.24 + 0.76 * Math.pow(t, 0.82);
-      paths.push({
-        lines: faces.map((f) => f.quad),
-        stroke: 'ink',
-        strokeShade: Math.max(0.16, shade - 0.28),
-        fill: 'ink',
-        fillShade: shade,
-        width: 0.35,
-        alpha: 0.98,
-        closed: true
-      });
-    }
-    if (accent) {
-      paths.push({
-        lines: [accent],
-        stroke: 'accent',
-        strokeShade: 0.62,
-        fill: 'accent',
-        fillShade: 0.88,
-        width: 0.5,
-        alpha: 0.9,
-        closed: true
-      });
-    }
-    if (mode === 'solid') return paths;
+  // Site grid: in solid mode it survives only in the exposed section as an
+  // excavation grid; in wireframe it reads as the drawing's ground plane.
+  const gridPaths = [];
+  for (let i = 0; i <= 4; i++) {
+    const t = i / 4;
+    gridPaths.push([[project(-0.5 + t, -0.5, 0), project(-0.5 + t, 0.5, 0)]]);
+    gridPaths.push([[project(-0.5, -0.5 + t, 0), project(0.5, -0.5 + t, 0)]]);
   }
-
-  const lineScale = mode === 'hybrid' ? 0.55 : 1;
-
-  // Site grid: architectural order under the mass.
-  const gridLines = [];
-  for (let k = 0; k <= 4; k++) {
-    const t = -0.5 + k / 4;
-    gridLines.push([project(t, -0.5, 0), project(t, 0.5, 0)]);
-    gridLines.push([project(-0.5, t, 0), project(0.5, t, 0)]);
-  }
-  paths.push({ lines: gridLines, stroke: 'ink', fill: null, width: 0.5, alpha: 0.12 * lineScale, closed: false });
-
-  const baseRing = [
-    project(-0.5, -0.5, 0),
-    project(-0.5, 0.5, 0),
-    project(0.5, 0.5, 0),
-    project(0.5, -0.5, 0)
-  ];
-  paths.push({ lines: [baseRing], stroke: 'ink', fill: null, width: 0.62, alpha: 0.34 * lineScale, closed: true });
-
-  for (let li = 0; li < levels; li++) {
-    const t = li / (levels - 1);
-    const level = 0.1 + t * 0.85;
-    const lines = [];
-
-    for (let j = 0; j < G; j++) {
-      const y0 = j / G;
-      const y1 = (j + 1) / G;
-      for (let i = 0; i < G; i++) {
-        const idx = j * (G + 1) + i;
-        const v0 = H[idx];
-        const v1 = H[idx + 1];
-        const v2 = H[idx + G + 2];
-        const v3 = H[idx + G + 1];
-        let code = 0;
-        if (v0 >= level) code |= 1;
-        if (v1 >= level) code |= 2;
-        if (v2 >= level) code |= 4;
-        if (v3 >= level) code |= 8;
-        if (code === 0 || code === 15) continue;
-        const pairs = MARCHING_SQUARES[code];
-        if (!pairs.length) continue;
-        const x0 = i / G;
-        const x1 = (i + 1) / G;
-        for (let s = 0; s < pairs.length; s++) {
-          const a = edgePoint(pairs[s][0], v0, v1, v2, v3, level, x0, x1, y0, y1);
-          const b = edgePoint(pairs[s][1], v0, v1, v2, v3, level, x0, x1, y0, y1);
-          lines.push([project(a[0] - 0.5, a[1] - 0.5, level), project(b[0] - 0.5, b[1] - 0.5, level)]);
-        }
-      }
-    }
-
-    if (!lines.length) continue;
-    const accent = li === levels - 1;
+  for (const line of gridPaths) {
     paths.push({
-      lines,
-      stroke: accent ? 'accent' : 'ink',
+      lines: line,
+      closed: false,
       fill: null,
-      width: (accent ? 0.72 : 0.55 + t * 0.12) * (mode === 'hybrid' ? 0.85 : 1),
-      alpha: (accent ? 0.66 : 0.22 + t * 0.36) * lineScale,
-      closed: false
+      stroke: 'ink',
+      width: 0.4,
+      alpha: mode === 'wireframe' ? 0.22 : 0.14
     });
   }
 
+  if (mode === 'wireframe') {
+    // Contours, clipped by the section plane.
+    for (let li = 0; li < levels; li++) {
+      const level = 0.08 + (li / (levels - 1)) * 0.84;
+      const lines = [];
+      for (let j = 0; j < G - 1; j++) {
+        const u0 = j / (G - 1) - 0.5;
+        const u1 = (j + 1) / (G - 1) - 0.5;
+        for (let i = 0; i < G - 1; i++) {
+          const v0 = i / (G - 1) - 0.5;
+          const v1 = (i + 1) / (G - 1) - 0.5;
+          if (insideCut((u0 + u1) / 2, (v0 + v1) / 2)) continue;
+          const h0 = grid[i][j];
+          const h1 = grid[i][j + 1];
+          const h2 = grid[i + 1][j + 1];
+          const h3 = grid[i + 1][j];
+          let code = 0;
+          if (h0 >= level) code |= 1;
+          if (h1 >= level) code |= 2;
+          if (h2 >= level) code |= 4;
+          if (h3 >= level) code |= 8;
+          if (code === 0 || code === 15) continue;
+          const pairs = MARCHING_SQUARES[code];
+          if (!pairs.length) continue;
+          const ax = u0;
+          const bx = u1;
+          const ay = v0;
+          const by = v1;
+          for (let s = 0; s < pairs.length; s++) {
+            const a2 = edgePoint(pairs[s][0], h0, h1, h2, h3, level, ax, bx, ay, by);
+            const b2 = edgePoint(pairs[s][1], h0, h1, h2, h3, level, ax, bx, ay, by);
+            lines.push([project(a2[0], a2[1], level), project(b2[0], b2[1], level)]);
+          }
+        }
+      }
+      if (!lines.length) continue;
+      const index = li % 5 === 0;
+      const accent = li === levels - 1 || li % 7 === 3;
+      paths.push({
+        lines,
+        closed: false,
+        fill: null,
+        stroke: accent ? 'accent' : 'ink',
+        width: accent ? 0.85 : index ? 0.72 : 0.55,
+        alpha: accent ? 0.8 : 0.3 + 0.3 * (li / Math.max(1, levels - 1))
+      });
+    }
+    // Section profile and the vertical corner reveal the cut.
+    drawTerrainWalls(paths, sampleHeight, project, cutU, cutV, true);
+    fitComposition(paths, aspect, { left: 0.05, right: 0.05, top: 0.13, bottom: 0.91 });
+    return paths;
+  }
+
+  // Solid/hybrid: ten tonal elevation bands, each band one multi-quad path.
+  const BANDS = 10;
+  const step = Math.max(1, Math.round((G - 1) / 48));
+  const bands = [];
+  for (let b = 0; b < BANDS; b++) bands.push([]);
+  const accents = [];
+  for (let j = 0; j + step < G; j += step) {
+    const v0 = j / (G - 1) - 0.5;
+    const v1 = (j + step) / (G - 1) - 0.5;
+    for (let i = 0; i + step < G; i += step) {
+      const u0 = i / (G - 1) - 0.5;
+      const u1 = (i + step) / (G - 1) - 0.5;
+      if (insideCut((u0 + u1) / 2, (v0 + v1) / 2)) continue;
+      const h0 = grid[j][i];
+      const h1 = grid[j][i + step];
+      const h2 = grid[j + step][i + step];
+      const h3 = grid[j + step][i];
+      const avg = (h0 + h1 + h2 + h3) / 4;
+      const band = Math.min(BANDS - 1, Math.floor(avg * BANDS));
+      const quad = [
+        project(u0, v0, h0),
+        project(u1, v0, h1),
+        project(u1, v1, h2),
+        project(u0, v1, h3)
+      ];
+      bands[band].push(quad);
+      if (band === BANDS - 1) accents.push(quad);
+    }
+  }
+  for (let b = 0; b < BANDS; b++) {
+    if (!bands[b].length) continue;
+    paths.push({
+      lines: bands[b],
+      closed: true,
+      fill: 'ink',
+      stroke: null,
+      width: 0.35,
+      alpha: 0.2 + 0.66 * Math.pow(b / (BANDS - 1), 0.9)
+    });
+  }
+  if (accents.length) {
+    paths.push({
+      lines: accents,
+      closed: true,
+      fill: 'accent',
+      stroke: null,
+      width: 0.35,
+      alpha: 0.9
+    });
+  }
+
+  drawTerrainWalls(paths, sampleHeight, project, cutU, cutV, false);
+
+  // Contour lines sit over the plates in both filled modes; hybrid keeps them
+  // brighter so the drawing layer stays legible.
+  for (let li = 0; li < levels; li++) {
+    const level = 0.08 + (li / (levels - 1)) * 0.84;
+    const lines = [];
+    for (let j = 0; j < G - 1; j++) {
+      const u0 = j / (G - 1) - 0.5;
+      const u1 = (j + 1) / (G - 1) - 0.5;
+      for (let i = 0; i < G - 1; i++) {
+        const v0 = i / (G - 1) - 0.5;
+        const v1 = (i + 1) / (G - 1) - 0.5;
+        if (insideCut((u0 + u1) / 2, (v0 + v1) / 2)) continue;
+        const h0 = grid[i][j];
+        const h1 = grid[i][j + 1];
+        const h2 = grid[i + 1][j + 1];
+        const h3 = grid[i + 1][j];
+        let code = 0;
+        if (h0 >= level) code |= 1;
+        if (h1 >= level) code |= 2;
+        if (h2 >= level) code |= 4;
+        if (h3 >= level) code |= 8;
+        if (code === 0 || code === 15) continue;
+        const pairs = MARCHING_SQUARES[code];
+        if (!pairs.length) continue;
+        for (let s = 0; s < pairs.length; s++) {
+          const a2 = edgePoint(pairs[s][0], h0, h1, h2, h3, level, u0, u1, v0, v1);
+          const b2 = edgePoint(pairs[s][1], h0, h1, h2, h3, level, u0, u1, v0, v1);
+          lines.push([project(a2[0], a2[1], level), project(b2[0], b2[1], level)]);
+        }
+      }
+    }
+    if (!lines.length) continue;
+    const index = li % 5 === 0;
+    const accent = li % 7 === 3;
+    paths.push({
+      lines,
+      closed: false,
+      fill: null,
+      stroke: accent ? 'accent' : 'ink',
+      width: accent ? 0.8 : index ? 0.66 : 0.48,
+      alpha: mode === 'hybrid' ? (accent ? 0.8 : 0.42) : (accent ? 0.6 : 0.22)
+    });
+  }
+
+  fitComposition(paths, aspect, { left: 0.05, right: 0.05, top: 0.13, bottom: 0.91 });
   return paths;
 }
+
 
 /* -------------------------------------------------------------------------- */
 /* 06 · Architectonic                                                          */
 /* -------------------------------------------------------------------------- */
 
 function buildArch(p, seed, aspect, mode = 'wireframe') {
-  const rng = createRng((seed ^ 0x1d2e3f40) >>> 0);
-  const cols = clamp(Math.round(5 + p.density / 9), 6, 13);
-  const rows = clamp(Math.round(cols * 0.92), 6, 12);
-  const foot = 0.28 + (p.scale / 100) * 0.3;
-  const cw = (2 * foot) / cols;
-  const ch = (2 * foot) / rows;
-  const halfW = Math.min(cw, ch) * 0.42;
+  const seedMix = (seed ^ Math.round(p.scale * 7919 + p.complexity * 104729 +
+    p.density * 1299709 + p.amplitude * 15485863)) >>> 0;
+  const rng = createRng(seedMix);
+  const paths = [];
   const rot = (p.rotation * Math.PI) / 180;
   const cosR = Math.cos(rot);
   const sinR = Math.sin(rot);
-  const ext = foot * (Math.abs(cosR) + Math.abs(sinR));
-  const Hmax = 0.5 + (p.amplitude / 100) * 0.95;
-  const freq = 1.6 + (p.complexity / 10) * 1.8;
-  const octaves = clamp(Math.round(2 + p.complexity * 0.55), 3, 7);
-  const seed2 = (seed ^ 0x55aa33cc) >>> 0;
-  const S = Math.min((aspect * 0.86) / (4 * ext * ISO_COS), 0.84 / (2 * ext + Hmax));
+  const ISO_COS = Math.sqrt(3) / 2;
+  const ISO_SIN = 0.5;
+  const density = p.density / 100;
+  const amp = p.amplitude / 100;
+  const siteR = 0.24 + (p.scale / 100) * 0.22;
+  const Hmax = 0.46 + amp * 0.82;
+  const levels = clamp(Math.round(9 + p.complexity * 0.9), 10, 18);
+  const towerCount = clamp(Math.round(3 + p.complexity / 4.2), 3, 5);
+  const segs = clamp(Math.round(8 + p.complexity * 0.45), 8, 13);
+  const reach = siteR + 0.14;
+  const S0 = Math.min((aspect * 0.78) / (3.4641 * reach), 0.76 / (2 * reach + Hmax));
   const cx = aspect / 2;
+  const offsetY = 0.35 * Hmax * S0;
+  const towers = [];
+  const dominant = Math.floor(rng() * towerCount);
+  const arche = Math.floor(rng() * 4);
+  const dirBase = rot + (rng() - 0.5) * 0.5;
 
   function project(u, v, z) {
     const ru = u * cosR - v * sinR;
     const rv = u * sinR + v * cosR;
-    return [
-      cx + (ru - rv) * ISO_COS * S,
-      0.5 + (ru + rv) * ISO_SIN * S - z * S + (Hmax / 2) * S
-    ];
+    return [cx + (ru - rv) * ISO_COS * S0, 0.52 + (ru + rv) * ISO_SIN * S0 - z * S0 + offsetY];
   }
-
-  function depthAt(u, v, z) {
+  function depthOf(u, v, z) {
     const ru = u * cosR - v * sinR;
     const rv = u * sinR + v * cosR;
-    return (ru + rv) * 1000 + z;
+    return (ru + rv) * 1000 + z * 90;
   }
 
-  function ring(u, v, half, z) {
-    return [
-      project(u - half, v - half, z),
-      project(u - half, v + half, z),
-      project(u + half, v + half, z),
-      project(u + half, v - half, z)
-    ];
+  const spots = [];
+  if (arche === 0) {
+    for (let i = 0; i < towerCount; i++) {
+      const a = i * 2.39996 + rng() * 0.5 + rot * 0.5;
+      const rr = siteR * (0.16 + 0.62 * Math.sqrt((i + 0.55) / towerCount));
+      spots.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+    }
+  } else if (arche === 1) {
+    for (let i = 0; i < towerCount; i++) {
+      const t = towerCount === 1 ? 0 : (i / (towerCount - 1) - 0.5);
+      const along = t * siteR * 1.55;
+      const side = (rng() - 0.5) * siteR * 0.34;
+      spots.push([
+        Math.cos(dirBase) * along - Math.sin(dirBase) * side,
+        Math.sin(dirBase) * along + Math.cos(dirBase) * side
+      ]);
+    }
+  } else if (arche === 2) {
+    for (let i = 0; i < towerCount; i++) {
+      const a = (i / towerCount) * Math.PI * 2 + rot + (rng() - 0.5) * 0.3;
+      const rr = siteR * (0.58 + rng() * 0.14);
+      spots.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+    }
+  } else {
+    for (let i = 0; i < towerCount; i++) {
+      const g = i % 2 === 0 ? -1 : 1;
+      const a = rot + g * (0.55 + rng() * 0.4) + Math.floor(i / 2) * 0.5;
+      const rr = siteR * (0.48 + Math.floor(i / 2) * 0.2 + rng() * 0.12);
+      spots.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+    }
   }
-
-  const cells = [];
-  let maxH = 0;
-
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const u = -foot + (i + 0.5) * cw;
-      const v = -foot + (j + 0.5) * ch;
-      const ru = u * cosR - v * sinR;
-      const rv = u * sinR + v * cosR;
-      const env = Math.exp(-(u * u + v * v) / (2 * Math.pow(foot * 0.58, 2)));
-      const n = fbm(ru * freq + 5.2, rv * freq + 9.4, seed2, octaves);
-      let hN = clamp(0.1 + 0.5 * env + 0.34 * n + (rng() - 0.5) * 0.05, 0, 1);
-      // A structured wedge cut avoids an even carpet of identical boxes.
-      if (p.complexity > 2 && env < 0.6 && ru + rv > 0.62) continue;
-      const height = (0.14 + 0.86 * hN) * Hmax;
-      if (height > maxH) maxH = height;
-      cells.push({ u, v, ru, rv, height });
+  for (let i = 0; i < spots.length; i++) {
+    for (let j = 0; j < i; j++) {
+      const dx = spots[i][0] - spots[j][0];
+      const dy = spots[i][1] - spots[j][1];
+      const d = Math.hypot(dx, dy) || 1e-4;
+      const minD = siteR * 0.33;
+      if (d < minD) {
+        const push = ((minD - d) / d) * 1.02;
+        spots[i][0] += dx * push;
+        spots[i][1] += dy * push;
+      }
+    }
+    const mag = Math.hypot(spots[i][0], spots[i][1]);
+    const cap = siteR * 0.8;
+    if (mag > cap) {
+      spots[i][0] = (spots[i][0] / mag) * cap;
+      spots[i][1] = (spots[i][1] / mag) * cap;
     }
   }
 
-  cells.sort((a, b) => a.ru + a.rv - (b.ru + b.rv));
-
-  let tallest = null;
-  for (const cell of cells) {
-    if (!tallest || cell.height > tallest.height) tallest = cell;
+  for (let i = 0; i < towerCount; i++) {
+    const tall = i === dominant;
+    const hRaw = tall ? 0.74 + rng() * 0.26 : 0.22 + rng() * 0.52;
+    towers.push({
+      x: spots[i][0],
+      y: spots[i][1],
+      r: (0.05 + rng() * 0.03) * (0.8 + density * 0.5),
+      h: hRaw * Hmax,
+      taper: 0.58 + rng() * 0.24,
+      twist: (rot * 0.5 + (rng() - 0.5) * 0.9) * (0.5 + density * 1.1) +
+        (rng() < 0.5 ? -1 : 1) * (0.3 + p.complexity * 0.12) * (0.7 + rng() * 0.6),
+      n: 2 + rng() * 2.8,
+      leanX: Math.cos(rng() * Math.PI * 2) * (0.015 + rng() * 0.04) * (0.45 + amp),
+      leanY: Math.sin(rng() * Math.PI * 2) * (0.015 + rng() * 0.04) * (0.45 + amp),
+      crown: rng() < 0.35 ? 1.12 + rng() * 0.08 : 1,
+      terraces: [0.32 + rng() * 0.1, 0.6 + rng() * 0.1],
+      tall
+    });
   }
 
-  if (mode === 'solid' || mode === 'hybrid') {
-    // Each mass becomes a closed solid: a shaded right facade, a darker front
-    // facade and a lit roof plate per setback. Faces are globally painter-sorted
-    // by plan depth plus height so a tower's upper tiers always sit on top of
-    // its own lower tiers and nearer blocks occlude farther ones.
-    const faces = [];
+  function towerPoint(tw, t, seg, mul = 1) {
+    const z = tw.h * t;
+    let rad = tw.r * (tw.taper + (1 - tw.taper) * Math.pow(1 - t, 1.25));
+    if (tw.crown > 1) {
+      const f = Math.max(0, (t - 0.84) / 0.16);
+      rad *= 1 + (tw.crown - 1) * f * f;
+    }
+    rad *= mul;
+    const ang = (seg / segs) * Math.PI * 2 + tw.twist * Math.pow(t, 1.15);
+    const ca = Math.cos(ang);
+    const sa = Math.sin(ang);
+    const rr = rad / Math.pow(Math.pow(Math.abs(ca), tw.n) + Math.pow(Math.abs(sa), tw.n), 1 / tw.n);
+    const sway = Math.pow(t, 1.6);
+    return [tw.x + sa * rr + tw.leanX * sway, tw.y + ca * rr + tw.leanY * sway, z];
+  }
 
-    faces.push({
-      lines: [ring(0, 0, foot, 0)],
-      fill: 'ink',
-      fillShade: 0.1,
-      stroke: 'ink',
-      strokeShade: 0.08,
-      width: 0.5,
-      alpha: 0.9,
-      closed: true,
-      depth: -1e9
-    });
+  const vertex = (tw, t, seg, mul = 1) => {
+    const q = towerPoint(tw, t, seg, mul);
+    return { u: q[0], v: q[1], z: q[2], p: project(q[0], q[1], q[2]) };
+  };
 
-    for (const cell of cells) {
-      const z1 = cell.height * 0.46;
-      const z2 = cell.height * 0.76;
-      const z3 = cell.height;
-      const tiers = [
-        { h: halfW, z0: 0, z1 },
-        { h: halfW * 0.78, z0: z1, z1: z2 },
-        { h: halfW * 0.55, z0: z2, z1: z3 }
-      ];
-      const accent = cell === tallest;
+  const podiumR = siteR * (0.98 + rng() * 0.08);
+  const podiumIn = podiumR * (0.5 + rng() * 0.14);
+  const podiumH = 0.028 + density * 0.04;
+  const podiumSegs = 24;
 
-      for (const tier of tiers) {
-        const h = tier.h;
-        const za = tier.z0;
-        const zb = tier.z1;
-
-        faces.push({
-          lines: [[
-            project(cell.u + h, cell.v - h, za),
-            project(cell.u + h, cell.v + h, za),
-            project(cell.u + h, cell.v + h, zb),
-            project(cell.u + h, cell.v - h, zb)
-          ]],
-          fill: 'ink',
-          fillShade: 0.58,
-          stroke: 'ink',
-          strokeShade: 0.3,
-          width: 0.45,
-          alpha: 1,
-          closed: true,
-          depth: depthAt(cell.u + h, cell.v, (za + zb) / 2)
-        });
-
-        faces.push({
-          lines: [[
-            project(cell.u - h, cell.v + h, za),
-            project(cell.u + h, cell.v + h, za),
-            project(cell.u + h, cell.v + h, zb),
-            project(cell.u - h, cell.v + h, zb)
-          ]],
-          fill: 'ink',
-          fillShade: 0.34,
-          stroke: 'ink',
-          strokeShade: 0.16,
-          width: 0.45,
-          alpha: 1,
-          closed: true,
-          depth: depthAt(cell.u, cell.v + h, (za + zb) / 2)
-        });
-
-        faces.push({
-          lines: [ring(cell.u, cell.v, h, zb)],
-          fill: accent ? 'accent' : 'ink',
-          fillShade: accent ? 0.95 : 0.88,
-          stroke: 'ink',
-          strokeShade: 0.55,
-          width: 0.55,
-          alpha: accent ? 0.98 : 1,
-          closed: true,
-          depth: depthAt(cell.u, cell.v, zb)
+  if (mode === 'wireframe') {
+    for (let r = 1; r <= 3; r++) {
+      const rad = podiumR * (0.36 + r * 0.22);
+      const ring = [];
+      for (let s = 0; s < podiumSegs; s++) {
+        const a = (s / podiumSegs) * Math.PI * 2;
+        ring.push(project(Math.cos(a) * rad, Math.sin(a) * rad, 0));
+      }
+      ring.push(ring[0]);
+      paths.push({
+        lines: [ring],
+        closed: false,
+        fill: null,
+        stroke: 'ink',
+        width: 0.45,
+        alpha: 0.16 + r * 0.05
+      });
+    }
+    for (let s = 0; s < 12; s++) {
+      const a = (s / 12) * Math.PI * 2 + rot * 0.3;
+      paths.push({
+        lines: [[
+          project(Math.cos(a) * podiumR * 0.2, Math.sin(a) * podiumR * 0.2, 0),
+          project(Math.cos(a) * podiumR * 1.04, Math.sin(a) * podiumR * 1.04, 0)
+        ]],
+        closed: false,
+        fill: null,
+        stroke: 'ink',
+        width: 0.4,
+        alpha: 0.14
+      });
+    }
+    for (const rad of [podiumR, podiumIn]) {
+      const ring = [];
+      for (let s = 0; s <= podiumSegs; s++) {
+        const a = (s / podiumSegs) * Math.PI * 2;
+        ring.push(project(Math.cos(a) * rad, Math.sin(a) * rad, podiumH));
+      }
+      paths.push({
+        lines: [ring],
+        closed: false,
+        fill: null,
+        stroke: 'ink',
+        width: 0.7,
+        alpha: 0.55
+      });
+    }
+    for (let s = 0; s < 8; s++) {
+      const a = (s / 8) * Math.PI * 2 + rot * 0.3;
+      paths.push({
+        lines: [[
+          project(Math.cos(a) * podiumIn, Math.sin(a) * podiumIn, podiumH),
+          project(Math.cos(a) * podiumR, Math.sin(a) * podiumR, podiumH)
+        ]],
+        closed: false,
+        fill: null,
+        stroke: 'ink',
+        width: 0.4,
+        alpha: 0.3
+      });
+    }
+    for (const tw of towers) {
+      for (let l = 0; l <= levels; l += 2) {
+        const t = l / levels;
+        const ring = [];
+        for (let s = 0; s <= segs; s++) ring.push(vertex(tw, t, s).p);
+        paths.push({
+          lines: [ring],
+          closed: false,
+          fill: null,
+          stroke: l === levels && tw.tall ? 'accent' : 'ink',
+          width: 0.55 + t * 0.35,
+          alpha: 0.28 + t * 0.4
         });
       }
-
-      if (mode === 'hybrid') {
-        const mullions = clamp(Math.floor(p.complexity / 3), 0, 3);
-        if (mullions > 0) {
-          const lines = [];
-          for (let m = 1; m <= mullions; m++) {
-            const t = -1 + (2 * m) / (mullions + 1);
-            const vv = cell.v + t * halfW;
-            lines.push([project(cell.u + halfW, vv, 0), project(cell.u + halfW, vv, z1)]);
-          }
-          faces.push({
-            lines,
-            fill: null,
-            stroke: 'ink',
-            strokeShade: 0.22,
-            width: 0.45,
-            alpha: 0.3,
-            closed: false,
-            depth: depthAt(cell.u + halfW, cell.v, z1 / 2) + 0.5
-          });
-        }
-        faces.push({
-          lines: [[
-            project(cell.u - halfW, cell.v + halfW, z1 * 0.5),
-            project(cell.u + halfW, cell.v + halfW, z1 * 0.5)
-          ]],
+      for (let s = 0; s < segs; s += 2) {
+        const fin = [];
+        for (let k = 0; k <= 5; k++) fin.push(vertex(tw, k / 5, s).p);
+        paths.push({
+          lines: [fin],
+          closed: false,
           fill: null,
           stroke: 'ink',
-          strokeShade: 0.22,
-          width: 0.45,
-          alpha: 0.26,
+          width: s % 4 === 0 ? 0.7 : 0.45,
+          alpha: s % 4 === 0 ? 0.42 : 0.24
+        });
+      }
+      for (const t of tw.terraces) {
+        const ring = [];
+        for (let s = 0; s <= segs; s++) ring.push(vertex(tw, t, s, 1.18).p);
+        paths.push({
+          lines: [ring],
           closed: false,
-          depth: depthAt(cell.u, cell.v + halfW, z1 * 0.5) + 0.5
+          fill: null,
+          stroke: tw.tall ? 'accent' : 'ink',
+          width: 0.75,
+          alpha: 0.55
         });
       }
     }
+  } else {
+    const faces = [];
+    const addFace = (pts, alpha, depth, fill = 'ink', accent = false) => {
+      faces.push({
+        lines: [pts],
+        closed: true,
+        fill: accent ? 'accent' : fill,
+        stroke: null,
+        width: 0.35,
+        alpha,
+        depth
+      });
+    };
+    // Plinth: the site is a carved base, not a floating cluster.
+    const plinth = [];
+    for (let s = 0; s < podiumSegs; s++) {
+      const a = (s / podiumSegs) * Math.PI * 2;
+      plinth.push(project(Math.cos(a) * podiumR * 1.06, Math.sin(a) * podiumR * 1.06, 0));
+    }
+    addFace(plinth, 0.1, -1e6);
 
-    faces.sort((a, b) => a.depth - b.depth);
-    return faces;
-  }
+    for (let s = 0; s < podiumSegs; s++) {
+      const a0 = (s / podiumSegs) * Math.PI * 2;
+      const a1 = ((s + 1) / podiumSegs) * Math.PI * 2;
+      const cxA = Math.cos((a0 + a1) / 2);
+      const cyA = Math.sin((a0 + a1) / 2);
+      const light = Math.abs(cxA * -0.42 + cyA * -0.91) * 0.28;
+      const o0 = project(Math.cos(a0) * podiumR, Math.sin(a0) * podiumR, podiumH);
+      const o1 = project(Math.cos(a1) * podiumR, Math.sin(a1) * podiumR, podiumH);
+      const i0 = project(Math.cos(a0) * podiumIn, Math.sin(a0) * podiumIn, podiumH);
+      const i1 = project(Math.cos(a1) * podiumIn, Math.sin(a1) * podiumIn, podiumH);
+      const ob0 = project(Math.cos(a0) * podiumR, Math.sin(a0) * podiumR, 0);
+      const ob1 = project(Math.cos(a1) * podiumR, Math.sin(a1) * podiumR, 0);
+      const ib0 = project(Math.cos(a0) * podiumIn, Math.sin(a0) * podiumIn, 0);
+      const ib1 = project(Math.cos(a1) * podiumIn, Math.sin(a1) * podiumIn, 0);
+      const depth = depthOf(cxA * podiumR, cyA * podiumR, podiumH * 0.5);
+      addFace([o0, o1, i1, i0], 0.5 + light, depth + 2);
+      addFace([o0, o1, ob1, ob0], 0.34 + light, depth + 1);
+      addFace([i0, i1, ib1, ib0], 0.26 + light * 0.6, depth);
+    }
 
-  const paths = [];
-
-  // Ground plane and its plan grid.
-  const ground = [];
-  for (let k = 0; k <= 4; k++) {
-    const t = -foot + (2 * foot * k) / 4;
-    ground.push([project(t, -foot, 0), project(t, foot, 0)]);
-    ground.push([project(-foot, t, 0), project(foot, t, 0)]);
-  }
-  paths.push({ lines: ground, stroke: 'ink', fill: null, width: 0.5, alpha: 0.1, closed: false });
-
-  const podium = ring(0, 0, foot, 0);
-  paths.push({ lines: [podium], stroke: 'ink', fill: null, width: 0.6, alpha: 0.28, closed: true });
-
-  for (const cell of cells) {
-    const z1 = cell.height * 0.46;
-    const z2 = cell.height * 0.76;
-    const z3 = cell.height;
-    const h2 = halfW * 0.78;
-    const h3 = halfW * 0.55;
-    const accent = cell === tallest;
-
-    // Silhouette: nearest corner stair-steps upward with the setbacks.
-    paths.push({
-      lines: [[
-        project(cell.u + halfW, cell.v + halfW, 0),
-        project(cell.u + halfW, cell.v + halfW, z1),
-        project(cell.u + h2, cell.v + h2, z1),
-        project(cell.u + h2, cell.v + h2, z2),
-        project(cell.u + h3, cell.v + h3, z2),
-        project(cell.u + h3, cell.v + h3, z3)
-      ]],
-      stroke: 'ink',
-      fill: null,
-      width: 0.68,
-      alpha: 0.78,
-      closed: false
-    });
-
-    // Left silhouette.
-    paths.push({
-      lines: [[
-        project(cell.u - halfW, cell.v + halfW, 0),
-        project(cell.u - halfW, cell.v + halfW, z1),
-        project(cell.u - h2, cell.v + h2, z1),
-        project(cell.u - h2, cell.v + h2, z2),
-        project(cell.u - h3, cell.v + h3, z2),
-        project(cell.u - h3, cell.v + h3, z3),
-        project(cell.u + h3, cell.v + h3, z3)
-      ]],
-      stroke: 'ink',
-      fill: null,
-      width: 0.6,
-      alpha: 0.52,
-      closed: false
-    });
-
-    // Roof plate. Wireframe stays pure lines; solid/hybrid carry the mass.
-    paths.push({
-      lines: [ring(cell.u, cell.v, h3, z3)],
-      stroke: accent ? 'accent' : 'ink',
-      fill: null,
-      width: accent ? 0.9 : 0.7,
-      alpha: accent ? 0.85 : 0.62,
-      closed: true
-    });
-
-    // Setback ledges read as architectural levels.
-    paths.push({
-      lines: [ring(cell.u, cell.v, h2, z2)],
-      stroke: 'ink',
-      fill: null,
-      width: 0.55,
-      alpha: 0.34,
-      closed: true
-    });
-
-    // Vertical mullions on the right facade, bounded by complexity.
-    const mullions = clamp(Math.floor(p.complexity / 3), 0, 3);
-    if (mullions > 0) {
-      const lines = [];
-      for (let m = 1; m <= mullions; m++) {
-        const t = -1 + (2 * m) / (mullions + 1);
-        lines.push([
-          project(cell.u + halfW, cell.v + t * halfW, z1),
-          project(cell.u + halfW, cell.v + t * halfW, z2)
-        ]);
+    for (const tw of towers) {
+      for (let l = 0; l < levels; l++) {
+        const t0 = l / levels;
+        const t1 = (l + 1) / levels;
+        for (let s = 0; s < segs; s++) {
+          const a = vertex(tw, t0, s);
+          const b = vertex(tw, t0, s + 1);
+          const c = vertex(tw, t1, s + 1);
+          const d = vertex(tw, t1, s);
+          const ex = b.p[0] - a.p[0];
+          const ey = b.p[1] - a.p[1];
+          const el = Math.hypot(ex, ey) || 1;
+          const bright = Math.abs((ex * -0.42 + ey * -0.91) / el);
+          const alpha = clamp(0.24 + 0.5 * bright + 0.14 * t1, 0.16, 0.92);
+          const depth = (depthOf(a.u, a.v, a.z) + depthOf(b.u, b.v, b.z) +
+            depthOf(c.u, c.v, c.z) + depthOf(d.u, d.v, d.z)) / 4;
+          addFace([a.p, b.p, c.p, d.p], alpha, depth);
+        }
       }
-      paths.push({ lines, stroke: 'ink', fill: null, width: 0.5, alpha: 0.26, closed: false });
+      const roof = [];
+      for (let s = 0; s < segs; s++) roof.push(vertex(tw, 1, s).p);
+      const roofDepth = depthOf(tw.x, tw.y, tw.h) + 50;
+      addFace(roof, tw.tall ? 0.96 : 0.62, roofDepth, 'ink', tw.tall);
+      for (const t of tw.terraces) {
+        if (t >= 1) continue;
+        const ring = [];
+        for (let s = 0; s < segs; s++) ring.push(vertex(tw, t, s, 1.18).p);
+        const depth = depthOf(tw.x, tw.y, tw.h * t) + 5;
+        addFace(ring, 0.5, depth);
+      }
+    }
+
+    faces.sort((l, r) => l.depth - r.depth);
+    for (const face of faces) paths.push(face);
+
+    if (mode === 'hybrid') {
+      const linePath = (pts, width, alpha, stroke = 'ink') => {
+        paths.push({
+          lines: [pts],
+          closed: false,
+          fill: null,
+          stroke,
+          width,
+          alpha
+        });
+      };
+      for (const tw of towers) {
+        for (let l = 0; l <= levels; l += 3) {
+          const t = l / levels;
+          const ring = [];
+          for (let s = 0; s <= segs; s++) ring.push(vertex(tw, t, s).p);
+          linePath(ring, 0.5 + t * 0.3, 0.24 + t * 0.26);
+        }
+        for (let s = 0; s < segs; s += 2) {
+          const fin = [];
+          for (let k = 0; k <= 4; k++) fin.push(vertex(tw, k / 4, s).p);
+          linePath(fin, 0.45, 0.2);
+        }
+        for (const t of tw.terraces) {
+          const ring = [];
+          for (let s = 0; s <= segs; s++) ring.push(vertex(tw, t, s, 1.18).p);
+          linePath(ring, 0.7, 0.55, tw.tall ? 'accent' : 'ink');
+        }
+      }
     }
   }
 
+  fitComposition(paths, aspect, { left: 0.05, right: 0.05, top: 0.13, bottom: 0.91 });
   return paths;
 }
+
 
 
 function randomInt(min, max) {

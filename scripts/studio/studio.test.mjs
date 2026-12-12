@@ -1007,7 +1007,7 @@ test('studio V4.4.4 UI wires export sizes, work library and undo', () => {
     assert.ok(html.includes(marker), 'resources.html missing ' + marker);
   }
   assert.match(html, /studio\.css\?v=[\w.]+/);
-  assert.match(html, /studio\.js\?v=527/);
+  assert.match(html, /studio\.js\?v=528/);
 
   const studioSrc = readFileSync(resolve(HERE, 'studio.js'), 'utf8');
   for (const marker of ['indexedDB', 'from \'./project.js', 'from \'./history.js', 'recordHistory', 'exportDimensions', 'parseProject']) {

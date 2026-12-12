@@ -151,7 +151,7 @@
   /* ------------------------------- studio -------------------------------- */
 
   function mountStudio(t) {
-    return import('scripts/studio/studio.js?v=523').then(function (mod) {
+    return import('scripts/studio/studio.js?v=528').then(function (mod) {
       studioModule = mod;
       if (t !== token || !mounted) return;
       if (mod && mod.mountStudio) mod.mountStudio();
