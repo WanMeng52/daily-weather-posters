@@ -1,12 +1,13 @@
-/* V4.6 weather-form regression: the sculpture must be driven continuously by
-   the live weather, deterministic, finite, and free of structural jumps.
-   Runs without a browser: form.js is pure math. */
+/* V4.6.4 helix-form regression: the sculpture must be one continuous,
+   weather-driven architectural helix — deterministic, finite, isolated, and
+   free of structural jumps. Runs without a browser: form.js is pure math. */
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const SRC = readFileSync(new URL('../scripts/v4/form.js', import.meta.url), 'utf8');
 const mod = await import('data:text/javascript;base64,' + Buffer.from(SRC).toString('base64'));
 const { weatherForm, sculptureShape } = mod;
+const TAU = Math.PI * 2;
 
 let passed = 0;
 let failed = 0;
@@ -44,16 +45,17 @@ ok('every field stays finite and in a sane range', () => {
     assert.ok(f.wetN >= 0 && f.wetN <= 1, 'wetN out of range');
     assert.ok(f.cloudN >= 0 && f.cloudN <= 1, 'cloudN out of range');
     const shape = sculptureShape(f);
-    assert.equal(shape.length, 3, 'V4.6.1 keeps three ordered blades');
+    assert.equal(shape.length, 3, 'V4.6.4 keeps three ordered helical ribbons');
     for (const s of shape) {
-      for (const key of ['radius', 'height', 'twist', 'width', 'roll', 'scoop', 'phase', 'warp', 'cut']) {
+      for (const key of ['radius', 'height', 'twist', 'width', 'roll', 'scoop', 'phase', 'warp', 'waist', 'flare']) {
         assert.ok(Number.isFinite(s[key]), key + ' not finite');
       }
       assert.ok(s.radius > 0.05 && s.radius < 1.25, 'radius outside architectural bounds');
       assert.ok(s.width > 0.02 && s.width < 0.75, 'width outside architectural bounds');
       assert.ok(s.height < 4.2, 'height outside architectural bounds');
-      assert.ok(s.twist > 0, 'all blades must twist the same way');
-      assert.ok(s.cut >= 0 && s.cut < 0.25, 'slit must stay a slit');
+      assert.ok(s.twist >= TAU * 0.99 && s.twist <= TAU * 1.51, 'turn count outside 360–540°');
+      assert.ok(s.flare > 0.05 && s.flare < 0.4, 'end flare outside architectural bounds');
+      assert.ok(s.waist > 0.7 && s.waist < 1.0, 'mid-height waist outside bounds');
     }
   }
 });
@@ -76,11 +78,53 @@ ok('rain thins and opens the sheets, humidity swells them', () => {
   assert.ok(wet.leanZ === dry.leanZ && wet.leanX === dry.leanX, 'rain alone must not change lean');
 });
 
+ok('three ribbons share one axis, pitch and turn direction', () => {
+  const fronts = [
+    { temp: -8, hum: 92, wind: 42, dir: 310, cloud: 100, precip: 6.4, wx: 'snow' },
+    { temp: 21, hum: 48, wind: 6, dir: 120, cloud: 12, precip: 0, wx: 'clear' },
+    { temp: 27, hum: 100, wind: 90, dir: 270, cloud: 100, precip: 40, wx: 'storm' }
+  ];
+  for (const w of fronts) {
+    const shape = sculptureShape(weatherForm(w));
+    const twist = shape[0].twist;
+    assert.ok(shape.every((s) => Math.abs(s.twist - twist) < 1e-9), 'ribbons must share one pitch');
+    assert.ok(shape.every((s) => Math.abs(s.lean - shape[0].lean) < 1e-9), 'ribbons must share one lean');
+    assert.ok(shape.every((s) => Math.abs(s.height - shape[0].height) < 1e-9), 'ribbons must share one height');
+    assert.ok(shape.every((s) => s.twist > 0), 'all ribbons must turn the same way');
+    for (let i = 0; i < shape.length - 1; i++) {
+      const gap = shape[i + 1].phase - shape[i].phase;
+      assert.ok(Math.abs(gap - TAU / 3) < 1e-9, 'ribbons must sit 120° apart');
+    }
+  }
+});
+
+ok('helical films stay isolated at extreme weather and full deformation', () => {
+  const fronts = [
+    { temp: -8, hum: 92, wind: 42, dir: 310, cloud: 100, precip: 6.4, wx: 'snow' },
+    { temp: 27, hum: 100, wind: 90, dir: 270, cloud: 100, precip: 40, wx: 'storm' },
+    { temp: 21, hum: 48, wind: 6, dir: 120, cloud: 12, precip: 0, wx: 'clear' }
+  ];
+  for (const w of fronts) {
+    const shape = sculptureShape(weatherForm(w));
+    for (let i = 0; i < shape.length; i++) {
+      const s = shape[i];
+      /* worst case: pointer/tension opens radius by 6%, width flare +8%,
+         and the closest mid-height radius is waist minus its weather margin */
+      const halfW = s.width * 1.08;
+      const rMin = Math.max(0.3, s.radius * (s.waist - 0.03) * 0.94);
+      const angular = halfW / rMin;
+      const separation = TAU / 3;
+      assert.ok(separation > angular * 2 + 0.12,
+        'ribbon ' + i + ' angular half-width ' + angular.toFixed(2) + ' closes the gap');
+    }
+  }
+});
+
 ok('a small weather change moves the shape continuously', () => {
   const a = sculptureShape(weatherForm({ temp: 18, hum: 55, wind: 10, dir: 180, cloud: 40, precip: 0, wx: 'cloudy' }));
   const b = sculptureShape(weatherForm({ temp: 18.2, hum: 55.4, wind: 10.2, dir: 181, cloud: 40.5, precip: 0, wx: 'cloudy' }));
   for (let i = 0; i < a.length; i++) {
-    for (const key of ['radius', 'height', 'twist', 'width', 'phase', 'cut']) {
+    for (const key of ['radius', 'height', 'twist', 'width', 'phase', 'waist', 'flare']) {
       const d = Math.abs(a[i][key] - b[i][key]);
       assert.ok(d < 0.02, key + ' jumped by ' + d.toFixed(3) + ' on a tiny weather change');
     }
@@ -102,7 +146,7 @@ ok('extreme weather stays architectural, not inflated', () => {
   }
 });
 
-ok('blades stay azimuthally separated, so the sheets cannot braid', () => {
+ok('ribbons stay azimuthally separated, so the sheets cannot braid', () => {
   const fronts = [
     { temp: 18, hum: 35, wind: 3, dir: 0, cloud: 5, precip: 0, wx: 'clear' },
     { temp: 27, hum: 100, wind: 90, dir: 270, cloud: 100, precip: 40, wx: 'storm' }
@@ -111,9 +155,8 @@ ok('blades stay azimuthally separated, so the sheets cannot braid', () => {
     const shape = sculptureShape(weatherForm(w));
     for (let i = 0; i < shape.length - 1; i++) {
       const s = shape[i];
-      // worst-case half width at full flare over the worst-case mid radius
       const halfW = s.width * 1.06;
-      const angular = halfW / Math.max(0.2, s.radius * 1.06);
+      const angular = halfW / Math.max(0.2, s.radius * (s.waist - 0.03));
       const separation = Math.abs(shape[i + 1].phase - s.phase);
       assert.ok(separation > angular * 2.0,
         'blade ' + i + ' half-width ' + angular.toFixed(2) + ' rad overlaps its neighbour');

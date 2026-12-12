@@ -3,7 +3,7 @@
    One controlled Three.js/WebGL2 renderer for the cover installation.
    Layers: env IBL, deep-space backdrop, weak-reflection floor,
    chrome orbital rings at distinct inclinations, a faint fresnel shell,
-   nine weather-shaped metal ribbons (continuous vertex morph), fibre optics,
+   three weather-shaped helical ribbons (continuous vertex morph), fibre optics,
    GPU particle field (up to 100k), drifting low mist, shockwaves,
    HDR post + controlled bloom + DOF.
    No external assets: every texture and every vertex is procedural.
@@ -12,7 +12,7 @@
 import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=464';
 import { PostPipeline } from './post.js?v=464';
 import * as SH from './shaders.js?v=464';
-import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=464';
+import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=465';
 
 const THREE_SOURCES = [
   'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',
@@ -499,12 +499,13 @@ export class WeatherEngine {
     });
   }
 
-  /* Nine weather-shaped ribbons: each is a swept, cupped strip with its own
-     twist/roll, slit and lean. Positions are generated from continuous
-     weather form, so wind shears the axis, humidity fans and swells the body,
-     rain thins the sheets and dry air opens negative space. Two endpoint
-     buffers (base + target) let the vertex shader morph between weathers —
-     one draw call, one geometry, no per-frame CPU rebuild. */
+  /* Three weather-shaped ribbons on one axis, 120° apart and sharing one
+     turn count. Each is a continuous helical film with a staggered radius,
+     a mid-height waist and open ends. Positions come from continuous weather
+     form, so wind opens the pitch, humidity swells the body, rain thins the
+     films and direction shears the axis. Two endpoint buffers (base + target)
+     let the vertex shader morph between weathers — one draw call, one
+     geometry, no per-frame CPU rebuild. */
   _buildSculpture() {
     const THREE = this.THREE;
     const wf = weatherForm(this.weather);
@@ -582,24 +583,23 @@ export class WeatherEngine {
 
     const center = (L, u, out) => {
       const flare = Math.pow(Math.max(Math.sin(Math.PI * u), 0), 0.62);
-      const radius = L.radius * (0.36 + 0.70 * flare) *
-        (1 + 0.05 * Math.sin(u * 5.7 + L.phase * 2.1) + 0.02 * Math.sin(u * 10.3 + L.phase * 1.3));
+      /* waist at mid-height, ends open outward: the middle wraps the core,
+         the two ends stay readable as distinct helical entries. */
+      const envelope = L.waist + L.flare * (1 - flare);
+      const radius = L.radius * envelope *
+        (1 + 0.030 * Math.sin(u * TAU * 2.6 + 0.8) + 0.012 * Math.sin(u * TAU * 5.1));
       const swell = 1 + (form.swell - 0.82) * 0.20 * (flare - 0.45);
-      const tight = 1 - form.windN * 0.10 * flare;
+      const tight = 1 - form.windN * 0.06 * flare;
       const r = radius * swell * tight;
       const phi = L.phase + L.twist * u;
       const shear = (u - 0.5) * 0.9 + 0.08 * Math.sin(Math.PI * u);
       out[0] = Math.cos(phi) * r + form.leanX * L.lean * shear;
-      out[1] = (u - 0.5) * L.height + L.y0 + Math.sin(u * 7.0 + L.phase * 2.0) * 0.030 * L.warp;
+      out[1] = (u - 0.5) * L.height + Math.sin(u * TAU * 1.5 + 0.7) * 0.018 * L.warp;
       out[2] = Math.sin(phi) * r + form.leanZ * L.lean * shear;
     };
 
     for (let k = 0; k < nL; k++) {
       const L = shape[k];
-      const cosTx = Math.cos(L.tiltX);
-      const sinTx = Math.sin(L.tiltX);
-      const cosTz = Math.cos(L.tiltZ);
-      const sinTz = Math.sin(L.tiltZ);
       const base = v;
 
       for (let i = 0; i <= NU; i++) {
@@ -644,10 +644,9 @@ export class WeatherEngine {
         const ndz = -bz * sr + nz * cr;
 
         const flare = Math.pow(Math.max(Math.sin(Math.PI * u), 0), 0.62);
-        let halfW = L.width * (0.30 + 0.76 * flare) *
-          (1 + 0.035 * Math.sin(u * 8.4 + L.phase * 3.0));
-        halfW *= 1 - L.cut * Math.exp(-Math.pow((u - L.cutU) / 0.075, 2));
-        halfW = Math.max(0.028, halfW);
+        let halfW = L.width * (0.16 + 0.92 * flare) *
+          (1 + 0.025 * Math.sin(u * TAU * 3.0 + L.phase));
+        halfW = Math.max(0.018, halfW);
 
         for (let j = 0; j <= NV; j++) {
           const w = -1 + (2 * j) / NV;
@@ -664,15 +663,10 @@ export class WeatherEngine {
           py += (n2 - 0.5) * amp * 0.72;
           pz += (n2 - 0.5) * amp;
 
-          const y1 = py * cosTx - pz * sinTx;
-          const z1 = py * sinTx + pz * cosTx;
-          const x2 = px * cosTz - y1 * sinTz;
-          const y2 = px * sinTz + y1 * cosTz;
-
           const o = v * 3;
-          pos[o] = x2;
-          pos[o + 1] = y2;
-          pos[o + 2] = z1;
+          pos[o] = px;
+          pos[o + 1] = py;
+          pos[o + 2] = pz;
           edge[v] = Math.abs(w);
           layerA[v] = k / (nL - 1);
           uA[v] = u;
@@ -758,8 +752,9 @@ export class WeatherEngine {
     this.fluidMat.uniforms.uMorph.value = this._morph;
   }
 
-  /* Precision fibre optics: hair-thin strands spiralling around the sheets,
-     bright packets travelling outward. One LineSegments draw call. */
+  /* Precision fibre optics: hair-thin strands following the same helix
+     direction as the ribbons, bright packets travelling outward. One
+     LineSegments draw call. */
   _buildFibers() {
     const THREE = this.THREE;
     const STRANDS = 8;
@@ -771,22 +766,21 @@ export class WeatherEngine {
     let o = 0;
 
     for (let s = 0; s < STRANDS; s++) {
-      const ph = s * 2.399 + 0.4;
-      const dir = s % 2 === 0 ? 1 : -1;
-      const rBase = 0.74 + (s % 5) * 0.115;
-      const height = 2.35 + (s % 4) * 0.40;
-      const turns = 0.9 + (s % 3) * 0.28;
+      const ph = (s / STRANDS) * TAU + 0.4;
+      const rBase = 0.88 + (s % 4) * 0.07;
+      const height = 4.0;
+      const turns = 1.10 + (s % 3) * 0.035;
       const seed = hash1(s * 3.77 + 1.3);
 
       for (let i = 0; i < STEPS; i++) {
         for (let e = 0; e < 2; e++) {
           const t = (i + e) / STEPS;
-          const flare = Math.pow(Math.max(Math.sin(Math.PI * t), 0), 0.5);
-          const rr = rBase * (0.52 + 0.80 * flare) * (1 + 0.06 * Math.sin(t * 11 + ph));
-          const a = ph + dir * turns * t * TAU;
+          const flare = Math.pow(Math.max(Math.sin(Math.PI * t), 0), 0.62);
+          const rr = rBase * (0.86 + 0.22 * flare) * (1 + 0.04 * Math.sin(t * 11 + ph));
+          const a = ph + turns * t * TAU;
           const px = Math.cos(a) * rr;
           const pz = Math.sin(a) * rr;
-          const py = (t - 0.5) * height + 0.10 * Math.sin(t * 8.0 + ph) + dir * 0.18;
+          const py = (t - 0.5) * height + 0.06 * Math.sin(t * TAU * 2.0 + ph);
           pos[o] = px + (vnoise(px, py, pz) - 0.5) * 0.12;
           pos[o + 1] = py;
           pos[o + 2] = pz + (vnoise(pz, py, px) - 0.5) * 0.12;
@@ -872,9 +866,12 @@ export class WeatherEngine {
       const i3 = i * 3;
       const i4 = i * 4;
       const r = 0.2 + Math.pow(Math.random(), 0.62) * 2.15;
-      const a = Math.random() * TAU;
+      const y = (Math.random() * 2 - 1) * 2.1;
+      /* V4.6.4: a gentle helical bias in the cloud, so the dust reads as
+         part of the sculpture's rotation instead of a random sphere. */
+      const a = Math.random() * TAU + (y / 2.1) * 0.75;
       positions[i3] = Math.cos(a) * r;
-      positions[i3 + 1] = (Math.random() * 2 - 1) * 2.1;
+      positions[i3 + 1] = y;
       positions[i3 + 2] = Math.sin(a) * r;
       seeds[i4] = Math.random();
       seeds[i4 + 1] = Math.random();

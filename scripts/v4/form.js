@@ -1,12 +1,13 @@
 /* ==========================================================================
-   V4.6 · WEATHER FORM
+   V4.6.4 · WEATHER FORM / HELIX
    The sculpture must be re-sculpted by the weather, not merely recoloured.
    This module turns the live weather numbers into one continuous set of
-   structural parameters, then into the per-ribbon shape table used by the
-   geometry builder. Pure math, no DOM, no THREE: testable in Node.
+   structural parameters, then into the three-ribbon helical shape table used
+   by the geometry builder. Pure math, no DOM, no THREE: testable in Node.
    ========================================================================== */
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const TAU = Math.PI * 2;
 
 /** Deterministic 0..1 hash; the sculpture must look identical every load. */
 export function hash1(n) {
@@ -80,13 +81,16 @@ export function weatherForm(w) {
      it into intersecting sheets; the differences stay legible. */
   const volume = 0.90 + tempN * 0.08 + humN * 0.05;
   const twist = 0.52 + windN * 0.62 + wetN * 0.10;
+  /* V4.6.4: one shared helix, not three independent leaves. Wind opens the
+     pitch; wet air tightens it slightly. 1.0–1.5 turns keeps the structure
+     inside a 360°–540° architectural envelope. */
+  const turns = clamp(1.02 + windN * 0.30 + wetN * 0.05, 1.0, 1.5);
   // rain pulls the sheets thin; humidity alone swells them, cloud adds body
   const width = 0.86 + humN * 0.10 + cloudN * 0.05 - wetN * 0.26;
   const scoop = 0.55 + cloudN * 0.20 + humN * 0.08;
   const gap = 0.52 + (1 - cloudN) * 0.18 + (1 - humN) * 0.10;
   const warp = 0.30 + windN * 0.50 + wetN * 0.12;
   const swell = 0.72 + humN * 0.18;
-  const spread = 0.48 + humN * 0.20;
 
   /* Wind is the only thing allowed to lean the sculpture: a still day stays
      vertical. Direction becomes a real world-space shear, not a colour. */
@@ -95,41 +99,38 @@ export function weatherForm(w) {
 
   return {
     humN, windN, wetN, cloudN,
-    leanX, leanZ, volume, twist, width, scoop, gap, warp, swell, spread
+    leanX, leanZ, volume, twist, turns, width, scoop, gap, warp, swell
   };
 }
 
-/* Three blades at roughly 120°: a dominant titanium sail, a colder silver
-   counter-surface and a shorter dark sheet. All twist and roll in the same
-   direction so the piece reads as one helical structure with a single axis;
-   the space between the blades is as important as the blades themselves.
-   `cut` is a small slit only, never a rip — the silhouette must stay whole. */
+/* Three ribbons on one axis, exactly 120° apart, sharing turn count and
+   height. Radii are staggered so the layers read in depth; `waist` is the
+   mid-height radius and `flare` opens the two ends. Widths taper at the ends
+   but never close to a point, keeping the film continuous. */
+const HELIX_HEIGHT = 4.06;
 const RIBBONS = [
-  { r: 1.04, h: 4.05, twist: 0.92, width: 0.60, roll: 1.02, roll0: 0.10, scoop: 0.42, ph: 0.00, lean: 0.72, y0: 0.08, tx: 0.03, tz: -0.05, warp: 0.90, cut: 0.16, cutU: 0.62, tone: 0.84 },
-  { r: 0.96, h: 3.82, twist: 1.14, width: 0.46, roll: 1.24, roll0: -0.06, scoop: 0.36, ph: 2.10, lean: 0.58, y0: -0.06, tx: -0.05, tz: 0.04, warp: 0.84, cut: 0.08, cutU: 0.34, tone: 1.00 },
-  { r: 1.10, h: 3.42, twist: 0.86, width: 0.38, roll: 1.38, roll0: 0.16, scoop: 0.48, ph: 4.18, lean: 0.64, y0: 0.16, tx: 0.06, tz: 0.05, warp: 0.80, cut: 0.00, cutU: 0.50, tone: 0.26 }
+  { r: 1.02, width: 0.58, roll: 1.02, roll0: 0.08, scoop: 0.40, ph: 0, tone: 0.84, waist: 0.90, flare: 0.24, warp: 0.90 },
+  { r: 0.95, width: 0.44, roll: 1.22, roll0: -0.05, scoop: 0.34, ph: TAU / 3, tone: 1.00, waist: 0.92, flare: 0.27, warp: 0.84 },
+  { r: 1.06, width: 0.36, roll: 1.34, roll0: 0.13, scoop: 0.46, ph: (TAU * 2) / 3, tone: 0.26, waist: 0.88, flare: 0.21, warp: 0.80 }
 ];
 
-/** Continuous form → the three-blade shape table consumed by the builder. */
+/** Continuous form → the three-ribbon helix table consumed by the builder. */
 export function sculptureShape(form) {
   const f = form || weatherForm({});
-  const phaseFan = 0.94 + f.spread * 0.14;
   return RIBBONS.map((L, i) => ({
     radius: L.r * f.volume,
-    height: L.h * (0.97 + f.cloudN * 0.05 + f.wetN * 0.02),
-    twist: L.twist * f.twist,
+    height: HELIX_HEIGHT * (0.99 + f.cloudN * 0.02 + f.wetN * 0.01),
+    /* one shared pitch: every ribbon turns by the same angle over the axis */
+    twist: TAU * f.turns,
     width: L.width * f.width,
     roll: L.roll * (0.72 + f.twist * 0.28),
     roll0: L.roll0 + (f.gap - 0.5) * 0.12,
     scoop: L.scoop * f.scoop * 1.15,
-    phase: L.ph + (i - 1) * (phaseFan - 1.0),
-    lean: L.lean,
-    y0: L.y0,
-    tiltX: L.tx,
-    tiltZ: L.tz,
+    phase: L.ph,
+    lean: 0.70,
     warp: L.warp * f.warp,
-    cut: L.cut * (0.45 + f.gap * 0.40),
-    cutU: L.cutU,
+    waist: L.waist + (f.gap - 0.5) * 0.04,
+    flare: L.flare * (0.92 + f.gap * 0.16),
     seed: L.ph * 1.7 + i * 0.613,
     tone: L.tone
   }));
