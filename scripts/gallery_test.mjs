@@ -327,9 +327,9 @@ test('material preview index links point at existing files', () => {
 
 test('lab index is a separate, self-describing dataset outside the manifest', () => {
   const lab = JSON.parse(readFileSync(join(root, 'lab/index.json'), 'utf8'));
-  assert.equal(lab.version, '5.1.2');
+  assert.equal(lab.version, '5.2.0');
   assert.equal(lab.simulatedWeather, true);
-  assert.equal(lab.items.length, 4);
+  assert.equal(lab.items.length, 6);
 
   assert.ok(manifest.entries.length > 0);
   assert.ok(manifest.entries.every((e) => !String(e.file).startsWith('lab/') && !String(e.src || '').includes('lab/posters')),
@@ -344,15 +344,19 @@ test('lab index is a separate, self-describing dataset outside the manifest', ()
     assert.ok(item.style && item.styleZh);
   }
   assert.deepEqual(lab.items.map((i) => i.style),
-    ['risograph', 'constructivism', 'editorial', 'glitch-art']);
+    ['parametric', 'parametric', 'risograph', 'glassmorphism', 'oriental-min', 'vaporwave']);
+  assert.deepEqual(lab.items.map((i) => i.art),
+    ['param-shell', 'param-terrain', 'riso-plates', 'glass-shards', 'zen-scroll', 'vapor-horizon']);
 });
 
 test('lab publish replaces the folder instead of accumulating files', () => {
-  const script = readFileSync(join(root, 'scripts/v5_lab_publish.mjs'), 'utf8');
-  assert.ok(script.includes('rmSync(POSTERS, { recursive: true, force: true })'),
-    'publish must clear lab/posters so old experiments never pile up');
+  const script = readFileSync(join(root, 'scripts/v5_lab_showcase.mjs'), 'utf8');
+  assert.ok(script.includes("readdirSync(OUT)") && script.includes('unlinkSync'),
+    'showcase must clear old lab posters so experiments never pile up');
+  assert.ok(script.includes("writeFileSync(INDEX"),
+    'showcase owns lab/index.json');
   const files = readdirSync(join(root, 'lab/posters')).filter((n) => n.endsWith('.html'));
-  assert.equal(files.length, 4);
+  assert.equal(files.length, 6);
 });
 
 test('archive page exposes the collapsible preview entry and versioned assets', () => {

@@ -717,6 +717,7 @@
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/day-archive.css">
 <script src="scripts/i18n.js" defer></script>
+<script src="scripts/gallery-core.js?v=522" defer></script>
 <script src="scripts/tarot-core.js" defer></script>
 <script src="scripts/tarot.js" defer></script>
 <script src="scripts/cursor.js" defer></script>
@@ -1582,8 +1583,12 @@
     var p = e.path || ('archive/' + file);
     var date = e.date || '';
     var cat = mapEntry(e);
-    var title = e.styleName || e.style || 'POSTER';
-    var zh = e.styleZh || '';
+    var title = (window.HJGallery && window.HJGallery.genreLabel(e)) || e.styleName || e.style || 'POSTER';
+    var zh = (window.HJGallery && window.HJGallery.genreZh(e)) || e.styleZh || '';
+    var inspiration = (window.HJGallery && window.HJGallery.isV5(e) && e.styleName) ? String(e.styleName) : '';
+    if (inspiration && inspiration.toLowerCase() !== String(title).toLowerCase()) {
+      inspiration = '灵感 ' + inspiration + (e.styleZh ? ' ' + e.styleZh : '');
+    } else { inspiration = ''; }
     var full = title + (zh && String(zh).toUpperCase() !== String(title).toUpperCase() ? ' · ' + zh : '');
     var module = e.module || 'WEATHER';
     var href = 'detail.html?p=' + encodeURIComponent(p) +
@@ -1596,13 +1601,13 @@
     a.className = 'card shot-idle';
     a.href = href;
     a.dataset.cat = cat;
-    a.dataset.title = title;
+    a.dataset.title = inspiration ? title + ' · ' + inspiration : title;
     a.dataset.module = module;
     a.setAttribute('data-src-path', p);
     a.setAttribute('style', '--cat:' + (cat === 'arch' ? '#ACE600' : cat === 'texture' ? '#91C200' : cat === 'color' ? '#DDFF75' : '#CCFF00'));
     a.innerHTML =
       '<span class="tag">' + esc(CAT_LABEL[cat] || 'WEATHER') + '</span>' +
-      '<div class="shot" data-src="' + esc(p) + '" data-title="' + esc(full) + '"></div>' +
+      '<div class="shot" data-src="' + esc(p) + '" data-title="' + esc(full + (inspiration ? ' · ' + inspiration : '')) + '"></div>' +
       '<div class="cap"><span class="cap-date"><b>' + esc(date.replace(/-/g, '.')) + '</b></span>' +
       '<span class="mch">' + esc(module) + '</span>' +
       '<span class="cap-title">' + esc(full) + '</span></div>';
@@ -2062,7 +2067,8 @@
       rows.forEach(function (e) {
         var p = e.path || ('archive/' + e.file);
         var cat = catOf(e.module);
-        var styleLabel = (e.styleName || '') + (e.styleZh ? ' · ' + e.styleZh : '');
+        var styleLabel = (window.HJGallery && window.HJGallery.genreLine(e)) ||
+          ((e.styleName || '') + (e.styleZh ? ' · ' + e.styleZh : ''));
         var a = document.createElement('a');
         a.className = 'month-thumb';
         a.href = 'detail.html?p=' + encodeURIComponent(p) +
@@ -2256,6 +2262,7 @@
   }
 
   function titleOf(e) {
+    if (window.HJGallery) return window.HJGallery.genreLine(e);
     var a = e.styleName || e.style || 'POSTER';
     var b = e.styleZh || '';
     if (b && String(b).toUpperCase() !== String(a).toUpperCase()) return a + ' · ' + b;

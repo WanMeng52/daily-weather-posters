@@ -1,5 +1,5 @@
 {
-  "version": "5.0.2",
+  "version": "5.2.0",
   "note": "V5 设计流派知识库。每个流派独立声明构图、字体、色彩、图形、材质与信息层级；生成器只从这里取规则，不再用换色代替换设计。",
   "schools": [
     {
@@ -183,8 +183,8 @@
       "displayTitle": "RISO",
       "compositions": ["modular-collage", "editorial-grid", "minimal-void"],
       "primaryComposition": "modular-collage",
-      "artKinds": ["halftone-gradient", "block-field"],
-      "primaryArt": "halftone-gradient",
+      "artKinds": ["halftone-gradient", "block-field", "riso-plates", "vapor-horizon"],
+      "primaryArt": "riso-plates",
       "typography": {
         "display": "Georgia, \"Times New Roman\", serif",
         "body": "\"Helvetica Neue\", Arial, sans-serif",
@@ -355,8 +355,8 @@
       "displayTitle": "ZEN",
       "compositions": ["oriental-void", "minimal-void", "editorial-grid"],
       "primaryComposition": "oriental-void",
-      "artKinds": ["ink-wash", "orbital", "noise-ridges"],
-      "primaryArt": "ink-wash",
+      "artKinds": ["ink-wash", "zen-scroll", "orbital", "noise-ridges"],
+      "primaryArt": "zen-scroll",
       "typography": {
         "display": "\"Songti SC\", \"SimSun\", Georgia, serif",
         "body": "\"PingFang SC\", \"Microsoft YaHei\", sans-serif",
@@ -398,8 +398,8 @@
       "displayTitle": "PARAM",
       "compositions": ["graphic-sculpture", "spatial-perspective", "minimal-void"],
       "primaryComposition": "graphic-sculpture",
-      "artKinds": ["isometric-surface", "dot-field", "orbital", "noise-ridges"],
-      "primaryArt": "isometric-surface",
+      "artKinds": ["param-shell", "param-flow", "param-terrain", "isometric-surface", "dot-field", "orbital", "noise-ridges", "glass-stacks", "glass-shards", "glass-orbit"],
+      "primaryArt": "param-shell",
       "typography": {
         "display": "ui-monospace, Menlo, Consolas, monospace",
         "body": "\"Helvetica Neue\", Arial, sans-serif",

@@ -145,9 +145,25 @@
     glitch: { label: 'GLITCH', zh: '' },
     popdots: { label: 'POP DOTS', zh: '' },
     weather: { label: 'WEATHER', zh: '' },
-    risograph: { label: 'RISOGRAPH', zh: '', code: 'RISO' },
-    parametric: { label: 'PARAMETRIC', zh: '', code: 'PARAM' },
-    'oriental-min': { label: 'ORIENTAL MINIMAL', zh: '', code: 'ZEN' }
+    risograph: { label: 'RISOGRAPH', zh: '孔版印刷', code: 'RISO' },
+    parametric: { label: 'PARAMETRIC', zh: '参数化生成艺术', code: 'PARAM' },
+    'oriental-min': { label: 'ORIENTAL MINIMAL', zh: '东方极简', code: 'ZEN' }
+  };
+
+  /* The ten generation schools are the actual genre of a V5 work. Their display
+     names live here so every page (home / gallery / detail / tarot) labels the
+     same work the same way, even before manifesto.json has loaded. */
+  var SCHOOL_META = {
+    'swiss-intl': { label: 'SWISS INTERNATIONAL', zh: '瑞士国际主义' },
+    bauhaus: { label: 'BAUHAUS', zh: '包豪斯' },
+    constructivism: { label: 'CONSTRUCTIVISM', zh: '构成主义' },
+    'op-art': { label: 'OP ART', zh: '欧普艺术' },
+    risograph: { label: 'RISOGRAPH', zh: '孔版印刷', code: 'RISO' },
+    'avant-collage': { label: 'AVANT-GARDE COLLAGE', zh: '先锋拼贴' },
+    futurism: { label: 'FUTURISM', zh: '未来主义' },
+    'arch-space': { label: 'ARCHITECTURAL SPACE', zh: '建筑空间' },
+    'oriental-min': { label: 'ORIENTAL MINIMAL', zh: '东方极简', code: 'ZEN' },
+    parametric: { label: 'PARAMETRIC', zh: '参数化生成艺术', code: 'PARAM' }
   };
 
   function normalizeSlug(value) {
@@ -171,6 +187,7 @@
   }
 
   function familyMeta(key, entry, manifesto) {
+    var school = SCHOOL_META[key] || null;
     var fallback = FAMILY_FALLBACK[key] || null;
     var styles = (manifesto && manifesto.styles) || [];
     var modules = (manifesto && manifesto.modules) || [];
@@ -178,10 +195,16 @@
     var schoolZh = (entry && entry.design && entry.design.schoolZh) || '';
     return {
       key: key,
-      label: (fallback && fallback.label) || (hit && hit.name) || String(key || '').toUpperCase(),
-      zh: schoolZh || (fallback && fallback.zh) || (hit && hit.zh) || '',
-      code: (fallback && fallback.code) || ''
+      label: (school && school.label) || (fallback && fallback.label) || (hit && hit.name) || String(key || '').toUpperCase(),
+      zh: schoolZh || (school && school.zh) || (fallback && fallback.zh) || (hit && hit.zh) || '',
+      code: (school && school.code) || (fallback && fallback.code) || ''
     };
+  }
+
+  /** "GENRE · 中文 · CODE" — the one label every page should print for a work. */
+  function genreLine(entry, manifesto) {
+    var meta = familyMeta(genreKey(entry), entry, manifesto);
+    return [meta.label, meta.zh, meta.code].filter(Boolean).join(' · ');
   }
 
   function genreLabel(entry, manifesto) {
@@ -575,6 +598,7 @@
     genreKey: genreKey,
     genreLabel: genreLabel,
     genreZh: genreZh,
+    genreLine: genreLine,
     genreCode: genreCode,
     years: years,
     months: months,

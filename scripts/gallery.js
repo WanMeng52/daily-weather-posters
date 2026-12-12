@@ -641,8 +641,8 @@
 
     var profile = entry.lab
       ? {
-          title: String(entry.styleName || entry.style || 'PREVIEW').toUpperCase(),
-          zh: entry.styleZh || '',
+          title: String(CORE.genreLabel(entry, manifesto) || entry.styleName || entry.style || 'PREVIEW').toUpperCase(),
+          zh: CORE.genreZh(entry, manifesto) || entry.styleZh || '',
           desc: entry.note || '实验作品：素材系统视觉评审。',
           source: 'LAB PREVIEW / 实验作品 · 模拟天气'
         }

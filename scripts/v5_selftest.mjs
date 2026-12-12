@@ -16,6 +16,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { V5_VERSION, measureTitleLine, planV5Slot } from './v5/engine.mjs';
+import { signatureFromEntry, similarity, SIGNATURE_THRESHOLDS } from './v5/signature.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ARCDIR = join(ROOT, 'archive');
@@ -95,8 +96,8 @@ function localResources(html) {
 }
 
 /* 1. 引擎版本与预期 */
-test('engine version is 5.0.2', () => {
-  assert.equal(V5_VERSION, '5.0.2');
+test('engine version is 5.2.0', () => {
+  assert.equal(V5_VERSION, '5.2.0');
 });
 
 /* 2. 同参数两次生成完全一致（无随机数冒充审美） */
@@ -159,7 +160,7 @@ test('hard structural constraints hold', () => {
     assert.ok(c.built.accentArea <= 0.12 + 1e-9, 'accent area <= 0.12');
     assert.ok(c.score.completeness >= 99, 'completeness score');
     assert.ok(c.html.includes('data-note-px="11"'), 'note 11px marker');
-    assert.ok(c.html.includes('data-engine="5.0.2"'), 'engine marker');
+    assert.ok(c.html.includes('data-engine="5.2.0"'), 'engine marker');
     assert.ok(c.html.includes('data-composition='), 'composition marker');
     for (const line of c.typography.lines) {
       assert.ok(
@@ -206,7 +207,7 @@ test('offline preview contains exactly three HTML files', () => {
   ]);
   for (const f of files) {
     const html = readFileSync(join(PREVIEW, f), 'utf8');
-    assert.ok(html.includes('data-engine="5.0.2"'));
+    assert.ok(/data-engine="5\.[0-9.]+"/.test(html));
     assert.equal(/archive\//.test(html), false, `${f} must not reference archive`);
   }
   const summary = JSON.parse(readFileSync(join(PREVIEW, 'v502_20261210-summary.json'), 'utf8'));
@@ -307,11 +308,12 @@ test('deterministic safe fallback when all candidates conflict', () => {
   const p = planOne({ styleId: 'swiss', used });
   assert.ok(p.chosen, `fallback missing: ${p.reason}`);
   assert.equal(p.fallback, true);
-  assert.equal(p.chosen.composition, 'fallback-grid');
   assert.equal(p.chosen.fallback, true);
   assert.deepEqual(p.chosen.report.hard, []);
   assert.ok(p.chosen.typography.fits);
   assert.equal(p.chosen.report.textBoundary, true);
+  // 兜底也必须可复现：同参数两次落点一致
+  assert.equal(planOne({ styleId: 'swiss', used }).chosen.composition, p.chosen.composition);
 });
 
 /* 16. 天气读数完整：体感 / 高 / 低 不得落成占位符 */
@@ -324,6 +326,107 @@ test('weather readouts are complete, not placeholders', () => {
       /(?:湿度|体感|高|低)\s*--/,
       `${styleId} weather placeholder leaked into poster`,
     );
+  }
+});
+
+/* 17. 连续 14 天 × 每日 3 张：跨日 / 同日视觉签名去重（固定模拟天气，离线） */
+test('14-day simulated run keeps visual signatures apart', () => {
+  const styles = ['swiss', 'constructivism', 'oriental-min', 'parametric', 'risograph',
+    'glassmorphism', 'vaporwave', 'op-art', 'bauhaus-min', 'arch-space'];
+  const weather = (day) => ({
+    temp: 3 + (day % 7),
+    feels: 1 + (day % 5),
+    hum: 55 + ((day * 7) % 40),
+    wind: 4 + ((day * 3) % 12),
+    max: 6 + (day % 6),
+    min: -1 + (day % 5),
+    code: day % 4,
+    cond: ['晴', '多云', '阴', '小雨'][day % 4],
+  });
+  const entries = [];
+  const daySigs = [];
+  for (let d = 1; d <= 14; d += 1) {
+    const dateStr = `2026-12-${String(d).padStart(2, '0')}`;
+    const used = { compositions: new Set(), arts: new Set(), palettes: new Set(), materials: new Set(), signatures: [] };
+    const daySig = [];
+    for (let slot = 1; slot <= 3; slot += 1) {
+      const styleId = styles[(d * 3 + slot) % styles.length];
+      const p = planV5Slot({
+        ctx: ctxFor(slot, styleId, dateStr),
+        style: { id: styleId },
+        dateStr,
+        entries,
+        used,
+        wx: weather(d),
+        weatherSource: 'offline-fixture',
+        count: 4,
+        maxCandidates: 4,
+      });
+      assert.ok(p.chosen, `${dateStr}#${slot} (${styleId}) no candidate: ${p.reason}`);
+      const c = p.chosen;
+      assert.ok(c.signature, 'candidate must carry a visual signature');
+      used.compositions.add(c.composition);
+      used.arts.add(c.art.kind);
+      used.palettes.add(c.palette.id);
+      used.signatures.push(c.signature);
+      daySig.push(c.signature);
+      entries.push({
+        date: dateStr,
+        style: styleId,
+        layout: c.composition,
+        motif: c.art.kind,
+        palette: c.palette.id,
+        design: c.design,
+      });
+    }
+    daySigs.push({ dateStr, sigs: daySig });
+    for (let i = 0; i < daySig.length; i += 1) {
+      for (let j = i + 1; j < daySig.length; j += 1) {
+        assert.ok(similarity(daySig[i], daySig[j]) < SIGNATURE_THRESHOLDS.sameDay,
+          `same-day pair too similar on ${dateStr}`);
+      }
+    }
+  }
+  for (let a = 0; a < daySigs.length; a += 1) {
+    for (let b = a + 1; b < daySigs.length; b += 1) {
+      for (const sa of daySigs[a].sigs) {
+        for (const sb of daySigs[b].sigs) {
+          const s = similarity(sa, sb);
+          assert.ok(s < SIGNATURE_THRESHOLDS.crossDay,
+            `${daySigs[a].dateStr} vs ${daySigs[b].dateStr} cross-day similarity ${s.toFixed(3)}`);
+        }
+      }
+    }
+  }
+  // 历史条目缺少 design 时必须降级而不是抛错
+  assert.ok(similarity(signatureFromEntry({ date: '2026-11-01', style: 'swiss' }), daySigs[0].sigs[0]) < 1);
+});
+
+/* 18. 流派映射与重点流派结构差异：样式 → 流派唯一，图形/构图资源存在 */
+test('style taxonomy and key genres are structurally distinct', () => {
+  const schools = JSON.parse(readFileSync(join(ROOT, 'scripts', 'v5', 'schools.json'), 'utf8')).schools;
+  assert.equal(schools.length, 10, 'ten core schools');
+  const styleOwners = new Map();
+  for (const school of schools) {
+    assert.ok(school.id && school.compositions.length >= 2, `${school.id} compositions`);
+    for (const styleId of school.styleIds) {
+      assert.equal(styleOwners.has(styleId), false, `${styleId} mapped to multiple schools`);
+      styleOwners.set(styleId, school.id);
+    }
+  }
+  const styles = [
+    join(ROOT, 'styles.json'),
+    join(ROOT, 'master_styles.json'),
+  ].flatMap((file) => {
+    const data = JSON.parse(readFileSync(file, 'utf8'));
+    return data.styles || data;
+  });
+  const styleIds = new Set(styles.map((s) => s.id));
+  for (const styleId of styleIds) assert.ok(styleOwners.has(styleId), `${styleId} not mapped to a school`);
+  const engineSrc = readFileSync(join(ROOT, 'scripts', 'v5', 'engine.mjs'), 'utf8');
+  for (const art of ['param-shell', 'param-flow', 'param-terrain', 'glass-shards', 'glass-orbit',
+    'riso-plates', 'vapor-horizon', 'zen-scroll']) {
+    assert.ok(engineSrc.includes(`'${art}': art`), `${art} art missing`);
   }
 });
 

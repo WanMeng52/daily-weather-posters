@@ -18,13 +18,16 @@ import { join, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const V5_VERSION = '5.0.2';
+export const V5_VERSION = '5.2.0';
 export const ROOT = join(HERE, '..', '..');
 
 import {
   materialPlan, resolveMaterialSlots, renderMaterialLayer, materialDefs,
   materialTextSafe, scoreMaterial,
 } from './materials.mjs';
+import {
+  SIGNATURE_THRESHOLDS, visualSignature, signatureFromEntry, similarity, sameStructure,
+} from './signature.mjs';
 
 const SCHOOL_DOC = JSON.parse(readFileSync(join(HERE, 'schools.json'), 'utf8'));
 export const SCHOOLS = SCHOOL_DOC.schools;
@@ -409,6 +412,16 @@ function blobPath(cx, cy, rx, ry, seed, rough = 0.24, steps = 18) {
   }
   d.push('Z');
   return d.join(' ');
+}
+
+function arcPath(cx, cy, r, a0, a1) {
+  const rad = (d) => (d * Math.PI) / 180;
+  const x0 = cx + r * Math.cos(rad(a0));
+  const y0 = cy + r * Math.sin(rad(a0));
+  const x1 = cx + r * Math.cos(rad(a1));
+  const y1 = cy + r * Math.sin(rad(a1));
+  const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+  return `M${f1(x0)} ${f1(y0)} A${f1(r)} ${f1(r)} 0 ${large} 1 ${f1(x1)} ${f1(y1)}`;
 }
 
 function rotRect(cx, cy, w, h, deg) {
@@ -930,6 +943,505 @@ function artInkWash(sig, pal, o = {}) {
   };
 }
 
+/* ------------------------------------------------------------------ *
+ * 4b. V5.2 新构图：曲面 / 线束 / 地貌 / 孔版 / 玻璃 / 蒸汽 / 立轴
+ * ------------------------------------------------------------------
+ * 规则：每个函数只从 sig 读取真实天气量，形态差异来自结构而不是换色；
+ * 参数全部写进 params，供跨日签名比较；节点数保持在自测预算内。
+ */
+
+/** PARAMETRIC · 参数化曲面：温度抬升/压低地平线，湿度决定层数，风速扭曲母线。 */
+function artParamShell(sig, pal, o = {}) {
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
+  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const seed = o.seed || 1;
+  const bands = 10 + Math.round(hum * 12);
+  const top = 170 + temp * 80;
+  const gap = 560 / bands;
+  const skew = wind * 96;
+  const amp = 22 + hum * 52;
+  const paths = [];
+  const ribs = [];
+  let accentArea = 0;
+
+  for (let i = 0; i < bands; i++) {
+    const y0 = top + i * gap;
+    const pts = [];
+    for (let k = 0; k <= 20; k++) {
+      const x = (k / 20) * 560;
+      const n = fbm2D(k * 0.31, i * 0.57, seed, 3) - 0.5;
+      const y = y0
+        + Math.sin(k * 0.34 + i * 0.42 + seed * 0.01) * amp * (0.35 + 0.65 * Math.sin((Math.PI * i) / bands))
+        + n * amp * 0.9
+        + ((x - 280) / 560) * skew;
+      pts.push(`${f1(x)},${f1(y)}`);
+    }
+    const accent = i === Math.round(bands * 0.34) && pal.accentBudget > 0;
+    if (accent) accentArea = 0.05;
+    const stroke = accent ? pal.accent : (i % 3 === 0 ? pal.ink : pal.accent2);
+    paths.push(`<path d="M${pts.join(' L')}" fill="none" stroke="${stroke}" stroke-width="${f2(accent ? 3.4 : 1.1)}" opacity="${accent ? 0.92 : f2(0.22 + (i / bands) * 0.24)}"/>`);
+  }
+
+  // 横向肋线：与母线同一条数学曲面，形成经纬结构而不是装饰线。
+  for (let k = 1; k < 8; k++) {
+    const x = (k / 8) * 560;
+    const pts = [];
+    for (let i = 0; i <= bands; i++) {
+      const y0 = top + i * gap;
+      const n = fbm2D(k * 1.1, i * 0.31, seed + 3, 2) - 0.5;
+      const y = y0
+        + Math.sin(k * 1.6 + i * 0.42) * amp * 0.3
+        + n * amp * 0.5
+        + ((x - 280) / 560) * skew;
+      pts.push(`${f1(x)},${f1(y)}`);
+    }
+    ribs.push(`<path d="M${pts.join(' L')}" fill="none" stroke="${pal.ink}" stroke-width=".5" opacity=".14"/>`);
+  }
+
+  const floorY = top + bands * gap + 28;
+  return {
+    kind: 'param-shell',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      <line x1="36" y1="${f1(floorY)}" x2="524" y2="${f1(floorY)}" stroke="${pal.ink}" stroke-width="1" opacity=".22"/>
+      ${ribs.join('')}
+      ${paths.join('')}
+      <path d="M36 ${f1(floorY + 6)} L524 ${f1(floorY + 10)}" stroke="${pal.accent}" stroke-width="1" opacity=".5"/>`),
+    coverage: 0.5,
+    accentArea,
+    mapping: { temp: true, hum: true, wind: true, sky: false },
+    params: {
+      bands, top: f1(top), gap: f1(gap), skew: f1(skew), amp: f1(amp), floorY: f1(floorY),
+    },
+    linkage: 0.9,
+    shapes: [],
+  };
+}
+
+/** PARAMETRIC · 流场线束：湿度决定线数/密度，风速与云量决定弯曲与断流。 */
+function artParamFlow(sig, pal, o = {}) {
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
+  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const seed = o.seed || 1;
+  const vec = weatherVector(sig);
+  const lines = 24 + Math.round(hum * 18);
+  const steps = 26;
+  const bend = 0.55 + wind * 1.5;
+  const reach = 18 + wind * 26;
+  const strokes = [];
+  let accentArea = 0;
+
+  for (let l = 0; l < lines; l++) {
+    const startX = -40 + hash2(l, 3, seed) * 220;
+    const startY = 70 + ((l + 0.5) / lines) * 860;
+    const pts = [];
+    let x = startX;
+    let y = startY;
+    for (let s = 0; s < steps; s++) {
+      pts.push(`${f1(x)},${f1(y)}`);
+      const flow = fbm2D(x * 0.009 + seed * 0.001, y * 0.01, seed + l, 3);
+      x += reach * (0.7 + temp * 0.5);
+      y += (flow - 0.5) * 16 * bend + Math.sin(s * 0.42 + l * 0.7) * 2.4 + (wind - 0.4) * 3.2;
+      if (y < 40 || y > 956) break;
+    }
+    if (pts.length < 4) continue;
+    const accent = l === Math.round(lines * 0.22) && pal.accentBudget > 0;
+    if (accent) accentArea = 0.04;
+    strokes.push(`<path d="M${pts.join(' L')}" fill="none" stroke="${accent ? pal.accent : (l % 4 === 0 ? pal.ink : pal.accent2)}" stroke-width="${f2(accent ? 2.6 : 0.75 + hum * 0.6)}" opacity="${accent ? 0.9 : f2(0.16 + (l / lines) * 0.3)}"/>`);
+  }
+
+  // 起始刻度：让线束与数据侧对齐，而不是漂浮的纹理。
+  const ticks = [];
+  for (let i = 1; i < 6; i++) {
+    ticks.push(`<line x1="36" y1="${f1(80 + i * 150)}" x2="${f1(36 + 14 + wind * 12)}" y2="${f1(80 + i * 150)}" stroke="${pal.ink}" stroke-width=".8" opacity=".3"/>`);
+  }
+
+  return {
+    kind: 'param-flow',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      ${strokes.join('')}
+      ${ticks.join('')}
+      <path d="M${f1(vec.magnitude * 0 + 36)} 956 L524 956" stroke="${pal.ink}" stroke-width="1" opacity=".2"/>`),
+    coverage: 0.48,
+    accentArea,
+    mapping: { temp: true, hum: true, wind: true, sky: true },
+    params: {
+      lines, steps, bend: f1(bend), reach: f1(reach), angle: f1(vec.angle),
+    },
+    linkage: 0.86,
+    shapes: [],
+  };
+}
+
+/** PARAMETRIC · 等高线地貌：温度决定基准面，湿度决定起伏，风决定切面位置。 */
+function artParamTerrain(sig, pal, o = {}) {
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
+  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const seed = o.seed || 1;
+  const contours = 12 + Math.round(hum * 8);
+  const base = 250 + temp * 110;
+  const step = 34 + hum * 10;
+  const relief = 52 + hum * 74;
+  const paths = [];
+  let accentArea = 0;
+
+  for (let i = 0; i < contours; i++) {
+    const y0 = base + i * step;
+    const pts = [];
+    for (let k = 0; k <= 24; k++) {
+      const x = 36 + (k / 24) * 488;
+      const n = fbm2D(k * 0.28 + i * 0.06, i * 0.36, seed + 11, 3) - 0.5;
+      const y = y0 + n * relief * (0.5 + i / contours * 0.7) + Math.sin(k * 0.42 + i * 0.6) * 6;
+      pts.push(`${f1(x)},${f1(y)}`);
+    }
+    const accent = i === Math.round(contours * 0.58) && pal.accentBudget > 0;
+    if (accent) accentArea = 0.06;
+    paths.push(`<path d="M${pts.join(' L')}" fill="none" stroke="${accent ? pal.accent : pal.ink}" stroke-width="${f2(accent ? 2.8 : 0.8)}" opacity="${accent ? 0.92 : f2(0.16 + (i / contours) * 0.26)}"/>`);
+    if (i % 3 === 0) {
+      paths.push(`<path d="M${pts.join(' L')} L524 ${f1(y0 + step * 0.9)} L36 ${f1(y0 + step * 0.9)} Z" fill="${pal.ink}" opacity=".035"/>`);
+    }
+  }
+
+  const cutX = 120 + wind * 300;
+  const survey = [];
+  for (let x = 36; x <= 524; x += 56) {
+    survey.push(`<line x1="${x}" y1="150" x2="${x}" y2="906" stroke="${pal.ink}" stroke-width=".5" opacity=".07"/>`);
+  }
+  survey.push(`<line x1="${f1(cutX)}" y1="150" x2="${f1(cutX)}" y2="906" stroke="${pal.accent}" stroke-width="1" opacity=".6"/>`);
+  survey.push(`<text x="${f1(cutX + 8)}" y="168" fill="${pal.accent}" font-family="monospace" font-size="10" opacity=".8">SECTION</text>`);
+
+  return {
+    kind: 'param-terrain',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      ${survey.join('')}
+      ${paths.join('')}`),
+    coverage: 0.46,
+    accentArea,
+    mapping: { temp: true, hum: true, wind: true, sky: false },
+    params: {
+      contours, base: f1(base), step: f1(step), relief: f1(relief), cutX: f1(cutX),
+    },
+    linkage: 0.84,
+    shapes: [],
+  };
+}
+
+/** RISOGRAPH · 三块错版：孔版网点 + 双色错位，套印偏移由风速决定。 */
+function artRisoPlates(sig, pal, o = {}) {
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
+  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const seed = o.seed || 1;
+  const cols = 16;
+  const rows = 30;
+  const cw = 560 / cols;
+  const ch = 996 / rows;
+  const offX = wind * 14 + 2;
+  const offY = temp * 10 + 2;
+  const angle = 12 + temp * 22;
+  const dots = [];
+  let accentArea = 0;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = cw * (c + 0.5);
+      const y = ch * (r + 0.5);
+      const d = fbm2D(c * 0.2, r * 0.18, seed, 3);
+      if (d < 0.36) continue;
+      const rad = 0.8 + (d - 0.36) * 5.2 * (0.5 + hum);
+      dots.push(`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f2(rad)}" fill="${pal.ink}" opacity="${f2(0.2 + d * 0.5)}"/>`);
+    }
+  }
+
+  const plateAccent = [];
+  for (let i = 0; i < 5; i++) {
+    const w = 120 + temp * 180;
+    const h = 16 + i * 9;
+    plateAccent.push(`<rect x="${f1(300 + offX + i * 12)}" y="${f1(250 + offY + i * 62)}" width="${f1(w)}" height="${f2(h)}" fill="${pal.accent}" opacity="${f2(0.28 + i * 0.06)}"/>`);
+  }
+  if (pal.accentBudget > 0) accentArea = 0.075;
+
+  const plate2 = [];
+  for (let i = 0; i < 7; i++) {
+    const y = 120 + i * 118 + hash2(i, 5, seed) * 26;
+    plate2.push(`<rect x="${f1(60 - offX)}" y="${f1(y)}" width="${f1(300 + (i % 3) * 70)}" height="6" fill="${pal.accent2}" opacity=".32"/>`);
+  }
+
+  return {
+    kind: 'riso-plates',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      <g transform="rotate(${f1(angle)} 280 498)" style="mix-blend-mode:multiply">
+        <g transform="translate(${f1(-offX)} ${f1(-offY)})">${dots.join('')}</g>
+        <g transform="translate(${f1(offX)} ${f1(offY)})">${plate2.join('')}${plateAccent.join('')}</g>
+      </g>
+      <rect x="0" y="0" width="560" height="996" fill="none" stroke="${pal.ink}" stroke-width=".6" opacity=".12"/>`),
+    coverage: 0.5,
+    accentArea,
+    mapping: { temp: true, hum: true, wind: true, sky: false },
+    params: {
+      plates: 3, cols, rows, offX: f1(offX), offY: f1(offY), angle: f1(angle),
+    },
+    linkage: 0.8,
+    shapes: [],
+  };
+}
+
+/** VAPORWAVE · 透视地平线：云量决定地平线，风速决定灭点，温度决定太阳尺度。 */
+function artVaporHorizon(sig, pal, o = {}) {
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
+  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const seed = o.seed || 1;
+  const horizon = 350 + (sig.cloud ?? 0.4) * 120;
+  const vx = 280 + wind * 90;
+  const sunR = 62 + temp * 54;
+  const grid = [];
+  let accentArea = 0;
+
+  // 地平线以下：透视网格（横向间距按距离压缩，纵向汇聚到灭点）。
+  for (let i = 1; i <= 9; i++) {
+    const t = i / 9;
+    const y = horizon + Math.pow(t, 1.8) * (996 - horizon);
+    grid.push(`<line x1="0" y1="${f1(y)}" x2="560" y2="${f1(y)}" stroke="${pal.ink}" stroke-width="${i === 9 ? 1.2 : 0.7}" opacity="${f2(0.12 + t * 0.22)}"/>`);
+  }
+  for (let i = -7; i <= 7; i++) {
+    const xb = 280 + i * 88;
+    grid.push(`<line x1="${f1(vx)}" y1="${f1(horizon)}" x2="${f1(xb)}" y2="996" stroke="${pal.ink}" stroke-width=".7" opacity=".18"/>`);
+  }
+
+  // 太阳：被扫描带切开，强度由湿度与云量决定。
+  const sun = [
+    `<circle cx="${f1(vx)}" cy="${f1(horizon - sunR * 0.5)}" r="${f1(sunR)}" fill="${pal.accent}" opacity="${f2(0.7 - (sig.cloud ?? 0.4) * 0.3)}"/>`,
+  ];
+  for (let i = 0; i < 6; i++) {
+    const y = horizon - sunR * 1.2 + i * (sunR * 0.42);
+    sun.push(`<rect x="${f1(vx - sunR - 4)}" y="${f1(y)}" width="${f1(sunR * 2 + 8)}" height="${f2(2 + i * 1.2)}" fill="${pal.bg}" opacity="${f2(0.55 + i * 0.06)}"/>`);
+  }
+  if (pal.accentBudget > 0) accentArea = Math.PI * sunR * sunR * 0.5 / (560 * 996);
+
+  const bands = [];
+  for (let i = 0; i < 4; i++) {
+    bands.push(`<rect x="0" y="${f1(150 + i * 210 + hash2(i, 2, seed) * 40)}" width="560" height="${f1(2 + hum * 6)}" fill="${pal.accent2}" opacity=".2"/>`);
+  }
+
+  return {
+    kind: 'vapor-horizon',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      ${sun.join('')}
+      ${grid.join('')}
+      ${bands.join('')}
+      <line x1="0" y1="${f1(horizon)}" x2="560" y2="${f1(horizon)}" stroke="${pal.accent}" stroke-width="1.4" opacity=".8"/>`),
+    coverage: 0.48,
+    accentArea,
+    mapping: { temp: true, hum: true, wind: true, sky: true },
+    params: {
+      horizon: f1(horizon), vanishing: f1(vx), sunR: f1(sunR), lines: 9, bands: 4,
+    },
+    linkage: 0.88,
+    shapes: [],
+  };
+}
+
+/** ORIENTAL-MIN · 立轴：湿度决定墨柱宽度与扩散，风决定笔触倾角，温度决定墨色。 */
+function artZenScroll(sig, pal, o = {}) {
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
+  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const seed = o.seed || 1;
+  const w = 120 + hum * 78;
+  const x = 388 - w * 0.38;
+  const top = 112 + temp * 34;
+  const h = 690 - temp * 40;
+  const wash = mixHex(pal.ink, pal.tempTint || pal.ink, 0.14 + temp * 0.16);
+  const strokes = [];
+  let accentArea = 0;
+
+  for (let i = 0; i < 9; i++) {
+    const y = top + 40 + (i / 9) * (h - 80);
+    const len = w * (0.5 + hash2(i, 4, seed) * 0.7);
+    const tilt = (wind - 0.5) * 12;
+    strokes.push(`<path d="M${f1(x + w * 0.1)} ${f1(y)} Q${f1(x + len * 0.5)} ${f1(y - 8 - hum * 10)} ${f1(x + w * 0.9)} ${f1(y + tilt)}" fill="none" stroke="${wash}" stroke-width="${f2(1 + hum * 2.4)}" opacity="${f2(0.12 + hum * 0.2)}"/>`);
+  }
+
+  const seals = [];
+  seals.push(`<rect x="${f1(x + w + 18)}" y="${f1(top + h - 92)}" width="18" height="18" rx="1.5" fill="${pal.accent}" opacity=".9"/>`);
+  seals.push(`<path d="M${f1(x + w + 24)} ${f1(top + h - 84)} H${f1(x + w + 30)} M${f1(x + w + 24)} ${f1(top + h - 77)} H${f1(x + w + 30)} M${f1(x + w + 26)} ${f1(top + h - 88)} V${f1(top + h - 72)}" stroke="${pal.bg}" stroke-width="1.2" opacity=".85"/>`);
+  accentArea = (18 * 18) / (560 * 996);
+
+  // 纸纤维只在墨柱内，低对比，不抢文字区。
+  const fibers = [];
+  for (let i = 0; i < 8; i++) {
+    const y = top + 30 + i * (h / 8);
+    fibers.push(`<path d="M${f1(x)} ${f1(y)} Q${f1(x + w * 0.5)} ${f1(y - 5 + hash2(i, 9, seed) * 10)} ${f1(x + w)} ${f1(y + 3)}" fill="none" stroke="${pal.ink}" stroke-width=".45" opacity=".07"/>`);
+  }
+
+  return {
+    kind: 'zen-scroll',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      <defs><linearGradient id="v5-zen-g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${wash}" stop-opacity=".5"/>
+        <stop offset="52%" stop-color="${wash}" stop-opacity=".28"/>
+        <stop offset="100%" stop-color="${wash}" stop-opacity=".06"/>
+      </linearGradient></defs>
+      <rect x="${f1(x - 10)}" y="${f1(top - 18)}" width="${f1(w + 20)}" height="${f1(h + 36)}" fill="none" stroke="${pal.ink}" stroke-width=".6" opacity=".18"/>
+      <rect x="${f1(x)}" y="${f1(top)}" width="${f1(w)}" height="${f1(h)}" fill="url(#v5-zen-g)"/>
+      <rect x="${f1(x - 14)}" y="${f1(top - 30)}" width="${f1(w + 28)}" height="10" rx="3" fill="${pal.ink}" opacity=".8"/>
+      <rect x="${f1(x - 14)}" y="${f1(top + h + 16)}" width="${f1(w + 28)}" height="10" rx="3" fill="${pal.ink}" opacity=".8"/>
+      ${strokes.join('')}
+      ${fibers.join('')}
+      ${seals.join('')}
+      <line x1="36" y1="${f1(top + h + 64)}" x2="524" y2="${f1(top + h + 64)}" stroke="${pal.ink}" stroke-width="1" opacity=".25"/>`),
+    coverage: 0.3,
+    accentArea,
+    mapping: { temp: true, hum: true, wind: true, sky: true },
+    params: {
+      width: f1(w), height: f1(h), x: f1(x), top: f1(top), wash: f1(hum), seal: 18,
+    },
+    linkage: 0.82,
+    shapes: [],
+  };
+}
+
+/** GLASSMORPHISM · 玻璃叠层：湿度决定层数与厚度，风决定错位方向，温度决定折射色。 */
+function artGlassStacks(sig, pal, o = {}) {
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
+  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const seed = o.seed || 1;
+  const panes = 3 + Math.round(hum * 2);
+  const baseX = 120 + wind * 44;
+  const baseY = 196 + temp * 40;
+  const tint = mixHex(pal.accent2, pal.accent, 0.35 + temp * 0.3);
+
+  const panesSvg = [];
+  for (let i = 0; i < panes; i++) {
+    const x = baseX + i * (34 + wind * 10) + Math.sin(i + seed * 0.01) * 6;
+    const y = baseY + i * (52 + hum * 14);
+    const w = 300 - i * 18;
+    const h = 230 + i * 22;
+    const sheen = 18 + wind * 26;
+    panesSvg.push(`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="5" fill="${pal.ink}" fill-opacity="${f2(0.03 + i * 0.02)}" stroke="${pal.ink}" stroke-opacity="${f2(0.3 - i * 0.03)}" stroke-width=".9"/>`);
+    panesSvg.push(`<path d="M${f1(x)} ${f1(y + h * 0.72)} L${f1(x + w * 0.55)} ${f1(y + h * 0.18)}" stroke="${tint}" stroke-width="${f2(1.4 + hum)}" opacity=".45"/>`);
+    panesSvg.push(`<rect x="${f1(x + 10)}" y="${f1(y + 10)}" width="${f1(sheen)}" height="${f1(h - 20)}" fill="${tint}" opacity=".05"/>`);
+  }
+
+  const beads = [];
+  for (let i = 0; i < 14; i++) {
+    const x = 60 + hash2(i, 1, seed) * 460;
+    const y = 120 + hash2(i, 2, seed) * 760;
+    beads.push(`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(1.4 + hum * 3.2)}" fill="${pal.ink}" opacity=".22"/>`);
+  }
+
+  return {
+    kind: 'glass-stacks',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      <circle cx="${f1(baseX + 210)}" cy="${f1(baseY + 150)}" r="${f1(120 + hum * 60)}" fill="${tint}" opacity=".14"/>
+      ${beads.join('')}
+      ${panesSvg.join('')}`),
+    coverage: 0.44,
+    accentArea: 0,
+    mapping: { temp: true, hum: true, wind: true, sky: false },
+    params: {
+      panes, baseX: f1(baseX), baseY: f1(baseY), haze: f1(hum * 100), sheen: f1(18 + wind * 26),
+    },
+    linkage: 0.8,
+    shapes: [],
+  };
+}
+
+/** GLASSMORPHISM · 玻璃碎片：斜向多边形叠压，风决定剪切角，湿度决定碎片数。 */
+function artGlassShards(sig, pal, o = {}) {
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
+  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const seed = o.seed || 1;
+  const shards = 5 + Math.round(hum * 3);
+  const shear = -0.35 - wind * 0.5;
+  const spread = 120 + temp * 90;
+  const tint = mixHex(pal.accent2, pal.accent, 0.3 + temp * 0.4);
+  const shapes = [];
+  const lines = [];
+
+  for (let i = 0; i < shards; i++) {
+    const baseY = 150 + i * (700 / shards) + hash2(i, 8, seed) * 24;
+    const x0 = 40 + hash2(i, 2, seed) * 60;
+    const w = 340 + hash2(i, 4, seed) * 180;
+    const h = 90 + hash2(i, 6, seed) * spread;
+    const dx = w;
+    const dy = w * shear + (hash2(i, 9, seed) - 0.5) * 60;
+    const pts = [
+      `${f1(x0)},${f1(baseY)}`,
+      `${f1(x0 + dx)},${f1(baseY + dy)}`,
+      `${f1(x0 + dx - 20)},${f1(baseY + dy + h)}`,
+      `${f1(x0 + 26)},${f1(baseY + h * 0.82)}`,
+    ].join(' ');
+    shapes.push(`<polygon points="${pts}" fill="${i % 2 ? tint : pal.ink}" fill-opacity="${f2(0.035 + (i % 3) * 0.02)}" stroke="${pal.ink}" stroke-opacity="${f2(0.22 + wind * 0.2)}" stroke-width=".8"/>`);
+    lines.push(`<line x1="${f1(x0 + 20)}" y1="${f1(baseY + h * 0.78)}" x2="${f1(x0 + dx - 24)}" y2="${f1(baseY + dy + h * 0.9)}" stroke="${tint}" stroke-width="1.1" opacity=".4"/>`);
+  }
+
+  return {
+    kind: 'glass-shards',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      <circle cx="${f1(380 - wind * 60)}" cy="${f1(240 + temp * 60)}" r="${f1(90 + hum * 70)}" fill="${tint}" opacity=".12"/>
+      ${shapes.join('')}
+      ${lines.join('')}`),
+    coverage: 0.47,
+    accentArea: 0,
+    mapping: { temp: true, hum: true, wind: true, sky: false },
+    params: { shards, shear: f1(shear), spread: f1(spread), angle: f1(12 + wind * 40) },
+    linkage: 0.8,
+    shapes: [],
+  };
+}
+
+/** GLASSMORPHISM · 玻璃环层：同心偏置环，湿度决定层数，温度决定折射色。 */
+function artGlassOrbit(sig, pal, o = {}) {
+  const hum = clamp((sig.hum ?? 55) / 100, 0, 1);
+  const wind = clamp((sig.wind ?? 8) / 30, 0, 1);
+  const temp = clamp(((sig.temp ?? 12) + 10) / 40, 0, 1);
+  const seed = o.seed || 1;
+  const rings = 4 + Math.round(hum * 3);
+  const cx = 280 + (wind - 0.5) * 120;
+  const cy = 430 + (temp - 0.5) * 90;
+  const tint = mixHex(pal.accent, pal.accent2, 0.35 + wind * 0.3);
+  const arcs = [];
+  const halo = [`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(210 + hum * 70)}" fill="${tint}" opacity=".1"/>`];
+
+  for (let i = 0; i < rings; i++) {
+    const r = 60 + i * (44 + hum * 22);
+    const off = (hash2(i, 5, seed) - 0.5) * 70 * wind;
+    const start = 20 + i * 42 + temp * 60;
+    const sweep = 150 + hum * 120;
+    const sx = cx + off;
+    const sy = cy - off * 0.4;
+    arcs.push(`<circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(r)}" fill="none" stroke="${i % 2 ? pal.ink : tint}" stroke-width="${f2(1.2 + (rings - i) * 0.5)}" opacity="${f2(0.3 - i * 0.03)}"/>`);
+    arcs.push(`<path d="${arcPath(sx, sy, r + 8, start, start + sweep)}" fill="none" stroke="${tint}" stroke-width="${f2(2.4 - i * 0.2)}" opacity="${f2(0.5 - i * 0.05)}"/>`);
+  }
+
+  const beads = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + wind;
+    const r = 120 + hum * 160;
+    beads.push(`<circle cx="${f1(cx + Math.cos(a) * r)}" cy="${f1(cy + Math.sin(a) * r * 0.6)}" r="${f1(2 + hum * 4)}" fill="${pal.ink}" opacity=".3"/>`);
+  }
+
+  return {
+    kind: 'glass-orbit',
+    svg: svgWrap(`<rect width="560" height="996" fill="${pal.bg}"/>
+      ${halo.join('')}
+      ${arcs.join('')}
+      ${beads.join('')}`),
+    coverage: 0.42,
+    accentArea: 0,
+    mapping: { temp: true, hum: true, wind: true, sky: false },
+    params: { rings, cx: f1(cx), cy: f1(cy), tilt: f1(wind * 30), sweep: 1 + hum },
+    linkage: 0.82,
+    shapes: [],
+  };
+}
+
 export const ART_KINDS = {
   'dot-field': artDotField,
   'block-field': artBlockField,
@@ -942,6 +1454,32 @@ export const ART_KINDS = {
   'swiss-dots': artSwissField,
   'constructivist-axis': artConstructivist,
   'ink-wash': artInkWash,
+  // V5.2：结构差异型构图（曲面 / 线束 / 地貌 / 孔版 / 透视 / 立轴 / 玻璃）
+  'param-shell': artParamShell,
+  'param-flow': artParamFlow,
+  'param-terrain': artParamTerrain,
+  'riso-plates': artRisoPlates,
+  'vapor-horizon': artVaporHorizon,
+  'zen-scroll': artZenScroll,
+  'glass-stacks': artGlassStacks,
+  'glass-shards': artGlassShards,
+  'glass-orbit': artGlassOrbit,
+};
+
+/** V5.2 流派 → 首选艺术构造（按结构优先，避免所有流派共用 dot/block 场）。 */
+export const STYLE_ART_PREFERENCE = {
+  parametric: ['param-shell', 'param-flow', 'param-terrain'],
+  glassmorphism: ['glass-stacks', 'glass-shards', 'glass-orbit'],
+  vaporwave: ['vapor-horizon', 'riso-plates'],
+  'vaporwave-vhs': ['vapor-horizon', 'riso-plates'],
+  risograph: ['riso-plates', 'vapor-horizon', 'halftone-gradient'],
+  'oriental-min': ['zen-scroll', 'ink-wash', 'noise-ridges'],
+  'neo-chinese': ['zen-scroll', 'ink-wash'],
+  constructivism: ['constructivist-axis', 'block-field', 'noise-ridges'],
+  'ru-construct': ['constructivist-axis', 'block-field', 'noise-ridges'],
+  swiss: ['swiss-field', 'dot-field', 'block-field'],
+  'swiss-intl': ['swiss-field', 'dot-field', 'block-field'],
+  'bauhaus-min': ['block-field', 'orbital'],
 };
 
 const ART_CSS = '.v5-art{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}.v5-art .v5-svg{display:block;width:100%;height:100%}';
@@ -2052,7 +2590,7 @@ ${built.html}
 
 const FORBIDDEN_PATTERN_RE = /repeating-(?:linear|radial)-gradient/i;
 const REQUIRED_MARKERS = [
-  /data-engine="5\.0\.2"/,
+  new RegExp(`data-engine="${V5_VERSION.replace(/\./g, '\\.')}"`),
   /class="title"/,
   /class="v5-foot"/,
   /class="kicker"/,
@@ -2172,19 +2710,34 @@ export function analyzeCandidate(c) {
   };
 }
 
+function dateMinusDays(dateStr, days) {
+  const t = Date.parse(`${dateStr}T00:00:00Z`);
+  if (!Number.isFinite(t)) return null;
+  return new Date(t - days * 86400000).toISOString().slice(0, 10);
+}
+
 function historyContext(entries, dateStr) {
+  const cutoff = dateMinusDays(dateStr, 14);
   const past = (entries || [])
     .filter((e) => e && e.date && e.date < dateStr)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
+  // V5.2：按「最近 14 天」取窗口（每天 3 张，约 42 条），而不是只取 14 条；
+  // 缺 14 天历史时自然退化为现有全部历史，不阻断日更。
+  const window = cutoff ? past.filter((e) => String(e.date) >= cutoff) : past;
+  const all = window.slice(0, 90).map((e) => ({
+    date: e.date,
+    school: (e.design && e.design.school) || e.school || e.style || null,
+    composition: (e.design && e.design.composition) || e.composition || e.layout,
+    artKind: (e.design && e.design.artKind) || e.motif,
+    palette: (e.design && e.design.palette) || e.palette,
+    sig: signatureFromEntry(e),
+  }));
+
   return {
-    last14: past.slice(0, 14).map((e) => ({
-      date: e.date,
-      school: (e.design && e.design.school) || e.style || null,
-      composition: (e.design && e.design.composition) || e.layout,
-      artKind: (e.design && e.design.artKind) || e.motif,
-      palette: (e.design && e.design.palette) || e.palette,
-    })),
+    all,
+    last14: all.slice(0, 14),
+    windowDays: 14,
   };
 }
 
@@ -2249,7 +2802,12 @@ function scoreCandidate(c, used, history) {
   const palRecent = last.slice(0, 1).filter((e) => e.palette === c.palette.id).length;
   const styleRecent = last.slice(0, 2).filter((e) => e.school === s.id).length;
   const usedArtPenalty = used && used.arts && used.arts.has(c.art.kind) ? 12 : 0;
-  const historyScore = clamp(100 - compRecent * 18 - artRecent * 15 - palRecent * 8 - styleRecent * 6 - usedArtPenalty, 0, 100);
+  // V5.2：跨日视觉相似度直接扣历史分；越像旧作，越不配被选中。
+  const sigBest = (history.all || []).reduce((m, e) => (
+    e.sig && c.signature ? Math.max(m, similarity(c.signature, e.sig)) : m
+  ), 0);
+  const sigPenalty = Math.min(30, Math.max(0, sigBest - 0.55) * 80);
+  const historyScore = clamp(100 - compRecent * 18 - artRecent * 15 - palRecent * 8 - styleRecent * 6 - usedArtPenalty - sigPenalty, 0, 100);
 
   const w = c.content.weather;
   const fields = [w.tempNum, w.hum, w.wind, w.feels, w.high, w.low];
@@ -2326,20 +2884,46 @@ function scoreCandidate(c, used, history) {
   };
 }
 
-function hardRejects(c, used, history) {
+function hardRejects(c, used, history, relax = false) {
   const reasons = [...c.report.hard];
   if (used.compositions.has(c.composition)) reasons.push('same-day-composition');
   if (used.arts.has(c.art.kind)) reasons.push('same-day-art');
   if (used.palettes.has(c.palette.id)) reasons.push('same-day-palette');
   if (c.material && used.materials && used.materials.has(c.material.id)) reasons.push('same-day-material');
-  const yesterday = history.last14[0];
-  const yesterdaySchool = yesterday
-    && (yesterday.school === c.school.id || (c.school.styleIds || []).includes(yesterday.school));
-  if (yesterdaySchool
-    && yesterday.composition === c.composition
-    && yesterday.artKind === c.art.kind) {
-    reasons.push('yesterday-combo');
+
+  const sig = c.signature;
+
+  // 同日三张：不仅不能同构图/图形，连「看起来像同一族」也要拒绝。
+  if (sig && used.signatures && used.signatures.length) {
+    const sameDayBest = used.signatures.reduce((m, s) => Math.max(m, similarity(sig, s)), 0);
+    if (sameDayBest >= SIGNATURE_THRESHOLDS.sameDay) reasons.push('same-day-similar');
   }
+
+  if (!relax && sig) {
+    const window = history.all || [];
+
+    // 跨日重复：最近 14 天内任何一张只要整体相似度过线，就视为换日期不换设计。
+    const crossDayBest = window.reduce((m, e) => (
+      e.sig ? Math.max(m, similarity(sig, e.sig)) : m
+    ), 0);
+    if (crossDayBest >= SIGNATURE_THRESHOLDS.crossDay) reasons.push('cross-day-similar');
+
+    // 同流派 + 同构图 + 同图形，即使配色略有不同，也属于重复结构（历史循环 12-11/12-12 的根因）。
+    const structureRepeat = window.some((e) => e.sig
+      && sameStructure(sig, e.sig)
+      && similarity(sig, e.sig) >= SIGNATURE_THRESHOLDS.sameStructure);
+    if (structureRepeat) reasons.push('repeated-structure');
+
+    const yesterday = (history.last14 || [])[0];
+    const yesterdaySchool = yesterday
+      && (yesterday.school === c.school.id || (c.school.styleIds || []).includes(yesterday.school));
+    if (yesterdaySchool
+      && yesterday.composition === c.composition
+      && yesterday.artKind === c.art.kind) {
+      reasons.push('yesterday-combo');
+    }
+  }
+
   return [...new Set(reasons)];
 }
 
@@ -2353,25 +2937,73 @@ function asSet(v) {
   return new Set();
 }
 
-function pickOptions(school, variant, used) {
+function pickOptions(school, variant, used, dateKey = '', styleId = '', history = null) {
   const comps = school.compositions.filter((id) => COMP_DEFS[id]);
   const arts = school.artKinds.filter((id) => ART_KINDS[id]);
-  const freshComps = comps.filter((id) => !used.compositions.has(id));
-  const compPool = freshComps.length ? freshComps : comps;
-  const comp = compPool[variant % compPool.length] || comps[0];
 
-  const freshArts = arts.filter((id) => !used.arts.has(id));
-  const artPool = freshArts.length ? freshArts : arts;
-  const art = artPool[variant % artPool.length] || arts[0];
+  // 同一流派最近 14 天用过的 (构图, 图形) 组合进入回避池。
+  // 关键：按「组合」而不是独立维度回避——每校只有 3 个构图，14 天内必然复用到某个构图，
+  // 不允许的是「构图 + 图形」整套重演；构图相同但结构不同的图形是合法的原创。
+  // 「构图 + 图形」组合回避是跨流派的：用户反馈的重复恰恰出现在不同流派
+  // 用了同一套结构。14 天内全站不再重演同一组合；最近用得越少的图形越先取样。
+
+  // 流派首选图形（按结构，不是按颜色）：parametric 在曲面/线束/地貌之间轮换，
+  // glassmorphism 用叠层玻璃，risograph 用错版，oriental-min 用立轴，vaporwave 用地平线。
+  // 首选图形排在前面保证流派辨识度；其余只允许「中性图形」作为次级选项——
+  // 不能把 parametric 的曲面塞给 glassmorphism，否则多样性会变成流派标签漂移。
+  const GENRE_ARTS = new Set([
+    'param-shell', 'param-flow', 'param-terrain',
+    'glass-stacks', 'glass-shards', 'glass-orbit',
+    'riso-plates', 'vapor-horizon', 'zen-scroll', 'ink-wash',
+    'constructivist-axis', 'swiss-field', 'swiss-dots',
+  ]);
+  const preferred = (STYLE_ART_PREFERENCE[styleId] || []).filter((id) => arts.includes(id));
+  // 中性图形池：不含任何流派专属图形，作为次级选项扩宽候选（14 天 × 3 张需要
+  // 足够的几何组合；只用流派 2–3 个图形时，同校组合会在 14 天内必然重演）。
+  const neutral = [...new Set([
+    ...arts.filter((id) => !GENRE_ARTS.has(id)),
+    'dot-field', 'block-field', 'orbital', 'noise-ridges', 'halftone-gradient', 'isometric-surface',
+  ])].filter((id) => ART_KINDS[id] && !preferred.includes(id));
+  const artBase = preferred.length ? [...preferred, ...neutral] : arts;
+
+  const recentAll = ((history && history.all) || []);
+  const recentPairs = new Set(recentAll
+    .filter((e) => e.composition && e.artKind)
+    .map((e) => `${e.composition}|${e.artKind}`));
+  const artUse = new Map();
+  for (const e of recentAll) {
+    if (!e.artKind) continue;
+    artUse.set(e.artKind, (artUse.get(e.artKind) || 0) + 1);
+  }
+  const orderedArts = artBase.slice().sort((a, b) => {
+    const d = (artUse.get(a) || 0) - (artUse.get(b) || 0);
+    return d !== 0 ? d : artBase.indexOf(a) - artBase.indexOf(b);
+  });
+
+  // 候选取样：按「构图优先交错」排序（同一图形的三种构图相邻），这样 4 个变体
+  // 天然覆盖不同构图，不会因为只换图形、构图固定，在某构图对长标题放不下时
+  // 整批候选被同一条硬检查拒绝。
+  const allPairs = [];
+  for (const art of orderedArts) {
+    for (const comp of comps) allPairs.push({ comp, art });
+  }
+  const freshPairs = allPairs.filter((p) => !recentPairs.has(`${p.comp}|${p.art}`));
+  const basePairs = freshPairs.length >= 2 ? freshPairs : allPairs;
+  const dayPairs = basePairs.filter((p) => !used.compositions.has(p.comp) && !used.arts.has(p.art));
+  const pairPool = dayPairs.length ? dayPairs : basePairs;
+
+  const dayOffset = hashSeed(`${dateKey}|${school.id}|${styleId}|COMBO`) % Math.max(1, pairPool.length);
+  const picked = pairPool[(dayOffset + variant) % pairPool.length] || pairPool[0];
 
   const palVariant = ['weather', 'school', 'weather', 'mono'][variant] || 'weather';
-  return { comp, art, palVariant };
+  return { comp: picked.comp, art: picked.art, palVariant };
 }
 
-function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, force = null, material = null }) {
-  const picked = pickOptions(school, variant, used);
-  const compId = (force && force.comp) || picked.comp;
-  const artKind = (force && force.art) || picked.art;
+function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, force = null, material = null, relax = false, prefer = null }) {
+  const styleId = (ctx.style && ctx.style.id) || school.styleIds[0];
+  const picked = pickOptions(school, variant, used, dateKey, styleId, history);
+  const compId = (force && force.comp) || (prefer && prefer.composition) || picked.comp;
+  const artKind = (force && force.art) || (prefer && prefer.art) || picked.art;
   const palVariant = (force && force.palVariant) || picked.palVariant;
   const def = COMP_DEFS[compId] || COMP_DEFS['fallback-grid'];
   const pal = weatherPalette(school, sig, palVariant);
@@ -2388,7 +3020,6 @@ function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, for
   built.negativeSpace = measureNegativeSpace(built.boxes, art);
   built.whitespace = built.negativeSpace;
 
-  const styleId = (ctx.style && ctx.style.id) || school.styleIds[0];
   const c = {
     variant,
     styleId,
@@ -2410,6 +3041,15 @@ function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, for
 
   c.html = renderV5(ctx, c);
   c.report = analyzeCandidate(c);
+  c.signature = visualSignature({
+    school: school.id,
+    composition: compId,
+    artKind: art.kind,
+    layout: compId,
+    palette: pal,
+    material: material ? (material.id || material.kind) : null,
+    params: art.params,
+  });
   // 素材可选层：万一内联图让单页超出体积上限，同参数重建无图版本，
   // 而不是放宽体积门槛或让候选被淘汰。
   if (material && c.report.hard.includes('html-size')) {
@@ -2424,7 +3064,11 @@ function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, for
     schoolZh: school.zh,
     composition: compId,
     artKind: art.kind,
+    layout: compId,
     palette: pal.id,
+    paletteFamily: c.signature.palette,
+    params: art.params,
+    signatureVersion: c.signature.v,
     variant,
     score: c.score,
     scoreKind: 'static-structure',
@@ -2466,6 +3110,7 @@ export function planV5Slot(opts) {
     count = 4,
     maxCandidates = 4,
     remoteMaterial = null,
+    prefer = null,
   } = opts;
 
   const school = schoolForStyle(style.id);
@@ -2481,6 +3126,7 @@ export function planV5Slot(opts) {
     arts: asSet(used.arts),
     palettes: asSet(used.palettes),
     materials: asSet(used.materials),
+    signatures: Array.isArray(used.signatures) ? used.signatures.slice() : [],
   };
 
   const materialSlots = resolveMaterialSlots({
@@ -2508,6 +3154,7 @@ export function planV5Slot(opts) {
         dateKey: dateStr,
         history,
         material: materialSlots[variant] || null,
+        prefer,
       });
       const combo = `${c.composition}|${c.art.kind}`;
       const hard = seenCombos.has(combo)
@@ -2530,6 +3177,45 @@ export function planV5Slot(opts) {
   let fallback = false;
   let reason = chosen ? null : `no-qualified-candidate (${rejected.length} rejected)`;
 
+  // P0 优雅降级：严格规则把所有候选都判掉时（历史过长、风格池过窄），
+  // 放宽「跨日/重复结构」两项重跑同一批候选，但保留同日唯一、安全区、可读性等全部硬检查。
+  // 这不是绕过质量门槛，只是不让去重规则把日更卡死。
+  if (!chosen) {
+    for (let variant = 0; variant < limit; variant++) {
+      try {
+        const c = buildCandidate({
+          ctx: { ...ctx, style },
+          school,
+          sig,
+          variant,
+          used: usedSets,
+          dateKey: dateStr,
+          history,
+          material: materialSlots[variant] || null,
+          prefer,
+        });
+        const combo = `${c.composition}|${c.art.kind}`;
+        const hard = seenCombos.has(combo)
+          ? [...hardRejects(c, usedSets, history, true), 'duplicate-candidate-combo']
+          : hardRejects(c, usedSets, history, true);
+        if (hard.length) {
+          c.hard = hard;
+          rejected.push(c);
+        } else {
+          seenCombos.add(combo);
+          candidates.push(c);
+        }
+      } catch (err) {
+        rejected.push({ variant, relax: true, error: String((err && err.message) || err) });
+      }
+    }
+    candidates.sort((a, b) => b.score.total - a.score.total || a.variant - b.variant);
+    if (candidates.length) {
+      chosen = candidates[0];
+      reason = 'relaxed-cross-day';
+    }
+  }
+
   // 艺术指导优先（仅构成主义）：主构图/主图形在结构分不落后太多时优先，
   // 避免被通用构图挤掉；其他流派仍让评分决定，防止主组合质量不足时硬选。
   const primary = school.id === 'constructivism'
@@ -2549,36 +3235,79 @@ export function planV5Slot(opts) {
     chosen = matBest;
   }
 
+  // 实验入口偏好（仅 lab showcase 传入）：在已通过硬检查的候选里定向挑选
+  // 指定构图/图形，用于逐流派展示新增结构；不影响每日生成路径。
+  if (prefer && chosen) {
+    const match = candidates
+      .filter((c) => !(c.hard && c.hard.length))
+      .filter((c) => (!prefer.composition || c.composition === prefer.composition) &&
+        (!prefer.art || c.art.kind === prefer.art))
+      .sort((a, b) => b.score.total - a.score.total)[0];
+    if (match) chosen = match;
+  }
+
   if (!chosen) {
-    // P0 兜底：不绕过任何硬检查，用固定安全构图和确定性参数再生成一次。
-    try {
-      const safeArt = school.artKinds.find((id) => ART_KINDS[id] && !usedSets.arts.has(id))
-        || 'dot-field';
-      const fb = buildCandidate({
-        ctx: { ...ctx, style },
-        school,
-        sig,
-        variant: 0,
-        used: usedSets,
-        dateKey: dateStr,
-        history,
-        material: null,
-        force: { comp: 'fallback-grid', art: safeArt, palVariant: 'mono' },
-      });
-      const hard = hardRejects(fb, usedSets, history);
-      if (hard.length) {
-        fb.hard = hard;
-        fb.fallback = true;
-        rejected.push(fb);
-      } else {
-        fb.fallback = true;
-        candidates.push(fb);
-        chosen = fb;
-        fallback = true;
-        reason = 'fallback-safe';
+    // P0 兜底：不绕过任何硬检查；按日期确定性轮换安全构图/图形，避免两次兜底撞成同一张。
+    // 先按完整规则（含跨日去重）找；确实没有可行组合时才放宽跨日项，并选「最不相似」的那张。
+    const safeComps = ['fallback-grid', 'minimal-void', ...school.compositions]
+      .filter((id, i, arr) => COMP_DEFS[id] && arr.indexOf(id) === i);
+    const GENERIC_FALLBACK_ARTS = ['dot-field', 'block-field', 'orbital', 'noise-ridges', 'halftone-gradient', 'isometric-surface'];
+    const unusedArts = school.artKinds.filter((id) => ART_KINDS[id] && !usedSets.arts.has(id));
+    const pool = [...new Set([
+      ...(unusedArts.length ? unusedArts : school.artKinds.filter((id) => ART_KINDS[id])),
+      ...GENERIC_FALLBACK_ARTS,
+    ])];
+    const arts = pool.filter((id) => ART_KINDS[id]);
+    const start = hashSeed(`${dateStr}|${school.id}|FALLBACK`);
+    const attempt = (relax) => {
+      let best = null;
+      let bestSim = 2;
+      for (let k = 0; k < 8; k += 1) {
+        const comp = safeComps[(start + k) % safeComps.length];
+        const art = arts.length ? arts[(start + k) % arts.length] : 'dot-field';
+        try {
+          const fb = buildCandidate({
+            ctx: { ...ctx, style },
+            school,
+            sig,
+            variant: k % 4,
+            used: usedSets,
+            dateKey: dateStr,
+            history,
+            material: null,
+            force: {
+              comp,
+              art: ART_KINDS[art] ? art : 'dot-field',
+              palVariant: ['mono', 'weather', 'school'][k % 3],
+            },
+          });
+          fb.fallback = true;
+          const hard = hardRejects(fb, usedSets, history, relax);
+          if (hard.length) {
+            fb.hard = hard;
+            rejected.push(fb);
+            continue;
+          }
+          const sim = (history.all || []).reduce((m, e) => (
+            e.sig && fb.signature ? Math.max(m, similarity(fb.signature, e.sig)) : m
+          ), 0);
+          if (!best || sim < bestSim || (sim === bestSim && fb.score.total > best.score.total)) {
+            best = fb;
+            bestSim = sim;
+          }
+          if (!relax) break; // 严格规则下第一张合格即可，保持确定性
+        } catch (err) {
+          rejected.push({ variant: `fallback-${k}`, fallback: true, error: String((err && err.message) || err) });
+        }
       }
-    } catch (err) {
-      rejected.push({ variant: 'fallback', fallback: true, error: String((err && err.message) || err) });
+      return best;
+    };
+    const fb = attempt(false) || attempt(true);
+    if (fb) {
+      candidates.push(fb);
+      chosen = fb;
+      fallback = true;
+      reason = 'fallback-safe';
     }
   }
 

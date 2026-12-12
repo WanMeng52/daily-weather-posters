@@ -207,7 +207,8 @@
     card.__def = def;
     card.__poster = poster || null;
 
-    var styleName = poster ? (poster.styleName || poster.style || 'UNKNOWN') : '';
+    var genre = poster && window.HJGallery ? window.HJGallery.genreLabel(poster) : '';
+    var styleName = genre || (poster ? (poster.styleName || poster.style || 'UNKNOWN') : '');
     var styleText = styleName ? String(styleName).toUpperCase() : 'NO SIGNAL';
     var label = '[ ' + def.en + ' / ' + def.zh + ' ]';
     var copyText = core.pickCopy(def.copies, today, def.id);
@@ -320,7 +321,8 @@
     frame.setAttribute('sandbox', '');
     frame.setAttribute('tabindex', '-1');
     frame.setAttribute('loading', 'eager');
-    frame.setAttribute('title', '今日海报 · ' + String(poster.styleName || poster.style || 'POSTER').toUpperCase());
+    var frameGenre = poster && window.HJGallery ? window.HJGallery.genreLabel(poster) : '';
+    frame.setAttribute('title', '今日海报 · ' + String(frameGenre || poster.styleName || poster.style || 'POSTER').toUpperCase());
     frame.addEventListener('load', function () {
       art.classList.add('is-ready');
     });

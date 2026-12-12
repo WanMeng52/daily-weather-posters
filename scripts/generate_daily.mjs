@@ -1841,7 +1841,7 @@ async function main() {
 
   const created = [];
   const skipped = [];
-  const usedV5 = { compositions: new Set(), arts: new Set(), palettes: new Set(), materials: new Set() };
+  const usedV5 = { compositions: new Set(), arts: new Set(), palettes: new Set(), materials: new Set(), signatures: [] };
 
   for (const plan of plans) {
     const file = plan.file || dailyPosterFile(dateStr, plan.slot);
@@ -1900,6 +1900,7 @@ async function main() {
     usedV5.arts.add(chosen.art.kind);
     usedV5.palettes.add(chosen.palette.id);
     if (chosen.material) usedV5.materials.add(chosen.material.id);
+    if (chosen.signature) usedV5.signatures.push(chosen.signature);
 
     const photoId = photoIdOf(photo);
     const rec = {
