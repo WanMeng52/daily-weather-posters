@@ -513,7 +513,9 @@ html[data-mode="light"] .v4-lede { color: #3d423c; }
 #boot-screen[data-engine="live"] .v4-canvas { opacity: 1; }
 #boot-screen[data-engine="reduced"] .v4-canvas { opacity: 1; }
 
-/* CSS-only installation shown until WebGL takes over / when it cannot */
+/* CSS-only installation shown until WebGL takes over / when it cannot.
+   It is a weak seed, not a finished green sphere: the real generation beat
+   belongs to the WebGL sculpture underneath. */
 .v4-fallback {
   position: absolute;
   inset: 0;
@@ -521,7 +523,7 @@ html[data-mode="light"] .v4-lede { color: #3d423c; }
   display: grid;
   place-items: center;
   opacity: 1;
-  transition: opacity 1.2s var(--v4-ease);
+  transition: opacity .45s var(--v4-ease);
 }
 #boot-screen[data-engine="live"] .v4-fallback { opacity: 0; }
 #boot-screen[data-engine="reduced"] .v4-fallback { opacity: 0; }
@@ -530,20 +532,21 @@ html[data-mode="light"] .v4-lede { color: #3d423c; }
   width: min(56vw, 720px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(143, 220, 255, .16), rgba(204, 255, 0, .05) 38%, transparent 68%);
+  background: radial-gradient(circle, rgba(143, 220, 255, .10), transparent 66%);
   filter: blur(24px);
 }
 .v4-fallback__orb {
   position: relative;
-  width: min(12vw, 118px);
+  width: min(8vw, 82px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #f3ffd0, #ccff00 26%, #6f9e00 58%, #1a2400 100%);
+  background: radial-gradient(circle at 38% 32%, #e9f7ff, #8fdcff 18%, #2a3c46 54%, #070b0e 100%);
   box-shadow:
-    0 0 44px rgba(204, 255, 0, .42),
-    0 0 130px rgba(204, 255, 0, .16),
-    inset -10px -14px 26px rgba(0, 0, 0, .6);
-  filter: saturate(1.05);
+    0 0 34px rgba(143, 220, 255, .30),
+    0 0 92px rgba(143, 220, 255, .10),
+    inset -8px -12px 22px rgba(0, 0, 0, .65);
+  opacity: .9;
+  filter: saturate(.9);
 }
 .v4-fallback__ring {
   position: absolute;

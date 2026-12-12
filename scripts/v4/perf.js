@@ -8,19 +8,19 @@ export const TIER_ORDER = ['ECO', 'BALANCED', 'HIGH', 'ULTRA'];
 
 export const PRESETS = {
   ULTRA: {
-    key: 'ULTRA', particles: 100000, maxDpr: 2, dprScale: 1,
+    key: 'ULTRA', particles: 80000, maxDpr: 2, dprScale: 1,
     dof: true, bloomOn: true, bloomMips: 2, bloom: .42, bloomThreshold: .86,
     chroma: .32, grain: .028,
     fog: 1, fogParticles: 36, shock: 3, label: 'ULTRA'
   },
   HIGH: {
-    key: 'HIGH', particles: 40000, maxDpr: 1.6, dprScale: 1,
+    key: 'HIGH', particles: 32000, maxDpr: 1.6, dprScale: 1,
     dof: false, bloomOn: true, bloomMips: 1, bloom: .38, bloomThreshold: .92,
     chroma: .20, grain: .022,
     fog: .82, fogParticles: 26, shock: 3, label: 'HIGH'
   },
   BALANCED: {
-    key: 'BALANCED', particles: 15000, maxDpr: 1.4, dprScale: 1,
+    key: 'BALANCED', particles: 12000, maxDpr: 1.4, dprScale: 1,
     dof: false, bloomOn: true, bloomMips: 1, bloom: .38, bloomThreshold: .94,
     chroma: .10, grain: .014,
     fog: .66, fogParticles: 14, shock: 2, label: 'BALANCED'

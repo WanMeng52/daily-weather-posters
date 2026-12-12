@@ -9,10 +9,10 @@
    No external assets: every texture and every vertex is procedural.
    ========================================================================== */
 
-import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=462';
-import { PostPipeline } from './post.js?v=462';
-import * as SH from './shaders.js?v=462';
-import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=462';
+import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=463';
+import { PostPipeline } from './post.js?v=463';
+import * as SH from './shaders.js?v=463';
+import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=463';
 
 const THREE_SOURCES = [
   'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',
@@ -22,6 +22,10 @@ const THREE_SOURCES = [
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const smoothstep = (a, b, x) => {
+  const t = clamp((x - a) / Math.max(1e-6, b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
 async function loadThree() {
@@ -112,6 +116,10 @@ export class WeatherEngine {
     this.time = 0;
     this.intro = this.reduced ? 1 : 0;
     this.introEase = this.reduced ? 1 : 0;
+    /* One short generation beat: seed → orbit → glass → three blades. */
+    this.introDuration = 1.05;
+    this._coreBaseOpacity = 0.90;
+    this._glowBaseOpacity = 0.12;
     this.exitBoost = 0;
     this.kick = 0;
     this.dolly = 0;
@@ -390,12 +398,18 @@ export class WeatherEngine {
     this.metalMat = new THREE.MeshStandardMaterial({
       color: 0x8c959a,
       metalness: 1,
-      roughness: 0.26,
-      envMapIntensity: 1.5
+      roughness: 0.24,
+      envMapIntensity: 1.45,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
     });
 
-    const ring = (radius, tube, rx, rz, mat) => {
-      const m = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 6, 160), mat);
+    const ring = (radius, tube, rx, rz, mat, arc) => {
+      const geo = arc
+        ? new THREE.TorusGeometry(radius, tube, 6, 140, arc)
+        : new THREE.TorusGeometry(radius, tube, 6, 160);
+      const m = new THREE.Mesh(geo, mat);
       m.rotation.x = rx;
       m.rotation.z = rz;
       this.ringGroup.add(m);
@@ -405,9 +419,13 @@ export class WeatherEngine {
     this.ringA = ring(2.35, 0.007, 1.32, 0.24, this.metalMat);
 
     this.accentRingMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color().setRGB(0.55, 0.95, 0.02)
+      color: new THREE.Color().setRGB(0.55, 0.95, 0.02),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
     });
-    this.accentRing = ring(1.84, 0.0035, 0.52, 1.28, this.accentRingMat);
+    /* A partial lime hairline, not a closed ring: a cue, not an ornament. */
+    this.accentRing = ring(1.84, 0.0035, 0.52, 1.28, this.accentRingMat, Math.PI * 0.62);
   }
 
   _buildGlass() {
@@ -432,6 +450,7 @@ export class WeatherEngine {
     // behind the blades that only catches the silhouette.
     const shellMat = base;
     shellMat.uniforms.uOpacity.value = 0.30;
+    shellMat.userData.baseOpacity = 0.30;
     this.glassMats.push(shellMat);
     const shell = new THREE.Mesh(
       new THREE.SphereGeometry(1.92, 48, 28, Math.PI * 0.14, Math.PI * 0.92, Math.PI * 0.30, Math.PI * 0.58),
@@ -447,6 +466,7 @@ export class WeatherEngine {
     shards.forEach((s) => {
       const mat = base.clone();
       mat.uniforms.uOpacity.value = s[10];
+      mat.userData.baseOpacity = s[10];
       this.glassMats.push(mat);
       const origin = [s[0], s[1], s[2], s[3], s[4], s[5], s[6]];
       const geo = new THREE.SphereGeometry(origin[0], origin[1], origin[2], origin[3], origin[4], origin[5], origin[6]);
@@ -490,6 +510,7 @@ export class WeatherEngine {
       uniforms: {
         uTime: { value: 0 },
         uMorph: { value: this._morph },
+        uReveal: { value: this.reduced ? 1 : 0 },
         uOpacity: { value: 1 },
         uFlow: { value: 1 },
         uGlow: { value: 1 },
@@ -840,7 +861,7 @@ export class WeatherEngine {
       blending: THREE.AdditiveBlending,
       uniforms: {
         uTime: { value: 0 },
-        uSize: { value: 2.4 },
+        uSize: { value: 2.1 },
         uPixelRatio: { value: 1 },
         uTurb: { value: 0.8 },
         uFlow: { value: 0.9 },
@@ -1029,7 +1050,7 @@ export class WeatherEngine {
     }
 
     const pu = this.particlesMat.uniforms;
-    pu.uSize.value = 2.4 * form.psize;
+    pu.uSize.value = 2.1 * form.psize;
     pu.uTurb.value = form.turb * (0.6 + windU * 0.9);
     pu.uFlow.value = form.flow * (0.55 + windU * 1.15);
     pu.uWind.value = 0.2 + windU;
@@ -1056,11 +1077,13 @@ export class WeatherEngine {
     if (this.coreMat) {
       this.coreMat.uniforms.uIce.value.copy(tint);
       this.coreMat.uniforms.uLime.value.copy(accent);
+      this._coreBaseOpacity = form.core;
       this.coreMat.uniforms.uOpacity.value = form.core;
     }
     if (this.glowMat) {
       this.glowMat.color.copy(tint);
-      this.glowMat.opacity = 0.12 * form.core;
+      this._glowBaseOpacity = 0.12 * form.core;
+      this.glowMat.opacity = this._glowBaseOpacity;
     }
     if (this.glassMats) {
       this.glassMats.forEach((m) => {
@@ -1201,7 +1224,7 @@ export class WeatherEngine {
 
   _step(dt, raw, now) {
     this.time += dt;
-    this.intro = Math.min(1, this.intro + dt / 2.4);
+    this.intro = Math.min(1, this.intro + dt / this.introDuration);
     this.introEase = 1 - Math.pow(1 - this.intro, 3);
     this.exitBoost = damp(this.exitBoost, 0, 2.2, dt);
     this.kick = Math.max(0, this.kick - dt * 2.2);
@@ -1282,10 +1305,16 @@ export class WeatherEngine {
     const camera = this.camera;
     const time = this.time;
     const intro = this.introEase;
+    const reveal = this.intro;
+    /* Staged generation: seed first, then the orbit, then glass, then blades. */
+    const coreIn = smoothstep(0.02, 0.30, reveal);
+    const orbitIn = smoothstep(0.06, 0.44, reveal);
+    const glassIn = smoothstep(0.26, 0.72, reveal);
+    const particleIn = smoothstep(0.02, 0.50, reveal);
 
     const pu = this.particlesMat.uniforms;
     pu.uTime.value = time;
-    pu.uIntro.value = intro;
+    pu.uIntro.value = particleIn;
     pu.uPixelRatio.value = this.renderer.getPixelRatio();
     pu.uPointer.value.copy(this.worldPointer);
     if (this._shockRecent) {
@@ -1298,6 +1327,7 @@ export class WeatherEngine {
     if (this.fluidMat) {
       const fu = this.fluidMat.uniforms;
       fu.uTime.value = time;
+      fu.uReveal.value = reveal;
       // weather morph runs on a fixed ~1.6s cadence; the shader smooth-steps it
       if (this._morph < 1 && dt > 0) {
         this._morph = Math.min(1, this._morph + dt / 1.6);
@@ -1318,7 +1348,12 @@ export class WeatherEngine {
       this.fogMat.uniforms.uTime.value = time;
       this.fogMat.uniforms.uIntro.value = intro;
     }
-    if (this.glassMats) this.glassMats.forEach((m) => { m.uniforms.uTime.value = time; });
+    if (this.glassMats) {
+      this.glassMats.forEach((m) => {
+        m.uniforms.uTime.value = time;
+        m.uniforms.uOpacity.value = (m.userData.baseOpacity || 0) * glassIn;
+      });
+    }
 
     if (this.ringA) {
       // One slow metal orbit and one lime hairline: instruments, not decoration.
@@ -1327,11 +1362,16 @@ export class WeatherEngine {
       this.accentRing.rotation.z = 1.28 - time * 0.030;
       this.ringGroup.rotation.y = Math.sin(time * 0.09) * 0.08 + this.pt.x * 0.03;
       this.ringGroup.rotation.x = 0.06 + Math.sin(time * 0.07) * 0.014 - this.pt.y * 0.014;
+      this.ringGroup.scale.setScalar(0.94 + 0.06 * orbitIn);
+      this.metalMat.opacity = orbitIn * 0.92;
+      this.accentRingMat.opacity = orbitIn * 0.85;
     }
     if (this.core) {
       const beat = 1 + Math.sin(time * 1.9) * 0.035;
-      this.core.scale.setScalar(beat);
-      this.glow.scale.setScalar(1.55 + Math.sin(time * 1.15) * 0.08);
+      this.core.scale.setScalar(beat * (0.62 + 0.38 * coreIn));
+      this.glow.scale.setScalar((0.98 + 0.57 * coreIn) + Math.sin(time * 1.15) * 0.06);
+      this.glowMat.opacity = this._glowBaseOpacity * (0.30 + 0.70 * coreIn);
+      if (this.coreMat) this.coreMat.uniforms.uOpacity.value = this._coreBaseOpacity * (0.55 + 0.45 * coreIn);
     }
     this.world.rotation.z = Math.sin(time * 0.1) * 0.012;
     // a slow orbit of the whole installation: parallax without touching the

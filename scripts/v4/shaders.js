@@ -194,28 +194,28 @@ void main() {
   float band = smoothstep(-0.62, 0.92, R.y);
   // Dark, cool glass: the reflection stays low so the shell reads as smoked
   // crystal with a silver edge instead of a milky white bubble.
-  vec3 refl = mix(vec3(0.006, 0.010, 0.016), vec3(0.20, 0.26, 0.33), band);
-  refl *= 0.55 + 0.20 * smoothstep(-0.9, 0.4, R.y);
+  vec3 refl = mix(vec3(0.004, 0.008, 0.014), vec3(0.18, 0.24, 0.31), band);
+  refl *= 0.50 + 0.18 * smoothstep(-0.9, 0.4, R.y);
   vec3 L = normalize(uLight);
-  float key = pow(max(dot(R, L), 0.0), 140.0);
-  float keyWide = pow(max(dot(R, L), 0.0), 18.0);
-  float limeRefl = pow(max(dot(R, normalize(vec3(1.0, -0.25, 0.35))), 0.0), 18.0);
+  float key = pow(max(dot(R, L), 0.0), 160.0);
+  float keyWide = pow(max(dot(R, L), 0.0), 20.0);
+  float limeRefl = pow(max(dot(R, normalize(vec3(1.0, -0.25, 0.35))), 0.0), 20.0);
 
   // thin equatorial contour lines: engraved glass, only where it curves away
   float contour = sin(vUv.y * 44.0 - uTime * 0.5 + sin(vUv.x * 7.0) * 1.5);
   float hair = smoothstep(0.94, 1.0, contour) * graze;
 
-  vec3 col = uIce * sheen * 0.10
-           + uIce * rim * 1.10
-           + refl * (0.14 + graze * 0.38)
-           + uIce * key * 0.80
-           + uIce * keyWide * 0.10
-           + uLime * limeRefl * 0.07
-           + uIce * hair * 0.18;
+  vec3 col = uIce * sheen * 0.06
+           + uIce * rim * 1.02
+           + refl * (0.11 + graze * 0.30)
+           + uIce * key * 0.70
+           + uIce * keyWide * 0.07
+           + uLime * limeRefl * 0.05
+           + uIce * hair * 0.14;
   // cold bounce from below separates overlapping shells
-  col += uIce * pow(max(dot(N, normalize(vec3(0.10, -0.80, 0.20))), 0.0), 3.0) * 0.12;
+  col += uIce * pow(max(dot(N, normalize(vec3(0.10, -0.80, 0.20))), 0.0), 3.0) * 0.10;
 
-  float alpha = (0.010 + rim * 0.44 + sheen * 0.03 + hair * 0.14) * uOpacity;
+  float alpha = (0.008 + rim * 0.40 + sheen * 0.02 + hair * 0.12) * uOpacity;
   gl_FragColor = vec4(clamp(col, 0.0, 8.0), clamp(alpha, 0.0, 1.0));
 }
 `;
@@ -238,6 +238,7 @@ varying float vU;
 varying float vTone;
 uniform float uTime;
 uniform float uMorph;
+uniform float uReveal;
 void main() {
   // smoothstep on the blend: weather fronts ease in and settle, no linear snap
   float t = uMorph * uMorph * (3.0 - 2.0 * uMorph);
@@ -246,6 +247,22 @@ void main() {
   // slow breathing: subtle, the silhouette must stay sculptural
   float w = sin(p.y * 1.9 + uTime * 0.62 + aLayer * 6.2831);
   p += n * w * 0.014 * (0.35 + aEdge) * (1.0 - t * 0.7);
+
+  /* Generation: each sheet waits its turn, then untwists and stretches out of
+     the seed. uReveal only runs during the first second; afterwards the term
+     is exactly 1 and the shader costs the same as before. */
+  float delay = 0.08 + 0.09 * aLayer + 0.08 * aU;
+  float e = smoothstep(delay, delay + 0.52, uReveal);
+  float grow = e * e * (3.0 - 2.0 * e);
+  float ang = (1.0 - grow) * (0.85 + 0.45 * aLayer);
+  float ca = cos(ang);
+  float sa = sin(ang);
+  vec2 rxz = vec2(p.x * ca - p.z * sa, p.x * sa + p.z * ca);
+  rxz *= mix(0.05, 1.0, grow);
+  p.x = rxz.x;
+  p.z = rxz.y;
+  p.y *= mix(0.02, 1.0, smoothstep(0.0, 0.86, e));
+
   vec4 wp = modelMatrix * vec4(p, 1.0);
   vWorldPosition = wp.xyz;
   vNormalW = normalize(mat3(modelMatrix) * n);
@@ -285,9 +302,9 @@ vec3 studio(vec3 R) {
   float a = pow(max(dot(R, normalize(vec3(-0.72, 0.42, -0.55))), 0.0), 30.0);
   c += vec3(0.62, 1.02, 1.35) * a * 1.45;
 
-  // lime strip: low right, front
-  float b = pow(max(dot(R, normalize(vec3(0.88, -0.20, 0.42))), 0.0), 22.0);
-  c += vec3(0.92, 1.28, 0.02) * b * 0.95;
+  // lime strip: low right, front — a cue, never a wash
+  float b = pow(max(dot(R, normalize(vec3(0.88, -0.20, 0.42))), 0.0), 24.0);
+  c += vec3(0.92, 1.28, 0.02) * b * 0.55;
 
   // cool backlight so every turn of the sheet keeps an edge
   float d = pow(max(dot(R, normalize(vec3(0.14, 0.06, -0.99))), 0.0), 9.0);
@@ -310,33 +327,36 @@ void main() {
 
   vec3 env = studio(R);
   // body material: black titanium low, cool polished silver high
-  vec3 body = uDeep * (0.22 + 0.78 * ndv)
-            + vec3(0.038, 0.043, 0.048) * vTone * (0.30 + 0.70 * ndv);
-  vec3 col = body + env * (0.38 + fres * 1.05);
+  vec3 body = uDeep * (0.18 + 0.82 * ndv)
+            + vec3(0.030, 0.035, 0.040) * vTone * (0.24 + 0.76 * ndv);
+  vec3 col = body + env * (0.34 + fres * 0.98);
 
   // two specular scales: a tight key on silver, a broad sheen on titanium
   vec3 K = normalize(vec3(-0.58, 0.74, 0.36));
   vec3 H = normalize(K + V);
-  float tight = mix(58.0, 188.0, vTone);
+  float tight = mix(70.0, 240.0, vTone);
   float spec = pow(max(dot(N, H), 0.0), tight);
-  float sheen = pow(max(dot(N, H), 0.0), 11.0);
-  col += vec3(0.94, 0.99, 1.0) * spec * mix(0.72, 1.05, vTone) * uGlow;
-  col += vec3(0.26, 0.36, 0.46) * sheen * 0.28;
+  float sheen = pow(max(dot(N, H), 0.0), 13.0);
+  // a second, much tighter lobe keeps the silver from smearing into one blur
+  float fine = pow(max(dot(N, H), 0.0), mix(260.0, 420.0, vTone));
+  col += vec3(0.94, 0.99, 1.0) * spec * mix(0.70, 1.10, vTone) * uGlow;
+  col += vec3(0.88, 0.95, 1.0) * fine * 0.55 * uGlow;
+  col += vec3(0.26, 0.36, 0.46) * sheen * 0.17;
 
   // cool bounce from below so the dark side keeps volume instead of clipping
   float bounce = pow(max(dot(N, normalize(vec3(0.25, -0.55, 0.42))), 0.0), 2.2);
-  col += vec3(0.09, 0.19, 0.26) * bounce * 0.38;
+  col += vec3(0.08, 0.17, 0.24) * bounce * 0.32;
 
   // lime filaments climbing the sheet in a few lanes only
-  float lane = smoothstep(0.30, 0.99, vEdge);
+  float lane = smoothstep(0.34, 0.995, vEdge);
   float s = sin((vU * 20.0 - uTime * 0.52 * uFlow) * 6.2831 + vLayer * 9.7 + vEdge * 2.4);
-  float filament = pow(smoothstep(0.80, 1.0, s), 3.0) * lane;
-  col += uLime * filament * 0.85 * uGlow;
+  float filament = pow(smoothstep(0.82, 1.0, s), 3.0) * lane;
+  col += uLime * filament * 0.52 * uGlow;
 
   // hard rim + lit cut edge of the ribbon
-  col += uIce * pow(graze, 2.4) * 1.35;
-  float cut = pow(smoothstep(0.62, 1.0, vEdge), 8.0);
-  col += uIce * cut * (0.95 * uGlow);
+  col += uIce * pow(graze, 2.8) * 1.15;
+  float cut = pow(smoothstep(0.64, 1.0, vEdge), 9.0);
+  col += uIce * cut * (0.82 * uGlow);
 
   gl_FragColor = vec4(clamp(col, 0.0, 8.0), uOpacity);
 }
@@ -419,8 +439,8 @@ void main() {
   float f = pow(max(1.0 - ndv, 0.0), 1.5);
   float pulse = 0.58 + 0.42 * sin(uTime * 1.9);
   // white-hot heart, cold shell, lime only at the outer fringe
-  vec3 col = mix(vec3(1.15, 1.9, 2.25), uIce, 0.35) * (0.55 + f * 1.2);
-  col += mix(uIce, uLime, 0.45) * f * 1.5;
+  vec3 col = mix(vec3(0.92, 1.55, 1.88), uIce, 0.35) * (0.52 + f * 1.15);
+  col += mix(uIce, uLime, 0.45) * f * 1.25;
   gl_FragColor = vec4(clamp(col * pulse, 0.0, 8.0),
                       clamp((0.34 + f * 0.58) * uOpacity, 0.0, 1.0));
 }
@@ -504,10 +524,10 @@ void main() {
   float d = length(c);
   if (d > 0.5) discard;
   float core = 1.0 - smoothstep(0.0, 0.5, d);
-  float alpha = clamp(core * core * vAlpha * 0.26, 0.0, 1.0);
+  float alpha = clamp(core * core * vAlpha * 0.22, 0.0, 1.0);
   // sparse, dim packets: the field recedes behind the sculpture and stops
   // feeding the bloom pass a wall of clipped specks
-  gl_FragColor = vec4(clamp(vColor * (0.58 + core * 0.82), 0.0, 8.0), alpha);
+  gl_FragColor = vec4(clamp(vColor * (0.52 + core * 0.78), 0.0, 8.0), alpha);
 }
 `;
 
