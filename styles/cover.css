@@ -477,6 +477,11 @@ html[data-mode="light"] .v4-lede { color: #3d423c; }
   min-height: 0;
   overflow: hidden;
   border-left: 1px solid var(--v4-line-soft);
+  /* Horizontal drag orbits the sculpture; vertical intent stays with the page. */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   background:
     radial-gradient(72% 58% at 52% 48%, rgba(143, 220, 255, .035), transparent 72%),
     radial-gradient(52% 40% at 50% 56%, rgba(204, 255, 0, .02), transparent 74%),

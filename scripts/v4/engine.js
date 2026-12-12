@@ -9,10 +9,10 @@
    No external assets: every texture and every vertex is procedural.
    ========================================================================== */
 
-import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=463';
-import { PostPipeline } from './post.js?v=463';
-import * as SH from './shaders.js?v=463';
-import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=463';
+import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=464';
+import { PostPipeline } from './post.js?v=464';
+import * as SH from './shaders.js?v=464';
+import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=464';
 
 const THREE_SOURCES = [
   'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',
@@ -123,6 +123,26 @@ export class WeatherEngine {
     this.exitBoost = 0;
     this.kick = 0;
     this.dolly = 0;
+    /* Pointer-driven observation: a damped orbit, a held tension breath and
+       a soft core focus. All of it runs through uniforms on the existing RAF. */
+    this.orbit = { yaw: 0, pitch: 0 };
+    this.orbitTarget = { yaw: 0, pitch: 0 };
+    this.orbitVel = { yaw: 0, pitch: 0 };
+    this.drag = {
+      active: false, startX: 0, startY: 0, lastX: 0, lastY: 0,
+      startT: 0, lastT: 0, moved: false, long: false
+    };
+    this.tension = { x: 0, y: 0, amt: 0 };
+    this.tensionTarget = { x: 0, y: 0, amt: 0 };
+    this.focus = 0;
+    this.focusTarget = 0;
+    this.humN = 0.55;
+    this.wetN = 0.16;
+    this.cloudN = 0.40;
+    this.hazeN = 0.50;
+    this.tempWarm = 0;
+    this._holdTimer = 0;
+    this._pointerInside = false;
     this.windU = 0.18;
     this._form = null;
     this._morph = 0;
@@ -442,7 +462,9 @@ export class WeatherEngine {
         uOpacity: { value: 1 },
         uIce: { value: new THREE.Color(0x8fdcff) },
         uLime: { value: new THREE.Color(0xccff00) },
-        uLight: { value: new THREE.Vector3(2.2, 3.4, 4.2) }
+        uLight: { value: new THREE.Vector3(2.2, 3.4, 4.2) },
+        uHum: { value: 0.55 },
+        uHaze: { value: 0.5 }
       }
     });
 
@@ -516,7 +538,16 @@ export class WeatherEngine {
         uGlow: { value: 1 },
         uIce: { value: new THREE.Color(0x8fdcff) },
         uLime: { value: new THREE.Color(0xccff00) },
-        uDeep: { value: new THREE.Color().setRGB(0.010, 0.014, 0.019) }
+        uDeep: { value: new THREE.Color().setRGB(0.010, 0.014, 0.019) },
+        uWindDir: { value: new THREE.Vector2(-0.7, -0.7) },
+        uAir: { value: 0 },
+        uTension: { value: new THREE.Vector3(0, 0, 0) },
+        uCursor: { value: new THREE.Vector3(0, 0, 6) },
+        uCursorAmt: { value: 0 },
+        uTemp: { value: 0 },
+        uHum: { value: 0.55 },
+        uHaze: { value: 0.5 },
+        uFocus: { value: 0 }
       }
     });
 
@@ -785,7 +816,8 @@ export class WeatherEngine {
         uLean: { value: new THREE.Vector2(0, 0) },
         uSwell: { value: 0.8 },
         uIce: { value: new THREE.Color(0x8fdcff) },
-        uLime: { value: new THREE.Color(0xccff00) }
+        uLime: { value: new THREE.Color(0xccff00) },
+        uCursor: { value: new THREE.Vector3(0, 0, 6) }
       }
     });
 
@@ -807,7 +839,8 @@ export class WeatherEngine {
         uTime: { value: 0 },
         uOpacity: { value: 0.9 },
         uIce: { value: new THREE.Color(0x8fdcff) },
-        uLime: { value: new THREE.Color(0xccff00) }
+        uLime: { value: new THREE.Color(0xccff00) },
+        uFocus: { value: 0 }
       }
     });
     this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18, 3), this.coreMat);
@@ -870,6 +903,7 @@ export class WeatherEngine {
         uPointer: { value: new THREE.Vector3(0, 0, 6) },
         uShock: { value: new THREE.Vector4(-999, -999, -999, -1) },
         uIntro: { value: this.introEase },
+        uFall: { value: 0 },
         uColorA: { value: new THREE.Color(0x8fdcff) },
         uColorB: { value: new THREE.Color(0xccff00) }
       }
@@ -1034,6 +1068,11 @@ export class WeatherEngine {
     const humN = hum / 100;
     const wf = weatherForm(w);
     this.windU = windU;
+    this.humN = humN;
+    this.wetN = wf.wetN;
+    this.cloudN = wf.cloudN;
+    this.hazeN = clamp(form.fog / 1.5, 0, 1);
+    this.tempWarm = clamp((temp - 18) / 18, -1, 1);
     this._form = form;
     this.tint = tint;
     this.accent = accent;
@@ -1050,11 +1089,21 @@ export class WeatherEngine {
     }
 
     const pu = this.particlesMat.uniforms;
-    pu.uSize.value = 2.1 * form.psize;
+    /* snow reads as larger soft flakes, rain as a finer, faster grain */
+    const flakeK = w.wx === 'snow' ? 1.35
+      : (w.wx === 'rain' || w.wx === 'storm') ? 0.90
+        : w.wx === 'fog' ? 1.12 : 1.0;
+    pu.uSize.value = 2.1 * form.psize * flakeK;
     pu.uTurb.value = form.turb * (0.6 + windU * 0.9);
     pu.uFlow.value = form.flow * (0.55 + windU * 1.15);
     pu.uWind.value = 0.2 + windU;
     pu.uWindDir.value.copy(windDir);
+    /* Precipitation direction: rain/storm fall, snow drifts, clear air holds. */
+    const fallBase = w.wx === 'snow' ? 0.14
+      : w.wx === 'rain' ? 0.90
+        : w.wx === 'storm' ? 1.35
+          : w.wx === 'fog' ? 0.04 : 0.0;
+    pu.uFall.value = fallBase * (0.55 + wf.wetN * 0.90);
     pu.uColorA.value.copy(tint).lerp(new THREE.Color(0xbfefff), 0.3);
     pu.uColorB.value.copy(accent);
 
@@ -1064,6 +1113,11 @@ export class WeatherEngine {
       fu.uLime.value.copy(accent);
       fu.uFlow.value = 0.55 + windU * 1.7;
       fu.uGlow.value = 0.42 + form.fluid * 0.55;
+      fu.uWindDir.value.copy(windDir);
+      fu.uAir.value = windU;
+      fu.uTemp.value = this.tempWarm;
+      fu.uHum.value = humN;
+      fu.uHaze.value = this.hazeN;
     }
     if (this.fiberMat) {
       const fb = this.fiberMat.uniforms;
@@ -1071,24 +1125,30 @@ export class WeatherEngine {
       fb.uLime.value.copy(accent);
       fb.uLean.value.set(wf.leanX, wf.leanZ);
       fb.uSwell.value = wf.swell;
+      fb.uCursor.value.copy(this.worldPointer);
       // eight strands at low luminance: the flow interaction stays, the glare goes.
       fb.uOpacity.value = (0.30 + form.fibre * 0.50) * 0.55;
     }
     if (this.coreMat) {
       this.coreMat.uniforms.uIce.value.copy(tint);
       this.coreMat.uniforms.uLime.value.copy(accent);
-      this._coreBaseOpacity = form.core;
-      this.coreMat.uniforms.uOpacity.value = form.core;
+      /* temperature raises/lowers the core slightly: cold is dimmer and
+         bluer, warm is brighter without turning the piece amber */
+      const tempLift = 0.88 + 0.20 * (this.tempWarm * 0.5 + 0.5);
+      this._coreBaseOpacity = clamp(form.core * tempLift, 0, 1.35);
+      this.coreMat.uniforms.uOpacity.value = this._coreBaseOpacity;
     }
     if (this.glowMat) {
       this.glowMat.color.copy(tint);
-      this._glowBaseOpacity = 0.12 * form.core;
+      this._glowBaseOpacity = 0.12 * form.core * (0.86 + 0.26 * (this.tempWarm * 0.5 + 0.5));
       this.glowMat.opacity = this._glowBaseOpacity;
     }
     if (this.glassMats) {
       this.glassMats.forEach((m) => {
         m.uniforms.uIce.value.copy(tint);
         m.uniforms.uLime.value.copy(accent);
+        m.uniforms.uHum.value = humN;
+        m.uniforms.uHaze.value = this.hazeN;
       });
     }
     if (this.bgMat) {
@@ -1098,7 +1158,7 @@ export class WeatherEngine {
       bu.uColorC.value.copy(accent).multiplyScalar(0.10).add(
         tint.clone().multiplyScalar(0.05)
       );
-      bu.uDensity.value = (0.34 + humN * 0.26) * form.fog;
+      bu.uDensity.value = (0.30 + humN * 0.24 + this.cloudN * 0.10) * form.fog;
     }
     if (this.floorMat) {
       this.floorMat.uniforms.uAccent.value.copy(accent).multiplyScalar(0.8);
@@ -1172,6 +1232,7 @@ export class WeatherEngine {
   }
 
   stop() {
+    if (this.drag.active || this._holdTimer) this._pointerCancel();
     this.running = false;
     if (this._raf) cancelAnimationFrame(this._raf);
     this._raf = 0;
@@ -1194,6 +1255,9 @@ export class WeatherEngine {
   setReduced(reduced) {
     this.reduced = !!reduced;
     if (this.reduced) {
+      this._pointerCancel();
+      this._pointerInside = false;
+      this.focusTarget = 0;
       this.stop();
       this.intro = 1;
       this.introEase = 1;
@@ -1228,9 +1292,28 @@ export class WeatherEngine {
     this.introEase = 1 - Math.pow(1 - this.intro, 3);
     this.exitBoost = damp(this.exitBoost, 0, 2.2, dt);
     this.kick = Math.max(0, this.kick - dt * 2.2);
-    this.pt.x = damp(this.pt.x, this.ptTarget.x, 3.4, dt);
-    this.pt.y = damp(this.pt.y, this.ptTarget.y, 3.4, dt);
+    /* While dragging, the hand owns the sculpture: keep the camera parallax
+       still so rotation reads cleanly, then hand the pointer back on release. */
+    const lookX = this.drag.active ? 0 : this.ptTarget.x;
+    const lookY = this.drag.active ? 0 : this.ptTarget.y;
+    this.pt.x = damp(this.pt.x, lookX, 3.4, dt);
+    this.pt.y = damp(this.pt.y, lookY, 3.4, dt);
     this.worldPointer.lerp(this.worldTarget, 1 - Math.exp(-4.2 * dt));
+    this.focus = damp(this.focus, this.focusTarget, 6, dt);
+    this.tension.amt = damp(this.tension.amt, this.tensionTarget.amt, 5, dt);
+    this.tension.x = damp(this.tension.x, this.tensionTarget.x, 7, dt);
+    this.tension.y = damp(this.tension.y, this.tensionTarget.y, 7, dt);
+
+    /* Orbit inertia: only coasts when the hand is off the piece. */
+    if (!this.drag.active) {
+      this.orbitTarget.yaw = clamp(this.orbitTarget.yaw + this.orbitVel.yaw * dt, -1.05, 1.05);
+      this.orbitTarget.pitch = clamp(this.orbitTarget.pitch + this.orbitVel.pitch * dt, -0.16, 0.22);
+      const decay = Math.exp(-2.6 * dt);
+      this.orbitVel.yaw *= decay;
+      this.orbitVel.pitch *= decay;
+    }
+    this.orbit.yaw = damp(this.orbit.yaw, this.orbitTarget.yaw, 6.2, dt);
+    this.orbit.pitch = damp(this.orbit.pitch, this.orbitTarget.pitch, 6.2, dt);
 
     this._updateCamera(dt);
     this._updateShocks(dt);
@@ -1328,13 +1411,21 @@ export class WeatherEngine {
       const fu = this.fluidMat.uniforms;
       fu.uTime.value = time;
       fu.uReveal.value = reveal;
+      fu.uCursor.value.copy(this.worldPointer);
+      fu.uCursorAmt.value = this._pointerInside ? 1 : 0;
+      fu.uFocus.value = this.focus;
+      fu.uTension.value.set(this.tension.x, this.tension.y, this.tension.amt);
       // weather morph runs on a fixed ~1.6s cadence; the shader smooth-steps it
       if (this._morph < 1 && dt > 0) {
         this._morph = Math.min(1, this._morph + dt / 1.6);
         fu.uMorph.value = this._morph;
       }
     }
-    if (this.fiberMat) this.fiberMat.uniforms.uTime.value = time;
+    if (this.fiberMat) {
+      this.fiberMat.uniforms.uTime.value = time;
+      this.fiberMat.uniforms.uCursor.value.copy(this.worldPointer);
+    }
+    if (this.coreMat) this.coreMat.uniforms.uFocus.value = this.focus;
     if (this.coreMat) this.coreMat.uniforms.uTime.value = time;
     if (this.bgMat) {
       this.bgMat.uniforms.uTime.value = time;
@@ -1368,15 +1459,22 @@ export class WeatherEngine {
     }
     if (this.core) {
       const beat = 1 + Math.sin(time * 1.9) * 0.035;
-      this.core.scale.setScalar(beat * (0.62 + 0.38 * coreIn));
-      this.glow.scale.setScalar((0.98 + 0.57 * coreIn) + Math.sin(time * 1.15) * 0.06);
-      this.glowMat.opacity = this._glowBaseOpacity * (0.30 + 0.70 * coreIn);
-      if (this.coreMat) this.coreMat.uniforms.uOpacity.value = this._coreBaseOpacity * (0.55 + 0.45 * coreIn);
+      const focus = this.focus;
+      this.core.scale.setScalar(beat * (0.62 + 0.38 * coreIn) * (1 + 0.10 * focus));
+      this.glow.scale.setScalar(
+        (0.98 + 0.57 * coreIn) * (1 + 0.16 * focus) + Math.sin(time * 1.15) * 0.06
+      );
+      this.glowMat.opacity = this._glowBaseOpacity * (0.30 + 0.70 * coreIn) * (1 + 0.40 * focus);
+      if (this.coreMat) {
+        this.coreMat.uniforms.uOpacity.value =
+          this._coreBaseOpacity * (0.55 + 0.45 * coreIn) * (1 + 0.14 * focus);
+      }
     }
     this.world.rotation.z = Math.sin(time * 0.1) * 0.012;
     // a slow orbit of the whole installation: parallax without touching the
     // pointer response, and the glass shell keeps catching new reflections
-    this.world.rotation.y = Math.sin(time * 0.075) * 0.055;
+    this.world.rotation.y = Math.sin(time * 0.075) * 0.055 + this.orbit.yaw;
+    this.world.rotation.x = this.orbit.pitch;
   }
 
   _collectStats(raw, now) {
@@ -1407,11 +1505,16 @@ export class WeatherEngine {
     this._h = {
       move: (e) => this._pointerMove(e),
       down: (e) => this._pointerDown(e),
+      up: (e) => this._pointerUp(e),
+      cancel: (e) => this._pointerCancel(e),
       leave: () => this._pointerLeave(),
       wheel: (e) => this._wheel(e)
     };
     this._add(this.cover, 'pointermove', this._h.move, { passive: true });
     this._add(this.cover, 'pointerdown', this._h.down, { passive: true });
+    this._add(this.cover, 'pointerup', this._h.up, { passive: true });
+    this._add(this.cover, 'pointercancel', this._h.cancel, { passive: true });
+    this._add(this.cover, 'lostpointercapture', this._h.cancel, { passive: true });
     this._add(this.cover, 'pointerleave', this._h.leave, { passive: true });
     this._add(this.cover, 'wheel', this._h.wheel, { passive: true });
     this._add(document, 'visibilitychange', this._visibility);
@@ -1437,6 +1540,7 @@ export class WeatherEngine {
   }
 
   _unbind() {
+    this._clearHold();
     this._listeners.forEach((l) => l[0].removeEventListener(l[1], l[2], l[3]));
     this._listeners = [];
     if (this._ro) {
@@ -1449,9 +1553,37 @@ export class WeatherEngine {
     if (!this._ready || this.reduced) return;
     const r = this._stageRect || this.stage.getBoundingClientRect();
     if (!r || r.width < 2 || r.height < 2) return;
-    this.ptTarget.x = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
-    this.ptTarget.y = clamp(-(((e.clientY - r.top) / r.height) * 2 - 1), -1, 1);
+    const nx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
+    const ny = clamp(-(((e.clientY - r.top) / r.height) * 2 - 1), -1, 1);
+    this.ptTarget.x = nx;
+    this.ptTarget.y = ny;
+    this._pointerInside = true;
+    this.focusTarget = 1 - smoothstep(0.20, 0.55, Math.hypot(nx, ny));
     this._trackWorld(e.clientX, e.clientY, r);
+
+    if (this.drag.active) {
+      const dx = e.clientX - this.drag.lastX;
+      const dy = e.clientY - this.drag.lastY;
+      const now = performance.now();
+      const dt = Math.max(8, now - this.drag.lastT) / 1000;
+      this.drag.lastX = e.clientX;
+      this.drag.lastY = e.clientY;
+      this.drag.lastT = now;
+      if (Math.hypot(e.clientX - this.drag.startX, e.clientY - this.drag.startY) > 5) {
+        this.drag.moved = true;
+        this._clearHold();
+      }
+      if (this.drag.moved && !this.drag.long) {
+        this.orbitTarget.yaw = clamp(this.orbitTarget.yaw - dx * 0.0042, -1.05, 1.05);
+        this.orbitTarget.pitch = clamp(this.orbitTarget.pitch + dy * 0.0022, -0.16, 0.22);
+        this.orbitVel.yaw = clamp((-dx * 0.0042 / dt) * 0.22, -2.4, 2.4);
+        this.orbitVel.pitch = clamp((dy * 0.0022 / dt) * 0.18, -1.2, 1.2);
+      }
+      if (this.drag.long) {
+        this.tensionTarget.x = clamp((e.clientX - this.drag.startX) / r.width * 2.4, -1, 1);
+        this.tensionTarget.y = clamp(-(e.clientY - this.drag.startY) / r.height * 2.4, -1, 1);
+      }
+    }
   }
 
   _trackWorld(clientX, clientY, r) {
@@ -1472,6 +1604,9 @@ export class WeatherEngine {
   }
 
   _pointerLeave() {
+    if (this.drag.active) return;
+    this._pointerInside = false;
+    this.focusTarget = 0;
     this.ptTarget.x = 0;
     this.ptTarget.y = 0;
     this.worldTarget.set(0, 0, 6);
@@ -1479,19 +1614,99 @@ export class WeatherEngine {
 
   _wheel(e) {
     if (!this._ready || this.reduced) return;
+    if (this.drag.active) return;
     if (Math.abs(e.deltaY) < 1) return;
     this.dolly = clamp(this.dolly + e.deltaY * 0.0011, -1.6, 1.8);
   }
 
   _pointerDown(e) {
     if (!this._ready || this.reduced || (e.button != null && e.button !== 0)) return;
+    if (this.drag.active) return;
     const t = e.target;
     if (t && t.closest && t.closest('a, button, input, textarea, select, .v4-perf')) return;
+    const now = performance.now();
+    this.drag.active = true;
+    this.drag.startX = this.drag.lastX = e.clientX;
+    this.drag.startY = this.drag.lastY = e.clientY;
+    this.drag.startT = this.drag.lastT = now;
+    this.drag.moved = false;
+    this.drag.long = false;
+    this.orbitVel.yaw = 0;
+    this.orbitVel.pitch = 0;
+    try {
+      if (this.cover.setPointerCapture) this.cover.setPointerCapture(e.pointerId);
+    } catch (err) { /* capture is an enhancement */ }
+    this._clearHold();
+    /* Touch and mouse share the same path; a still press becomes a tension
+       breath after a short, deliberate hold. */
+    this._holdTimer = window.setTimeout(() => this._beginHold(), 340);
+    const r = this._stageRect || this.stage.getBoundingClientRect();
+    this._trackWorld(e.clientX, e.clientY, r);
+    this._pointerInside = true;
+    if (r && r.width > 2 && r.height > 2) {
+      const nx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
+      const ny = clamp(-(((e.clientY - r.top) / r.height) * 2 - 1), -1, 1);
+      this.focusTarget = 1 - smoothstep(0.20, 0.55, Math.hypot(nx, ny));
+    }
+  }
+
+  _beginHold() {
+    this._holdTimer = 0;
+    if (!this.drag.active || this.drag.moved) return;
+    this.drag.long = true;
+    this.tensionTarget.amt = 1;
+    this.tensionTarget.x = 0;
+    this.tensionTarget.y = 0;
+    this.kick = Math.min(0.05, this.kick + 0.02);
+  }
+
+  _clearHold() {
+    if (this._holdTimer) {
+      clearTimeout(this._holdTimer);
+      this._holdTimer = 0;
+    }
+  }
+
+  _pointerUp(e) {
+    if (!this.drag.active) return;
+    const wasLong = this.drag.long;
+    const moved = this.drag.moved;
+    const elapsed = performance.now() - this.drag.startT;
+    const r = this._stageRect || this.stage.getBoundingClientRect();
+    const outside = !!r && r.width > 2 && r.height > 2
+      && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+    this._clearHold();
+    this.drag.active = false;
+    this.drag.long = false;
+    try {
+      if (this.cover.releasePointerCapture) this.cover.releasePointerCapture(e.pointerId);
+    } catch (err) { /* already released */ }
+    if (outside) this._pointerLeave();
+    if (wasLong) {
+      this.tensionTarget.amt = 0;
+      this.tensionTarget.x = 0;
+      this.tensionTarget.y = 0;
+    } else if (!outside && !moved && elapsed < 520) {
+      /* A tap is still the old ripple: a small punctuation, not a control. */
+      this._tap(e.clientX, e.clientY);
+    }
+  }
+
+  _pointerCancel() {
+    this._clearHold();
+    this.drag.active = false;
+    this.drag.long = false;
+    this.tensionTarget.amt = 0;
+    this.tensionTarget.x = 0;
+    this.tensionTarget.y = 0;
+  }
+
+  _tap(clientX, clientY) {
     const now = performance.now();
     if (now - this._lastShockAt < 260) return;
     this._lastShockAt = now;
     const r = this._stageRect || this.stage.getBoundingClientRect();
-    this._trackWorld(e.clientX, e.clientY, r);
+    this._trackWorld(clientX, clientY, r);
     this._triggerShock(this.worldTarget);
     this.worldPointer.copy(this.worldTarget);
     this.kick = Math.min(0.1, this.kick + 0.06);

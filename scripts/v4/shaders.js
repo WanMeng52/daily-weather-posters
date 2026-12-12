@@ -172,6 +172,8 @@ uniform float uOpacity;
 uniform vec3 uIce;
 uniform vec3 uLime;
 uniform vec3 uLight;
+uniform float uHum;
+uniform float uHaze;
 void main() {
   vec3 N = normalize(vNormalW);
   if (!gl_FrontFacing) N = -N;
@@ -205,17 +207,19 @@ void main() {
   float contour = sin(vUv.y * 44.0 - uTime * 0.5 + sin(vUv.x * 7.0) * 1.5);
   float hair = smoothstep(0.94, 1.0, contour) * graze;
 
-  vec3 col = uIce * sheen * 0.06
-           + uIce * rim * 1.02
+  float clearK = 1.0 - uHaze * 0.16;
+  vec3 col = uIce * sheen * (0.06 + uHum * 0.02)
+           + uIce * rim * 1.02 * clearK
            + refl * (0.11 + graze * 0.30)
-           + uIce * key * 0.70
+           + uIce * key * 0.70 * clearK
            + uIce * keyWide * 0.07
            + uLime * limeRefl * 0.05
            + uIce * hair * 0.14;
   // cold bounce from below separates overlapping shells
   col += uIce * pow(max(dot(N, normalize(vec3(0.10, -0.80, 0.20))), 0.0), 3.0) * 0.10;
 
-  float alpha = (0.008 + rim * 0.40 + sheen * 0.02 + hair * 0.12) * uOpacity;
+  float alpha = (0.008 + rim * 0.40 + sheen * 0.02 + hair * 0.12) * uOpacity
+              * (1.0 + uHaze * 0.12 + (uHum - 0.5) * 0.10);
   gl_FragColor = vec4(clamp(col, 0.0, 8.0), clamp(alpha, 0.0, 1.0));
 }
 `;
@@ -239,6 +243,10 @@ varying float vTone;
 uniform float uTime;
 uniform float uMorph;
 uniform float uReveal;
+uniform vec2 uWindDir;
+uniform float uAir;
+uniform float uTemp;
+uniform vec3 uTension;
 void main() {
   // smoothstep on the blend: weather fronts ease in and settle, no linear snap
   float t = uMorph * uMorph * (3.0 - 2.0 * uMorph);
@@ -262,6 +270,27 @@ void main() {
   p.x = rxz.x;
   p.z = rxz.y;
   p.y *= mix(0.02, 1.0, smoothstep(0.0, 0.86, e));
+
+  /* Wind is a live field, not only a baked lean: a directional sway runs
+     through the sheets after they form. Amplitude stays small so the
+     architecture never turns into cloth. */
+  float gust = sin(uTime * (0.55 + uAir * 0.9) + p.y * 0.85 + aLayer * 4.2);
+  p.xz += uWindDir * gust * (0.008 + 0.038 * uAir) * (0.35 + aU) * grow;
+  /* Warm air lets the sheets stand a fraction taller; cold draws them in.
+     Kept at 1.2% so temperature reads as tension, not as a different object. */
+  p.xz *= 1.0 + uTemp * 0.012;
+
+  /* Held tension (long press): a reversible breath and twist. With
+     uTension.z at 0 the branch is skipped and the vertex cost is unchanged. */
+  if (uTension.z > 0.0005) {
+    float breath = 0.5 + 0.5 * sin(uTime * 1.7 + aLayer * 2.0);
+    p.xz *= 1.0 + uTension.z * (0.040 + 0.020 * breath);
+    p.y *= 1.0 + uTension.z * uTension.y * 0.055;
+    float tang = uTension.x * uTension.z * 0.15 * (0.30 + aU);
+    float ct = cos(tang);
+    float st = sin(tang);
+    p.xz = vec2(p.x * ct - p.z * st, p.x * st + p.z * ct);
+  }
 
   vec4 wp = modelMatrix * vec4(p, 1.0);
   vWorldPosition = wp.xyz;
@@ -292,6 +321,12 @@ uniform float uGlow;
 uniform vec3 uIce;
 uniform vec3 uLime;
 uniform vec3 uDeep;
+uniform vec3 uCursor;
+uniform float uCursorAmt;
+uniform float uTemp;
+uniform float uHum;
+uniform float uHaze;
+uniform float uFocus;
 
 vec3 studio(vec3 R) {
   vec3 c = mix(vec3(0.004, 0.007, 0.011), vec3(0.045, 0.075, 0.095),
@@ -329,7 +364,9 @@ void main() {
   // body material: black titanium low, cool polished silver high
   vec3 body = uDeep * (0.18 + 0.82 * ndv)
             + vec3(0.030, 0.035, 0.040) * vTone * (0.24 + 0.76 * ndv);
-  vec3 col = body + env * (0.34 + fres * 0.98);
+  vec3 col = body + env * (0.34 + fres * 0.98) * (1.0 - uHaze * 0.12);
+  // humidity lifts a thin damp sheen along the grazing angles
+  col += vec3(0.020, 0.030, 0.038) * uHum * fres;
 
   // two specular scales: a tight key on silver, a broad sheen on titanium
   vec3 K = normalize(vec3(-0.58, 0.74, 0.36));
@@ -339,13 +376,16 @@ void main() {
   float sheen = pow(max(dot(N, H), 0.0), 13.0);
   // a second, much tighter lobe keeps the silver from smearing into one blur
   float fine = pow(max(dot(N, H), 0.0), mix(260.0, 420.0, vTone));
-  col += vec3(0.94, 0.99, 1.0) * spec * mix(0.70, 1.10, vTone) * uGlow;
-  col += vec3(0.88, 0.95, 1.0) * fine * 0.55 * uGlow;
+  vec3 specTint = mix(vec3(0.78, 0.90, 1.06), vec3(1.0, 0.96, 0.90),
+                      clamp(uTemp * 0.5 + 0.5, 0.0, 1.0));
+  float clearK = 1.0 - uHaze * 0.26;
+  col += specTint * spec * mix(0.70, 1.10, vTone) * uGlow * clearK;
+  col += mix(vec3(0.88, 0.95, 1.0), specTint, 0.7) * fine * 0.55 * uGlow * clearK;
   col += vec3(0.26, 0.36, 0.46) * sheen * 0.17;
 
   // cool bounce from below so the dark side keeps volume instead of clipping
   float bounce = pow(max(dot(N, normalize(vec3(0.25, -0.55, 0.42))), 0.0), 2.2);
-  col += vec3(0.08, 0.17, 0.24) * bounce * 0.32;
+  col += vec3(0.08, 0.17, 0.24) * bounce * (0.32 + uHaze * 0.10);
 
   // lime filaments climbing the sheet in a few lanes only
   float lane = smoothstep(0.34, 0.995, vEdge);
@@ -354,9 +394,15 @@ void main() {
   col += uLime * filament * 0.52 * uGlow;
 
   // hard rim + lit cut edge of the ribbon
-  col += uIce * pow(graze, 2.8) * 1.15;
+  col += uIce * pow(graze, 2.8) * (1.15 - uHaze * 0.10);
   float cut = pow(smoothstep(0.64, 1.0, vEdge), 9.0);
   col += uIce * cut * (0.82 * uGlow);
+
+  /* Pointer light: a small local response where the cursor crosses a sheet.
+     One distance per fragment, engaged only while the pointer is in stage. */
+  float halo = (1.0 - smoothstep(0.0, 1.25, distance(vWorldPosition, uCursor))) * uCursorAmt;
+  col += uIce * halo * (0.030 + uFocus * 0.035);
+  col += specTint * spec * halo * 0.30;
 
   gl_FragColor = vec4(clamp(col, 0.0, 8.0), uOpacity);
 }
@@ -370,6 +416,7 @@ attribute float aT;
 attribute float aSeed;
 varying float vT;
 varying float vSeed;
+varying vec3 vWorld;
 uniform vec2 uLean;
 uniform float uSwell;
 void main() {
@@ -379,7 +426,9 @@ void main() {
   // strands trail the sculpted weather lean so they never detach from the sheets
   p.xz += uLean * (p.y * 0.16 + 0.10) * 0.9;
   p.xz *= 1.0 + (uSwell - 0.78) * 0.16;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  vec4 wp = modelMatrix * vec4(p, 1.0);
+  vWorld = wp.xyz;
+  gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
 
@@ -387,10 +436,12 @@ export const fiberFrag = `
 precision highp float;
 varying float vT;
 varying float vSeed;
+varying vec3 vWorld;
 uniform float uTime;
 uniform float uOpacity;
 uniform vec3 uIce;
 uniform vec3 uLime;
+uniform vec3 uCursor;
 void main() {
   // a bright packet travelling the strand, one per fibre, phase-shifted
   float pulse = fract(vT * 1.15 - uTime * (0.16 + vSeed * 0.22) + vSeed);
@@ -399,6 +450,10 @@ void main() {
   vec3 col = mix(uIce * 0.55, uLime, smoothstep(0.25, 0.92, vT));
   col = mix(col, vec3(1.4, 2.2, 1.9), spark * 0.55);
   float alpha = (0.13 + spark * 0.92) * uOpacity;
+  // the optical strands lean toward the cursor light for a moment
+  float near = 1.0 - smoothstep(0.0, 0.9, distance(vWorld, uCursor));
+  col += uIce * near * 0.30;
+  alpha *= 1.0 + near * 0.85;
   // 25% dimmer overall: the travelling packet still reads, the line no longer glares.
   float level = 0.75 * (0.7 + spark * 1.9);
   gl_FragColor = vec4(clamp(col * level, 0.0, 8.0), clamp(alpha, 0.0, 1.0));
@@ -432,16 +487,20 @@ uniform float uTime;
 uniform float uOpacity;
 uniform vec3 uIce;
 uniform vec3 uLime;
+uniform float uFocus;
 void main() {
   vec3 N = normalize(vNormalW);
   vec3 V = normalize(cameraPosition - vWorldPosition);
   float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
   float f = pow(max(1.0 - ndv, 0.0), 1.5);
   float pulse = 0.58 + 0.42 * sin(uTime * 1.9);
+  // hovering the core pulls the internal energy forward, never a new shape
+  float flow = 0.5 + 0.5 * sin(uTime * 2.6 + vWorldPosition.y * 4.0);
+  float lift = 1.0 + uFocus * (0.16 + 0.12 * flow);
   // white-hot heart, cold shell, lime only at the outer fringe
   vec3 col = mix(vec3(0.92, 1.55, 1.88), uIce, 0.35) * (0.52 + f * 1.15);
   col += mix(uIce, uLime, 0.45) * f * 1.25;
-  gl_FragColor = vec4(clamp(col * pulse, 0.0, 8.0),
+  gl_FragColor = vec4(clamp(col * pulse * lift, 0.0, 8.0),
                       clamp((0.34 + f * 0.58) * uOpacity, 0.0, 1.0));
 }
 `;
@@ -461,6 +520,7 @@ uniform vec2 uWindDir;
 uniform vec3 uPointer;
 uniform vec4 uShock;
 uniform float uIntro;
+uniform float uFall;
 uniform vec3 uColorA;
 uniform vec3 uColorB;
 varying vec3 vColor;
@@ -485,6 +545,12 @@ void main() {
   p.y += sin(uTime * 0.5 + seed * 8.0 + r * 1.6) * 0.09;
 
   p.xz += uWindDir * sin(uTime * 0.4 + seed * 6.283) * 0.17 * uWind;
+
+  /* Precipitation reads as direction, not density: rain and storm packets
+     drop through the field, snow barely drifts, clear air holds still. */
+  if (uFall > 0.001) {
+    p.y = mod(p.y - uTime * uFall * 0.45 + 3.0, 6.0) - 3.0;
+  }
 
   float n = snoise(vec3(p.xz * 0.55 + uWindDir * 0.35, p.y * 0.42 + uTime * 0.14));
   p += vec3(cos(seed * 12.5 + n * 2.0), sin(seed * 7.3 + n * 1.4),
