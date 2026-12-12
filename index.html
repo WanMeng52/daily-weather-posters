@@ -717,6 +717,7 @@
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/day-archive.css">
 <script src="scripts/i18n.js" defer></script>
+<script src="scripts/tarot-core.js" defer></script>
 <script src="scripts/tarot.js" defer></script>
 <script src="scripts/cursor.js" defer></script>
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
@@ -983,6 +984,7 @@
       <span class="tarot-kicker">[ MODULE 00 / INTERACTIVE ]</span>
       <h2 class="tarot-title" id="tarot-title">[ 🔮 DAILY CYBER TAROT / 三重奏赛博塔罗 ]</h2>
       <p class="tarot-hint">[ LOVE / CAREER / WEALTH · 各限一次 ]</p>
+      <p class="tarot-fresh" id="tarot-fresh" role="note">[ SYNCING ]</p>
     </div>
     <div class="tarot-stage" id="tarot-stage" aria-busy="true"></div>
     <p class="tarot-status" id="tarot-status" role="status" aria-live="polite">[ SYNCING MANIFEST · 读取今日海报 ]</p>
@@ -1031,6 +1033,21 @@
     </div>
     <div class="grid filter-grid" id="archive-grid">
 <!-- ARCHIVE_CARDS -->
+    <a class="card" data-module="WEATHER" data-title="Oriental Minimal" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261212.html&amp;cat=typo&amp;style=Oriental%20Minimal&amp;date=2026-12-12&amp;module=WEATHER">
+      <span class="tag">TYPOGRAPHY</span>
+      <div class="shot"><iframe data-src="archive/poster_20261212.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.12</b></span><span class="mch">WEATHER</span><span class="cap-title">Oriental Minimal · 东方极简</span></div>
+    </a>
+    <a class="card" data-module="WEATHER" data-title="Vaporwave" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261212-2.html&amp;cat=typo&amp;style=Vaporwave&amp;date=2026-12-12&amp;module=WEATHER">
+      <span class="tag">TYPOGRAPHY</span>
+      <div class="shot"><iframe data-src="archive/poster_20261212-2.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.12</b></span><span class="mch">WEATHER</span><span class="cap-title">Vaporwave · 蒸汽波</span></div>
+    </a>
+    <a class="card" data-module="WEATHER" data-title="Parametric" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261212-3.html&amp;cat=typo&amp;style=Parametric&amp;date=2026-12-12&amp;module=WEATHER">
+      <span class="tag">TYPOGRAPHY</span>
+      <div class="shot"><iframe data-src="archive/poster_20261212-3.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.12</b></span><span class="mch">WEATHER</span><span class="cap-title">Parametric · 参数化生成</span></div>
+    </a>
     <a class="card" data-module="WEATHER" data-title="Glassmorphism" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261211.html&amp;cat=typo&amp;style=Glassmorphism&amp;date=2026-12-11&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe data-src="archive/poster_20261211.html" loading="lazy" tabindex="-1"></iframe></div>
@@ -1091,21 +1108,6 @@
       <div class="shot"><iframe data-src="archive/poster_20261207-2.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.07</b></span><span class="mch">WEATHER</span><span class="cap-title">Cyberpunk · 赛博朋克</span></div>
     </a>
-    <a class="card" data-module="SPATIAL" data-title="Art Deco" data-cat="spatial" style="--cat:#ACE600" href="detail.html?p=archive/poster_20261207-3.html&amp;cat=spatial&amp;style=Art%20Deco&amp;date=2026-12-07&amp;module=SPATIAL">
-      <span class="tag">SPATIAL</span>
-      <div class="shot"><iframe data-src="archive/poster_20261207-3.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.07</b></span><span class="mch">SPATIAL</span><span class="cap-title">Art Deco · 装饰艺术</span></div>
-    </a>
-    <a class="card" data-module="IP" data-title="Minimalism" data-cat="ipui" style="--cat:#779E00" href="detail.html?p=archive/poster_20261207-4.html&amp;cat=ipui&amp;style=Minimalism&amp;date=2026-12-07&amp;module=IP">
-      <span class="tag">IP &amp; UI</span>
-      <div class="shot"><iframe data-src="archive/poster_20261207-4.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.07</b></span><span class="mch">IP</span><span class="cap-title">Minimalism · 极简主义</span></div>
-    </a>
-    <a class="card" data-module="UI" data-title="Bauhaus Minimal" data-cat="ipui" style="--cat:#779E00" href="detail.html?p=archive/poster_20261207-5.html&amp;cat=ipui&amp;style=Bauhaus%20Minimal&amp;date=2026-12-07&amp;module=UI">
-      <span class="tag">IP &amp; UI</span>
-      <div class="shot"><iframe data-src="archive/poster_20261207-5.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.07</b></span><span class="mch">UI</span><span class="cap-title">Bauhaus Minimal · 极简包豪斯</span></div>
-    </a>
     <!-- /ARCHIVE_CARDS -->
     </div>
     <div class="grid-foot" id="archive-grid-foot" hidden>
@@ -1117,9 +1119,9 @@
   <!-- 数据看板：由 scripts/generate_daily.mjs 在 rebuildIndex 时重写 -->
   <section class="stats" id="stats">
 <!-- STATS -->
-    <div class="stat"><span class="k">UPTIME</span><div class="v" data-stat="days">11</div><span class="u">DAYS SINCE 001</span></div>
-    <div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">54</div><span class="u">ARCHIVED WORKS</span></div>
-    <div class="stat"><span class="k">CURRENT_STYLE</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">Glassmorphism</div><span class="u">LATEST EXPERIMENT · 2026.12.11</span></div>
+    <div class="stat"><span class="k">UPTIME</span><div class="v" data-stat="days">12</div><span class="u">DAYS SINCE 001</span></div>
+    <div class="stat"><span class="k">POSTERS</span><div class="v" data-stat="total">57</div><span class="u">ARCHIVED WORKS</span></div>
+    <div class="stat"><span class="k">CURRENT_STYLE</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">Oriental Minimal</div><span class="u">LATEST EXPERIMENT · 2026.12.12</span></div>
 <!-- /STATS -->
   </section>
 

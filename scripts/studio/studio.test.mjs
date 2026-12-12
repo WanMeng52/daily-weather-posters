@@ -41,14 +41,16 @@ import {
   sanitizeUserPreset,
   sizeById
 } from './engine.js';
+import { paintScene, sceneToSVG, STROKE_REFERENCE, strokeWidthFor } from './render.js';
 import {
-  hexToRgb,
-  mixHex,
-  paintScene,
-  sceneToSVG,
-  STROKE_REFERENCE,
-  strokeWidthFor
-} from './render.js';
+  EXPORT_EDGES,
+  MAX_PROJECT_CHARS,
+  exportDimensions,
+  parseProject,
+  projectFromState,
+  serialiseProject
+} from './project.js';
+import { createHistory } from './history.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = resolve(HERE, '..', '..');
@@ -835,5 +837,188 @@ test('topography keeps every contour level on every size and extreme corner', ()
     });
     assert.equal(s.stats.truncated, false, `extreme topo/${sizeId} was truncated`);
     assert.ok(s.stats.points <= MAX_POINTS);
+  }
+});
+
+/* -------------------------------------------------------------------------- */
+/* V4.4.4 · export sizes, project files, undo/redo                             */
+/* -------------------------------------------------------------------------- */
+
+const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+function sampleState(overrides = {}) {
+  return {
+    algo: 'silk',
+    title: 'Contour Study',
+    seed: 314159,
+    size: 'wide',
+    paramsByAlgo: { silk: { ...defaultsFor('silk').params, density: 42 } },
+    colorsByAlgo: { silk: { bg: '#08090a', ink: '#f5f5f5', accent: '#ccff00' } },
+    renderModeByAlgo: { silk: 'hybrid' },
+    style: { strokeScale: 1.6, opacity: 0.8, composition: 1.2 },
+    image: null,
+    ...overrides
+  };
+}
+
+test('export sizes keep the source aspect and the requested long edge', () => {
+  assert.deepEqual(EXPORT_EDGES, [1080, 2048, 3840]);
+
+  assert.deepEqual(exportDimensions(1, 1080), { w: 1080, h: 1080, edge: 1080 });
+  assert.deepEqual(exportDimensions(4 / 3, 2048), { w: 2048, h: 1536, edge: 2048 });
+  assert.deepEqual(exportDimensions(16 / 9, 3840), { w: 3840, h: 2160, edge: 3840 });
+  assert.deepEqual(exportDimensions(2 / 3, 1080), { w: 720, h: 1080, edge: 1080 });
+  assert.deepEqual(exportDimensions(9 / 16, 2048), { w: 1152, h: 2048, edge: 2048 });
+
+  // Invalid edges fall back to the smallest supported size; bad aspects square.
+  assert.deepEqual(exportDimensions(1, 9999), { w: 1080, h: 1080, edge: 1080 });
+  assert.deepEqual(exportDimensions(NaN, 2048), { w: 2048, h: 2048, edge: 2048 });
+  assert.deepEqual(exportDimensions(-3, 3840), { w: 3840, h: 3840, edge: 3840 });
+
+  // Every studio size agrees with the canvas arithmetic.
+  for (const size of SIZE_OPTIONS) {
+    const dims = exportDimensions(size.w / size.h, 3840);
+    assert.equal(Math.max(dims.w, dims.h), 3840, size.id + ' must hit the requested edge');
+    assert.ok(Math.abs(dims.w / dims.h - size.w / size.h) < 0.01, size.id + ' aspect drifted');
+  }
+});
+
+test('project files round-trip every creative field and drop unknown keys', () => {
+  const image = { name: 'mark.png', fit: 'contain', opacity: 0.6, layer: 'front', width: 1, height: 1, dataUrl: TINY_PNG };
+  const state = sampleState({ image });
+  const project = projectFromState(state, 1700000000000);
+
+  assert.equal(project.format, 'hj-poster-studio');
+  assert.equal(project.version, 1);
+  assert.equal(project.savedAt, '2023-11-14T22:13:20.000Z');
+  assert.equal(project.title, 'Contour Study');
+  assert.equal(project.algo, 'silk');
+  assert.equal(project.seed, 314159);
+  assert.equal(project.size, 'wide');
+  assert.equal(project.params.density, 42);
+  assert.deepEqual(project.colors, { bg: '#08090a', ink: '#f5f5f5', accent: '#ccff00' });
+  assert.equal(project.renderMode, 'hybrid');
+  assert.equal(project.style.strokeScale, 1.6);
+  assert.equal(project.image.fit, 'contain');
+  assert.equal(project.image.layer, 'front');
+  assert.ok(project.image.dataUrl.startsWith('data:image/png'));
+
+  const text = serialiseProject(project);
+  const parsed = parseProject(text);
+  assert.equal(parsed.ok, true, parsed.ok ? '' : parsed.error);
+  assert.deepEqual(parsed.project, project);
+
+  // Unknown keys from a hand-edited file never reach the canonical project.
+  const tampered = JSON.parse(text);
+  tampered.evil = '<script>alert(1)</script>';
+  tampered.params.unknownParam = 12345;
+  const cleaned = parseProject(tampered);
+  assert.equal(cleaned.ok, true, cleaned.ok ? '' : cleaned.error);
+  assert.equal('evil' in cleaned.project, false);
+  assert.equal('unknownParam' in cleaned.project.params, false);
+  assert.equal(JSON.stringify(cleaned.project).includes('alert(1)'), false);
+
+  // A project with no image stays image:null.
+  const bare = parseProject(projectFromState(sampleState(), 0));
+  assert.equal(bare.ok, true);
+  assert.equal(bare.project.image, null);
+});
+
+test('project validation rejects foreign, stale and oversized payloads', () => {
+  const good = projectFromState(sampleState(), 0);
+
+  assert.equal(parseProject('not json').ok, false);
+  assert.equal(parseProject('[]').ok, false);
+  assert.equal(parseProject('null').ok, false);
+  assert.equal(parseProject({ ...good, format: 'other' }).ok, false);
+  assert.equal(parseProject({ ...good, version: 99 }).ok, false);
+  assert.equal(parseProject({ ...good, algo: 'nope' }).ok, false);
+  assert.equal(parseProject('x'.repeat(MAX_PROJECT_CHARS + 1)).ok, false);
+
+  const hugeImage = { ...good, image: { name: 'a.png', fit: 'cover', opacity: 1, layer: 'back', width: 10, height: 10, dataUrl: 'data:image/png;base64,' + 'A'.repeat(4_100_000) } };
+  assert.equal(parseProject(hugeImage).ok, false);
+
+  // Titles are clamped and blank titles restored.
+  const title = parseProject({ ...good, title: 'x'.repeat(200) });
+  assert.equal(title.ok, true);
+  assert.equal(title.project.title.length, 64);
+  assert.equal(parseProject({ ...good, title: '   ' }).project.title, 'Untitled Composition');
+
+  // Invalid size / seed / mode fall back instead of throwing.
+  const fallback = parseProject({ ...good, size: 'giant', seed: 'NaN', renderMode: 'xray', style: { strokeScale: 99 } });
+  assert.equal(fallback.ok, true);
+  assert.equal(fallback.project.size, 'square');
+  assert.ok(Number.isFinite(fallback.project.seed));
+  assert.equal(fallback.project.renderMode, 'hybrid');
+  assert.ok(fallback.project.style.strokeScale <= 3);
+});
+
+test('undo/redo is bounded, deduplicated and drops the redo branch', () => {
+  const history = createHistory(3);
+  assert.equal(history.limit(), 3);
+  assert.equal(history.canUndo(), false);
+  assert.equal(history.undo(), null);
+  assert.equal(history.redo(), null);
+
+  assert.equal(history.push({ n: 1 }), true);
+  assert.equal(history.push({ n: 1 }), false, 'identical head must not create a step');
+  assert.equal(history.push({ n: 2 }), true);
+  assert.equal(history.push({ n: 3 }), true);
+  assert.equal(history.size(), 3);
+  assert.deepEqual(history.undo(), { n: 2 });
+  assert.deepEqual(history.undo(), { n: 1 });
+  assert.equal(history.undo(), null);
+  assert.deepEqual(history.redo(), { n: 2 });
+
+  // New work after undo truncates the redo tail.
+  assert.equal(history.push({ n: 9 }), true);
+  assert.equal(history.canRedo(), false);
+  assert.deepEqual(history.undo(), { n: 2 });
+
+  // Bounded: the oldest step falls off once the limit is exceeded.
+  const small = createHistory(3);
+  small.reset({ n: 1 });
+  small.push({ n: 2 });
+  small.push({ n: 3 });
+  small.push({ n: 4 });
+  assert.equal(small.size(), 3);
+  assert.deepEqual(small.undo(), { n: 3 });
+  assert.deepEqual(small.undo(), { n: 2 });
+  assert.equal(small.undo(), null);
+  small.clear();
+  assert.equal(small.size(), 0);
+  assert.equal(small.limit(), 3);
+});
+
+test('studio V4.4.4 UI wires export sizes, work library and undo', () => {
+  const html = readSite('resources.html');
+  for (const marker of [
+    'id="studio-library"',
+    'id="studio-project-input"',
+    'id="studio-export-dim"',
+    'data-studio-export-edge="1080"',
+    'data-studio-export-edge="2048"',
+    'data-studio-export-edge="3840"',
+    'data-studio-action="undo"',
+    'data-studio-action="redo"',
+    'data-studio-action="library-save"',
+    'data-studio-action="project-export"'
+  ]) {
+    assert.ok(html.includes(marker), 'resources.html missing ' + marker);
+  }
+  assert.match(html, /studio\.css\?v=4\.4\.4/);
+  assert.match(html, /studio\.js\?v=4\.4\.4/);
+
+  const studioSrc = readFileSync(resolve(HERE, 'studio.js'), 'utf8');
+  for (const marker of ['indexedDB', 'from \'./project.js', 'from \'./history.js', 'recordHistory', 'exportDimensions', 'parseProject']) {
+    assert.ok(studioSrc.includes(marker), 'studio.js missing ' + marker);
+  }
+
+  // The new modules must stay local/pure like the rest of the studio bundle.
+  for (const file of ['engine.js', 'render.js', 'project.js', 'history.js', 'studio.js']) {
+    const src = readFileSync(resolve(HERE, file), 'utf8');
+    assert.ok(!/\bfetch\s*\(/.test(src), file + ' must not call fetch');
+    assert.ok(!/XMLHttpRequest|WebSocket|EventSource/.test(src), file + ' must not open sockets');
+    assert.ok(!/from ['"](?!\.\/)/.test(src), file + ' must only import local modules');
   }
 });
