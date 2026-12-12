@@ -183,7 +183,7 @@
     return 'https://api.open-meteo.com/v1/forecast'
       + '?latitude=' + c.lat + '&longitude=' + c.lon
       + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,'
-      + 'wind_speed_10m,wind_direction_10m,weather_code'
+      + 'wind_speed_10m,wind_direction_10m,cloud_cover,precipitation,weather_code'
       + '&hourly=temperature_2m&forecast_days=2&timezone=auto';
   }
 

@@ -1,16 +1,18 @@
 /* ==========================================================================
-   V4 · WEATHER ENGINE
+   V4.6 · WEATHER ENGINE — ATMOSPHERIC SCULPTURE
    One controlled Three.js/WebGL2 renderer for the cover installation.
    Layers: env IBL, deep-space backdrop, weak-reflection floor,
    chrome orbital rings at distinct inclinations, a faint fresnel shell,
-   sculpted fluid sheets (liquid metal), fibre optics, GPU particle field
-   (up to 100k), drifting low mist, shockwaves, HDR post + bloom + DOF.
+   nine weather-shaped metal ribbons (continuous vertex morph), fibre optics,
+   GPU particle field (up to 100k), drifting low mist, shockwaves,
+   HDR post + controlled bloom + DOF.
    No external assets: every texture and every vertex is procedural.
    ========================================================================== */
 
-import { PRESETS, QualityController, effectiveDpr } from './perf.js';
-import { PostPipeline } from './post.js';
-import * as SH from './shaders.js';
+import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=460';
+import { PostPipeline } from './post.js?v=460';
+import * as SH from './shaders.js?v=460';
+import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=460';
 
 const THREE_SOURCES = [
   'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',
@@ -53,11 +55,20 @@ function normalizeWeather(env) {
     hum: num(e.hum),
     wind: num(e.wind),
     dir: num(e.dir),
+    cloud: num(e.cloud),
+    precip: num(e.precip),
     wx,
     city: e.city || '',
     code: e.code != null ? e.code : null,
     hasData: temp !== null
   };
+}
+
+/* Only weather fields that actually re-sculpt the ribbons take part; colour
+   and particle uniforms are free to update on every call. */
+function shapeSignature(w) {
+  if (!w) return '';
+  return [w.temp, w.hum, w.wind, w.dir, w.cloud, w.precip, w.wx].join('|');
 }
 
 function radialTexture(THREE) {
@@ -78,28 +89,6 @@ function radialTexture(THREE) {
 }
 
 /* ---------- procedural sculpture helpers (JS, one-time build) ---------- */
-
-/** Deterministic 0..1 hash; the sculpture must look identical every load. */
-function hash1(n) {
-  const s = Math.sin(n * 127.1) * 43758.5453;
-  return s - Math.floor(s);
-}
-
-/** Smooth 3D value noise: enough organic warp, far cheaper than simplex. */
-function vnoise(x, y, z) {
-  const xi = Math.floor(x); const yi = Math.floor(y); const zi = Math.floor(z);
-  const xf = x - xi; const yf = y - yi; const zf = z - zi;
-  const u = xf * xf * (3 - 2 * xf);
-  const v = yf * yf * (3 - 2 * yf);
-  const w = zf * zf * (3 - 2 * zf);
-  const at = (i, j, k) => hash1(i * 157.31 + j * 311.7 + k * 73.13);
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const x00 = lerp(at(xi, yi, zi), at(xi + 1, yi, zi), u);
-  const x10 = lerp(at(xi, yi + 1, zi), at(xi + 1, yi + 1, zi), u);
-  const x01 = lerp(at(xi, yi, zi + 1), at(xi + 1, yi, zi + 1), u);
-  const x11 = lerp(at(xi, yi + 1, zi + 1), at(xi + 1, yi + 1, zi + 1), u);
-  return lerp(lerp(x00, x10, v), lerp(x01, x11, v), w);
-}
 
 function disposeMaterial(m) {
   if (!m) return;
@@ -128,6 +117,8 @@ export class WeatherEngine {
     this.dolly = 0;
     this.windU = 0.18;
     this._form = null;
+    this._morph = 0;
+    this._shapeSig = null;
     this._currentPreset = null;
     this._particleCount = 0;
     this._dpr = 1;
@@ -319,13 +310,22 @@ export class WeatherEngine {
 
   _buildLights() {
     const THREE = this.THREE;
-    const key = new THREE.DirectionalLight(0xffffff, 2.1);
+    // three layers: neutral key, cold edge behind, faint bounce underneath
+    const key = new THREE.DirectionalLight(0xffffff, 2.05);
     key.position.set(5, 7, 6);
     this.scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x8fdcff, 1.25);
+    const rim = new THREE.DirectionalLight(0x8fdcff, 1.3);
     rim.position.set(-6, 2, -4);
     this.scene.add(rim);
+
+    const top = new THREE.DirectionalLight(0xdce9ff, 0.85);
+    top.position.set(0, 9, -2);
+    this.scene.add(top);
+
+    const fill = new THREE.DirectionalLight(0x5f8ab0, 0.52);
+    fill.position.set(-3, -4, 5);
+    this.scene.add(fill);
 
     const lime = new THREE.PointLight(0xccff00, 16, 16, 2);
     lime.position.set(1.6, 0.6, 2.2);
@@ -481,99 +481,30 @@ export class WeatherEngine {
     });
   }
 
-  /* A storm sculpted as nested fluid ribbons — no helix, no spring. Every
-     sheet is a wide, tapered, scooped surface twisting around the axis, then
-     warped by value noise and tilted, so the silhouette never repeats.
-     All layers merge into ONE BufferGeometry → one draw call. */
+  /* Nine weather-shaped ribbons: each is a swept, cupped strip with its own
+     twist/roll, slit and lean. Positions are generated from continuous
+     weather form, so wind shears the axis, humidity fans and swells the body,
+     rain thins the sheets and dry air opens negative space. Two endpoint
+     buffers (base + target) let the vertex shader morph between weathers —
+     one draw call, one geometry, no per-frame CPU rebuild. */
   _buildSculpture() {
     const THREE = this.THREE;
-    const LAYERS = [
-      { r: 1.00, h: 3.70, twist: 1.35, spread: 1.30, tx: 0.05, tz: -0.09, ph: 0.00, curl: 1.0, y0: 0.10 },
-      { r: 0.88, h: 3.34, twist: -1.75, spread: 1.06, tx: -0.11, tz: 0.06, ph: 1.31, curl: -0.9, y0: -0.16 },
-      { r: 1.18, h: 3.86, twist: 1.05, spread: 0.94, tx: 0.13, tz: 0.11, ph: 2.62, curl: 1.2, y0: 0.24 },
-      { r: 0.72, h: 3.06, twist: -1.20, spread: 1.42, tx: -0.07, tz: -0.13, ph: 3.93, curl: -1.1, y0: -0.28 },
-      { r: 1.06, h: 3.52, twist: 1.85, spread: 0.74, tx: 0.09, tz: 0.04, ph: 5.24, curl: 0.8, y0: 0.05 },
-      { r: 0.62, h: 2.86, twist: -2.05, spread: 1.16, tx: -0.13, tz: 0.10, ph: 0.72, curl: -1.3, y0: -0.36 },
-      { r: 1.24, h: 3.20, twist: 0.78, spread: 0.62, tx: 0.03, tz: -0.05, ph: 4.60, curl: 0.7, y0: 0.30 }
-    ];
-    const NU = 40;
-    const NV = 8;
-    const perLayer = (NU + 1) * (NV + 1);
-    const total = perLayer * LAYERS.length;
-    const pos = new Float32Array(total * 3);
-    const edge = new Float32Array(total);
-    const layerA = new Float32Array(total);
-    const uA = new Float32Array(total);
-    const index = [];
-    let v = 0;
-
-    for (let k = 0; k < LAYERS.length; k++) {
-      const L = LAYERS[k];
-      const cosTz = Math.cos(L.tz);
-      const sinTz = Math.sin(L.tz);
-      const cosTx = Math.cos(L.tx);
-      const sinTx = Math.sin(L.tx);
-      const base = v;
-
-      for (let i = 0; i <= NU; i++) {
-        const u = i / NU;
-        const flare = Math.pow(Math.max(Math.sin(Math.PI * u), 0), 0.55);
-        const y = (u - 0.5) * L.h + L.y0;
-        const radius = L.r * (0.40 + 0.62 * flare) *
-          (1 + 0.11 * Math.sin(u * 6.1 + L.ph * 2.3));
-
-        for (let j = 0; j <= NV; j++) {
-          const w = -1 + (2 * j) / NV;   // -1 .. 1 across the ribbon
-          const angle = L.ph + L.twist * u +
-            w * (L.spread * (0.45 + 0.65 * flare)) +
-            0.5 * w * w * L.curl * 0.26;
-          const scoop = 1 + 0.24 * w * w * L.curl * 0.7;
-
-          let px = Math.cos(angle) * radius * scoop;
-          let pz = Math.sin(angle) * radius * scoop;
-          let py = y + w * w * 0.16 * Math.sin(u * 3.4 + L.ph);
-
-          // organic warp: two value-noise samples lift the sheet off the cone
-          const n1 = vnoise(px * 0.85 + L.ph, py * 0.75, pz * 0.85 + k * 1.7);
-          const n2 = vnoise(py * 1.7 + L.ph * 3.1, px * 1.1, pz * 1.1);
-          px += (n1 - 0.5) * 0.34;
-          pz += (n2 - 0.5) * 0.34;
-          py += (n2 - 0.5) * 0.24;
-
-          // per-layer tilt (X then Z): no two ribbons share an axis
-          const y1 = py * cosTx - pz * sinTx;
-          const z1 = py * sinTx + pz * cosTx;
-          const x2 = px * cosTz - y1 * sinTz;
-          const y2 = px * sinTz + y1 * cosTz;
-
-          const o = v * 3;
-          pos[o] = x2;
-          pos[o + 1] = y2;
-          pos[o + 2] = z1;
-          edge[v] = Math.abs(w);
-          layerA[v] = k / (LAYERS.length - 1);
-          uA[v] = u;
-          v++;
-        }
-      }
-
-      for (let i = 0; i < NU; i++) {
-        for (let j = 0; j < NV; j++) {
-          const a = base + i * (NV + 1) + j;
-          const b = a + (NV + 1);
-          index.push(a, b, a + 1, b, b + 1, a + 1);
-        }
-      }
-    }
+    const wf = weatherForm(this.weather);
+    const shape = sculptureShape(wf);
+    const data = this._sculptureData(shape, wf);
+    const normals = this._computeNormals(data.pos, data.index);
 
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('aEdge', new THREE.BufferAttribute(edge, 1));
-    geo.setAttribute('aLayer', new THREE.BufferAttribute(layerA, 1));
-    geo.setAttribute('aU', new THREE.BufferAttribute(uA, 1));
-    geo.setIndex(index);
-    geo.computeVertexNormals();
-    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 4.6);
+    geo.setAttribute('position', new THREE.BufferAttribute(data.pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    geo.setAttribute('aPosNext', new THREE.BufferAttribute(data.pos.slice(), 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aNrmNext', new THREE.BufferAttribute(normals.slice(), 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aEdge', new THREE.BufferAttribute(data.edge, 1));
+    geo.setAttribute('aLayer', new THREE.BufferAttribute(data.layer, 1));
+    geo.setAttribute('aU', new THREE.BufferAttribute(data.u, 1));
+    geo.setAttribute('aTone', new THREE.BufferAttribute(data.tone, 1));
+    geo.setIndex(new THREE.BufferAttribute(data.index, 1));
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 5.2);
 
     this.fluidMat = new THREE.ShaderMaterial({
       vertexShader: SH.fluidVert,
@@ -582,6 +513,7 @@ export class WeatherEngine {
       transparent: false,
       uniforms: {
         uTime: { value: 0 },
+        uMorph: { value: this._morph },
         uOpacity: { value: 1 },
         uFlow: { value: 1 },
         uGlow: { value: 1 },
@@ -596,6 +528,206 @@ export class WeatherEngine {
     mesh.frustumCulled = false;
     this.world.add(mesh);
     this.sculpture = mesh;
+    this._shapeSig = shapeSignature(this.weather);
+  }
+
+  /** Build one vertex buffer for all ribbons. Keeps the V4 attribute contract
+      so the fragment shader and fibre field continue to work. */
+  _sculptureData(shape, form) {
+    const NU = 48;
+    const NV = 8;
+    const DU = 1e-3;
+    const nL = shape.length;
+    const per = (NU + 1) * (NV + 1);
+    const total = per * nL;
+    const pos = new Float32Array(total * 3);
+    const edge = new Float32Array(total);
+    const layerA = new Float32Array(total);
+    const uA = new Float32Array(total);
+    const toneA = new Float32Array(total);
+    const index = new Uint16Array(nL * NU * NV * 6);
+    const c0 = [0, 0, 0];
+    const cp = [0, 0, 0];
+    const cm = [0, 0, 0];
+    let v = 0;
+    let ii = 0;
+
+    const center = (L, u, out) => {
+      const flare = Math.pow(Math.max(Math.sin(Math.PI * u), 0), 0.62);
+      const radius = L.radius * (0.36 + 0.70 * flare) *
+        (1 + 0.10 * Math.sin(u * 5.7 + L.phase * 2.1) + 0.045 * Math.sin(u * 10.3 + L.phase * 1.3));
+      const swell = 1 + (form.swell - 0.82) * 0.20 * (flare - 0.45);
+      const tight = 1 - form.windN * 0.10 * flare;
+      const r = radius * swell * tight;
+      const phi = L.phase + L.twist * u;
+      const shear = (u - 0.5) * 0.9 + 0.08 * Math.sin(Math.PI * u);
+      out[0] = Math.cos(phi) * r + form.leanX * L.lean * shear;
+      out[1] = (u - 0.5) * L.height + L.y0 + Math.sin(u * 7.0 + L.phase * 2.0) * 0.045 * L.warp;
+      out[2] = Math.sin(phi) * r + form.leanZ * L.lean * shear;
+    };
+
+    for (let k = 0; k < nL; k++) {
+      const L = shape[k];
+      const cosTx = Math.cos(L.tiltX);
+      const sinTx = Math.sin(L.tiltX);
+      const cosTz = Math.cos(L.tiltZ);
+      const sinTz = Math.sin(L.tiltZ);
+      const base = v;
+
+      for (let i = 0; i <= NU; i++) {
+        const u = i / NU;
+        center(L, u, c0);
+        center(L, Math.min(1, u + DU), cp);
+        center(L, Math.max(0, u - DU), cm);
+        let tx = cp[0] - cm[0];
+        let ty = cp[1] - cm[1];
+        let tz = cp[2] - cm[2];
+        const tl = Math.hypot(tx, ty, tz) || 1;
+        tx /= tl; ty /= tl; tz /= tl;
+
+        const phi = L.phase + L.twist * u;
+        let rx = Math.cos(phi);
+        let rz = Math.sin(phi);
+        const rd = rx * tx + rz * tz;
+        rx -= tx * rd; rz -= tz * rd;
+        const rl = Math.hypot(rx, rz) || 1;
+        rx /= rl; rz /= rl;
+
+        // width direction = tangent × radial; normal = width × tangent
+        let bx = ty * rz;
+        let by = tz * rx - tx * rz;
+        let bz = -ty * rx;
+        const bl = Math.hypot(bx, by, bz) || 1;
+        bx /= bl; by /= bl; bz /= bl;
+        let nx = by * tz - bz * ty;
+        let ny = bz * tx - bx * tz;
+        let nz = bx * ty - by * tx;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        nx /= nl; ny /= nl; nz /= nl;
+
+        const roll = L.roll0 + L.roll * u;
+        const cr = Math.cos(roll);
+        const sr = Math.sin(roll);
+        const wdx = bx * cr + nx * sr;
+        const wdy = by * cr + ny * sr;
+        const wdz = bz * cr + nz * sr;
+        const ndx = -bx * sr + nx * cr;
+        const ndy = -by * sr + ny * cr;
+        const ndz = -bz * sr + nz * cr;
+
+        const flare = Math.pow(Math.max(Math.sin(Math.PI * u), 0), 0.62);
+        let halfW = L.width * (0.30 + 0.76 * flare) *
+          (1 + 0.07 * Math.sin(u * 8.4 + L.phase * 3.0));
+        halfW *= 1 - L.cut * Math.exp(-Math.pow((u - L.cutU) / 0.085, 2));
+        halfW = Math.max(0.032, halfW);
+
+        for (let j = 0; j <= NV; j++) {
+          const w = -1 + (2 * j) / NV;
+          const cup = L.scoop * halfW * (w * w - 0.34) +
+            L.scoop * halfW * 0.10 * Math.sin(u * 17.0 + L.phase) * w;
+          let px = c0[0] + wdx * w * halfW + ndx * cup;
+          let py = c0[1] + wdy * w * halfW + ndy * cup;
+          let pz = c0[2] + wdz * w * halfW + ndz * cup;
+
+          const amp = 0.09 + 0.20 * form.warp;
+          const n1 = vnoise(px * 0.82 + L.seed, py * 0.72, pz * 0.82 + k * 1.7);
+          const n2 = vnoise(py * 1.55 + L.seed * 2.3, px * 1.05, pz * 1.05);
+          px += (n1 - 0.5) * amp;
+          py += (n2 - 0.5) * amp * 0.72;
+          pz += (n2 - 0.5) * amp;
+
+          const y1 = py * cosTx - pz * sinTx;
+          const z1 = py * sinTx + pz * cosTx;
+          const x2 = px * cosTz - y1 * sinTz;
+          const y2 = px * sinTz + y1 * cosTz;
+
+          const o = v * 3;
+          pos[o] = x2;
+          pos[o + 1] = y2;
+          pos[o + 2] = z1;
+          edge[v] = Math.abs(w);
+          layerA[v] = k / (nL - 1);
+          uA[v] = u;
+          toneA[v] = L.tone;
+          v++;
+        }
+      }
+
+      for (let i = 0; i < NU; i++) {
+        for (let j = 0; j < NV; j++) {
+          const a = base + i * (NV + 1) + j;
+          const b = a + (NV + 1);
+          index[ii++] = a; index[ii++] = b; index[ii++] = a + 1;
+          index[ii++] = b; index[ii++] = b + 1; index[ii++] = a + 1;
+        }
+      }
+    }
+
+    return { pos, edge, layer: layerA, u: uA, tone: toneA, index };
+  }
+
+  _computeNormals(pos, index) {
+    const THREE = this.THREE;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setIndex(new THREE.BufferAttribute(index, 1));
+    geo.computeVertexNormals();
+    const n = geo.attributes.normal.array;
+    geo.dispose();
+    return n;
+  }
+
+  /** Bake the in-flight blend into the base buffers so a new weather front can
+      start from exactly what is on screen. Runs once per weather change. */
+  _bakeSculpture() {
+    if (!this.sculpture || this._morph <= 1e-4) return;
+    const attrs = this.sculpture.geometry.attributes;
+    const pos = attrs.position.array;
+    const next = attrs.aPosNext.array;
+    const nrm = attrs.normal.array;
+    const nnext = attrs.aNrmNext.array;
+    const m = this._morph;
+    // match the shader's smoothstep so a fast weather switch cannot jump
+    const t = m * m * (3 - 2 * m);
+    for (let i = 0; i < pos.length; i += 3) {
+      pos[i] += (next[i] - pos[i]) * t;
+      pos[i + 1] += (next[i + 1] - pos[i + 1]) * t;
+      pos[i + 2] += (next[i + 2] - pos[i + 2]) * t;
+      let x = nrm[i] + (nnext[i] - nrm[i]) * t;
+      let y = nrm[i + 1] + (nnext[i + 1] - nrm[i + 1]) * t;
+      let z = nrm[i + 2] + (nnext[i + 2] - nrm[i + 2]) * t;
+      const l = Math.hypot(x, y, z) || 1;
+      nrm[i] = x / l; nrm[i + 1] = y / l; nrm[i + 2] = z / l;
+    }
+    this._morph = 0;
+    attrs.position.needsUpdate = true;
+    attrs.normal.needsUpdate = true;
+  }
+
+  _setSculptureShape(form, instant) {
+    if (!this.sculpture) return;
+    const shape = sculptureShape(form);
+    const data = this._sculptureData(shape, form);
+    const normals = this._computeNormals(data.pos, data.index);
+    const attrs = this.sculpture.geometry.attributes;
+
+    if (instant) {
+      attrs.position.array.set(data.pos);
+      attrs.normal.array.set(normals);
+      attrs.aPosNext.array.set(data.pos);
+      attrs.aNrmNext.array.set(normals);
+      this._morph = 1;
+    } else {
+      this._bakeSculpture();
+      attrs.aPosNext.array.set(data.pos);
+      attrs.aNrmNext.array.set(normals);
+      this._morph = 0;
+    }
+    attrs.position.needsUpdate = true;
+    attrs.normal.needsUpdate = true;
+    attrs.aPosNext.needsUpdate = true;
+    attrs.aNrmNext.needsUpdate = true;
+    this.fluidMat.uniforms.uMorph.value = this._morph;
   }
 
   /* Precision fibre optics: hair-thin strands spiralling around the sheets,
@@ -653,6 +785,8 @@ export class WeatherEngine {
       uniforms: {
         uTime: { value: 0 },
         uOpacity: { value: 0.9 },
+        uLean: { value: new THREE.Vector2(0, 0) },
+        uSwell: { value: 0.8 },
         uIce: { value: new THREE.Color(0x8fdcff) },
         uLime: { value: new THREE.Color(0xccff00) }
       }
@@ -861,6 +995,8 @@ export class WeatherEngine {
   setWeather(env) {
     this.weather = normalizeWeather(env);
     this._applyWeather(this.weather);
+    // reduced-motion users get one settled frame per weather change, not a loop
+    if (this.reduced && this._ready) this._renderOnce();
   }
 
   _applyWeather(w) {
@@ -899,6 +1035,7 @@ export class WeatherEngine {
     const preset = this._currentPreset || PRESETS.HIGH;
     const windU = clamp(wind / 34, 0, 1);
     const humN = hum / 100;
+    const wf = weatherForm(w);
     this.windU = windU;
     this._form = form;
     this.tint = tint;
@@ -906,6 +1043,14 @@ export class WeatherEngine {
 
     const dirRad = (dir * Math.PI) / 180;
     const windDir = new THREE.Vector2(-Math.sin(dirRad), -Math.cos(dirRad));
+
+    /* Structural frontier: morph the ribbons only when a sculpting field
+       really changed. Colour and particle uniforms still update every call. */
+    const sig = shapeSignature(w);
+    if (this.sculpture && sig !== this._shapeSig) {
+      this._shapeSig = sig;
+      this._setSculptureShape(wf, this.reduced || !this._ready);
+    }
 
     const pu = this.particlesMat.uniforms;
     pu.uSize.value = 3.2 * form.psize;
@@ -927,6 +1072,8 @@ export class WeatherEngine {
       const fb = this.fiberMat.uniforms;
       fb.uIce.value.copy(tint);
       fb.uLime.value.copy(accent);
+      fb.uLean.value.set(wf.leanX, wf.leanZ);
+      fb.uSwell.value = wf.swell;
       // 16 strands at 75% luminance: the flow interaction stays, the glare goes.
       fb.uOpacity.value = (0.35 + form.fibre * 0.62) * 0.75;
     }
@@ -1148,7 +1295,7 @@ export class WeatherEngine {
     this._shockRecent = recent;
   }
 
-  _updateUniforms() {
+  _updateUniforms(dt) {
     const camera = this.camera;
     const time = this.time;
     const intro = this.introEase;
@@ -1165,7 +1312,15 @@ export class WeatherEngine {
       pu.uShock.value.w = -1;
     }
 
-    if (this.fluidMat) this.fluidMat.uniforms.uTime.value = time;
+    if (this.fluidMat) {
+      const fu = this.fluidMat.uniforms;
+      fu.uTime.value = time;
+      // weather morph runs on a fixed ~1.6s cadence; the shader smooth-steps it
+      if (this._morph < 1 && dt > 0) {
+        this._morph = Math.min(1, this._morph + dt / 1.6);
+        fu.uMorph.value = this._morph;
+      }
+    }
     if (this.fiberMat) this.fiberMat.uniforms.uTime.value = time;
     if (this.coreMat) this.coreMat.uniforms.uTime.value = time;
     if (this.bgMat) {
@@ -1202,6 +1357,9 @@ export class WeatherEngine {
       this.glow.scale.setScalar(2.05 + Math.sin(time * 1.15) * 0.12);
     }
     this.world.rotation.z = Math.sin(time * 0.1) * 0.012;
+    // a slow orbit of the whole installation: parallax without touching the
+    // pointer response, and the glass shell keeps catching new reflections
+    this.world.rotation.y = Math.sin(time * 0.075) * 0.055;
   }
 
   _collectStats(raw, now) {

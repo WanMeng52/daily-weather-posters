@@ -445,7 +445,7 @@
   function cityWeatherUrl(city) {
     return 'https://api.open-meteo.com/v1/forecast?latitude=' + city.lat +
       '&longitude=' + city.lon +
-      '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code' +
+      '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation,weather_code' +
       '&hourly=temperature_2m&forecast_days=2&timezone=auto';
   }
 
@@ -474,6 +474,8 @@
           hum: cur.relative_humidity_2m != null ? Math.round(cur.relative_humidity_2m) : null,
           wind: cur.wind_speed_10m != null ? Math.round(cur.wind_speed_10m) : null,
           dir: cur.wind_direction_10m != null ? Math.round(cur.wind_direction_10m) : null,
+          cloud: cur.cloud_cover != null ? Math.round(cur.cloud_cover) : null,
+          precip: cur.precipitation != null ? Math.round(cur.precipitation * 10) / 10 : null,
           cond: condOf(cur.weather_code),
           city: W.tabName(c),
           cityRaw: W.displayName(c),

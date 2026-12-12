@@ -175,33 +175,47 @@ uniform vec3 uLight;
 void main() {
   vec3 N = normalize(vNormalW);
   if (!gl_FrontFacing) N = -N;
+  // directional micro-ripple on the glass: breaks the fresnel into a brushed
+  // sheen instead of a perfectly smooth (and synthetic) bubble
+  vec3 up = abs(N.y) > 0.98 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+  vec3 T = normalize(cross(up, N));
+  float ripple = sin(vUv.y * 38.0 + uTime * 0.22) * 0.6
+               + sin(vUv.x * 12.0 - uTime * 0.16) * 0.4;
+  N = normalize(N + T * ripple * 0.035);
+
   vec3 V = normalize(cameraPosition - vWorldPosition);
   float ndv = clamp(dot(N, V), 0.0, 1.0);
   float graze = clamp(1.0 - ndv, 0.0, 1.0);
 
-  float rim = pow(graze, 5.0);          // hard silhouette line
-  float sheen = pow(graze, 1.6);        // broad cool falloff
+  float rim = pow(graze, 5.2);          // hard silhouette line
+  float sheen = pow(graze, 1.5);        // broad cool falloff
 
   vec3 R = reflect(-V, N);
-  float band = smoothstep(-0.55, 0.95, R.y);
+  float band = smoothstep(-0.62, 0.92, R.y);
   // Silver-grey metal reflection: neutral in the mid band, cooler at the top,
   // so the shell reads as polished metal and keeps shadow-side detail.
-  vec3 refl = mix(vec3(0.022, 0.028, 0.036), vec3(0.50, 0.58, 0.66), band);
-  float key = pow(max(dot(R, normalize(uLight)), 0.0), 96.0);
+  vec3 refl = mix(vec3(0.018, 0.024, 0.032), vec3(0.44, 0.52, 0.60), band);
+  refl *= 0.72 + 0.28 * smoothstep(-0.9, 0.4, R.y);
+  vec3 L = normalize(uLight);
+  float key = pow(max(dot(R, L), 0.0), 110.0);
+  float keyWide = pow(max(dot(R, L), 0.0), 14.0);
   float limeRefl = pow(max(dot(R, normalize(vec3(1.0, -0.25, 0.35))), 0.0), 14.0);
 
   // thin equatorial contour lines: engraved glass, only where it curves away
   float contour = sin(vUv.y * 44.0 - uTime * 0.5 + sin(vUv.x * 7.0) * 1.5);
   float hair = smoothstep(0.94, 1.0, contour) * graze;
 
-  vec3 col = uIce * sheen * 0.40
-           + uIce * rim * 1.50
-           + refl * (0.30 + graze * 0.62)
-           + uIce * key * 0.92
-           + uLime * limeRefl * 0.14
-           + uIce * hair * 0.42;
+  vec3 col = uIce * sheen * 0.34
+           + uIce * rim * 1.45
+           + refl * (0.26 + graze * 0.60)
+           + uIce * key * 1.05
+           + uIce * keyWide * 0.18
+           + uLime * limeRefl * 0.12
+           + uIce * hair * 0.36;
+  // cold bounce from below separates overlapping shells
+  col += uIce * pow(max(dot(N, normalize(vec3(0.10, -0.80, 0.20))), 0.0), 3.0) * 0.18;
 
-  float alpha = (0.020 + rim * 0.56 + sheen * 0.09 + hair * 0.26) * uOpacity;
+  float alpha = (0.018 + rim * 0.52 + sheen * 0.08 + hair * 0.24) * uOpacity;
   gl_FragColor = vec4(clamp(col, 0.0, 8.0), clamp(alpha, 0.0, 1.0));
 }
 `;
@@ -213,23 +227,32 @@ precision highp float;
 attribute float aEdge;
 attribute float aLayer;
 attribute float aU;
+attribute float aTone;
+attribute vec3 aPosNext;
+attribute vec3 aNrmNext;
 varying vec3 vWorldPosition;
 varying vec3 vNormalW;
 varying float vEdge;
 varying float vLayer;
 varying float vU;
+varying float vTone;
 uniform float uTime;
+uniform float uMorph;
 void main() {
-  vec3 p = position;
+  // smoothstep on the blend: weather fronts ease in and settle, no linear snap
+  float t = uMorph * uMorph * (3.0 - 2.0 * uMorph);
+  vec3 p = mix(position, aPosNext, t);
+  vec3 n = normalize(mix(normalize(normal), normalize(aNrmNext), t));
   // slow breathing: subtle, the silhouette must stay sculptural
   float w = sin(p.y * 1.9 + uTime * 0.62 + aLayer * 6.2831);
-  p += normal * w * 0.014 * (0.35 + aEdge);
+  p += n * w * 0.014 * (0.35 + aEdge) * (1.0 - t * 0.7);
   vec4 wp = modelMatrix * vec4(p, 1.0);
   vWorldPosition = wp.xyz;
-  vNormalW = normalize(mat3(modelMatrix) * normal);
+  vNormalW = normalize(mat3(modelMatrix) * n);
   vEdge = aEdge;
   vLayer = aLayer;
   vU = aU;
+  vTone = aTone;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
@@ -244,6 +267,7 @@ varying vec3 vNormalW;
 varying float vEdge;
 varying float vLayer;
 varying float vU;
+varying float vTone;
 uniform float uTime;
 uniform float uOpacity;
 uniform float uFlow;
@@ -285,19 +309,34 @@ void main() {
   R = normalize(R + N * brush * 0.022);
 
   vec3 env = studio(R);
-  vec3 col = uDeep * (0.30 + 0.70 * ndv)
-           + env * (0.50 + fres * 1.35);
+  // body material: black titanium low, cool polished silver high
+  vec3 body = uDeep * (0.28 + 0.72 * ndv)
+            + vec3(0.052, 0.058, 0.064) * vTone * (0.35 + 0.65 * ndv);
+  vec3 col = body + env * (0.48 + fres * 1.42);
+
+  // two specular scales: a tight key on silver, a broad sheen on titanium
+  vec3 K = normalize(vec3(-0.58, 0.74, 0.36));
+  vec3 H = normalize(K + V);
+  float tight = mix(52.0, 168.0, vTone);
+  float spec = pow(max(dot(N, H), 0.0), tight);
+  float sheen = pow(max(dot(N, H), 0.0), 9.0);
+  col += vec3(0.92, 0.98, 1.0) * spec * mix(0.68, 1.05, vTone) * uGlow;
+  col += vec3(0.30, 0.42, 0.52) * sheen * 0.45;
+
+  // cool bounce from below so the dark side keeps volume instead of clipping
+  float bounce = pow(max(dot(N, normalize(vec3(0.25, -0.55, 0.42))), 0.0), 2.2);
+  col += vec3(0.10, 0.22, 0.30) * bounce * 0.55;
 
   // lime filaments climbing the sheet in a few lanes only
   float lane = smoothstep(0.18, 0.98, vEdge);
   float s = sin((vU * 20.0 - uTime * 0.52 * uFlow) * 6.2831 + vLayer * 9.7 + vEdge * 2.4);
-  float filament = pow(smoothstep(0.70, 1.0, s), 3.0) * lane;
-  col += uLime * filament * 1.55 * uGlow;
+  float filament = pow(smoothstep(0.72, 1.0, s), 3.0) * lane;
+  col += uLime * filament * 1.25 * uGlow;
 
   // hard rim + lit cut edge of the ribbon
-  col += uIce * pow(graze, 2.1) * 1.75;
+  col += uIce * pow(graze, 2.1) * 1.72;
   float cut = pow(smoothstep(0.55, 1.0, vEdge), 7.0);
-  col += uIce * cut * (1.35 * uGlow);
+  col += uIce * cut * (1.25 * uGlow);
 
   gl_FragColor = vec4(clamp(col, 0.0, 8.0), uOpacity);
 }
@@ -311,10 +350,16 @@ attribute float aT;
 attribute float aSeed;
 varying float vT;
 varying float vSeed;
+uniform vec2 uLean;
+uniform float uSwell;
 void main() {
   vT = aT;
   vSeed = aSeed;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec3 p = position;
+  // strands trail the sculpted weather lean so they never detach from the sheets
+  p.xz += uLean * (p.y * 0.16 + 0.10) * 0.9;
+  p.xz *= 1.0 + (uSwell - 0.78) * 0.16;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
 
@@ -459,8 +504,10 @@ void main() {
   float d = length(c);
   if (d > 0.5) discard;
   float core = 1.0 - smoothstep(0.0, 0.5, d);
-  float alpha = clamp(core * core * vAlpha * 0.5, 0.0, 1.0);
-  gl_FragColor = vec4(clamp(vColor * (1.2 + core * 1.6), 0.0, 8.0), alpha);
+  float alpha = clamp(core * core * vAlpha * 0.38, 0.0, 1.0);
+  // dimmer, softer packets: the field recedes behind the sculpture and stops
+  // feeding the bloom pass a wall of clipped specks
+  gl_FragColor = vec4(clamp(vColor * (0.72 + core * 1.05), 0.0, 8.0), alpha);
 }
 `;
 
