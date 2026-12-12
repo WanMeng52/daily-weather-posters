@@ -718,6 +718,16 @@
     });
   }
 
+  /* html2canvas 的截图缓冲按 scale 放大后可达数十 MB，导出链一结束就交还，
+     不再等下一轮 GC。 */
+  function releaseCanvas(canvas) {
+    if (!canvas) return;
+    try {
+      canvas.width = 0;
+      canvas.height = 0;
+    } catch (e) { /* 已释放 */ }
+  }
+
   /* 统一输出为 1080×1920（9:16），同时把图 flatten 成位图 */
   function normalizeCanvas(src) {
     var w = 1080, h = 1920;
@@ -806,7 +816,14 @@
               imageTimeout: 20000
             });
           })
-          .then(function (canvas) { unfreeze(); return normalizeCanvas(canvas); },
+          .then(function (canvas) {
+            try {
+              return normalizeCanvas(canvas);
+            } finally {
+              releaseCanvas(canvas);
+              unfreeze();
+            }
+          },
             function (err) { unfreeze(); throw err; });
       });
     });
@@ -864,7 +881,12 @@
 
       var fileName = posterFileName();
       capturePoster()
-        .then(function (canvas) { return saveCanvas(canvas, fileName); })
+        .then(function (canvas) {
+          return saveCanvas(canvas, fileName).then(
+            function () { releaseCanvas(canvas); },
+            function (err) { releaseCanvas(canvas); throw err; }
+          );
+        })
         .then(function () { showToast(T('已开始下载 · ', 'DOWNLOAD STARTED · ') + fileName); })
         .catch(function (err) {
           console.error('[poster-download]', err);

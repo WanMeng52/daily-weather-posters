@@ -375,9 +375,9 @@ test('archive page exposes the collapsible preview entry and versioned assets', 
   assert.ok(html.includes('id="gal-lab-grid"'));
   assert.ok(/id="gal-lab-body"[^>]*hidden/.test(html), 'preview body starts collapsed');
   assert.ok(html.includes('styles/gallery.css?v=453'), 'gallery css is cache-versioned');
-  assert.ok(html.includes('scripts/gallery.js?v=526'));
+  assert.ok(html.includes('scripts/gallery.js?v=527'));
   assert.ok(html.includes('scripts/gallery-core.js?v=522'));
-  assert.ok(html.includes('scripts/poster-frame.js?v=522'));
+  assert.ok(html.includes('scripts/poster-frame.js?v=527'));
 
   const js = readFileSync(join(root, 'scripts/gallery.js'), 'utf8');
   assert.ok(js.includes("fetchJSON('lab/index.json?v=530')"));

@@ -9,10 +9,10 @@
    No external assets: every texture and every vertex is procedural.
    ========================================================================== */
 
-import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=460';
-import { PostPipeline } from './post.js?v=460';
-import * as SH from './shaders.js?v=460';
-import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=460';
+import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=461';
+import { PostPipeline } from './post.js?v=461';
+import * as SH from './shaders.js?v=461';
+import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=461';
 
 const THREE_SOURCES = [
   'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',
@@ -1181,8 +1181,16 @@ export class WeatherEngine {
 
   setActive(active) {
     this.active = !!active;
-    if (this.active) this.start();
-    else this.stop();
+    if (this.active) {
+      /* The cover may have released its render targets while it was hidden. */
+      if (this.post) this.post.resume();
+      this.start();
+    } else {
+      this.stop();
+      /* Hidden cover: keep geometry/materials (instant re-entry) but hand the
+         render-target pool back instead of holding it for the whole visit. */
+      if (this.post) this.post.suspend();
+    }
   }
 
   setReduced(reduced) {

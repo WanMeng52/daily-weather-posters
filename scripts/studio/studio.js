@@ -1334,16 +1334,27 @@ function initStudio(root) {
       setStatus('PNG 导出失败：内存不足或画布不可用', 'error');
       return;
     }
+    /* A 4K export buffer is one flat allocation (4096×4096×4 ≈ 64 MB). Hand it
+       back as soon as the blob exists instead of waiting for the next GC. */
+    const release = () => {
+      out.width = 0;
+      out.height = 0;
+      out = null;
+      outCtx = null;
+    };
     try {
       out.toBlob((blob) => {
         if (!blob) {
+          release();
           setStatus('PNG 导出失败（未生成数据）', 'error');
           return;
         }
         download(blob, fileBase() + '-' + dims.w + 'x' + dims.h + '.png');
+        release();
         setStatus('PNG 已导出 · ' + dims.w + '×' + dims.h);
       }, 'image/png');
     } catch (err) {
+      release();
       setStatus('PNG 导出失败：' + (err && err.name ? err.name : '未知错误'), 'error');
     }
   }

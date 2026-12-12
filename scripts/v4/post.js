@@ -130,8 +130,30 @@ export class PostPipeline {
   setSize(w, h) {
     w = Math.max(1, Math.floor(w));
     h = Math.max(1, Math.floor(h));
+    /* While suspended there is no pool to resize: record the size and let
+       resume() build it once, at the size the frame actually needs. */
+    if (!this.rtScene) {
+      this.width = w;
+      this.height = h;
+      this.compositeMat.uniforms.uRes.value.set(w, h);
+      return;
+    }
     if (w === this.width && h === this.height) return;
     this._createTargets(w, h);
+  }
+
+  /* The cover stays in the DOM after the visitor enters the site, so its
+     target pool can otherwise sit on tens of MB for the whole visit. Releasing
+     it keeps the materials (and their compiled shaders) so resume() restores an
+     identical pipeline and re-entry does not pay a recompile. */
+  suspend() {
+    if (!this.rtScene) return;
+    this.disposeTargets();
+  }
+
+  resume() {
+    if (this.rtScene) return;
+    this._createTargets(Math.max(1, this.width), Math.max(1, this.height));
   }
 
   setQuality(preset) {
@@ -160,6 +182,9 @@ export class PostPipeline {
   }
 
   render(scene, camera, params = {}) {
+    /* Suspended pool (cover hidden): rebuild it at the recorded size, so a
+       single offscreen render still works without a separate resume call. */
+    if (!this.rtScene) this.resume();
     const r = this.renderer;
     const time = params.time || 0;
     const intro = params.intro != null ? params.intro : 1;

@@ -19,7 +19,10 @@
   var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   var GENRE_LIMIT = 10;
 
-  /* A dark stand-in document keeps an unmounted slot from flashing white. */
+  /* A dark stand-in document keeps the single viewer frame from flashing white.
+     Wall cards do not use it: they release their iframe instead (see
+     unmountCard) because one data: document per card still costs a live
+     browsing context apiece. */
   var DARK_BLANK = 'data:text/html,' + encodeURIComponent(
     '<!doctype html><style>html,body{margin:0;height:100%;background:#07080A}</style>'
   );
@@ -142,6 +145,9 @@
     window.clearTimeout(viewer.timer);
     if (wall.raf) { window.cancelAnimationFrame(wall.raf); wall.raf = 0; }
     teardownWall();
+    /* Lab boxes are mounted outside the wall, so they hold their own scaler
+       subscriptions; drop every container this page registered. */
+    if (FRAME && FRAME.reset) FRAME.reset();
 
     for (var i = 0; i < bound.length; i += 1) {
       bound[i][0].removeEventListener(bound[i][1], bound[i][2], bound[i][3]);
@@ -389,20 +395,11 @@
 
     var media = document.createElement('div');
     media.className = 'g-card__media';
-
-    var frame = document.createElement('iframe');
-    frame.setAttribute('title', label + ' · ' + entry.date);
-    frame.setAttribute('data-src', srcOf(entry));
-    frame.setAttribute('loading', 'lazy');
-    frame.setAttribute('scrolling', 'no');
-    frame.setAttribute('tabindex', '-1');
-    frame.setAttribute('aria-hidden', 'true');
-    frame.addEventListener('load', function () {
-      if (frame.getAttribute('src') === frame.getAttribute('data-src')) {
-        a.classList.add('is-live');
-      }
-    });
-    media.appendChild(frame);
+    /* The address lives on the box, not on the iframe, so a card can lose and
+       rebuild its frame without losing what it points at. */
+    media.setAttribute('data-src', srcOf(entry));
+    media.setAttribute('data-title', label + ' · ' + entry.date);
+    media.appendChild(buildFrame(a, media));
 
     var cap = document.createElement('div');
     cap.className = 'g-card__cap';
@@ -422,6 +419,25 @@
     a.appendChild(media);
     a.appendChild(cap);
     return a;
+  }
+
+  /* A poster iframe is a full browsing context with its own compositor, so it
+     exists only while its card is mounted. buildFrame is the single place that
+     creates one; mountCard / unmountCard add and remove it. */
+  function buildFrame(cardNode, media) {
+    var frame = document.createElement('iframe');
+    frame.setAttribute('title', media.getAttribute('data-title') || '');
+    frame.setAttribute('data-src', media.getAttribute('data-src') || '');
+    frame.setAttribute('loading', 'lazy');
+    frame.setAttribute('scrolling', 'no');
+    frame.setAttribute('tabindex', '-1');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.addEventListener('load', function () {
+      if (frame.getAttribute('src') === frame.getAttribute('data-src')) {
+        cardNode.classList.add('is-live');
+      }
+    });
+    return frame;
   }
 
   /* --------------------------- lab previews ----------------------------- */
@@ -518,25 +534,34 @@
   }
 
   function mountCard(node) {
-    var frame = node.querySelector('iframe');
     var media = node.querySelector('.g-card__media');
-    if (!frame) return;
+    if (!media) return;
     if (wall.mounted.indexOf(node) === -1) wall.mounted.push(node);
+    var frame = media.querySelector('iframe');
+    if (!frame) {
+      frame = buildFrame(node, media);
+      media.appendChild(frame);
+      if (FRAME) FRAME.attach(frame);
+    }
     if (media && FRAME) FRAME.watch(media);
     if (frame.getAttribute('src') !== frame.getAttribute('data-src')) {
       frame.setAttribute('src', frame.getAttribute('data-src'));
     }
   }
 
+  /* Swapping the src for a blank document kept the frame (and its browsing
+     context) alive for every card on the wall. Removing the frame releases it;
+     mountCard rebuilds an identical one from the media box descriptor. */
   function unmountCard(node) {
-    var frame = node.querySelector('iframe');
+    var media = node.querySelector('.g-card__media');
     var at = wall.mounted.indexOf(node);
     if (at !== -1) wall.mounted.splice(at, 1);
+    if (!media) return;
+    var frame = media.querySelector('iframe');
     if (!frame) return;
     node.classList.remove('is-live');
-    if (frame.getAttribute('src') && frame.getAttribute('src') !== DARK_BLANK) {
-      frame.setAttribute('src', DARK_BLANK);
-    }
+    frame.removeAttribute('src');
+    if (frame.parentNode) frame.parentNode.removeChild(frame);
   }
 
   function teardownWall() {

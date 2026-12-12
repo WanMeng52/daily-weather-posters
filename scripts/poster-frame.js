@@ -91,6 +91,14 @@
     if (observer) observer.unobserve(container);
   }
 
+  /** Drop every subscription this page registered. Called when a page shell
+      tears down, so detached galleries are not kept alive by the container
+      set (lab previews are mounted outside the wall and never unwatch). */
+  function reset() {
+    if (observer) containers.forEach(function (container) { observer.unobserve(container); });
+    containers.clear();
+  }
+
   if (typeof window !== 'undefined') {
     window.addEventListener('resize', function () {
       containers.forEach(fit);
@@ -105,6 +113,7 @@
     attach: attach,
     fit: fit,
     watch: watch,
-    unwatch: unwatch
+    unwatch: unwatch,
+    reset: reset
   };
 })();
