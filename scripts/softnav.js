@@ -11,6 +11,8 @@
   'use strict';
 
   if (window.HJ_SOFTNAV) return;
+  /* 已由 page-shell 接管导航，或当前文档运行在 iframe 内：不再初始化 Swup */
+  if (window.HJ_SHELL || window.HJ_EMBED) return;
   var Swup = window.Swup;
   if (!Swup) return;
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;

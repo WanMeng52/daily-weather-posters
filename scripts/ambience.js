@@ -16,6 +16,19 @@
 
   if (window.HJ_AMBIENCE) return;
 
+  /* 嵌入模式（HJ_PAGE_SHELL 的 iframe 内）：不创建第二个播放器，直接复用
+     宿主文档里的唯一实例；状态变化通过本地事件转发给当前文档的快捷栏。 */
+  var EMBED = window.HJ_EMBED || /(^|[?&])hj_embed=1(&|$)/.test(window.location.search) ||
+    (window.parent && window.parent !== window && !!window.parent.HJ_AMBIENCE);
+  if (EMBED && window.parent && window.parent !== window) {
+    window.HJ_EMBED = true;
+    window.HJ_AMBIENCE = window.parent.HJ_AMBIENCE;
+    if (typeof window.HJ_AMBIENCE.attachWindow === 'function') {
+      window.HJ_AMBIENCE.attachWindow(window, document);
+    }
+    return;
+  }
+
   var TRACKS = [
     {
       title: 'The Long Dark',
@@ -36,6 +49,7 @@
 
   var STORAGE_KEY = 'hj.ambience.v2';
   var DEFAULT_VOLUME = 0.45;
+  var listeners = [];
 
   /* ---------------------------- persisted state ---------------------------- */
 
@@ -143,23 +157,61 @@
     }
   }
 
+  function stateDetail() {
+    return {
+      playing: status === 'PLAYING',
+      status: status,
+      title: track().title,
+      index: index,
+      total: TRACKS.length,
+      volume: volume,
+      time: audio.currentTime || 0,
+      credit: track().credit
+    };
+  }
+
+  function notify() {
+    var detail = stateDetail();
+    for (var i = 0; i < listeners.length; i += 1) {
+      try { listeners[i](detail); } catch (e) { /* 订阅者异常不影响播放 */ }
+    }
+    try {
+      document.dispatchEvent(new CustomEvent('hj:ambience', { detail: detail }));
+    } catch (e) { /* 老浏览器无 CustomEvent 时静默 */ }
+  }
+
+  function subscribe(fn) {
+    if (typeof fn !== 'function') return function () {};
+    listeners.push(fn);
+    try { fn(stateDetail()); } catch (e) { /* noop */ }
+    return function () {
+      var i = listeners.indexOf(fn);
+      if (i >= 0) listeners.splice(i, 1);
+    };
+  }
+
+  /* iframe 内的文档无法收到宿主 document 上的事件：把状态转发过去，并把
+     内嵌文档里的 #amb-toggle 委托回唯一的控制器。 */
+  function attachWindow(win, doc) {
+    if (!win || !doc || !doc.addEventListener) return;
+    subscribe(function (detail) {
+      try {
+        doc.dispatchEvent(new win.CustomEvent('hj:ambience', { detail: detail }));
+      } catch (e) { /* noop */ }
+    });
+    doc.addEventListener('click', function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      if (!target.closest('#amb-toggle, [data-hj-audio-toggle]')) return;
+      event.preventDefault();
+      toggle();
+    });
+  }
+
   function setStatus(next) {
     status = next;
     paint();
-    try {
-      document.dispatchEvent(new CustomEvent('hj:ambience', {
-        detail: {
-          playing: next === 'PLAYING',
-          status: next,
-          title: track().title,
-          index: index,
-          total: TRACKS.length,
-          volume: volume,
-          time: audio.currentTime || 0,
-          credit: track().credit
-        }
-      }));
-    } catch (e) { /* 老浏览器无 CustomEvent 时静默 */ }
+    notify();
     save();
   }
 
@@ -234,20 +286,7 @@
   }
 
   function dispatchState() {
-    try {
-      document.dispatchEvent(new CustomEvent('hj:ambience', {
-        detail: {
-          playing: status === 'PLAYING',
-          status: status,
-          title: track().title,
-          index: index,
-          total: TRACKS.length,
-          volume: volume,
-          time: audio.currentTime || 0,
-          credit: track().credit
-        }
-      }));
-    } catch (e) { /* noop */ }
+    notify();
   }
 
   /* -------------------------- first-gesture resume ------------------------ */
@@ -401,6 +440,8 @@
       save();
       dispatchState();
     },
+    subscribe: subscribe,
+    attachWindow: attachWindow,
     sync: syncDom
   };
 })();

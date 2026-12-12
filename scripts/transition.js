@@ -14,6 +14,8 @@
   function leave() { document.body.classList.add('page-leaving'); }
 
   document.addEventListener('click', function (e) {
+    /* iframe 文档内的站内链接由宿主 page-shell 统一接管 */
+    if (window.HJ_EMBED) return;
     if (e.defaultPrevented || e.button !== 0) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 

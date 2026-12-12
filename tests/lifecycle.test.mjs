@@ -296,8 +296,108 @@ test('resources page mount/destroy are idempotent without studio DOM', async () 
 });
 
 /* --------------------------------------------------------------------------
-   4 · 降级：普通页面链接仍走 200ms 淡出整页跳转，软导航链接交给 Swup
+   5 · PAGE SHELL：软页面匹配、iframe 内容地址、宿主返回、外链不接管
    -------------------------------------------------------------------------- */
+function shellContext(pathname) {
+  const calls = { push: [], replace: [] };
+  const ctx = baseContext();
+  ctx.location = {
+    protocol: 'https:',
+    origin: 'https://example.github.io',
+    host: 'example.github.io',
+    pathname,
+    search: '',
+    hash: '',
+    href: 'https://example.github.io' + pathname
+  };
+  ctx.document.documentElement = {
+    classList: { add() {}, remove() {} },
+    style: {}
+  };
+  ctx.history = {
+    pushState(state, title, url) { calls.push.push({ state, url }); },
+    replaceState(state, title, url) { calls.replace.push({ state, url }); }
+  };
+  ctx.document.createElement = (tag) => {
+    if (tag !== 'iframe') return { style: {}, setAttribute() {}, addEventListener() {} };
+    return {
+      style: {},
+      setAttribute() {},
+      addEventListener() {},
+      contentWindow: { location: { replace(url) { ctx.__frameSrc = url; } } }
+    };
+  };
+  ctx.document.body.appendChild = () => {};
+  ctx.top = ctx;
+  ctx.__calls = calls;
+  return ctx;
+}
+
+function shellClick(ctx, href) {
+  const handler = ctx.document.handlers.click[0];
+  const event = {
+    defaultPrevented: false,
+    button: 0,
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    target: { closest: () => anchor(href) },
+    preventDefault() { this.defaultPrevented = true; },
+    stopImmediatePropagation() { this.stopped = true; }
+  };
+  handler(event);
+  return event;
+}
+
+test('page-shell loads soft pages into the embed iframe and updates history', () => {
+  const ctx = shellContext('/archive.html');
+  run(ctx, 'scripts/page-shell.js');
+  assert.ok(ctx.HJ_SHELL);
+  assert.equal(ctx.HJ_SHELL.handles('/resources.html#studio'), true);
+  assert.equal(ctx.HJ_SHELL.handles('/lab/poster_x.html'), false);
+  assert.equal(ctx.HJ_SHELL.handles('/archive/x.html'), false);
+
+  const event = shellClick(ctx, 'https://example.github.io/resources.html#studio');
+  assert.equal(event.defaultPrevented, true);
+  assert.match(ctx.__frameSrc, /resources\.html\?hj_embed=1#studio$/);
+  assert.equal(ctx.__calls.push.length, 1);
+  assert.equal(ctx.__calls.push[0].url, '/resources.html#studio');
+});
+
+test('page-shell returns to the host document without reloading it', () => {
+  const ctx = shellContext('/archive.html');
+  run(ctx, 'scripts/page-shell.js');
+
+  shellClick(ctx, 'https://example.github.io/resources.html');
+  const before = ctx.__calls.push.length;
+  const event = shellClick(ctx, 'https://example.github.io/archive.html');
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(ctx.__calls.push.length, before + 1, 'host navigation is recorded');
+  assert.equal(ctx.__calls.push[before].url, '/archive.html');
+});
+
+test('page-shell leaves excluded and external links alone', () => {
+  const ctx = shellContext('/archive.html');
+  run(ctx, 'scripts/page-shell.js');
+  assert.equal(shellClick(ctx, 'https://example.github.io/lab/x.html').defaultPrevented, false);
+  assert.equal(shellClick(ctx, 'https://other.example/x.html').defaultPrevented, true);
+});
+
+/* --------------------------------------------------------------------------
+   6 · 嵌入文档不初始化 Swup，且 transition 不再抢跳转
+   -------------------------------------------------------------------------- */
+test('softnav and transition stand down inside an embed', () => {
+  const ctx = baseContext({ HJ_EMBED: true });
+  ctx.Swup = function () { throw new Error('Swup must not start in embed'); };
+  run(ctx, 'scripts/softnav.js');
+  assert.equal(ctx.HJ_SOFTNAV, undefined);
+  run(ctx, 'scripts/transition.js');
+  const event = { defaultPrevented: false, button: 0, target: { closest: () => anchor('https://example.github.io/archive.html') } };
+  ctx.document.handlers.click[0](event);
+  assert.notEqual(event.defaultPrevented, true);
+});
+
 function anchor(href) {
   return {
     href,

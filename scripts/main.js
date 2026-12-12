@@ -14,7 +14,7 @@
   var html = document.documentElement;
   var body = document.body;
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var isIframe = window.self !== window.top;
+  var isIframe = window.self !== window.top && !window.HJ_EMBED;
 
   function isEn() {
     var l = (window.HJ_I18N && window.HJ_I18N.lang) || '';
