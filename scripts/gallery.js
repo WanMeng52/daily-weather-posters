@@ -24,7 +24,10 @@
     '<!doctype html><style>html,body{margin:0;height:100%;background:#07080A}</style>'
   );
 
-  var el = {
+  var el = {};
+
+  function collectEls() {
+    el = {
     span: document.getElementById('gal-span'),
     years: document.getElementById('gal-years'),
     months: document.getElementById('gal-months'),
@@ -71,7 +74,8 @@
     filterCount: document.getElementById('gal-filter-count'),
     index: document.getElementById('gal-index'),
     wrap: document.querySelector('.wrap')
-  };
+    };
+  }
 
   var FRAME = window.HJPosterFrame;
 
@@ -88,9 +92,72 @@
 
   var viewer = { open: false, pos: -1, lastFocus: null, timer: 0, list: [], lab: false };
 
+  /* ------------------------- lifecycle plumbing ------------------------- */
+
+  var mounted = false;
+  var runToken = 0;
+  var bound = [];
+  var searchTimer = 0;
+
+  var zoom = { on: false, x: 0, y: 0, dragging: false, moved: false, lx: 0, ly: 0 };
+
+  function resetState() {
+    state = CORE.emptyState();
+    entries = [];
+    labEntries = [];
+    manifesto = null;
+    anchor = '';
+    filtered = [];
+    wFile = null;
+    genreExpanded = false;
+    searchTimer = 0;
+    wall = { io: null, cards: [], visible: [], mounted: [], raf: 0, max: 6 };
+    viewer = { open: false, pos: -1, lastFocus: null, timer: 0, list: [], lab: false };
+    zoom = { on: false, x: 0, y: 0, dragging: false, moved: false, lx: 0, ly: 0 };
+  }
+
+  function on(target, type, fn, opts) {
+    target.addEventListener(type, fn, opts);
+    bound.push([target, type, fn, opts]);
+  }
+
+  function mount() {
+    if (mounted) return;
+    if (!document.getElementById('gal-grid')) return;
+    mounted = true;
+    runToken += 1;
+    var token = runToken;
+    collectEls();
+    resetState();
+    bindUi();
+    return boot(token);
+  }
+
+  function destroy() {
+    if (!mounted) return;
+    mounted = false;
+    runToken += 1;
+
+    window.clearTimeout(searchTimer);
+    window.clearTimeout(viewer.timer);
+    if (wall.raf) { window.cancelAnimationFrame(wall.raf); wall.raf = 0; }
+    teardownWall();
+
+    for (var i = 0; i < bound.length; i += 1) {
+      bound[i][0].removeEventListener(bound[i][1], bound[i][2], bound[i][3]);
+    }
+    bound = [];
+
+    viewer.open = false;
+    document.body.classList.remove('gal-viewing');
+    if (el.wrap && 'inert' in el.wrap) el.wrap.inert = false;
+    if (el.viewer) el.viewer.classList.remove('is-open', 'is-zoomed', 'is-dragging');
+    el = {};
+  }
+
   /* ------------------------------- boot --------------------------------- */
 
-  function boot() {
+  function boot(token) {
     /* keep the empty frame dark before the first poster arrives */
     el.frame.setAttribute('src', DARK_BLANK);
 
@@ -101,11 +168,12 @@
     };
     wFile = hash.w || null;
 
-    Promise.all([
+    return Promise.all([
       fetchJSON('archive/manifest.json'),
       fetchJSON('manifesto.json').catch(function () { return null; }),
       fetchJSON('lab/index.json').catch(function () { return null; })
     ]).then(function (res) {
+      if (token !== runToken) return;
       var doc = res[0];
       manifesto = res[1];
       labEntries = (res[2] && res[2].items) || [];
@@ -128,8 +196,9 @@
         if (pos !== -1) openViewer(pos, { silent: true });
       }
 
-      window.addEventListener('hashchange', onHashChange);
+      on(window, 'hashchange', onHashChange);
     }).catch(function () {
+      if (token !== runToken) return;
       fail('LOAD FAILED — MANIFEST UNREACHABLE / 读取失败');
     });
   }
@@ -415,7 +484,7 @@
           if (at === -1) wall.visible.push(node);
         } else if (at !== -1) {
           wall.visible.splice(at, 1);
-          unmount(node);
+          unmountCard(node);
         }
       });
       schedule();
@@ -437,9 +506,9 @@
     });
     var keep = ranked.slice(0, wall.max);
 
-    keep.forEach(mount);
+    keep.forEach(mountCard);
     wall.mounted.slice().forEach(function (node) {
-      if (keep.indexOf(node) === -1) unmount(node);
+      if (keep.indexOf(node) === -1) unmountCard(node);
     });
   }
 
@@ -448,7 +517,7 @@
     return Math.abs(r.top + r.height / 2 - mid);
   }
 
-  function mount(node) {
+  function mountCard(node) {
     var frame = node.querySelector('iframe');
     var media = node.querySelector('.g-card__media');
     if (!frame) return;
@@ -459,7 +528,7 @@
     }
   }
 
-  function unmount(node) {
+  function unmountCard(node) {
     var frame = node.querySelector('iframe');
     var at = wall.mounted.indexOf(node);
     if (at !== -1) wall.mounted.splice(at, 1);
@@ -473,7 +542,7 @@
   function teardownWall() {
     if (wall.io) { wall.io.disconnect(); wall.io = null; }
     wall.cards.forEach(function (node) {
-      unmount(node);
+      unmountCard(node);
       var media = node.querySelector('.g-card__media');
       if (media && FRAME) FRAME.unwatch(media);
     });
@@ -585,7 +654,6 @@
 
   /* --------------------------- zoom / pan ------------------------------- */
   /* Click the artwork to inspect it at 1.62×; drag to pan; ESC steps back out. */
-  var zoom = { on: false, x: 0, y: 0, dragging: false, moved: false, lx: 0, ly: 0 };
 
   function paintZoom() {
     if (!el.viewer) return;
@@ -754,10 +822,19 @@
     };
     var hash = CORE.stateToHash(hashState);
     var url = location.pathname + location.search + (hash ? '#' + hash : '');
-    try { history.replaceState(null, '', url); } catch (e) { /* file:// */ }
+    try {
+      /* 保留 Swup 写入的 history.state（source/index），只同步 URL，避免破坏前进后退 */
+      var current = history.state;
+      var nextState = current && typeof current === 'object'
+        ? Object.assign({}, current, { url: location.origin + url })
+        : current;
+      history.replaceState(nextState || null, '', url);
+    } catch (e) { /* file:// */ }
   }
 
   /* ----------------------------- listeners ------------------------------ */
+
+  function bindUi() {
 
   el.grid.addEventListener('click', function (event) {
     if (event.defaultPrevented || event.button !== 0 ||
@@ -844,7 +921,7 @@
   el.stage.addEventListener('pointercancel', endDrag);
   el.stage.addEventListener('pointerleave', endDrag);
 
-  document.addEventListener('keydown', function (event) {
+  on(document, 'keydown', function (event) {
     if (!viewer.open) return;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -917,7 +994,6 @@
   }
 
   /* search */
-  var searchTimer = 0;
   el.q.addEventListener('input', function () {
     window.clearTimeout(searchTimer);
     searchTimer = window.setTimeout(function () {
@@ -936,12 +1012,13 @@
     }
   });
 
-  window.addEventListener('resize', function () {
+  on(window, 'resize', function () {
     wall.max = window.innerWidth < 700 ? 4 : 6;
     schedule();
   }, { passive: true });
 
-  window.addEventListener('orientationchange', schedule, { passive: true });
+  on(window, 'orientationchange', schedule, { passive: true });
+  }
 
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"]/g, function (c) {
@@ -949,5 +1026,20 @@
     });
   }
 
-  boot();
+  window.HJGalleryPage = {
+    mount: mount,
+    destroy: destroy,
+    get active() { return mounted; }
+  };
+
+  function autoMount() {
+    if (!document.getElementById('gal-grid')) return;
+    mount();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', autoMount, { once: true });
+  } else {
+    autoMount();
+  }
 })();

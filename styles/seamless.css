@@ -1,0 +1,39 @@
+/* ==========================================================================
+   seamless.css — 软导航过渡（V4.5.3）
+   --------------------------------------------------------------------------
+   只在 archive.html <-> resources.html 的 Swup 软导航中生效：
+   内容容器 #swup 淡出/淡入 180ms，音频节点在 body 上不受影响。
+   普通整页跳转仍由 scripts/transition.js 处理。
+
+   Swup 类顺序：is-changing（全程）→ is-animating（离场）→ is-rendering（入场）。
+   入场规则写在离场之后，替换内容后立即回到 opacity:1，形成一次淡入。
+   ========================================================================== */
+
+#swup.transition-main {
+  opacity: 1;
+}
+
+html.is-changing #swup.transition-main {
+  will-change: opacity;
+  transition: opacity 180ms ease;
+}
+
+html.is-animating #swup.transition-main {
+  opacity: 0;
+}
+
+html.is-rendering #swup.transition-main {
+  opacity: 1;
+}
+
+/* 减少动态偏好：不做淡入淡出，直接切换（音频仍然连续） */
+@media (prefers-reduced-motion: reduce) {
+  html.is-changing #swup.transition-main {
+    transition: none;
+  }
+
+  html.is-animating #swup.transition-main,
+  html.is-rendering #swup.transition-main {
+    opacity: 1;
+  }
+}

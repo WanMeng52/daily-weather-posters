@@ -1,18 +1,21 @@
 /* ==========================================================================
-   HJ-POSTER · ambience.js —— 环境音 / 暗黑机能氛围音乐
-   无人声、长循环，用来托住整站的冷调空间感。
-   浏览器的自动播放策略不允许静默 autoplay，所以采用「首次手势引导」：
-   页面加载完成后在控制台标记 [ AUDIO READY ]，第一次 pointerdown / keydown
-   （包括点击 [ ENTER LAB ]）时才真正开始播放。
-   曲目：Scott Buckley（CC-BY 4.0）
-   署名：'Track' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+   HJ-POSTER · ambience.js —— 全站环境音（V4.5.3 单例控制器）
+   --------------------------------------------------------------------------
+   整站只允许一个 <audio> 实例，且它挂在 document.body，不在 #swup 内容容器
+   内：软导航只替换页面内容时，音乐不会被销毁，播放位置自然连续。
+
+   - 曲目 / 播放位置 / 音量 / 播放意图存 sessionStorage，跨整页跳转可恢复
+   - 浏览器不允许无声 autoplay：首次手势引导；恢复播放也只等一次手势
+   - #amb-toggle 可能在软导航后被替换，所以按钮用 document 级委托
+   - 曲目：Scott Buckley（CC-BY 4.0）
+     'Track' by Scott Buckley - released under CC-BY 4.0.
+     www.scottbuckley.com.au
    ========================================================================== */
 (function () {
   'use strict';
 
   if (window.HJ_AMBIENCE) return;
 
-  /* 3 首长音频：暗黑 ambient / 低照度 lo-fi，均有正式授权页 */
   var TRACKS = [
     {
       title: 'The Long Dark',
@@ -31,42 +34,118 @@
     }
   ];
 
-  var root = document.getElementById('ambience');
-  var button = document.getElementById('amb-toggle');
-  var stateEl = document.getElementById('amb-state');
+  var STORAGE_KEY = 'hj.ambience.v2';
+  var DEFAULT_VOLUME = 0.45;
+
+  /* ---------------------------- persisted state ---------------------------- */
+
+  function readStore() {
+    try {
+      var raw = window.sessionStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || typeof data !== 'object') return null;
+      return data;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  var saved = readStore() || {};
+  var index = clampIndex(saved.index);
+  var volume = typeof saved.volume === 'number' ? clampVolume(saved.volume) : DEFAULT_VOLUME;
+  var intent = !!saved.intent;              /* 用户是否表达过「想听」 */
+  var wasPlaying = !!saved.playing;         /* 上次离开页面时是否在播 */
+  var pendingSeek = typeof saved.time === 'number' && saved.time > 0 ? saved.time : 0;
+
+  function clampIndex(value) {
+    var n = parseInt(value, 10);
+    if (!isFinite(n)) n = 0;
+    return ((n % TRACKS.length) + TRACKS.length) % TRACKS.length;
+  }
+
+  function clampVolume(value) {
+    var n = Number(value);
+    if (!isFinite(n)) return DEFAULT_VOLUME;
+    return Math.min(1, Math.max(0, n));
+  }
+
+  var saveTimer = 0;
+  function save() {
+    window.clearTimeout(saveTimer);
+    saveTimer = 0;
+    try {
+      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+        index: index,
+        time: audio && isFinite(audio.currentTime) ? audio.currentTime : pendingSeek,
+        volume: volume,
+        intent: intent,
+        playing: status === 'PLAYING',
+        userPaused: status === 'MUTED'
+      }));
+    } catch (e) { /* 隐私模式下静默 */ }
+  }
+
+  function scheduleSave() {
+    if (saveTimer) return;
+    saveTimer = window.setTimeout(save, 1000);
+  }
+
+  /* ------------------------------- audio node ------------------------------ */
+
   var audio = document.getElementById('amb-audio');
-  if (!audio) return;
-
-  var index = 0;
-  var status = 'STANDBY';        // STANDBY | PLAYING | MUTED
-  var userWants = false;         // 用户是否表达过「想听」
-  var started = false;           // 首次播放是否已经成功过
-  var gestureBound = false;
-
-  audio.loop = false;
+  if (!audio) {
+    audio = document.createElement('audio');
+    audio.id = 'amb-audio';
+  }
   audio.preload = 'none';
-  audio.volume = 0.45;
+  audio.loop = false;
+  audio.volume = volume;
   audio.setAttribute('playsinline', '');
+  audio.setAttribute('aria-hidden', 'true');
+  audio.hidden = true;
+  audio.style.display = 'none';
+  /* 移出页面内容容器：软导航替换内容时音频节点必须存活 */
+  document.body.appendChild(audio);
+
+  var status = 'STANDBY';                    /* STANDBY | PLAYING | MUTED */
+  var gestureBound = false;
+  var resumeOnGesture = intent && wasPlaying;
+  var seekApplied = false;
+
+  var root = null;
+  var button = null;
+  var stateEl = null;
 
   function track() { return TRACKS[index % TRACKS.length]; }
 
-  function setStatus(next) {
-    status = next;
-    if (stateEl) stateEl.textContent = next;
+  /* ------------------------------- rendering ------------------------------ */
+
+  function paint() {
+    root = document.getElementById('ambience');
+    button = document.getElementById('amb-toggle');
+    stateEl = document.getElementById('amb-state');
+
+    if (stateEl) stateEl.textContent = status;
     if (root) {
-      root.classList.toggle('is-playing', next === 'PLAYING');
-      root.classList.toggle('is-muted', next === 'MUTED');
-      root.setAttribute('data-status', next.toLowerCase());
+      root.classList.toggle('is-playing', status === 'PLAYING');
+      root.classList.toggle('is-muted', status === 'MUTED');
+      root.setAttribute('data-status', status.toLowerCase());
     }
     if (button) {
-      button.setAttribute('aria-pressed', next === 'PLAYING' ? 'true' : 'false');
-      button.setAttribute('aria-label', next === 'PLAYING'
+      button.setAttribute('aria-pressed', status === 'PLAYING' ? 'true' : 'false');
+      button.setAttribute('aria-label', status === 'PLAYING'
         ? '暂停环境音 / Pause ambience'
         : '播放环境音 / Play ambience');
-      button.setAttribute('title', next === 'PLAYING'
+      button.setAttribute('title', status === 'PLAYING'
         ? ('正在播放 / Now playing: ' + track().title + ' — ' + track().credit)
         : ('播放环境音 / Play ambience — ' + track().title + ' · ' + track().credit));
     }
+  }
+
+  function setStatus(next) {
+    status = next;
+    paint();
     try {
       document.dispatchEvent(new CustomEvent('hj:ambience', {
         detail: {
@@ -75,35 +154,49 @@
           title: track().title,
           index: index,
           total: TRACKS.length,
+          volume: volume,
+          time: audio.currentTime || 0,
           credit: track().credit
         }
       }));
-    } catch (e) { /* 老浏览器没有 CustomEvent 时静默 */ }
+    } catch (e) { /* 老浏览器无 CustomEvent 时静默 */ }
+    save();
   }
 
-  function loadTrack(i, autoplay) {
-    index = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
-    audio.src = track().url;
-    if (autoplay) {
-      audio.load();
-      audio.play().catch(function () {
-        /* 仍被策略拦截：保持待机，下一次手势继续尝试 */
-        userWants = false;
-        setStatus('STANDBY');
-        bindGesture();
-      });
+  /* ------------------------------ playback -------------------------------- */
+
+  function ensureSource() {
+    var src = TRACKS[index].url;
+    if (audio.getAttribute('src') !== src) {
+      audio.setAttribute('src', src);
+      seekApplied = false;
+    }
+  }
+
+  function applyPendingSeek() {
+    if (seekApplied) return;
+    seekApplied = true;
+    if (pendingSeek > 0 && isFinite(audio.duration) && audio.duration > 0) {
+      try { audio.currentTime = Math.min(pendingSeek, Math.max(0, audio.duration - 1)); } catch (e) { /* noop */ }
     }
   }
 
   function play() {
-    userWants = true;
-    if (!audio.src) loadTrack(index, false);
+    intent = true;
+    ensureSource();
     if (audio.readyState === 0) audio.load();
-    var p = audio.play();
-    if (p && p.catch) {
-      p.catch(function (err) {
+
+    var result = audio.play();
+    if (result && typeof result.then === 'function') {
+      result.then(function () {
+        resumeOnGesture = false;
+        unbindGesture();
+        pendingSeek = 0;
+        setStatus('PLAYING');
+      }).catch(function (err) {
         if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
-          userWants = false;
+          /* 策略拦截：保持待机，等下一次手势；不强制 autoplay */
+          resumeOnGesture = true;
           setStatus('STANDBY');
           bindGesture();
         } else {
@@ -114,8 +207,9 @@
   }
 
   function pause() {
-    userWants = false;
+    intent = true;
     audio.pause();
+    resumeOnGesture = false;
     setStatus('MUTED');
   }
 
@@ -125,19 +219,49 @@
   }
 
   function next() {
-    var wasPlaying = status === 'PLAYING' || userWants;
-    loadTrack(index + 1, false);
-    if (wasPlaying) play();
+    var playing = status === 'PLAYING';
+    index = (index + 1) % TRACKS.length;
+    pendingSeek = 0;
+    audio.pause();
+    ensureSource();
+    audio.load();
+    if (playing) play();
+    else {
+      paint();
+      save();
+      dispatchState();
+    }
   }
 
-  /* 首次手势：只启动一次；按钮自己处理点击时跳过，避免双触发 */
-  function onFirstGesture(e) {
-    if (!userWants && !started) {
-      var t = e && e.target;
-      if (t && t.closest && (t.closest('#amb-toggle') || t.closest('#sq-music'))) return;
-      /* started 只在 play 事件里置真：首次被策略或网络拦截时还能继续重试 */
-      play();
+  function dispatchState() {
+    try {
+      document.dispatchEvent(new CustomEvent('hj:ambience', {
+        detail: {
+          playing: status === 'PLAYING',
+          status: status,
+          title: track().title,
+          index: index,
+          total: TRACKS.length,
+          volume: volume,
+          time: audio.currentTime || 0,
+          credit: track().credit
+        }
+      }));
+    } catch (e) { /* noop */ }
+  }
+
+  /* -------------------------- first-gesture resume ------------------------ */
+
+  function onFirstGesture(event) {
+    if (!resumeOnGesture) return;
+    var target = event && event.target;
+    if (target && target.closest && (target.closest('#amb-toggle') ||
+        target.closest('#sq-music') || target.closest('[data-hj-audio-toggle]'))) {
+      return;
     }
+    if (!audio.paused) return;
+    pendingSeek = audio.currentTime || pendingSeek;
+    play();
   }
 
   function bindGesture() {
@@ -158,58 +282,103 @@
     document.removeEventListener('keydown', onFirstGesture, { capture: true });
   }
 
+  /* ------------------------------ DOM events ------------------------------ */
+
   audio.addEventListener('play', function () {
-    started = true;
+    resumeOnGesture = false;
     unbindGesture();
     setStatus('PLAYING');
   });
 
-  audio.addEventListener('pause', function () {
-    /* 曲目切换时会触发 pause，此时不要让 UI 闪到 MUTED */
-    if (audio.ended) return;
-    if (status === 'PLAYING') setStatus('MUTED');
+  audio.addEventListener('playing', function () {
+    setStatus('PLAYING');
   });
 
-  audio.addEventListener('playing', function () { setStatus('PLAYING'); });
+  audio.addEventListener('pause', function () {
+    if (audio.ended) return;
+    /* 切换曲目时会短暂 pause，避免 UI 闪成 MUTED */
+    if (status === 'PLAYING' && !audio.seeking) setStatus('MUTED');
+  });
+
+  audio.addEventListener('loadedmetadata', applyPendingSeek);
 
   audio.addEventListener('ended', function () {
     /* 一首结束自动接下一首，形成不中断的环境音 */
-    loadTrack(index + 1, true);
+    next();
   });
 
   audio.addEventListener('error', function () {
-    if (!audio.src) return;
+    if (!audio.getAttribute('src')) return;
     console.warn('[ AMBIENCE ] 音频加载失败，稍后重试：', track().url);
-    userWants = false;
-    started = false;
+    resumeOnGesture = true;
     setStatus('STANDBY');
     bindGesture();
   });
 
-  if (button) {
-    button.addEventListener('click', function (e) {
-      e.preventDefault();
+  audio.addEventListener('timeupdate', scheduleSave);
+  audio.addEventListener('volumechange', save);
+  window.addEventListener('pagehide', save);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') save();
+  });
+
+  /* 按钮委托：软导航后 #amb-toggle 是新的节点，监听器不必重绑 */
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!target || !target.closest) return;
+    var toggleBtn = target.closest('#amb-toggle, [data-hj-audio-toggle]');
+    if (toggleBtn) {
+      event.preventDefault();
       toggle();
-    });
-    button.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-        e.preventDefault();
-        toggle();
+      return;
+    }
+    var enter = target.closest('#force-enter-btn');
+    if (enter && status !== 'PLAYING') play();
+  });
+
+  document.addEventListener('keydown', function (event) {
+    var target = event.target;
+    if (!target || !target.closest) return;
+    if (!target.closest('#amb-toggle, [data-hj-audio-toggle]')) return;
+    if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+      event.preventDefault();
+      toggle();
+    }
+  });
+
+  /* 软导航完成后重新挂接新 DOM 上的状态，并清掉内容容器里的惰性 audio */
+  function syncDom() {
+    var stray = document.querySelectorAll('#amb-audio');
+    for (var i = 0; i < stray.length; i += 1) {
+      if (stray[i] !== audio) {
+        if (stray[i].parentNode) stray[i].parentNode.removeChild(stray[i]);
       }
-    });
+    }
+    var legacy = document.querySelectorAll('#sq-audio');
+    for (var j = 0; j < legacy.length; j += 1) {
+      if (legacy[j].parentNode) legacy[j].parentNode.removeChild(legacy[j]);
+    }
+    paint();
+    dispatchState();
   }
 
-  /* [ ENTER LAB ] 是首次手势的最佳入口：点击即开始，同时保留全屏任意点击兜底 */
-  var enter = document.getElementById('force-enter-btn');
-  if (enter) {
-    enter.addEventListener('click', function () {
-      if (status !== 'PLAYING') play();
-    });
-  }
+  document.addEventListener('hj:page:mounted', syncDom);
+  document.addEventListener('swup:page:view', syncDom);
 
-  loadTrack(0, false);
-  setStatus('STANDBY');
-  bindGesture();
+  /* 用户首次可见手势后，若上次是播放状态则续播（只等一次手势） */
+  if (resumeOnGesture) bindGesture();
+
+  /* -------------------------------- init ---------------------------------- */
+
+  ensureSource();
+  audio.volume = volume;
+  if (pendingSeek > 0) {
+    /* preload=none 时 metadata 不下载，等真正播放时再 seek */
+    seekApplied = false;
+  }
+  paint();
+  setStatus(resumeOnGesture ? 'STANDBY' : (saved.userPaused ? 'MUTED' : 'STANDBY'));
 
   console.log('[ AUDIO READY ]');
   console.log('[ AMBIENCE ] ' + TRACKS.map(function (t) { return t.title; }).join(' · '));
@@ -219,10 +388,19 @@
     get playing() { return status === 'PLAYING'; },
     get status() { return status; },
     get track() { return track(); },
+    get time() { return audio.currentTime || 0; },
+    get volume() { return volume; },
     tracks: TRACKS,
     play: play,
     pause: pause,
     toggle: toggle,
-    next: next
+    next: next,
+    setVolume: function (value) {
+      volume = clampVolume(value);
+      audio.volume = volume;
+      save();
+      dispatchState();
+    },
+    sync: syncDom
   };
 })();

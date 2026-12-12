@@ -29,6 +29,9 @@
     if (url.origin !== location.origin) return;
     // 纯锚点跳转不做淡出
     if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+    // 软导航页面交给 Swup（保持音频连续），这里不再淡出抢跳转
+    if (window.HJ_SOFTNAV && window.HJ_SOFTNAV.handles(url.href)) return;
+    if (a.hasAttribute('data-no-swup')) return;
 
     e.preventDefault();
     if (reduced) { location.href = url.href; return; }

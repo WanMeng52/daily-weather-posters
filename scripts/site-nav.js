@@ -33,7 +33,11 @@
 
   function boot() {
     markActive();
+    document.addEventListener('hj:page:mounted', markActive);
   }
+
+  /* 软导航只替换 #swup，站点导航常驻，需要手动刷新高亮 */
+  window.HJ_SITE_NAV = { refresh: markActive };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot, { once: true });

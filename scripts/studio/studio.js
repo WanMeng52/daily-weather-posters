@@ -1911,8 +1911,15 @@ let activeStudio = null;
 
 function mount() {
   const root = document.querySelector('[data-studio-root]');
-  if (!root || activeStudio) return;
+  if (!root || activeStudio) return null;
   activeStudio = initStudio(root);
+  return activeStudio;
+}
+
+function unmount() {
+  if (!activeStudio) return;
+  try { activeStudio.destroy(); } catch (e) { /* 单个控件清理失败不应阻断页面切换 */ }
+  activeStudio = null;
 }
 
 if (document.readyState === 'loading') {
@@ -1921,4 +1928,5 @@ if (document.readyState === 'loading') {
   mount();
 }
 
-export { initStudio };
+export { initStudio, mount as mountStudio, unmount as unmountStudio };
+
