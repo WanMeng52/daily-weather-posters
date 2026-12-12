@@ -4,7 +4,7 @@
    ========================================================================== */
 
 :root {
-  --site-nav-h: 58px;
+  --site-nav-h: 60px;
   --site-nav-mono: "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
 }
 
@@ -206,7 +206,9 @@ html {
 
 /* 详情页：常驻导航下移浮动控件，并扣回导航占位，避免出现多余滚动 */
 body.detail-page.has-site-nav .viewer {
-  min-height: calc(100vh - var(--site-nav-h));
+  height: calc(100vh - var(--site-nav-h));
+  height: calc(100dvh - var(--site-nav-h));
+  min-height: 0;
 }
 
 body.detail-page.has-site-nav a.back,

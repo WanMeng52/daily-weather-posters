@@ -12,7 +12,7 @@
   right: max(24px, env(safe-area-inset-right, 0px));
   bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) + 24px));
   left: auto;
-  z-index: 2147483647;
+  z-index: 300;
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -157,7 +157,7 @@ body.has-quickbar #ambience .amb-status {
 /* 首屏 / 封面打开时，控制栏压在最上层（首屏层见 cover.css） */
 body.cover-open .site-quickbar,
 body.boot-open .site-quickbar {
-  z-index: 2147483647;
+  z-index: 320;
 }
 
 /* 有系统日志的页面：控制栏固定在右下角，但整体抬到日志上方，避免相互遮挡 */

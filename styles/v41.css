@@ -18,7 +18,7 @@
    ========================================================================== */
 
 :root {
-  --site-nav-h: 64px;
+  --site-nav-h: 60px;
   --content-max: 1440px;
   --v41-line: var(--line);
   --v41-panel: var(--panel);
@@ -59,13 +59,13 @@ body::after {
   background-image:
     linear-gradient(90deg, var(--line-soft, rgba(245, 245, 245, .07)) 1px, transparent 1px);
   background-size: calc(100vw / 12) 100%;
-  opacity: .5;
+  opacity: .24;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%);
 }
 
 @media (max-width: 720px) {
-  body::after { background-size: calc(100vw / 6) 100%; opacity: .32; }
+  body::after { background-size: calc(100vw / 6) 100%; opacity: .16; }
 }
 
 body > * { position: relative; }
@@ -103,27 +103,16 @@ header::after {
   position: absolute;
   left: 0;
   bottom: -1px;
-  width: clamp(48px, 8vw, 120px);
-  height: 2px;
+  width: clamp(36px, 5vw, 72px);
+  height: 1px;
   background: var(--accent);
   z-index: 2;
 }
 
-/* barcode rule — the industrial tell, only on the index masthead */
+/* barcode rule retired in V4.5.1 — fewer instrument marks, more white space */
 .wrap > header::before {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 16px;
-  width: clamp(64px, 10vw, 148px);
-  height: 9px;
-  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 4px);
-  opacity: .55;
-  pointer-events: none;
-}
-
-@media (max-width: 720px) {
-  .wrap > header::before { display: none; }
+  content: none;
+  display: none;
 }
 
 .top,
@@ -160,11 +149,11 @@ header::after {
   gap: 8px;
   padding: 5px 10px;
   border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--panel) 52%, transparent);
+  background: color-mix(in srgb, var(--panel) 42%, transparent);
   color: var(--ink);
   font-family: var(--v4-mono);
-  font-size: 9px;
-  letter-spacing: .2em;
+  font-size: 10px;
+  letter-spacing: .16em;
   line-height: 1.4;
   text-transform: uppercase;
 }
@@ -174,7 +163,7 @@ header::after {
   width: 5px;
   height: 5px;
   background: var(--accent);
-  animation: flicker 3.4s steps(1, end) infinite;
+  opacity: .9;
 }
 
 /* ---------- hero type ---------- */
@@ -334,7 +323,7 @@ header h1 img {
 /* ---------- gallery cards (index) ---------- */
 
 .grid {
-  gap: clamp(36px, 4.6vw, 64px) clamp(16px, 1.8vw, 26px);
+  gap: clamp(30px, 3.6vw, 48px) clamp(16px, 1.8vw, 26px);
 }
 
 .card {
@@ -357,7 +346,7 @@ a.card::before {
 
 a.card:hover::before { opacity: 1; }
 
-.card:hover { transform: translateY(-5px); }
+.card:hover { transform: translateY(-3px); }
 
 .shot {
   border: 1px solid var(--line);
@@ -378,8 +367,8 @@ a.card:hover::before { opacity: 1; }
   border-top: 0;
   background: var(--panel);
   font-family: var(--v4-mono);
-  font-size: 10px;
-  letter-spacing: .1em;
+  font-size: 11px;
+  letter-spacing: .08em;
   transition: border-color .3s var(--v4-ease), background-color .3s var(--v4-ease);
 }
 
@@ -389,14 +378,14 @@ a.card:hover::before { opacity: 1; }
 }
 
 .cap b {
-  font-size: 12px;
-  letter-spacing: .06em;
+  font-size: 13px;
+  letter-spacing: .04em;
 }
 
 .cap .mch {
-  padding: 2px 5px;
-  font-size: 9px;
-  letter-spacing: .14em;
+  padding: 2px 6px;
+  font-size: 9.5px;
+  letter-spacing: .12em;
 }
 
 .card .tag {
@@ -482,8 +471,8 @@ a.card:hover::before { opacity: 1; }
 .navsel > span {
   color: var(--dim);
   font-family: var(--v4-mono);
-  font-size: 9px;
-  letter-spacing: .24em;
+  font-size: 10.5px;
+  letter-spacing: .18em;
 }
 
 .navsel select {
@@ -493,8 +482,8 @@ a.card:hover::before { opacity: 1; }
   background-color: transparent;
   color: var(--ink);
   font-family: var(--v4-mono);
-  font-size: 10px;
-  letter-spacing: .14em;
+  font-size: 11px;
+  letter-spacing: .1em;
   transition: border-color .25s, color .25s;
 }
 
@@ -515,14 +504,14 @@ a.card:hover::before { opacity: 1; }
 
 .navsearch .qpre {
   color: var(--accent);
-  font-size: 9px;
-  letter-spacing: .16em;
+  font-size: 10px;
+  letter-spacing: .14em;
 }
 
 .navsearch input {
   padding-left: 8px;
-  font-size: 11px;
-  letter-spacing: .08em;
+  font-size: 12.5px;
+  letter-spacing: .06em;
 }
 
 .navsearch:focus-within {
@@ -532,7 +521,7 @@ a.card:hover::before { opacity: 1; }
 
 .topnav {
   gap: clamp(18px, 2.6vw, 34px);
-  margin: 0 0 34px;
+  margin: 0 0 28px;
   padding-top: 20px;
 }
 
@@ -544,8 +533,8 @@ footer {
   border-top: 1px solid var(--line);
   color: var(--mute);
   font-family: var(--v4-mono);
-  font-size: 10px;
-  line-height: 1.8;
+  font-size: 11px;
+  line-height: 1.75;
   letter-spacing: .16em;
   text-transform: uppercase;
 }
@@ -557,8 +546,8 @@ footer a:hover { color: var(--accent); }
 .legalnote {
   max-width: 92ch;
   color: var(--dim);
-  font-size: 9px;
-  line-height: 2;
+  font-size: 10px;
+  line-height: 1.9;
   letter-spacing: .08em;
 }
 

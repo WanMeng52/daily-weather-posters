@@ -45,46 +45,49 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  width: min(100%, 720px);
   text-align: center;
   font-family: var(--t-mono);
   text-transform: uppercase;
 }
 
 .tarot-head .tarot-kicker {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
-  letter-spacing: .28em;
+  letter-spacing: .22em;
   color: var(--accent-color, #CCFF00);
-  opacity: .85;
+  opacity: .9;
 }
 
 .tarot-head .tarot-title {
   font-family: var(--v4-display, var(--black, "Arial Black", sans-serif));
-  font-size: clamp(15px, 1.5vw, 18px);
-  font-weight: 900;
-  line-height: 1.16;
-  letter-spacing: .02em;
+  font-size: clamp(20px, 2.1vw, 28px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: .005em;
   color: var(--ink);
+  text-wrap: balance;
 }
 
 .tarot-head .tarot-hint {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.6;
-  letter-spacing: .2em;
-  color: var(--t-dim);
+  letter-spacing: .14em;
+  color: var(--t-silver-2);
+  opacity: .8;
 }
 
 .tarot-fresh {
-  min-height: 14px;
+  min-height: 16px;
   margin: 2px 0 0;
   font-family: var(--t-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
-  letter-spacing: .14em;
+  letter-spacing: .12em;
   text-align: center;
   text-transform: uppercase;
-  color: var(--t-silver-3);
+  color: var(--t-dim);
 }
 
 .tarot-fresh[data-state="today"] {

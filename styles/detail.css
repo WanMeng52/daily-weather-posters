@@ -64,7 +64,7 @@ a.back:hover {
    notes column scrolls on its own instead of stretching the layout. */
 .viewer {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
   height: 100vh;
   height: 100dvh;
   min-height: 0;
@@ -82,15 +82,15 @@ a.back:hover {
   overflow: hidden;
   cursor: zoom-in;
   background:
-    repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 80px),
-    repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 80px);
+    repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 1px, transparent 1px 80px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.022) 0 1px, transparent 1px 80px);
 }
 /* The box is the available stage area; scripts/poster-frame.js contains the
    fixed 560 × 995.56 canvas inside it, so the poster is always fully visible
    at its original proportion (no crop, no internal scroll, no reflow). */
 .frame {
   position: absolute;
-  inset: 76px clamp(16px, 3vw, 52px) 26px;
+  inset: 64px clamp(16px, 3vw, 52px) 20px;
   overflow: hidden;
   background: transparent;
   border: 0;
@@ -137,7 +137,7 @@ a.back:hover {
 .notes {
   background: transparent;
   border-left: 1px solid var(--line);
-  padding: 92px 34px 40px;
+  padding: 64px 32px 72px;
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -150,10 +150,10 @@ a.back:hover {
   align-items: center;
   gap: 10px;
   font-family: var(--mono);
-  font-size: 13px;
-  letter-spacing: .26em;
+  font-size: 12px;
+  letter-spacing: .22em;
   color: var(--mute);
-  opacity: .65;
+  opacity: 1;
 }
 .notes-head .dot {
   width: 6px; height: 6px;
@@ -336,7 +336,7 @@ button.cta-btn.is-busy{transform:none}
 .act:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 16px -8px var(--accent); }
 
 .likebar {
-  position: fixed; right: 18px; bottom: 18px; z-index: 55;
+  position: fixed; right: 24px; bottom: 88px; z-index: 55;
   display: grid; place-items: center; width: 42px; height: 42px; padding: 0;
   color: var(--ink);
   background: rgba(10, 11, 12, .72); border: 1px solid var(--line); backdrop-filter: blur(8px);
@@ -381,6 +381,7 @@ button.cta-btn.is-busy{transform:none}
   .notes dd.rules { font-size: 12px; }
   a.back { top: 10px; left: 10px; padding: 7px 11px; font-size: 12px; }
   a.back em { font-size: 13px; }
+  .likebar { right: 16px; bottom: 80px; }
   .hint { font-size: 12px; }
   .teach-v { font-size: 13.5px; }
   .teach .rules { font-size: 13px; }
