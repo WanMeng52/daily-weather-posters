@@ -1,24 +1,28 @@
 #!/usr/bin/env node
 /**
- * publish_api.mjs — 用 GitHub REST API 发布工作区内容。
- * 用途：github.com:443 的 git 通道在部分网络下不可用（Recv failure / curl 28），
- *       api.github.com 仍可访问时，走 blobs → trees → commits → refs 完成发布。
- * 用法: node scripts/publish_api.mjs [--msg="..."]
- * 亦可被 import: await publish('commit message')
+ * publish_api.mjs — 显式文件清单的 GitHub REST 发布通道（V5.1.3）
+ *
+ * 安全变更：
+ *  - 取消全工作区递归扫描；没有显式文件清单就拒绝发布。
+ *  - 只上传调用方点名的文件，防止绕过 Git 暂存守卫发布源码 / 临时文件。
+ *  - 不再被 ai_team_pipeline.mjs 自动调用；GitHub Actions 是唯一自动发布通道。
+ *
+ * 用法:
+ *   node scripts/publish_api.mjs --files=archive/poster_20261212.html,manifest.json [--msg="..."]
+ *
+ * 亦可被 import: await publish('message', ['archive/x.html', 'manifest.json'])
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, dirname, relative, sep } from 'node:path';
+import { readFileSync, statSync } from 'node:fs';
+import { join, dirname, isAbsolute, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /* Token 优先读环境变量（CI / 本地 shell 均适用），其次读仓库外的工作区 .keys；
-   不再硬编码任何绝对盘符路径。 */
+   任何日志与报错都不会输出 token 内容。 */
 const TOKEN_FILE = process.env.GH_TOKEN_FILE
   || join(ROOT, '..', '.keys', 'gh_token');
 const REPO = process.env.GH_REPO || 'WanMeng52/daily-weather-posters';
 const BRANCH = 'main';
-const SKIP_DIRS = new Set(['.git', '_pv', 'node_modules', '.c-qa', '.c-pv']);
-const SKIP_FILE = /^(measure_.*\.html|dom_.*\.txt|.*\.log|.*\.bat)$|^\.c-/;
 
 const api = async (token, method, path, body) => {
   const res = await fetch(`https://api.github.com${path}`, {
@@ -38,39 +42,58 @@ const api = async (token, method, path, body) => {
   return txt ? JSON.parse(txt) : null;
 };
 
-function walk(dir, out = []) {
-  for (const name of readdirSync(dir)) {
-    if (SKIP_DIRS.has(name) || SKIP_FILE.test(name)) continue;
-    const full = join(dir, name);
-    const rel = relative(ROOT, full).split(sep).join('/');
-    const st = statSync(full);
-    if (st.isDirectory()) walk(full, out);
-    else if (/\.(html|css|js|mjs|json|md|svg|txt|zip|ico|png|jpg|jpeg|webp|yml|yaml)$/i.test(name) && st.size < 8 * 1024 * 1024) {
-      out.push({ full, rel });
+/**
+ * 校验并规范化显式文件清单。不接受空清单、绝对路径、`..` 越界或目录。
+ * @param {string[]} files
+ * @returns {string[]} repo-relative posix paths
+ */
+export function normalizeFiles(files) {
+  if (!Array.isArray(files) || !files.length) {
+    throw new Error('publish_api 已禁用全目录发布：必须显式提供文件清单（--files=... 或 publish(msg, files)）');
+  }
+  const out = [];
+  const seen = new Set();
+  for (const raw of files) {
+    const p = String(raw || '').trim().replace(/\\/g, '/');
+    if (!p) throw new Error('publish_api: 文件清单包含空路径');
+    if (isAbsolute(p) || /^[a-z]:/i.test(p) || p.startsWith('/') || p.split('/').includes('..')) {
+      throw new Error(`publish_api: 非法路径（越界或绝对路径）· ${p}`);
     }
+    if (seen.has(p)) continue;
+    seen.add(p);
+
+    const abs = join(ROOT, p);
+    const rel = relative(ROOT, abs).split('\\').join('/');
+    if (!rel || rel.startsWith('..')) throw new Error(`publish_api: 路径越界 · ${p}`);
+    let st;
+    try {
+      st = statSync(abs);
+    } catch {
+      throw new Error(`publish_api: 文件不存在 · ${p}`);
+    }
+    if (!st.isFile()) throw new Error(`publish_api: 不是普通文件 · ${p}`);
+    out.push(p);
   }
   return out;
 }
 
-/* ── 网络容错：推送失败后等待重试，最多 3 次，仍失败则抛出明确报错 ── */
 const PUSH_RETRY = 3;
 const PUSH_RETRY_DELAY_MS = 30000;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function publishOnce(msg, token) {
+async function publishOnce(msg, token, files) {
   const ref = await api(token, 'GET', `/repos/${REPO}/git/ref/heads/${BRANCH}`);
   const parent = ref.object.sha;
   const baseCommit = await api(token, 'GET', `/repos/${REPO}/git/commits/${parent}`);
   const baseTree = baseCommit.tree.sha;
 
-  const files = walk(ROOT);
   const entries = [];
-  for (const f of files) {
+  for (const rel of files) {
     const blob = await api(token, 'POST', `/repos/${REPO}/git/blobs`, {
-      content: readFileSync(f.full).toString('base64'),
+      content: readFileSync(join(ROOT, rel)).toString('base64'),
       encoding: 'base64',
     });
-    entries.push({ path: f.rel, mode: '100644', type: 'blob', sha: blob.sha });
+    entries.push({ path: rel, mode: '100644', type: 'blob', sha: blob.sha });
   }
 
   const tree = await api(token, 'POST', `/repos/${REPO}/git/trees`, { base_tree: baseTree, tree: entries });
@@ -83,7 +106,9 @@ async function publishOnce(msg, token) {
   return { ok: true, commit: commit.sha, parent, files: entries.length, msg };
 }
 
-export async function publish(msg) {
+export async function publish(msg, files) {
+  const list = normalizeFiles(files); // 先校验清单，未授权时连 token 都不读
+
   const token = (process.env.GH_TOKEN || '').trim()
     || readFileSync(TOKEN_FILE, 'utf8').trim();
   if (!/^gh[pousr]_[A-Za-z0-9_]{20,}$/.test(token)) {
@@ -93,7 +118,7 @@ export async function publish(msg) {
   let lastErr = null;
   for (let attempt = 1; attempt <= PUSH_RETRY; attempt++) {
     try {
-      const r = await publishOnce(msg, token);
+      const r = await publishOnce(msg, token, list);
       r.attempts = attempt;
       return r;
     } catch (e) {
@@ -108,8 +133,18 @@ export async function publish(msg) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const msg = (process.argv.find(a => a.startsWith('--msg=')) || '').split('=').slice(1).join('=') || undefined;
-  publish(msg)
-    .then(r => console.log(JSON.stringify(r)))
-    .catch(e => { console.error('[publish_api] ' + e.message); process.exit(1); });
+  const msg = (process.argv.find((a) => a.startsWith('--msg=')) || '').split('=').slice(1).join('=') || undefined;
+  const files = [];
+  for (let i = 0; i < process.argv.length; i++) {
+    const hit = /^--files=(.*)$/.exec(process.argv[i]);
+    if (hit) files.push(...hit[1].split(',').map((s) => s.trim()).filter(Boolean));
+    if (process.argv[i] === '--file' && process.argv[i + 1]) files.push(process.argv[++i]);
+  }
+  if (!files.length) {
+    console.error('[publish_api] 已禁用全目录自动发布：请使用 --files=a.html,b.json 显式指定文件');
+    process.exit(2);
+  }
+  publish(msg, files)
+    .then((r) => console.log(JSON.stringify(r)))
+    .catch((e) => { console.error('[publish_api] ' + e.message); process.exit(1); });
 }

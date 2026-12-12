@@ -4,23 +4,21 @@
  *
  *   01 ART DIRECTOR  : 纯代码生成 archive/poster_YYYYMMDD.html 并更新 manifest（复用 generate_daily 引擎）
  *   02 COPYWRITER    : 读当天风格 → marketing/daily_post.txt（小红书语气，约 150 字）
- *   03 PUBLISHER     : 提交并发布到 GitHub（REST API 通道）
+ *   03 DONE          : 只生成海报与宣发文案；自动 REST 发布已停用（GitHub Actions 是唯一自动发布通道）
  *
  * 不依赖 Chrome / puppeteer / 无头浏览器 / 截图，不做环境检查。
  *
- * 用法: node scripts/ai_team_pipeline.mjs [--msg="..."]
+ * 用法: node scripts/ai_team_pipeline.mjs（仅生成；不会自动发布）
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { main as directDaily } from './generate_daily.mjs';
-import { publish } from './publish_api.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ARCDIR = join(ROOT, 'archive');
 const MKDIR = join(ROOT, 'marketing');
 const SITE = 'https://wanmeng52.github.io/daily-weather-posters/';
-const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
 const log = (role, msg) => console.log(`[${role}] ${msg}`);
 
 /* ── 01 ART DIRECTOR ───────────────────────────────────────────── */
@@ -97,27 +95,12 @@ function copywriter(res) {
   return file;
 }
 
-/* ── 03 PUBLISHER ──────────────────────────────────────────────── */
-async function publisher(res) {
-  const msg = arg('msg') || `pipeline: ${res.date} ${res.items[0].styleName}`;
-  try {
-    const r = await publish(msg);
-    log('PUBLISH', `commit ${r.commit.slice(0, 7)} · ${r.files} files · ${msg}`);
-    return true;
-  } catch (e) {
-    log('PUBLISH', `FAIL · ${e.message}`);
-    return false;
-  }
-}
-
 /* ── RUN ───────────────────────────────────────────────────────── */
 (async function main() {
-  log('PIPELINE', 'AI TEAM · director → copy → publish（纯 Node，无浏览器）');
+  log('PIPELINE', 'AI TEAM · director → copy（纯 Node，无浏览器）');
   const res = await artDirector();
   copywriter(res);
-  if (!(await publisher(res))) {
-    log('PIPELINE', `推送失败，请检查网络 · 今日海报已本地保存 ${res.files.map(f => `archive/${f}`).join(' · ')}，下次定时任务会自动重试`);
-    process.exit(1);
-  }
+  log('PIPELINE', '生成完成；自动 REST 发布已停用（V5.1.3）。发布请走 GitHub Actions，'
+    + '或在显式文件清单下运行 node scripts/publish_api.mjs --files=...');
   console.log('今日AI流水线作业完成，宣发文案已备好。');
 })().catch(e => { console.error('[PIPELINE] fatal · ' + (e.stack || e.message)); process.exit(1); });

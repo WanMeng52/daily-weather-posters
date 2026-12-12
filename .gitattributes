@@ -1,0 +1,11 @@
+# 换行规范：仅对未来的文本变更生效。
+# 不要在存量仓库执行 `git add --renormalize .`，避免全仓库换行重写。
+*.mjs   text eol=lf
+*.js    text eol=lf
+*.css   text eol=lf
+*.html  text eol=lf
+*.json  text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.md    text eol=lf
+*.sh    text eol=lf
