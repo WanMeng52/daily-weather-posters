@@ -9,10 +9,10 @@
    No external assets: every texture and every vertex is procedural.
    ========================================================================== */
 
-import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=461';
-import { PostPipeline } from './post.js?v=461';
-import * as SH from './shaders.js?v=461';
-import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=461';
+import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=462';
+import { PostPipeline } from './post.js?v=462';
+import * as SH from './shaders.js?v=462';
+import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=462';
 
 const THREE_SOURCES = [
   'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',
@@ -315,7 +315,7 @@ export class WeatherEngine {
     key.position.set(5, 7, 6);
     this.scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x8fdcff, 1.3);
+    const rim = new THREE.DirectionalLight(0x8fdcff, 0.95);
     rim.position.set(-6, 2, -4);
     this.scene.add(rim);
 
@@ -327,7 +327,7 @@ export class WeatherEngine {
     fill.position.set(-3, -4, 5);
     this.scene.add(fill);
 
-    const lime = new THREE.PointLight(0xccff00, 16, 16, 2);
+    const lime = new THREE.PointLight(0xccff00, 8, 10, 2);
     lime.position.set(1.6, 0.6, 2.2);
     this.scene.add(lime);
     this.limeLight = lime;
@@ -385,57 +385,29 @@ export class WeatherEngine {
     this.ringGroup.rotation.x = 0.06;
     this.world.add(this.ringGroup);
 
+    // Auxiliary instruments are deliberately sparse: one fine metal orbit and
+    // one lime hairline. The sculpture, not the machinery, must own the frame.
     this.metalMat = new THREE.MeshStandardMaterial({
-      color: 0x9aa3a8,
+      color: 0x8c959a,
       metalness: 1,
-      roughness: 0.2,
-      envMapIntensity: 2.4
+      roughness: 0.26,
+      envMapIntensity: 1.5
     });
 
     const ring = (radius, tube, rx, rz, mat) => {
-      const m = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 8, 220), mat);
+      const m = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 6, 160), mat);
       m.rotation.x = rx;
       m.rotation.z = rz;
       this.ringGroup.add(m);
       return m;
     };
-    // Distinct inclinations: each orbit is seen near-edge-on or near-face-on,
-    // so the rings read as separate instruments instead of one spring.
-    this.ringA = ring(1.92, 0.018, 1.32, 0.24, this.metalMat);
-    this.ringB = ring(2.24, 0.012, -0.30, 1.12, this.metalMat);
-    this.ringC = ring(2.62, 0.008, 0.74, -0.92, this.metalMat);
-    this.ringD = ring(3.04, 0.006, -1.15, 0.30, this.metalMat);
+
+    this.ringA = ring(2.35, 0.007, 1.32, 0.24, this.metalMat);
 
     this.accentRingMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color().setRGB(0.85, 1.5, 0.02)
+      color: new THREE.Color().setRGB(0.55, 0.95, 0.02)
     });
-    this.accentRing = ring(1.62, 0.005, 0.62, 1.35, this.accentRingMat);
-
-    // a second, ice-cool fibre ring for cross-colour
-    this.iceRingMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color().setRGB(0.35, 1.15, 1.45)
-    });
-    this.iceRing = ring(2.42, 0.004, -0.86, -1.24, this.iceRingMat);
-
-    const sats = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(0.036, 1),
-      new THREE.MeshStandardMaterial({ color: 0xd7dde0, metalness: 1, roughness: 0.14, envMapIntensity: 2.6 }),
-      16
-    );
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * TAU + i * 0.37;
-      const r = 1.95 + (i % 3) * 0.28;
-      dummy.position.set(Math.cos(a) * r, Math.sin(a * 1.7) * 1.5, Math.sin(a) * r);
-      dummy.rotation.set(i, a, i * 0.5);
-      dummy.scale.setScalar(0.72 + (i % 4) * 0.16);
-      dummy.updateMatrix();
-      sats.setMatrixAt(i, dummy.matrix);
-    }
-    sats.instanceMatrix.needsUpdate = true;
-    sats.frustumCulled = false;
-    this.ringGroup.add(sats);
-    this.sats = sats;
+    this.accentRing = ring(1.84, 0.0035, 0.52, 1.28, this.accentRingMat);
   }
 
   _buildGlass() {
@@ -456,17 +428,21 @@ export class WeatherEngine {
       }
     });
 
-    // One faint shell + one open shard. The sphere is deliberately weak: the
-    // sculpture and the metal should own the frame, glass only catches edges.
+    // One open glass arc + one shard. No closed bubble: the shell is a veil
+    // behind the blades that only catches the silhouette.
     const shellMat = base;
-    shellMat.uniforms.uOpacity.value = 0.40;
+    shellMat.uniforms.uOpacity.value = 0.30;
     this.glassMats.push(shellMat);
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(1.52, 56, 36), shellMat);
+    const shell = new THREE.Mesh(
+      new THREE.SphereGeometry(1.92, 48, 28, Math.PI * 0.14, Math.PI * 0.92, Math.PI * 0.30, Math.PI * 0.58),
+      shellMat
+    );
+    shell.rotation.set(0.08, 1.9, 0.12);
     shell.renderOrder = 25;
     this.world.add(shell);
 
     const shards = [
-      [1.66, 44, 30, 0.2, 1.45, 0.5, 1.05, 0.25, 1.1, 0.3, 0.50]
+      [1.62, 40, 26, 0.2, 1.25, 0.45, 0.85, 0.25, 2.3, 0.3, 0.26]
     ];
     shards.forEach((s) => {
       const mat = base.clone();
@@ -534,8 +510,8 @@ export class WeatherEngine {
   /** Build one vertex buffer for all ribbons. Keeps the V4 attribute contract
       so the fragment shader and fibre field continue to work. */
   _sculptureData(shape, form) {
-    const NU = 48;
-    const NV = 8;
+    const NU = 64;
+    const NV = 10;
     const DU = 1e-3;
     const nL = shape.length;
     const per = (NU + 1) * (NV + 1);
@@ -555,14 +531,14 @@ export class WeatherEngine {
     const center = (L, u, out) => {
       const flare = Math.pow(Math.max(Math.sin(Math.PI * u), 0), 0.62);
       const radius = L.radius * (0.36 + 0.70 * flare) *
-        (1 + 0.10 * Math.sin(u * 5.7 + L.phase * 2.1) + 0.045 * Math.sin(u * 10.3 + L.phase * 1.3));
+        (1 + 0.05 * Math.sin(u * 5.7 + L.phase * 2.1) + 0.02 * Math.sin(u * 10.3 + L.phase * 1.3));
       const swell = 1 + (form.swell - 0.82) * 0.20 * (flare - 0.45);
       const tight = 1 - form.windN * 0.10 * flare;
       const r = radius * swell * tight;
       const phi = L.phase + L.twist * u;
       const shear = (u - 0.5) * 0.9 + 0.08 * Math.sin(Math.PI * u);
       out[0] = Math.cos(phi) * r + form.leanX * L.lean * shear;
-      out[1] = (u - 0.5) * L.height + L.y0 + Math.sin(u * 7.0 + L.phase * 2.0) * 0.045 * L.warp;
+      out[1] = (u - 0.5) * L.height + L.y0 + Math.sin(u * 7.0 + L.phase * 2.0) * 0.030 * L.warp;
       out[2] = Math.sin(phi) * r + form.leanZ * L.lean * shear;
     };
 
@@ -617,19 +593,19 @@ export class WeatherEngine {
 
         const flare = Math.pow(Math.max(Math.sin(Math.PI * u), 0), 0.62);
         let halfW = L.width * (0.30 + 0.76 * flare) *
-          (1 + 0.07 * Math.sin(u * 8.4 + L.phase * 3.0));
-        halfW *= 1 - L.cut * Math.exp(-Math.pow((u - L.cutU) / 0.085, 2));
-        halfW = Math.max(0.032, halfW);
+          (1 + 0.035 * Math.sin(u * 8.4 + L.phase * 3.0));
+        halfW *= 1 - L.cut * Math.exp(-Math.pow((u - L.cutU) / 0.075, 2));
+        halfW = Math.max(0.028, halfW);
 
         for (let j = 0; j <= NV; j++) {
           const w = -1 + (2 * j) / NV;
           const cup = L.scoop * halfW * (w * w - 0.34) +
-            L.scoop * halfW * 0.10 * Math.sin(u * 17.0 + L.phase) * w;
+            L.scoop * halfW * 0.04 * Math.sin(u * 15.0 + L.phase) * w;
           let px = c0[0] + wdx * w * halfW + ndx * cup;
           let py = c0[1] + wdy * w * halfW + ndy * cup;
           let pz = c0[2] + wdz * w * halfW + ndz * cup;
 
-          const amp = 0.09 + 0.20 * form.warp;
+          const amp = 0.05 + 0.12 * form.warp;
           const n1 = vnoise(px * 0.82 + L.seed, py * 0.72, pz * 0.82 + k * 1.7);
           const n2 = vnoise(py * 1.55 + L.seed * 2.3, px * 1.05, pz * 1.05);
           px += (n1 - 0.5) * amp;
@@ -734,7 +710,7 @@ export class WeatherEngine {
      bright packets travelling outward. One LineSegments draw call. */
   _buildFibers() {
     const THREE = this.THREE;
-    const STRANDS = 16;
+    const STRANDS = 8;
     const STEPS = 40;
     const segs = STRANDS * STEPS;
     const pos = new Float32Array(segs * 2 * 3);
@@ -813,7 +789,7 @@ export class WeatherEngine {
         uLime: { value: new THREE.Color(0xccff00) }
       }
     });
-    this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26, 3), this.coreMat);
+    this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18, 3), this.coreMat);
     this.core.position.y = 0.05;
     this.core.renderOrder = 12;
     this.world.add(this.core);
@@ -822,13 +798,13 @@ export class WeatherEngine {
       map: this.softTexture,
       color: new THREE.Color(0x8fdcff),
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.14,
       depthWrite: false,
       blending: THREE.AdditiveBlending
     });
     this.glow = new THREE.Sprite(this.glowMat);
     this.glow.position.y = 0.05;
-    this.glow.scale.setScalar(2.1);
+    this.glow.scale.setScalar(1.55);
     this.glow.renderOrder = 9;
     this.world.add(this.glow);
   }
@@ -864,7 +840,7 @@ export class WeatherEngine {
       blending: THREE.AdditiveBlending,
       uniforms: {
         uTime: { value: 0 },
-        uSize: { value: 3.2 },
+        uSize: { value: 2.4 },
         uPixelRatio: { value: 1 },
         uTurb: { value: 0.8 },
         uFlow: { value: 0.9 },
@@ -1053,7 +1029,7 @@ export class WeatherEngine {
     }
 
     const pu = this.particlesMat.uniforms;
-    pu.uSize.value = 3.2 * form.psize;
+    pu.uSize.value = 2.4 * form.psize;
     pu.uTurb.value = form.turb * (0.6 + windU * 0.9);
     pu.uFlow.value = form.flow * (0.55 + windU * 1.15);
     pu.uWind.value = 0.2 + windU;
@@ -1066,7 +1042,7 @@ export class WeatherEngine {
       fu.uIce.value.copy(tint);
       fu.uLime.value.copy(accent);
       fu.uFlow.value = 0.55 + windU * 1.7;
-      fu.uGlow.value = 0.55 + form.fluid * 0.75;
+      fu.uGlow.value = 0.42 + form.fluid * 0.55;
     }
     if (this.fiberMat) {
       const fb = this.fiberMat.uniforms;
@@ -1074,8 +1050,8 @@ export class WeatherEngine {
       fb.uLime.value.copy(accent);
       fb.uLean.value.set(wf.leanX, wf.leanZ);
       fb.uSwell.value = wf.swell;
-      // 16 strands at 75% luminance: the flow interaction stays, the glare goes.
-      fb.uOpacity.value = (0.35 + form.fibre * 0.62) * 0.75;
+      // eight strands at low luminance: the flow interaction stays, the glare goes.
+      fb.uOpacity.value = (0.30 + form.fibre * 0.50) * 0.55;
     }
     if (this.coreMat) {
       this.coreMat.uniforms.uIce.value.copy(tint);
@@ -1084,7 +1060,7 @@ export class WeatherEngine {
     }
     if (this.glowMat) {
       this.glowMat.color.copy(tint);
-      this.glowMat.opacity = 0.26 * form.core;
+      this.glowMat.opacity = 0.12 * form.core;
     }
     if (this.glassMats) {
       this.glassMats.forEach((m) => {
@@ -1109,8 +1085,7 @@ export class WeatherEngine {
       this.fogMat.uniforms.uOpacity.value = (0.05 + humN * 0.045) * preset.fog * form.fog;
     }
     if (this.limeLight) this.limeLight.color.copy(accent);
-    if (this.accentRingMat) this.accentRingMat.color.copy(accent).multiplyScalar(1.6);
-    if (this.iceRingMat) this.iceRingMat.color.copy(tint).multiplyScalar(1.2);
+    if (this.accentRingMat) this.accentRingMat.color.copy(accent).multiplyScalar(0.75);
     if (this.shocks) {
       this.shocks.forEach((s) => s.mat.uniforms.uColor.value.copy(accent));
     }
@@ -1346,23 +1321,17 @@ export class WeatherEngine {
     if (this.glassMats) this.glassMats.forEach((m) => { m.uniforms.uTime.value = time; });
 
     if (this.ringA) {
-      // Each orbit keeps its own base inclination and its own rate: the rings
-      // never collapse into one plane, and the metal strikes new highlights.
+      // One slow metal orbit and one lime hairline: instruments, not decoration.
       const w = 1 + this.windU;
-      this.ringA.rotation.z = 0.24 + time * 0.045 * w;
-      this.ringB.rotation.z = 1.12 - time * 0.028 * w;
-      this.ringC.rotation.z = -0.92 + time * 0.016;
-      if (this.ringD) this.ringD.rotation.z = 0.30 - time * 0.010;
-      this.accentRing.rotation.z = 1.35 - time * 0.07;
-      if (this.iceRing) this.iceRing.rotation.z = -1.24 + time * 0.035;
-      this.sats.rotation.y = time * 0.06;
-      this.ringGroup.rotation.y = Math.sin(time * 0.13) * 0.14 + this.pt.x * 0.04;
-      this.ringGroup.rotation.x = 0.06 + Math.sin(time * 0.09) * 0.02 - this.pt.y * 0.02;
+      this.ringA.rotation.z = 0.24 + time * 0.022 * w;
+      this.accentRing.rotation.z = 1.28 - time * 0.030;
+      this.ringGroup.rotation.y = Math.sin(time * 0.09) * 0.08 + this.pt.x * 0.03;
+      this.ringGroup.rotation.x = 0.06 + Math.sin(time * 0.07) * 0.014 - this.pt.y * 0.014;
     }
     if (this.core) {
-      const beat = 1 + Math.sin(time * 1.9) * 0.04;
+      const beat = 1 + Math.sin(time * 1.9) * 0.035;
       this.core.scale.setScalar(beat);
-      this.glow.scale.setScalar(2.05 + Math.sin(time * 1.15) * 0.12);
+      this.glow.scale.setScalar(1.55 + Math.sin(time * 1.15) * 0.08);
     }
     this.world.rotation.z = Math.sin(time * 0.1) * 0.012;
     // a slow orbit of the whole installation: parallax without touching the

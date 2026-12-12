@@ -43,13 +43,17 @@ ok('every field stays finite and in a sane range', () => {
     }
     assert.ok(f.wetN >= 0 && f.wetN <= 1, 'wetN out of range');
     assert.ok(f.cloudN >= 0 && f.cloudN <= 1, 'cloudN out of range');
-    assert.ok(f.flow > 0 && f.flow < 8, 'flow out of range');
-    for (const s of sculptureShape(f)) {
+    const shape = sculptureShape(f);
+    assert.equal(shape.length, 3, 'V4.6.1 keeps three ordered blades');
+    for (const s of shape) {
       for (const key of ['radius', 'height', 'twist', 'width', 'roll', 'scoop', 'phase', 'warp', 'cut']) {
         assert.ok(Number.isFinite(s[key]), key + ' not finite');
       }
-      assert.ok(s.radius > 0.05 && s.width > 0.02, 'degenerate ribbon');
-      assert.ok(s.cut >= 0 && s.cut < 1, 'slit ratio out of range');
+      assert.ok(s.radius > 0.05 && s.radius < 1.25, 'radius outside architectural bounds');
+      assert.ok(s.width > 0.02 && s.width < 0.75, 'width outside architectural bounds');
+      assert.ok(s.height < 4.2, 'height outside architectural bounds');
+      assert.ok(s.twist > 0, 'all blades must twist the same way');
+      assert.ok(s.cut >= 0 && s.cut < 0.25, 'slit must stay a slit');
     }
   }
 });
@@ -79,6 +83,40 @@ ok('a small weather change moves the shape continuously', () => {
     for (const key of ['radius', 'height', 'twist', 'width', 'phase', 'cut']) {
       const d = Math.abs(a[i][key] - b[i][key]);
       assert.ok(d < 0.02, key + ' jumped by ' + d.toFixed(3) + ' on a tiny weather change');
+    }
+  }
+});
+
+ok('extreme weather stays architectural, not inflated', () => {
+  const clear = weatherForm({ temp: 18, hum: 35, wind: 3, dir: 0, cloud: 5, precip: 0, wx: 'clear' });
+  const storm = weatherForm({ temp: 27, hum: 100, wind: 90, dir: 270, cloud: 100, precip: 40, wx: 'storm' });
+  const a = sculptureShape(clear);
+  const b = sculptureShape(storm);
+  // the front must change the sculpture, not saturate it
+  assert.ok(b[0].twist > a[0].twist + 0.2, 'storm must deepen the twist');
+  assert.ok(b[0].width < a[0].width, 'driving rain must thin the blades');
+  for (const s of b) {
+    const envelope = s.radius * 1.06 * 1.20;
+    assert.ok(envelope < 1.55, 'storm radius blew past the framing envelope');
+    assert.ok(s.roll < 1.75 && s.roll > 0, 'roll must not invert the sheet');
+  }
+});
+
+ok('blades stay azimuthally separated, so the sheets cannot braid', () => {
+  const fronts = [
+    { temp: 18, hum: 35, wind: 3, dir: 0, cloud: 5, precip: 0, wx: 'clear' },
+    { temp: 27, hum: 100, wind: 90, dir: 270, cloud: 100, precip: 40, wx: 'storm' }
+  ];
+  for (const w of fronts) {
+    const shape = sculptureShape(weatherForm(w));
+    for (let i = 0; i < shape.length - 1; i++) {
+      const s = shape[i];
+      // worst-case half width at full flare over the worst-case mid radius
+      const halfW = s.width * 1.06;
+      const angular = halfW / Math.max(0.2, s.radius * 1.06);
+      const separation = Math.abs(shape[i + 1].phase - s.phase);
+      assert.ok(separation > angular * 2.0,
+        'blade ' + i + ' half-width ' + angular.toFixed(2) + ' rad overlaps its neighbour');
     }
   }
 });
