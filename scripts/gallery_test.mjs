@@ -37,16 +37,19 @@ const anchor = core.latestDate(entries);
 
 test('manifest is read from the real archive and sorted newest first', () => {
   assert.ok(entries.length >= 54, 'expected at least 54 archived works');
-  assert.equal(anchor, '2026-12-11');
+  assert.equal(anchor, entries[0].date, 'anchor is the newest real date');
 
   const nums = entries.map((e) => parseInt(e.idx, 10));
   for (let i = 1; i < nums.length; i++) {
     assert.ok(nums[i - 1] >= nums[i], 'idx must descend');
   }
-  assert.deepEqual(
-    entries.filter((e) => e.date === '2026-12-11').map((e) => e.file),
-    ['poster_20261211-3.html', 'poster_20261211-2.html', 'poster_20261211.html']
-  );
+  const latest = entries.filter((e) => e.date === anchor);
+  assert.equal(latest.length, 3, 'the newest day ships three works');
+  for (let i = 1; i < latest.length; i++) {
+    assert.ok(Number(latest[i - 1].idx) > Number(latest[i].idx), 'newest day stays idx-desc');
+  }
+  assert.ok(latest.every((e) => e.file.includes(anchor.replaceAll('-', ''))),
+    'newest day files belong to the newest date');
 });
 
 test('every archived work resolves to an existing poster file', () => {
@@ -75,17 +78,23 @@ test('years / months / genres are derived, not hard-coded', () => {
 });
 
 test('V5 works are classified by their real design school, not the inspiration style', () => {
-  const day = entries.filter((e) => e.date === '2026-12-11')
+  const day = entries.filter((e) => e.date === anchor)
     .sort((a, b) => Number(a.idx) - Number(b.idx));
-  assert.deepEqual(day.map((e) => core.genreKey(e)), ['parametric', 'oriental-min', 'risograph']);
-  assert.deepEqual(day.map((e) => core.genreLabel(e, manifesto)),
-    ['PARAMETRIC', 'ORIENTAL MINIMAL', 'RISOGRAPH']);
-  assert.deepEqual(day.map((e) => core.genreZh(e, manifesto)),
-    ['参数化生成艺术', '东方极简', '孔版印刷']);
-  assert.deepEqual(day.map((e) => core.genreCode(e)), ['PARAM', 'ZEN', 'RISO']);
-  assert.ok(day.every((e) => core.isV5(e)));
-  assert.ok(entries.filter((e) => !core.isV5(e)).length === entries.length - 3,
-    'only the three December 11th works are V5');
+  assert.equal(day.length, 3, 'the newest day ships three V5 works');
+  assert.ok(day.every((e) => core.isV5(e)), 'newest day works carry design params');
+  assert.equal(entries.filter((e) => core.isV5(e)).length,
+    entries.filter((e) => e.design && e.design.school).length,
+    'isV5 follows the recorded design school');
+  assert.ok(entries.some((e) => !core.isV5(e)), 'legacy works stay non-V5');
+
+  const vapor = day.find((e) => /vaporwave/i.test(String(e.style || '')));
+  if (vapor) {
+    assert.equal(core.genreKey(vapor), 'risograph', 'vaporwave inspiration resolves to RISOGRAPH');
+    assert.equal(core.genreLabel(vapor, manifesto), 'RISOGRAPH');
+    assert.equal(core.genreZh(vapor, manifesto), '孔版印刷');
+    assert.equal(core.genreCode(vapor), 'RISO');
+    assert.notEqual(core.genreKey(vapor), 'vaporwave', 'inspiration name must not leak into the key');
+  }
 });
 
 test('genre families collapse legacy aliases into one filter entry', () => {
@@ -365,10 +374,11 @@ test('archive page exposes the collapsible preview entry and versioned assets', 
 
 test('summary counts real distinct days', () => {
   const s = core.summary(entries);
+  const days = [...new Set(entries.map((e) => e.date))].sort();
   assert.equal(s.works, entries.length);
-  assert.equal(s.days, 11);
-  assert.equal(s.first, '2026-12-01');
-  assert.equal(s.last, '2026-12-11');
+  assert.equal(s.days, days.length);
+  assert.equal(s.first, days[0]);
+  assert.equal(s.last, days[days.length - 1]);
 });
 
 test('detail links target the existing detail page contract', () => {

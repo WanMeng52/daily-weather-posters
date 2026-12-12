@@ -110,10 +110,12 @@ test('daily copy is stable within the day and reshuffles across days', () => {
 
 test('weather line is derived from real entries and empty when absent', () => {
   const line = core.weatherLine(posters[0]);
+  const weather = posters[0].weather || {};
   assert.match(line, /阴/);
-  assert.match(line, /9\.9°/);
-  assert.match(line, /78%/);
-  assert.match(line, /风3/);
+  assert.ok(line.includes((Math.round(weather.temp * 10) / 10).toFixed(1) + '°'),
+    'temperature comes from the real entry');
+  assert.ok(line.includes(weather.hum + '%'), 'humidity comes from the real entry');
+  assert.ok(line.includes('风' + weather.wind), 'wind comes from the real entry');
   assert.equal(core.weatherLine(null), '');
   assert.equal(core.weatherLine({}), '');
   assert.match(core.weatherLine({ temp: 10, cond: '晴' }), /晴 · 10\.0°/);

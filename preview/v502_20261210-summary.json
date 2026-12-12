@@ -1,0 +1,166 @@
+{
+  "engine": "5.0.2",
+  "generatedAt": "2026-12-11T10:14:29.738Z",
+  "date": "2026-12-10",
+  "fixture": {
+    "temp": 6.4,
+    "feels": 5.1,
+    "hum": 78,
+    "wind": 9,
+    "max": 8.2,
+    "min": 4.1,
+    "code": 3,
+    "cond": "阴"
+  },
+  "source": "offline-fixture",
+  "note": "V5.0.2 静态结构预览；不是实机视觉验收，也未写入 archive/products/manifest/index。",
+  "slots": [
+    {
+      "slot": 1,
+      "style": "swiss",
+      "school": "swiss-intl",
+      "schoolZh": "瑞士国际主义",
+      "composition": "swiss-grid",
+      "artKind": "swiss-field",
+      "palette": "swiss-intl-weather",
+      "variant": 0,
+      "titlePx": 145,
+      "titleLines": [
+        "SWISS"
+      ],
+      "score": {
+        "total": 92,
+        "raw": 96.5,
+        "ceiling": 92,
+        "capped": true,
+        "kind": "static-structure",
+        "note": "静态结构估计；不是人工视觉评分，视觉验收由外部完成。",
+        "composition": 94.8,
+        "typography": 89,
+        "color": 100,
+        "school": 100,
+        "history": 100,
+        "weather": 100,
+        "completeness": 100
+      },
+      "candidates": 3,
+      "rejected": [
+        {
+          "variant": 3,
+          "hard": [
+            "duplicate-candidate-combo"
+          ]
+        }
+      ],
+      "weather": {
+        "temp": 6.4,
+        "hum": 78,
+        "wind": 9,
+        "sky": "overcast",
+        "season": "winter",
+        "term": "大雪 T+3"
+      },
+      "bytes": 26721,
+      "file": "E:\\Deepseek_wrok\\site\\preview\\v502_20261210-1.html",
+      "ok": true
+    },
+    {
+      "slot": 2,
+      "style": "constructivism",
+      "school": "constructivism",
+      "schoolZh": "构成主义",
+      "composition": "constructivist-axis",
+      "artKind": "constructivist-axis",
+      "palette": "constructivism-weather",
+      "variant": 0,
+      "titlePx": 108,
+      "titleLines": [
+        "USSR"
+      ],
+      "score": {
+        "total": 91,
+        "raw": 91,
+        "ceiling": 92,
+        "capped": false,
+        "kind": "static-structure",
+        "note": "静态结构估计；不是人工视觉评分，视觉验收由外部完成。",
+        "composition": 81.4,
+        "typography": 81.5,
+        "color": 97.6,
+        "school": 98,
+        "history": 100,
+        "weather": 100,
+        "completeness": 100
+      },
+      "candidates": 3,
+      "rejected": [
+        {
+          "variant": 3,
+          "hard": [
+            "duplicate-candidate-combo"
+          ]
+        }
+      ],
+      "weather": {
+        "temp": 6.4,
+        "hum": 78,
+        "wind": 9,
+        "sky": "overcast",
+        "season": "winter",
+        "term": "大雪 T+3"
+      },
+      "bytes": 9999,
+      "file": "E:\\Deepseek_wrok\\site\\preview\\v502_20261210-2.html",
+      "ok": true
+    },
+    {
+      "slot": 3,
+      "style": "oriental-min",
+      "school": "oriental-min",
+      "schoolZh": "东方极简",
+      "composition": "oriental-void",
+      "artKind": "ink-wash",
+      "palette": "oriental-min-weather",
+      "variant": 0,
+      "titlePx": 196,
+      "titleLines": [
+        "ZEN"
+      ],
+      "score": {
+        "total": 92,
+        "raw": 97.1,
+        "ceiling": 92,
+        "capped": true,
+        "kind": "static-structure",
+        "note": "静态结构估计；不是人工视觉评分，视觉验收由外部完成。",
+        "composition": 90.5,
+        "typography": 99.2,
+        "color": 99.9,
+        "school": 98,
+        "history": 100,
+        "weather": 100,
+        "completeness": 100
+      },
+      "candidates": 3,
+      "rejected": [
+        {
+          "variant": 3,
+          "hard": [
+            "duplicate-candidate-combo"
+          ]
+        }
+      ],
+      "weather": {
+        "temp": 6.4,
+        "hum": 78,
+        "wind": 9,
+        "sky": "overcast",
+        "season": "winter",
+        "term": "大雪 T+3"
+      },
+      "bytes": 14414,
+      "file": "E:\\Deepseek_wrok\\site\\preview\\v502_20261210-3.html",
+      "ok": true
+    }
+  ]
+}

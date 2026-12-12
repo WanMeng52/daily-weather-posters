@@ -1,0 +1,182 @@
+{
+  "date": "2026-12-11",
+  "remote": false,
+  "styles": [
+    {
+      "style": "risograph",
+      "file": "material_20261211-risograph.html",
+      "plan": "risograph",
+      "chosen": "editorial-grid/block-field",
+      "shown": "editorial-grid/block-field",
+      "chosenHasMaterial": true,
+      "composition": "editorial-grid",
+      "art": "block-field",
+      "score": 87.4,
+      "material": {
+        "id": "arch-minimal",
+        "role": "collage-cutout",
+        "category": "architecture",
+        "treatment": "halftone-duotone",
+        "source": "local-pool",
+        "safe": true,
+        "coverage": 0.27260470453241537,
+        "attribution": {
+          "source": "local-pool",
+          "license": "Unsplash License（已提交于仓库的本地素材板，离线可用）",
+          "pageUrl": "https://unsplash.com/photos/photo-1511818966892-d7d671e672a2",
+          "photoId": "photo-1511818966892-d7d671e672a2",
+          "author": null,
+          "authorNote": "旧版 CDN 流程只保存 photo id；作者名可在 Unsplash 页面按 id 查得"
+        }
+      },
+      "candidateMaterials": [
+        {
+          "id": "arch-minimal",
+          "role": "collage-cutout",
+          "treatment": "halftone-duotone",
+          "score": 87.4
+        },
+        {
+          "id": "obj-device",
+          "role": "collage-cutout",
+          "treatment": "halftone",
+          "score": 83.2
+        }
+      ],
+      "htmlBytes": 37742,
+      "remote": false
+    },
+    {
+      "style": "constructivism",
+      "file": "material_20261211-constructivism.html",
+      "plan": "constructivism",
+      "chosen": "constructivist-axis/constructivist-axis",
+      "shown": "constructivist-axis/constructivist-axis",
+      "chosenHasMaterial": true,
+      "composition": "constructivist-axis",
+      "art": "constructivist-axis",
+      "score": 89.1,
+      "material": {
+        "id": "obj-neon",
+        "role": "collage-cutout",
+        "category": "object",
+        "treatment": "posterize",
+        "source": "local-pool",
+        "safe": true,
+        "coverage": 0.27260470453241537,
+        "attribution": {
+          "source": "local-pool",
+          "license": "Unsplash License（已提交于仓库的本地素材板，离线可用）",
+          "pageUrl": "https://unsplash.com/photos/photo-1541701494587-cb58502866ab",
+          "photoId": "photo-1541701494587-cb58502866ab",
+          "author": null,
+          "authorNote": "旧版 CDN 流程只保存 photo id；作者名可在 Unsplash 页面按 id 查得"
+        }
+      },
+      "candidateMaterials": [
+        {
+          "id": "obj-neon",
+          "role": "collage-cutout",
+          "treatment": "posterize",
+          "score": 89.1
+        },
+        {
+          "id": "arch-interior",
+          "role": "collage-cutout",
+          "treatment": "posterize",
+          "score": 86.1
+        }
+      ],
+      "htmlBytes": 30059,
+      "remote": false
+    },
+    {
+      "style": "editorial",
+      "file": "material_20261211-editorial.html",
+      "plan": "editorial",
+      "chosen": "swiss-grid/swiss-field",
+      "shown": "swiss-grid/swiss-field",
+      "chosenHasMaterial": true,
+      "composition": "swiss-grid",
+      "art": "swiss-field",
+      "score": 92,
+      "material": {
+        "id": "arch-skyline",
+        "role": "hero-image",
+        "category": "architecture",
+        "treatment": "duotone-mute",
+        "source": "local-pool",
+        "safe": true,
+        "coverage": 0.4718875502008032,
+        "attribution": {
+          "source": "local-pool",
+          "license": "Unsplash License（已提交于仓库的本地素材板，离线可用）",
+          "pageUrl": "https://unsplash.com/photos/photo-1477959858617-67f85cf4f1df",
+          "photoId": "photo-1477959858617-67f85cf4f1df",
+          "author": null,
+          "authorNote": "旧版 CDN 流程只保存 photo id；作者名可在 Unsplash 页面按 id 查得"
+        }
+      },
+      "candidateMaterials": [
+        {
+          "id": "arch-skyline",
+          "role": "hero-image",
+          "treatment": "duotone-mute",
+          "score": 92
+        },
+        {
+          "id": "obj-device",
+          "role": "hero-image",
+          "treatment": "duotone-mute",
+          "score": 83.4
+        }
+      ],
+      "htmlBytes": 57823,
+      "remote": false
+    },
+    {
+      "style": "glitch-art",
+      "file": "material_20261211-glitch-art.html",
+      "plan": "glitch-art",
+      "chosen": "graphic-sculpture/halftone-gradient",
+      "shown": "graphic-sculpture/halftone-gradient",
+      "chosenHasMaterial": true,
+      "composition": "graphic-sculpture",
+      "art": "halftone-gradient",
+      "score": 81,
+      "material": {
+        "id": "abs-bluefield",
+        "role": "background-image",
+        "category": "abstract",
+        "treatment": "rgb-shift",
+        "source": "local-pool",
+        "safe": true,
+        "coverage": 1,
+        "attribution": {
+          "source": "local-pool",
+          "license": "Unsplash License（已提交于仓库的本地素材板，离线可用）",
+          "pageUrl": "https://unsplash.com/photos/photo-1444080748397-f442aa95c3e5",
+          "photoId": "photo-1444080748397-f442aa95c3e5",
+          "author": null,
+          "authorNote": "旧版 CDN 流程只保存 photo id；作者名可在 Unsplash 页面按 id 查得"
+        }
+      },
+      "candidateMaterials": [
+        {
+          "id": "abs-bluefield",
+          "role": "background-image",
+          "treatment": "rgb-shift",
+          "score": 81
+        },
+        {
+          "id": "abs-mist",
+          "role": "background-image",
+          "treatment": "rgb-shift",
+          "score": 80.7
+        }
+      ],
+      "htmlBytes": 87181,
+      "remote": false
+    }
+  ]
+}
