@@ -1,9 +1,11 @@
 /* ==========================================================================
-   V4.6.4 · WEATHER FORM / HELIX
+   V4.6.5 · WEATHER FORM / HELIX
    The sculpture must be re-sculpted by the weather, not merely recoloured.
    This module turns the live weather numbers into one continuous set of
    structural parameters, then into the three-ribbon helical shape table used
-   by the geometry builder. Pure math, no DOM, no THREE: testable in Node.
+   by the geometry builder. V4.6.5 additionally assigns each ribbon a metal
+   finish, so the particle field can inherit the shared axis and pitch.
+   Pure math, no DOM, no THREE: testable in Node.
    ========================================================================== */
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -106,12 +108,16 @@ export function weatherForm(w) {
 /* Three ribbons on one axis, exactly 120° apart, sharing turn count and
    height. Radii are staggered so the layers read in depth; `waist` is the
    mid-height radius and `flare` opens the two ends. Widths taper at the ends
-   but never close to a point, keeping the film continuous. */
+   but never close to a point, keeping the film continuous.
+   V4.6.5: `tone` is now a material selector, not a brightness multiplier —
+   0.30 black titanium, 1.00 cold silver, 0.58 smoked glass. The wide inner
+   sheet is the dark structural one, the mid sheet catches the key light, and
+   the thin outer sheet is the smoked layer. */
 const HELIX_HEIGHT = 4.06;
 const RIBBONS = [
-  { r: 1.02, width: 0.58, roll: 1.02, roll0: 0.08, scoop: 0.40, ph: 0, tone: 0.84, waist: 0.90, flare: 0.24, warp: 0.90 },
+  { r: 1.02, width: 0.58, roll: 1.02, roll0: 0.08, scoop: 0.40, ph: 0, tone: 0.30, waist: 0.90, flare: 0.24, warp: 0.90 },
   { r: 0.95, width: 0.44, roll: 1.22, roll0: -0.05, scoop: 0.34, ph: TAU / 3, tone: 1.00, waist: 0.92, flare: 0.27, warp: 0.84 },
-  { r: 1.06, width: 0.36, roll: 1.34, roll0: 0.13, scoop: 0.46, ph: (TAU * 2) / 3, tone: 0.26, waist: 0.88, flare: 0.21, warp: 0.80 }
+  { r: 1.06, width: 0.36, roll: 1.34, roll0: 0.13, scoop: 0.46, ph: (TAU * 2) / 3, tone: 0.58, waist: 0.88, flare: 0.21, warp: 0.80 }
 ];
 
 /** Continuous form → the three-ribbon helix table consumed by the builder. */

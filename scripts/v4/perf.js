@@ -9,19 +9,21 @@ export const TIER_ORDER = ['ECO', 'BALANCED', 'HIGH', 'ULTRA'];
 export const PRESETS = {
   ULTRA: {
     key: 'ULTRA', particles: 80000, maxDpr: 2, dprScale: 1,
-    dof: true, bloomOn: true, bloomMips: 2, bloom: .42, bloomThreshold: .86,
+    /* V4.6.5: a lower bloom budget and a threshold above 1.0, so only true HDR
+       highlights glow and the metal cannot flood the frame. */
+    dof: true, bloomOn: true, bloomMips: 2, bloom: .30, bloomThreshold: 1.02,
     chroma: .32, grain: .028,
     fog: 1, fogParticles: 36, shock: 3, label: 'ULTRA'
   },
   HIGH: {
     key: 'HIGH', particles: 32000, maxDpr: 1.6, dprScale: 1,
-    dof: false, bloomOn: true, bloomMips: 1, bloom: .38, bloomThreshold: .92,
+    dof: false, bloomOn: true, bloomMips: 1, bloom: .26, bloomThreshold: 1.08,
     chroma: .20, grain: .022,
     fog: .82, fogParticles: 26, shock: 3, label: 'HIGH'
   },
   BALANCED: {
     key: 'BALANCED', particles: 12000, maxDpr: 1.4, dprScale: 1,
-    dof: false, bloomOn: true, bloomMips: 1, bloom: .38, bloomThreshold: .94,
+    dof: false, bloomOn: true, bloomMips: 1, bloom: .24, bloomThreshold: 1.10,
     chroma: .10, grain: .014,
     fog: .66, fogParticles: 14, shock: 2, label: 'BALANCED'
   },

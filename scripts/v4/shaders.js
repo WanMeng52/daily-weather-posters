@@ -101,14 +101,14 @@ void main() {
   float n = snoise(vec3(p.x * 1.15, p.y * 2.35 - uTime * 0.021, uTime * 0.017));
   float band = smoothstep(0.16, 1.0, n) * exp(-r * 2.45);
   band *= 1.0 - smoothstep(0.55, 1.25, abs(p.y));
-  col += mix(uColorB, uColorC, 0.28) * band * 0.13 * uDensity;
+  col += mix(uColorB, uColorC, 0.18) * band * 0.10 * uDensity;
 
   // sparse ice dust; 1px points, no bloom hit at this intensity
   vec2 g = uv * vec2(168.0, 94.0);
   vec2 gi = floor(g);
   float h = hash21(gi);
   float star = smoothstep(0.075, 0.0, length(fract(g) - 0.5)) * step(0.972, h);
-  col += vec3(0.42, 0.66, 0.92) * star * (0.22 + 0.55 * hash21(gi + 9.13));
+  col += vec3(0.42, 0.66, 0.92) * star * (0.14 + 0.34 * hash21(gi + 9.13));
 
   gl_FragColor = vec4(col * uIntro, 1.0);
 }
@@ -137,10 +137,10 @@ void main() {
   float grid = 1.0 - smoothstep(0.0, 0.018, min(f.x, f.y));
   float glow = exp(-r * 0.82);
   float ring = 1.0 - smoothstep(0.0, 0.03, abs(r - 1.42 - sin(uTime * 0.32) * 0.06));
-  vec3 col = uColor * glow * 0.30;
-  col += uAccent * ring * 0.16;
+  vec3 col = uColor * glow * 0.24;
+  col += uAccent * ring * 0.09;
   col += uColor * grid * 0.05 * (1.0 - smoothstep(0.0, 9.0, r));
-  float alpha = (glow * 0.30 + grid * 0.045 + ring * 0.26) * (1.0 - smoothstep(3.4, 15.0, r));
+  float alpha = (glow * 0.26 + grid * 0.045 + ring * 0.14) * (1.0 - smoothstep(3.4, 15.0, r));
   gl_FragColor = vec4(col, alpha * uIntro);
 }
 `;
@@ -160,8 +160,9 @@ void main() {
 }
 `;
 
-/* Two-lobe fresnel: a wide cool sheen plus a hard thin rim, so the shell
-   reads as a glass silhouette instead of a milky bubble. */
+/* Smoked glass: three fresnel scales (silhouette, second surface, broad
+   absorption) plus a double contour line. The white shell is gone; what is
+   left is a cool, thin wall with a bright edge and a dark body. */
 export const glassFrag = `
 precision highp float;
 varying vec3 vWorldPosition;
@@ -189,38 +190,45 @@ void main() {
   float ndv = clamp(dot(N, V), 0.0, 1.0);
   float graze = clamp(1.0 - ndv, 0.0, 1.0);
 
-  float rim = pow(graze, 5.2);          // hard silhouette line
-  float sheen = pow(graze, 1.5);        // broad cool falloff
+  float rim = pow(graze, 6.5);          // silhouette only
+  float inner = pow(graze, 2.2);        // second wall: reads as thickness
+  float sheen = pow(graze, 1.2);        // broad absorption falloff
 
   vec3 R = reflect(-V, N);
   float band = smoothstep(-0.62, 0.92, R.y);
   // Dark, cool glass: the reflection stays low so the shell reads as smoked
   // crystal with a silver edge instead of a milky white bubble.
-  vec3 refl = mix(vec3(0.004, 0.008, 0.014), vec3(0.18, 0.24, 0.31), band);
-  refl *= 0.50 + 0.18 * smoothstep(-0.9, 0.4, R.y);
+  vec3 refl = mix(vec3(0.002, 0.004, 0.006), vec3(0.10, 0.16, 0.20), band);
+  refl *= 0.35 + 0.30 * smoothstep(-0.9, 0.4, R.y);
   vec3 L = normalize(uLight);
-  float key = pow(max(dot(R, L), 0.0), 160.0);
-  float keyWide = pow(max(dot(R, L), 0.0), 20.0);
-  float limeRefl = pow(max(dot(R, normalize(vec3(1.0, -0.25, 0.35))), 0.0), 20.0);
+  float key = pow(max(dot(R, L), 0.0), 220.0);
+  float keyWide = pow(max(dot(R, L), 0.0), 18.0);
+  float limeRefl = pow(max(dot(R, normalize(vec3(1.0, -0.25, 0.35))), 0.0), 90.0);
 
   // thin equatorial contour lines: engraved glass, only where it curves away
-  float contour = sin(vUv.y * 44.0 - uTime * 0.5 + sin(vUv.x * 7.0) * 1.5);
-  float hair = smoothstep(0.94, 1.0, contour) * graze;
+  float contour = sin(vUv.y * 36.0 - uTime * 0.34 + sin(vUv.x * 6.0) * 1.4);
+  float hair = smoothstep(0.955, 1.0, contour) * graze;
+  // a second, slightly offset line reads as the far wall of the glass
+  float contour2 = sin(vUv.y * 36.0 + 0.55 - uTime * 0.34 + sin(vUv.x * 6.0) * 1.4);
+  float hair2 = smoothstep(0.975, 1.0, contour2) * graze * 0.5;
 
-  float clearK = 1.0 - uHaze * 0.16;
-  vec3 col = uIce * sheen * (0.06 + uHum * 0.02)
-           + uIce * rim * 1.02 * clearK
-           + refl * (0.11 + graze * 0.30)
-           + uIce * key * 0.70 * clearK
-           + uIce * keyWide * 0.07
-           + uLime * limeRefl * 0.05
-           + uIce * hair * 0.14;
+  float clearK = 1.0 - uHaze * 0.20;
+  // smoked body: cool absorption near the silhouette, not a white film
+  vec3 absorb = mix(vec3(0.012, 0.026, 0.032), uIce * 0.10, 0.55);
+  vec3 col = absorb * (0.45 + 0.55 * inner)
+           + uIce * sheen * 0.02 * uHum
+           + uIce * rim * 0.55 * clearK
+           + refl * (0.06 + graze * 0.18)
+           + uIce * key * 0.55 * clearK
+           + uIce * keyWide * 0.035
+           + uLime * limeRefl * 0.025
+           + uIce * (hair + hair2) * 0.085;
   // cold bounce from below separates overlapping shells
-  col += uIce * pow(max(dot(N, normalize(vec3(0.10, -0.80, 0.20))), 0.0), 3.0) * 0.10;
+  col += uIce * pow(max(dot(N, normalize(vec3(0.10, -0.80, 0.20))), 0.0), 4.0) * 0.05;
 
-  float alpha = (0.008 + rim * 0.40 + sheen * 0.02 + hair * 0.12) * uOpacity
-              * (1.0 + uHaze * 0.12 + (uHum - 0.5) * 0.10);
-  gl_FragColor = vec4(clamp(col, 0.0, 8.0), clamp(alpha, 0.0, 1.0));
+  float alpha = (0.003 + rim * 0.34 + inner * 0.05 + hair * 0.07) * uOpacity
+              * (1.0 + uHaze * 0.10 + (uHum - 0.5) * 0.08);
+  gl_FragColor = vec4(clamp(col, 0.0, 4.0), clamp(alpha, 0.0, 1.0));
 }
 `;
 
@@ -303,9 +311,14 @@ void main() {
 }
 `;
 
-/* Liquid metal: an analytic studio environment (three strip lights) sampled
-   by the reflection vector, deep gunmetal body, lime filaments running with
-   the flow, and a lit cut edge along every ribbon. No textures, no PBR cost. */
+/* V4.6.5 · THREE FINISHES ON ONE FILM
+   Black titanium, cold silver and smoked glass are no longer one shader with a
+   tone multiplier: each ribbon owns an alloy (vTone), with its own body
+   albedo, roughness, Fresnel tint and specular width. The analytic studio has
+   hard strips divided by true black, because a metal needs dark bands between
+   highlights to stop reading as white plastic. A second, wider lobe set
+   approximates roughness without textures. Highlights are compressed in the
+   shader, before the bloom pass, and lime stays a hairline. */
 export const fluidFrag = `
 precision highp float;
 varying vec3 vWorldPosition;
@@ -328,83 +341,128 @@ uniform float uHum;
 uniform float uHaze;
 uniform float uFocus;
 
+vec3 strip(vec3 R, vec3 dir, float power, vec3 tint, float gain) {
+  float d = max(dot(R, normalize(dir)), 0.0);
+  return tint * pow(d, power) * gain;
+}
+
+/* Sharp studio: narrow lights, black gaps. This is the mirror a polished
+   alloy actually reflects. */
 vec3 studio(vec3 R) {
-  vec3 c = mix(vec3(0.004, 0.007, 0.011), vec3(0.045, 0.075, 0.095),
-               smoothstep(-0.45, 0.85, R.y));
-  c += vec3(0.09, 0.15, 0.19) * pow(max(R.y, 0.0), 2.6);
+  vec3 c = mix(vec3(0.005, 0.009, 0.014), vec3(0.028, 0.050, 0.064),
+               smoothstep(-0.55, 0.90, R.y));
+  c += vec3(0.05, 0.085, 0.11) * pow(max(R.y, 0.0), 3.2);
 
-  // ice strip: high left, behind the axis
-  float a = pow(max(dot(R, normalize(vec3(-0.72, 0.42, -0.55))), 0.0), 30.0);
-  c += vec3(0.62, 1.02, 1.35) * a * 1.45;
+  // one narrow skylight: the only true white in the frame
+  c += strip(R, vec3(-0.62, 0.74, -0.26), 90.0, vec3(0.92, 1.02, 1.12), 1.55);
+  c += strip(R, vec3(-0.62, 0.74, -0.26), 13.0, vec3(0.30, 0.42, 0.50), 0.55);
+  // cold verticals, one behind each shoulder
+  c += strip(R, vec3(-0.96, 0.10, -0.24), 34.0, vec3(0.30, 0.66, 0.86), 0.95);
+  c += strip(R, vec3(0.42, 0.32, -0.86), 22.0, vec3(0.20, 0.40, 0.56), 0.80);
+  // lime is a sliver far right, never a wash
+  c += strip(R, vec3(0.94, -0.16, 0.30), 120.0, vec3(0.55, 0.72, 0.02), 0.42);
+  // low bounce so the underside keeps volume
+  c += strip(R, vec3(0.10, -0.82, 0.34), 6.0, vec3(0.09, 0.20, 0.27), 0.45);
+  return c;
+}
 
-  // lime strip: low right, front — a cue, never a wash
-  float b = pow(max(dot(R, normalize(vec3(0.88, -0.20, 0.42))), 0.0), 24.0);
-  c += vec3(0.92, 1.28, 0.02) * b * 0.55;
-
-  // cool backlight so every turn of the sheet keeps an edge
-  float d = pow(max(dot(R, normalize(vec3(0.14, 0.06, -0.99))), 0.0), 9.0);
-  c += vec3(0.20, 0.38, 0.50) * d * 0.55;
+/* Wide lobes: the same room seen by a rougher surface. Two cheap lobes, no
+   extra noise, no texture fetch. */
+vec3 studioWide(vec3 R) {
+  vec3 c = mix(vec3(0.003, 0.006, 0.010), vec3(0.022, 0.040, 0.052),
+               smoothstep(-0.60, 0.90, R.y));
+  c += vec3(0.045, 0.075, 0.095) * pow(max(R.y, 0.0), 2.0);
+  c += strip(R, vec3(-0.62, 0.72, -0.30), 12.0, vec3(0.36, 0.46, 0.52), 0.60);
+  c += strip(R, vec3(-0.92, 0.14, -0.28), 8.0, vec3(0.22, 0.44, 0.58), 0.50);
+  c += strip(R, vec3(0.90, -0.18, 0.30), 16.0, vec3(0.34, 0.44, 0.02), 0.20);
   return c;
 }
 
 void main() {
   vec3 N = normalize(vNormalW);
-  if (!gl_FrontFacing) N = -N;
+  float back = gl_FrontFacing ? 0.0 : 1.0;
+  if (back > 0.5) N = -N;
   vec3 V = normalize(cameraPosition - vWorldPosition);
   float ndv = clamp(dot(N, V), 0.0, 1.0);
   float graze = clamp(1.0 - ndv, 0.0, 1.0);
-  float fres = pow(graze, 3.0);
+
+  /* Alloy selector. These thresholds match the three RIBBONS in form.js:
+     0.30 black titanium · 0.58 smoked glass · 1.00 cold silver. */
+  float silver = smoothstep(0.78, 0.99, vTone);
+  float smoke = smoothstep(0.40, 0.66, vTone) * (1.0 - silver);
+  float tita = clamp(1.0 - silver - smoke, 0.0, 1.0);
 
   vec3 R = reflect(-V, N);
-  // micro-brushed surface: wobble the reflection along the ribbon direction
-  float brush = sin(vU * 210.0 + vLayer * 12.0 + vEdge * 4.0);
-  R = normalize(R + N * brush * 0.022);
+  /* Brushed micro-structure plus a slow mottle: the reflection never repeats
+     the same value across the sheet, which is what killed the plastic look. */
+  float brush = sin(vU * 320.0 + vLayer * 9.0 + vEdge * 3.0);
+  float mottle = sin(vU * 7.0 + vLayer * 5.1) * 0.5 + sin(vU * 23.0 - vLayer * 2.3) * 0.25;
+  R = normalize(R + vec3(0.0, mottle * 0.030, 0.0) + N * brush * mix(0.010, 0.030, tita));
 
   vec3 env = studio(R);
-  // body material: black titanium low, cool polished silver high
-  vec3 body = uDeep * (0.18 + 0.82 * ndv)
-            + vec3(0.030, 0.035, 0.040) * vTone * (0.24 + 0.76 * ndv);
-  vec3 col = body + env * (0.34 + fres * 0.98) * (1.0 - uHaze * 0.12);
-  // humidity lifts a thin damp sheen along the grazing angles
-  col += vec3(0.020, 0.030, 0.038) * uHum * fres;
+  vec3 wide = studioWide(R);
+  float rough = clamp(mix(0.16, 0.50, tita) + smoke * 0.12 + mottle * 0.06, 0.0, 1.0);
+  vec3 refl = mix(env, wide, rough);
 
-  // two specular scales: a tight key on silver, a broad sheen on titanium
+  // body albedo per alloy: dark titanium, bright silver, absorbed glass
+  vec3 tiBody = uDeep * (0.55 + 0.45 * ndv)
+              + vec3(0.012, 0.015, 0.019) * (0.35 + 0.65 * ndv);
+  vec3 agBody = vec3(0.30, 0.335, 0.365) * (0.20 + 0.80 * ndv);
+  vec3 sgBody = mix(uDeep, vec3(0.020, 0.040, 0.048), 0.55) * (0.30 + 0.70 * ndv);
+  vec3 body = tiBody * tita + agBody * silver + sgBody * smoke;
+
+  // metalness decides how much of the body survives into the reflection
+  float metal = 0.55 + 0.42 * silver + 0.18 * smoke;
+  vec3 col = body + refl * metal * mix(0.55, 1.0, graze);
+  /* A low ambient reflection keeps the dark alloy readable as a solid form
+     instead of a void: charcoal, never grey plastic. */
+  col += (uDeep * 1.2 + vec3(0.004, 0.006, 0.009)) * (0.35 + 0.65 * ndv);
+
+  /* Fresnel: one narrow rim at true grazing, tinted by the alloy. The old wide
+     ice halo was the even white outline that read as plastic. */
+  float fres = pow(graze, mix(4.6, 3.2, silver));
+  vec3 fresTint = mix(uIce * 0.62, vec3(0.92, 0.97, 1.02), silver);
+  col += fresTint * fres * mix(0.42, 0.78, silver) * (1.0 - uHaze * 0.10);
+
+  // single, alloy-specific specular lobe with a brushed breakup
   vec3 K = normalize(vec3(-0.58, 0.74, 0.36));
   vec3 H = normalize(K + V);
-  float tight = mix(70.0, 240.0, vTone);
-  float spec = pow(max(dot(N, H), 0.0), tight);
-  float sheen = pow(max(dot(N, H), 0.0), 13.0);
-  // a second, much tighter lobe keeps the silver from smearing into one blur
-  float fine = pow(max(dot(N, H), 0.0), mix(260.0, 420.0, vTone));
+  float nh = max(dot(N, H), 0.0);
+  float tight = mix(180.0, 520.0, silver) * (1.0 - 0.25 * smoke);
+  float spec = pow(nh, tight) * mix(0.55, 1.15, silver) * (1.0 - 0.35 * tita);
+  spec *= 0.75 + 0.25 * sin(vU * 40.0 + vLayer * 3.0);
   vec3 specTint = mix(vec3(0.78, 0.90, 1.06), vec3(1.0, 0.96, 0.90),
                       clamp(uTemp * 0.5 + 0.5, 0.0, 1.0));
-  float clearK = 1.0 - uHaze * 0.26;
-  col += specTint * spec * mix(0.70, 1.10, vTone) * uGlow * clearK;
-  col += mix(vec3(0.88, 0.95, 1.0), specTint, 0.7) * fine * 0.55 * uGlow * clearK;
-  col += vec3(0.26, 0.36, 0.46) * sheen * 0.17;
+  float clearK = 1.0 - uHaze * 0.18;
+  col += specTint * spec * uGlow * clearK;
+  col += vec3(0.16, 0.24, 0.30) * pow(nh, 9.0) * (tita * 0.14 + smoke * 0.10);
 
-  // cool bounce from below so the dark side keeps volume instead of clipping
-  float bounce = pow(max(dot(N, normalize(vec3(0.25, -0.55, 0.42))), 0.0), 2.2);
-  col += vec3(0.08, 0.17, 0.24) * bounce * (0.32 + uHaze * 0.10);
+  /* Back faces are the underside of the film: darker and cooler. That
+     difference is the thickness cue as the sheet cups toward the camera. */
+  col *= mix(1.0, 0.55, back);
+  // thin edge absorption: smoked glass deepens, titanium pulls to teal-black
+  float thick = pow(graze, 2.4);
+  col = mix(col, col * vec3(0.36, 0.62, 0.74) + vec3(0.02, 0.05, 0.07) * fres,
+            thick * (0.55 * smoke + 0.25 * tita));
 
-  // lime filaments climbing the sheet in a few lanes only
-  float lane = smoothstep(0.34, 0.995, vEdge);
-  float s = sin((vU * 20.0 - uTime * 0.52 * uFlow) * 6.2831 + vLayer * 9.7 + vEdge * 2.4);
-  float filament = pow(smoothstep(0.82, 1.0, s), 3.0) * lane;
-  col += uLime * filament * 0.52 * uGlow;
+  // lime: two lanes only, hairline, never a field of green
+  float lane = smoothstep(0.62, 0.995, vEdge);
+  float s = sin((vU * 16.0 - uTime * 0.40 * uFlow) * 6.2831 + vLayer * 9.7);
+  float filament = pow(smoothstep(0.90, 1.0, s), 4.0) * lane;
+  col += uLime * filament * 0.26 * uGlow * (1.0 - back);
+  // lit cut edge: white, thin, on the outer border only
+  float cut = pow(smoothstep(0.86, 1.0, vEdge), 12.0);
+  col += vec3(0.62, 0.78, 0.90) * cut * 0.34 * uGlow;
 
-  // hard rim + lit cut edge of the ribbon
-  col += uIce * pow(graze, 2.8) * (1.15 - uHaze * 0.10);
-  float cut = pow(smoothstep(0.64, 1.0, vEdge), 9.0);
-  col += uIce * cut * (0.82 * uGlow);
+  /* Pointer: a local reflection lift, one distance per fragment, no spotlight. */
+  float halo = (1.0 - smoothstep(0.0, 1.15, distance(vWorldPosition, uCursor))) * uCursorAmt;
+  col += (fresTint * 0.30 + refl * 0.18) * halo * (0.25 + uFocus * 0.45);
+  col += vec3(0.90, 0.98, 1.05) * spec * halo * 0.35;
 
-  /* Pointer light: a small local response where the cursor crosses a sheet.
-     One distance per fragment, engaged only while the pointer is in stage. */
-  float halo = (1.0 - smoothstep(0.0, 1.25, distance(vWorldPosition, uCursor))) * uCursorAmt;
-  col += uIce * halo * (0.030 + uFocus * 0.035);
-  col += specTint * spec * halo * 0.30;
-
-  gl_FragColor = vec4(clamp(col, 0.0, 8.0), uOpacity);
+  // Highlight knee: compress HDR here so a bright edge cannot flood bloom.
+  col *= 1.0 - 0.12 * uHaze;
+  col = col / (1.0 + max(col, vec3(0.0)) * 0.20);
+  gl_FragColor = vec4(clamp(col, 0.0, 3.2), uOpacity);
 }
 `;
 
@@ -447,16 +505,16 @@ void main() {
   float pulse = fract(vT * 1.15 - uTime * (0.16 + vSeed * 0.22) + vSeed);
   float spark = pow(smoothstep(0.52, 1.0, pulse), 2.6);
 
-  vec3 col = mix(uIce * 0.55, uLime, smoothstep(0.25, 0.92, vT));
-  col = mix(col, vec3(1.4, 2.2, 1.9), spark * 0.55);
+  vec3 col = mix(uIce * 0.55, uLime, smoothstep(0.30, 0.95, vT));
+  col = mix(col, vec3(1.1, 1.7, 1.5), spark * 0.40);
   float alpha = (0.13 + spark * 0.92) * uOpacity;
   // the optical strands lean toward the cursor light for a moment
   float near = 1.0 - smoothstep(0.0, 0.9, distance(vWorld, uCursor));
-  col += uIce * near * 0.30;
-  alpha *= 1.0 + near * 0.85;
-  // 25% dimmer overall: the travelling packet still reads, the line no longer glares.
-  float level = 0.75 * (0.7 + spark * 1.9);
-  gl_FragColor = vec4(clamp(col * level, 0.0, 8.0), clamp(alpha, 0.0, 1.0));
+  col += uIce * near * 0.22;
+  alpha *= 1.0 + near * 0.50;
+  // V4.6.5: another step down, so the fibre never becomes a green floodlight.
+  float level = 0.58 * (0.7 + spark * 1.4);
+  gl_FragColor = vec4(clamp(col * level, 0.0, 3.2), clamp(alpha, 0.0, 1.0));
 }
 `;
 
@@ -498,9 +556,9 @@ void main() {
   float flow = 0.5 + 0.5 * sin(uTime * 2.6 + vWorldPosition.y * 4.0);
   float lift = 1.0 + uFocus * (0.16 + 0.12 * flow);
   // white-hot heart, cold shell, lime only at the outer fringe
-  vec3 col = mix(vec3(0.92, 1.55, 1.88), uIce, 0.35) * (0.52 + f * 1.15);
-  col += mix(uIce, uLime, 0.45) * f * 1.25;
-  gl_FragColor = vec4(clamp(col * pulse * lift, 0.0, 8.0),
+  vec3 col = mix(vec3(0.86, 1.18, 1.42), uIce, 0.45) * (0.52 + f * 0.95);
+  col += mix(uIce, uLime, 0.20) * f * 0.70;
+  gl_FragColor = vec4(clamp(col * pulse * lift, 0.0, 4.0),
                       clamp((0.34 + f * 0.58) * uOpacity, 0.0, 1.0));
 }
 `;
@@ -521,6 +579,13 @@ uniform vec3 uPointer;
 uniform vec4 uShock;
 uniform float uIntro;
 uniform float uFall;
+uniform float uDensity;
+uniform float uGather;
+uniform float uDisturb;
+uniform vec2 uPointerVel;
+uniform float uPitch;
+uniform float uRadius;
+uniform float uWaist;
 uniform vec3 uColorA;
 uniform vec3 uColorB;
 varying vec3 vColor;
@@ -532,33 +597,55 @@ void main() {
   float r = length(p.xz);
   float angle = atan(p.z, p.x);
 
-  // the field follows the sculpture: pinched at the poles, wide mid-body
+  /* The field shares the sculpture's axis and pitch: one continuous helix,
+     wind from form.js, so the dust turns with the sheets instead of orbiting
+     them. */
   float u = clamp(p.y * 0.48 + 0.5, 0.0, 1.0);
   float flare = pow(max(sin(3.14159 * u), 0.0), 0.58);
-  float radius = 0.50 + 1.30 * flare + 0.12 * sin(uTime * 0.5 + seed * 6.283);
+  /* Same twist as the ribbons: u is the height coordinate the geometry uses,
+     so the dust turns on the sculpture's helix instead of an unrelated one. */
+  float helix = (u - 0.5) * uPitch;
+  angle += helix + uTime * uFlow * (0.15 + 0.85 / (r + 0.70));
 
-  angle += uTime * uFlow * (0.26 + 1.2 / (r + 0.55));
-  // three spiral arms keep the lattice from reading as noise
-  radius += cos(angle * 3.0 - uTime * 0.42) * 0.085 * flare;
+  // the dust rides the sculpture's skin, just outside the film
+  float radius = uRadius * (uWaist * 0.92 + 0.30 * flare) + 0.20 + aSeed.x * 0.42;
 
-  p.xz = vec2(cos(angle), sin(angle)) * mix(r, radius, 0.76);
-  p.y += sin(uTime * 0.5 + seed * 8.0 + r * 1.6) * 0.09;
+  p.xz = vec2(cos(angle), sin(angle)) * mix(r, radius, 0.86);
+  p.y += sin(uTime * 0.42 + seed * 8.0 + r * 1.4) * 0.07;
 
-  p.xz += uWindDir * sin(uTime * 0.4 + seed * 6.283) * 0.17 * uWind;
+  p.xz += uWindDir * sin(uTime * 0.35 + seed * 6.283) * 0.10 * uWind;
 
   /* Precipitation reads as direction, not density: rain and storm packets
      drop through the field, snow barely drifts, clear air holds still. */
   if (uFall > 0.001) {
-    p.y = mod(p.y - uTime * uFall * 0.45 + 3.0, 6.0) - 3.0;
+    p.y = mod(p.y - uTime * uFall * 0.40 + 3.0, 6.0) - 3.0;
   }
 
-  float n = snoise(vec3(p.xz * 0.55 + uWindDir * 0.35, p.y * 0.42 + uTime * 0.14));
+  float n = snoise(vec3(p.xz * 0.5 + uWindDir * 0.30, p.y * 0.36 + uTime * 0.10));
   p += vec3(cos(seed * 12.5 + n * 2.0), sin(seed * 7.3 + n * 1.4),
-            sin(n * 2.6 + seed * 3.1)) * n * 0.18 * uTurb;
+            sin(n * 2.6 + seed * 3.1)) * n * 0.11 * uTurb;
 
+  /* Pointer disturbance: moving the pointer bends the local flow sideways
+     along its motion, with a small radial give. Recoil decays in engine. */
   vec3 d = uPointer - p;
   float dl = length(d) + 0.0001;
-  p += (d / dl) * (1.0 - smoothstep(0.1, 1.8, dl)) * 0.24;
+  vec3 dn = d / dl;
+  float near = 1.0 - smoothstep(0.0, 1.45, dl);
+  vec3 swirl = normalize(cross(vec3(0.0, 1.0, 0.0), dn) + vec3(0.0, 0.0001, 0.0));
+  p += swirl * near * uDisturb * (0.16 + 0.10 * seed);
+  p += dn * near * uDisturb * 0.045;
+  p.xz += uPointerVel * near * 0.05;
+
+  /* Long press: particles gather into a loose ring around the pointer rather
+     than a solid clump, and release restores the original field because every
+     position is rebuilt from the base attribute each frame. */
+  if (uGather > 0.001) {
+    vec3 tang = normalize(cross(vec3(0.0, 1.0, 0.0), dn) + vec3(0.0, 0.25, 0.0));
+    vec3 target = uPointer
+                + tang * (0.30 + aSeed.y * 0.38)
+                + vec3(0.0, (seed - 0.5) * 0.26, 0.0);
+    p = mix(p, target, clamp(near * uGather, 0.0, 0.85));
+  }
 
   float age = uShock.w;
   if (age > 0.0 && age < 1.0) {
@@ -572,12 +659,18 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
 
-  float depthFade = 1.0 - smoothstep(3.2, 12.0, -mv.z);
-  gl_PointSize = uSize * uPixelRatio * (0.4 + seed * 0.95) * (3.0 / max(-mv.z, 0.25));
-  gl_PointSize = clamp(gl_PointSize, 0.6, 15.0 * uPixelRatio);
+  float depthFade = 1.0 - smoothstep(3.2, 11.0, -mv.z);
+  /* Weather-driven density: particles above the live budget are collapsed to
+     zero size rather than re-sorted, and the engine also trims drawRange. */
+  float keep = step(aSeed.z, uDensity);
+  gl_PointSize = uSize * uPixelRatio * (0.32 + aSeed.x * 0.72) * (3.0 / max(-mv.z, 0.25)) * keep;
+  gl_PointSize = clamp(gl_PointSize, 0.0, 7.5 * uPixelRatio);
 
   vColor = mix(uColorA, uColorB, smoothstep(0.1, 0.95, fract(seed * 3.77)));
-  vAlpha = depthFade * (0.22 + 0.72 * fract(seed * 11.3));
+  // the field leans metal near the sculpture, lime only on a minority
+  vColor = mix(vColor, uColorA, 0.18);
+  vAlpha = depthFade * (0.16 + 0.62 * fract(seed * 11.3)) * keep
+         * (0.55 + 0.45 * uDensity);
 }
 `;
 
@@ -590,10 +683,10 @@ void main() {
   float d = length(c);
   if (d > 0.5) discard;
   float core = 1.0 - smoothstep(0.0, 0.5, d);
-  float alpha = clamp(core * core * vAlpha * 0.22, 0.0, 1.0);
+  float alpha = clamp(core * core * vAlpha * 0.16, 0.0, 1.0);
   // sparse, dim packets: the field recedes behind the sculpture and stops
   // feeding the bloom pass a wall of clipped specks
-  gl_FragColor = vec4(clamp(vColor * (0.52 + core * 0.78), 0.0, 8.0), alpha);
+  gl_FragColor = vec4(clamp(vColor * (0.45 + core * 0.62), 0.0, 3.0), alpha);
 }
 `;
 

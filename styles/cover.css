@@ -613,6 +613,7 @@ html[data-mode="light"] .v4-lede { color: #3d423c; }
   letter-spacing: .14em;
   text-transform: uppercase;
   pointer-events: none;
+  transition: opacity .6s var(--v4-ease), visibility .6s var(--v4-ease);
 }
 .v4-dot {
   width: 5px;
@@ -626,6 +627,12 @@ html[data-mode="light"] .v4-lede { color: #3d423c; }
   box-shadow: 0 0 9px rgba(204, 255, 0, .9);
 }
 #boot-screen[data-engine="pending"] .v4-stage__status .v4-dot { animation: v4-pulse 1.6s ease-in-out infinite; }
+/* V4.6.5: once the installation is live the label has done its job — the nav
+   already carries the live state, so the stage copy does not repeat it. */
+#boot-screen[data-engine="live"] .v4-stage__status {
+  opacity: 0;
+  visibility: hidden;
+}
 @keyframes v4-pulse {
   0%, 100% { opacity: .3; }
   50% { opacity: 1; }

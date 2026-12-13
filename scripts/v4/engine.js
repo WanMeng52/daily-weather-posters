@@ -1,17 +1,18 @@
 /* ==========================================================================
-   V4.6 · WEATHER ENGINE — ATMOSPHERIC SCULPTURE
+   V4.6.5 · WEATHER ENGINE — ATMOSPHERIC SCULPTURE
    One controlled Three.js/WebGL2 renderer for the cover installation.
    Layers: env IBL, deep-space backdrop, weak-reflection floor,
-   chrome orbital rings at distinct inclinations, a faint fresnel shell,
+   chrome orbital rings at distinct inclinations, a smoked-glass shell,
    three weather-shaped helical ribbons (continuous vertex morph), fibre optics,
-   GPU particle field (up to 100k), drifting low mist, shockwaves,
+   GPU particle field sharing the sculpture axis (up to 100k), drifting low
+   mist, shockwaves,
    HDR post + controlled bloom + DOF.
    No external assets: every texture and every vertex is procedural.
    ========================================================================== */
 
-import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=464';
-import { PostPipeline } from './post.js?v=464';
-import * as SH from './shaders.js?v=464';
+import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=465';
+import { PostPipeline } from './post.js?v=465';
+import * as SH from './shaders.js?v=465';
 import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=465';
 
 const THREE_SOURCES = [
@@ -149,6 +150,15 @@ export class WeatherEngine {
     this._shapeSig = null;
     this._currentPreset = null;
     this._particleCount = 0;
+    this._density = 1;
+    this.gather = 0;
+    this.gatherTarget = 0;
+    this.disturb = 0;
+    this.ptrVel = { x: 0, y: 0 };
+    this._ptSpeed = 0;
+    this._ptLastX = null;
+    this._ptLastY = null;
+    this._ptLastT = 0;
     this._dpr = 1;
     this._ready = false;
     this.disposed = false;
@@ -319,7 +329,9 @@ export class WeatherEngine {
     panel(0.5, 11, new THREE.Color().setRGB(0.1, 1.7, 2.5), new THREE.Vector3(-8, 1, 2));
     panel(0.22, 12, new THREE.Color().setRGB(0.5, 1.5, 2.3), new THREE.Vector3(-7.2, -0.6, 4.2));
     panel(0.5, 11, new THREE.Color().setRGB(2.3, 3.0, 0.14), new THREE.Vector3(8, 1, 3));
-    panel(0.18, 9, new THREE.Color().setRGB(1.8, 2.4, 0.12), new THREE.Vector3(7.2, 3.2, -2));
+    /* The lime panel is a reflection cue; at 1.8/2.4 it painted a green streak
+       across every polished face. */
+    panel(0.14, 9, new THREE.Color().setRGB(0.80, 1.05, 0.05), new THREE.Vector3(7.2, 3.2, -2));
     panel(8, 1, new THREE.Color().setRGB(0.30, 0.78, 1.0), new THREE.Vector3(0, -7, -3));
 
     const rt = pmrem.fromScene(env, 0.02, 0.1, 100);
@@ -355,7 +367,7 @@ export class WeatherEngine {
     fill.position.set(-3, -4, 5);
     this.scene.add(fill);
 
-    const lime = new THREE.PointLight(0xccff00, 8, 10, 2);
+    const lime = new THREE.PointLight(0xccff00, 3.0, 7, 2);
     lime.position.set(1.6, 0.6, 2.2);
     this.scene.add(lime);
     this.limeLight = lime;
@@ -416,10 +428,10 @@ export class WeatherEngine {
     // Auxiliary instruments are deliberately sparse: one fine metal orbit and
     // one lime hairline. The sculpture, not the machinery, must own the frame.
     this.metalMat = new THREE.MeshStandardMaterial({
-      color: 0x8c959a,
+      color: 0x7c868c,
       metalness: 1,
-      roughness: 0.24,
-      envMapIntensity: 1.45,
+      roughness: 0.32,
+      envMapIntensity: 1.05,
       transparent: true,
       opacity: 0,
       depthWrite: false
@@ -865,8 +877,10 @@ export class WeatherEngine {
     for (let i = 0; i < MAX; i++) {
       const i3 = i * 3;
       const i4 = i * 4;
-      const r = 0.2 + Math.pow(Math.random(), 0.62) * 2.15;
-      const y = (Math.random() * 2 - 1) * 2.1;
+      /* V4.6.5: the dust is a shell around the sculpture, not a sphere that
+         fills the frame. Nearly all of it sits in the ribbon band. */
+      const r = 0.62 + Math.pow(Math.random(), 0.70) * 1.55;
+      const y = (Math.random() * 2 - 1) * 2.05;
       /* V4.6.4: a gentle helical bias in the cloud, so the dust reads as
          part of the sculpture's rotation instead of a random sphere. */
       const a = Math.random() * TAU + (y / 2.1) * 0.75;
@@ -891,7 +905,7 @@ export class WeatherEngine {
       blending: THREE.AdditiveBlending,
       uniforms: {
         uTime: { value: 0 },
-        uSize: { value: 2.1 },
+        uSize: { value: 1.9 },
         uPixelRatio: { value: 1 },
         uTurb: { value: 0.8 },
         uFlow: { value: 0.9 },
@@ -901,6 +915,13 @@ export class WeatherEngine {
         uShock: { value: new THREE.Vector4(-999, -999, -999, -1) },
         uIntro: { value: this.introEase },
         uFall: { value: 0 },
+        uDensity: { value: 1 },
+        uGather: { value: 0 },
+        uDisturb: { value: 0 },
+        uPointerVel: { value: new THREE.Vector2(0, 0) },
+        uPitch: { value: TAU * 1.2 },
+        uRadius: { value: 1.0 },
+        uWaist: { value: 0.9 },
         uColorA: { value: new THREE.Color(0x8fdcff) },
         uColorB: { value: new THREE.Color(0xccff00) }
       }
@@ -1090,7 +1111,7 @@ export class WeatherEngine {
     const flakeK = w.wx === 'snow' ? 1.35
       : (w.wx === 'rain' || w.wx === 'storm') ? 0.90
         : w.wx === 'fog' ? 1.12 : 1.0;
-    pu.uSize.value = 2.1 * form.psize * flakeK;
+    pu.uSize.value = 1.9 * form.psize * flakeK;
     pu.uTurb.value = form.turb * (0.6 + windU * 0.9);
     pu.uFlow.value = form.flow * (0.55 + windU * 1.15);
     pu.uWind.value = 0.2 + windU;
@@ -1102,7 +1123,26 @@ export class WeatherEngine {
           : w.wx === 'fog' ? 0.04 : 0.0;
     pu.uFall.value = fallBase * (0.55 + wf.wetN * 0.90);
     pu.uColorA.value.copy(tint).lerp(new THREE.Color(0xbfefff), 0.3);
-    pu.uColorB.value.copy(accent);
+    /* The lime end of the field is pulled toward cool steel: a green minority,
+       never a fluorescent majority. */
+    pu.uColorB.value.copy(accent).lerp(new THREE.Color(0x9fc4d0), 0.42);
+
+    /* The field shares the sculpture's helix: same pitch, same live radius. */
+    const body = sculptureShape(wf)[0];
+    pu.uPitch.value = body.twist;
+    pu.uRadius.value = body.radius;
+    pu.uWaist.value = body.waist;
+
+    /* Density follows cloud, humidity and precipitation. The shader collapses
+       the surplus to zero size and the draw range shrinks too, so a clear day
+       costs less vertex work than a storm. */
+    const dens = clamp(0.34 + wf.cloudN * 0.26 + humN * 0.22 + wf.wetN * 0.18, 0.30, 1.0);
+    this._density = dens;
+    pu.uDensity.value = dens;
+    if (this.particles && this._particleCount) {
+      const n = Math.round(this._particleCount * (0.50 + 0.50 * dens));
+      this.particles.geometry.setDrawRange(0, Math.min(this._particleCount, Math.max(600, n)));
+    }
 
     if (this.fluidMat) {
       const fu = this.fluidMat.uniforms;
@@ -1165,7 +1205,7 @@ export class WeatherEngine {
       this.fogMat.uniforms.uOpacity.value = (0.05 + humN * 0.045) * preset.fog * form.fog;
     }
     if (this.limeLight) this.limeLight.color.copy(accent);
-    if (this.accentRingMat) this.accentRingMat.color.copy(accent).multiplyScalar(0.75);
+    if (this.accentRingMat) this.accentRingMat.color.copy(accent).multiplyScalar(0.50);
     if (this.shocks) {
       this.shocks.forEach((s) => s.mat.uniforms.uColor.value.copy(accent));
     }
@@ -1300,6 +1340,12 @@ export class WeatherEngine {
     this.tension.amt = damp(this.tension.amt, this.tensionTarget.amt, 5, dt);
     this.tension.x = damp(this.tension.x, this.tensionTarget.x, 7, dt);
     this.tension.y = damp(this.tension.y, this.tensionTarget.y, 7, dt);
+    /* Particle interaction: gather follows the long press, disturbance decays
+       on its own so a flick of the pointer leaves no residue. */
+    this.gather = damp(this.gather, this.gatherTarget, 4.6, dt);
+    this.disturb = damp(this.disturb, 0, 3.2, dt);
+    this.ptrVel.x = damp(this.ptrVel.x, 0, 5.5, dt);
+    this.ptrVel.y = damp(this.ptrVel.y, 0, 5.5, dt);
 
     /* Orbit inertia: only coasts when the hand is off the piece. */
     if (!this.drag.active) {
@@ -1375,7 +1421,7 @@ export class WeatherEngine {
       s.mesh.quaternion.copy(this.camera.quaternion);
       const scale = 0.8 + k * 5.8;
       s.mesh.scale.set(scale, scale, scale);
-      s.mat.uniforms.uOpacity.value = clamp(Math.pow(1 - k, 1.55) * 0.82, 0, 1);
+      s.mat.uniforms.uOpacity.value = clamp(Math.pow(1 - k, 1.55) * 0.58, 0, 1);
       recent = s;
     }
     this._shockRecent = recent;
@@ -1397,6 +1443,9 @@ export class WeatherEngine {
     pu.uIntro.value = particleIn;
     pu.uPixelRatio.value = this.renderer.getPixelRatio();
     pu.uPointer.value.copy(this.worldPointer);
+    pu.uGather.value = this.gather;
+    pu.uDisturb.value = this.disturb;
+    pu.uPointerVel.value.set(this.ptrVel.x, this.ptrVel.y);
     if (this._shockRecent) {
       const s = this._shockRecent;
       pu.uShock.value.set(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, clamp(s.age / s.life, 0, 1));
@@ -1452,7 +1501,7 @@ export class WeatherEngine {
       this.ringGroup.rotation.x = 0.06 + Math.sin(time * 0.07) * 0.014 - this.pt.y * 0.014;
       this.ringGroup.scale.setScalar(0.94 + 0.06 * orbitIn);
       this.metalMat.opacity = orbitIn * 0.92;
-      this.accentRingMat.opacity = orbitIn * 0.85;
+      this.accentRingMat.opacity = orbitIn * 0.50;
     }
     if (this.core) {
       const beat = 1 + Math.sin(time * 1.9) * 0.035;
@@ -1558,6 +1607,21 @@ export class WeatherEngine {
     this.focusTarget = 1 - smoothstep(0.20, 0.55, Math.hypot(nx, ny));
     this._trackWorld(e.clientX, e.clientY, r);
 
+    /* Pointer velocity in world-ish units: the particle field bends along the
+       hand's motion, not only toward its position. */
+    if (this._ptLastX != null) {
+      const vx = ((e.clientX - this._ptLastX) / r.width) * 6;
+      const vy = (-(e.clientY - this._ptLastY) / r.height) * 6;
+      const sp = Math.hypot(vx, vy);
+      this.ptrVel.x += (clamp(vx, -3, 3) - this.ptrVel.x) * 0.25;
+      this.ptrVel.y += (clamp(vy, -3, 3) - this.ptrVel.y) * 0.25;
+      this._ptSpeed = damp(this._ptSpeed, clamp(sp / 2.4, 0, 1), 9, 0.016);
+      this.disturb = Math.max(this.disturb, clamp(sp / 2.4, 0, 1));
+    }
+    this._ptLastX = e.clientX;
+    this._ptLastY = e.clientY;
+    this._ptLastT = performance.now();
+
     if (this.drag.active) {
       const dx = e.clientX - this.drag.lastX;
       const dy = e.clientY - this.drag.lastY;
@@ -1603,10 +1667,13 @@ export class WeatherEngine {
   _pointerLeave() {
     if (this.drag.active) return;
     this._pointerInside = false;
+    this._ptLastX = null;
+    this._ptLastY = null;
     this.focusTarget = 0;
     this.ptTarget.x = 0;
     this.ptTarget.y = 0;
     this.worldTarget.set(0, 0, 6);
+    this.gatherTarget = 0;
   }
 
   _wheel(e) {
@@ -1654,6 +1721,7 @@ export class WeatherEngine {
     this.tensionTarget.amt = 1;
     this.tensionTarget.x = 0;
     this.tensionTarget.y = 0;
+    this.gatherTarget = 1;
     this.kick = Math.min(0.05, this.kick + 0.02);
   }
 
@@ -1675,6 +1743,7 @@ export class WeatherEngine {
     this._clearHold();
     this.drag.active = false;
     this.drag.long = false;
+    this.gatherTarget = 0;
     try {
       if (this.cover.releasePointerCapture) this.cover.releasePointerCapture(e.pointerId);
     } catch (err) { /* already released */ }
@@ -1693,6 +1762,14 @@ export class WeatherEngine {
     this._clearHold();
     this.drag.active = false;
     this.drag.long = false;
+    /* A cancelled gesture must not leave the field gathered or bent. */
+    this.gatherTarget = 0;
+    this.gather = 0;
+    this.disturb = 0;
+    this.ptrVel.x = 0;
+    this.ptrVel.y = 0;
+    this._ptLastX = null;
+    this._ptLastY = null;
     this.tensionTarget.amt = 0;
     this.tensionTarget.x = 0;
     this.tensionTarget.y = 0;
