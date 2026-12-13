@@ -159,10 +159,12 @@ test('flows inherit tier styles, clamp width and keep arrow options', () => {
   assert.equal(primary.dash, 'solid');
   assert.equal(primary.arrowEnd, true);
   assert.equal(primary.arrowStart, false);
+  assert.equal(primary.name, '主要动线');
 
   const secondary = makeFlow({
     points: [[0, 0], [10, 10], [20, 0]],
     tier: 'secondary',
+    name: 'Staff route',
     width: 99,
     dash: 'solid',
     arrowStart: true
@@ -171,6 +173,7 @@ test('flows inherit tier styles, clamp width and keep arrow options', () => {
   assert.equal(secondary.width, 20);
   assert.equal(secondary.dash, 'solid');
   assert.equal(secondary.arrowStart, true);
+  assert.equal(secondary.name, 'Staff route');
   assert.equal(makeFlow({ points: [[1, 1]] }), null);
   assert.equal(makeFlow({ points: [[0, 0], [0, 0]] }), null);
 });
@@ -308,7 +311,9 @@ test('project round-trip preserves document and caps collections', () => {
   const doc = createSpatialDoc('Plan A');
   doc.background = makeBackground({ id: 'base-1', dataUrl: PNG, width: 1600, height: 1000, locked: false });
   doc.zones = [makeZone({ id: 'zone-1', shape: 'polygon', points: [[0, 0], [40, 0], [20, 30]], name: 'Focus' })];
-  doc.flows = [makeFlow({ id: 'flow-1', points: [[0, 0], [60, 60]], tier: 'secondary' })];
+  doc.flows = [
+    makeFlow({ id: 'flow-1', points: [[0, 0], [60, 60]], tier: 'secondary', name: 'Staff route' })
+  ];
   const project = spatialProjectFromDoc(doc, 1700000000000);
   assert.equal(project.format, SPATIAL_FORMAT);
   assert.equal(project.version, SPATIAL_VERSION);
@@ -320,6 +325,7 @@ test('project round-trip preserves document and caps collections', () => {
   assert.equal(parsed.project.background.locked, false);
   assert.equal(parsed.project.zones[0].name, 'Focus');
   assert.equal(parsed.project.flows[0].tier, 'secondary');
+  assert.equal(parsed.project.flows[0].name, 'Staff route');
 
   const many = createSpatialDoc();
   many.zones = Array.from({ length: MAX_SPATIAL_ZONES + 5 }, (_, i) =>

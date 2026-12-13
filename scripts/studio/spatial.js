@@ -215,6 +215,7 @@ export function makeFlow(record, doc) {
     id: cleanId(record.id, 'flow', used),
     type: 'flow',
     tier,
+    name: cleanSpatialName(record.name, tier === 'primary' ? '主要动线' : '次要动线'),
     points,
     color: normaliseHex(record.color, style.color),
     width: round2(clamp(finite(record.width, style.width), 1, 20)),
