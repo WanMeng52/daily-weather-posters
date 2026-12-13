@@ -11,7 +11,7 @@
 /* 颜色令牌全部走皮肤变量；声明在 body 上，才能随 body[data-theme] 实时解析 */
 body {
   --site-nav-accent: var(--accent-color, #CCFF00);
-  --site-nav-ink: var(--text-color, #F5F6F4);
+  --site-nav-ink: var(--text-color, #F5F5F5);
   --site-nav-mute: var(--mute-color, #7E8489);
   --site-nav-line: var(--line-color, rgba(245, 246, 244, .14));
 }

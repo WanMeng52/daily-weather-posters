@@ -27,10 +27,10 @@
     brand_name: { zh: 'HJ.FORM', en: 'HJ.FORM' },
     brand_role: { zh: '计算艺术与空间设计', en: 'Computational Art & Spatial Design' },
     brand_tagline: { zh: '形态，持续生成。', en: 'FORM IN MOTION.' },
-    brand_field: { zh: '环境设计 / 计算艺术 / AIGC影像', en: 'Environmental Design / Computational Art / AIGC Film' },
+    brand_field: { zh: '环境设计 · 计算艺术 · AIGC 影像', en: 'Environmental Design / Computational Art / AIGC Film' },
     brand_sub: { zh: '计算艺术与空间设计', en: 'COMPUTATIONAL ART' },
     /* ---------- About / 品牌页 ---------- */
-    about_kicker: { zh: '关于 / ABOUT', en: 'ABOUT' },
+    about_kicker: { zh: '关于', en: 'ABOUT' },
     about_bio_a: {
       zh: 'HJ.FORM 是一个以空间设计、计算艺术与影像创作为核心的个人实践。',
       en: 'HJ.FORM is an independent practice centred on spatial design, computational art and moving image.'
@@ -70,13 +70,13 @@
       zh: 'HJ.FORM 以空间设计、计算艺术与影像为方法，关注光、结构与人的停留。每日天气海报作为独立项目并行。',
       en: 'HJ.FORM works across spatial design, computational art and moving image — on light, structure and the places people pause. Daily Weather Posters runs alongside as a separate project.'
     },
-    projects_practice_title: { zh: '创作方向 / PRACTICE AREAS', en: 'PRACTICE AREAS' },
-    projects_list_aria: { zh: '作品列表 / Works', en: 'Works list' },
-    practice_spatial: { zh: '空间设计 / SPATIAL DESIGN', en: 'SPATIAL DESIGN' },
+    projects_practice_title: { zh: '创作方向', en: 'PRACTICE AREAS' },
+    projects_list_aria: { zh: '作品列表', en: 'Works list' },
+    practice_spatial: { zh: '空间设计', en: 'SPATIAL DESIGN' },
     practice_spatial_desc: { zh: '从建筑到家具，在尺度之间组织光线与停留。', en: 'From buildings to furniture, organising light and pause across scales.' },
-    practice_moving: { zh: '影像 / MOVING IMAGE', en: 'MOVING IMAGE' },
+    practice_moving: { zh: '影像', en: 'MOVING IMAGE' },
     practice_moving_desc: { zh: '以影像搭建世界，也保留一次安静的注视。', en: 'Building worlds in moving image, and holding one quiet look.' },
-    practice_computational: { zh: '计算艺术 / COMPUTATIONAL ART', en: 'COMPUTATIONAL ART' },
+    practice_computational: { zh: '计算艺术', en: 'COMPUTATIONAL ART' },
     practice_computational_desc: { zh: '以代码与数据推演形态，让图形持续生长。', en: 'Form pushed through code and data, always still growing.' },
     /* ---------- 独立首屏（boot screen） ---------- */
     cover_title: { zh: '每日气象', en: 'DAILY WEATHER' },
@@ -192,7 +192,7 @@
     opt_all_types: { zh: '全部类型', en: 'ALL TYPES' },
     opt_all_years: { zh: '全部年份', en: 'ALL YEARS' },
     opt_all_months: { zh: '全部月份', en: 'ALL MONTHS' },
-    enter_archive: { zh: '/ 进入归档', en: '' },
+    enter_archive: { zh: '进入归档', en: 'ENTER ARCHIVE' },
     wheel_sub: {
       zh: '四时 · 十二个月 · 单一荧光绿',
       en: 'FOUR SEASONS · TWELVE MONTHS · ONE LIME ACCENT'
@@ -243,7 +243,7 @@
     /* ---------- 详情页 ---------- */
     title_detail: { zh: '海报详情 — HJ.FORM', en: 'Poster Detail — HJ.FORM' },
     back_label: { zh: '返回画廊', en: 'BACK TO GALLERY' },
-    hint: { zh: 'CLICK TO ZOOM · 点击放大', en: 'CLICK TO ZOOM' },
+    hint: { zh: '点击放大', en: 'CLICK TO ZOOM' },
     notes_head: { zh: '设计说明', en: 'Design notes' },
     teach_data: { zh: '当天数据', en: 'Weather data' },
     teach_genre: { zh: '流派', en: 'Genre' },

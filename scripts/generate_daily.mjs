@@ -2577,7 +2577,7 @@ function statsHTML(entries) {
   return [
     `<div class="stat"><span class="k">持续创作</span><div class="v" data-stat="days">${pad(days)}</div><span class="u">天</span></div>`,
     `<div class="stat"><span class="k">海报</span><div class="v" data-stat="total">${pad(total)}</div><span class="u">件归档作品</span></div>`,
-    `<div class="stat"><span class="k">最近风格</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">${style}</div><span class="u">最后更新 · ${last.replace(/-/g, '.')}</span></div>`,
+    `<div class="stat"><span class="k">最近风格</span><div class="v" data-stat="style">${style}</div><span class="u">最后更新 · ${last.replace(/-/g, '.')}</span></div>`,
   ].join('\n    ');
 }
 

@@ -83,8 +83,6 @@
        border-left:3px solid var(--accent);padding-left:12px}
   .loc .cn{font-family:var(--v4-sans);font-size:12px;letter-spacing:.02em;color:var(--mute);text-transform:none}
   .loc .en{font-family:var(--black);font-size:15px;letter-spacing:.03em;text-transform:none}
-  .loc-note{font-family:var(--mono);font-size:9px;line-height:1.5;letter-spacing:.02em;color:var(--dim);
-            border-left:1px solid var(--line);padding-left:12px}
 
   header h1.index-title{
     font-family:var(--black);font-weight:900;text-transform:uppercase;
@@ -240,29 +238,6 @@
   .grid .card:hover::after,
   .card.hit::after{border-color:var(--accent)!important;box-shadow:none!important}
   .card.hit{box-shadow:none!important}
-
-  /* 进入归档：列表页入口 */
-  .enter-archive{
-    display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
-    margin-top:64px;padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-    text-decoration:none;color:var(--ink);
-    font-family:var(--mono);font-size:11px;letter-spacing:.3em;text-transform:uppercase;
-    opacity:.55;transition:opacity .22s ease,color .22s ease,border-color .22s ease;
-  }
-  .enter-archive:hover{opacity:1;color:var(--accent);border-color:var(--accent)}
-  .enter-archive b{font-weight:400;color:var(--accent)}
-
-  /* 工具位 */
-  .rail{
-    margin-top:96px;padding-top:26px;border-top:1px solid var(--line);
-    display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:34px 28px;
-  }
-  .rail a{display:block;text-decoration:none;color:inherit;padding-left:11px;border-left:1px solid var(--line);
-          transition:border-color .18s ease}
-  .rail a:hover{border-left-color:var(--accent)}
-  .rail .k{font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
-  .rail .t{margin-top:9px;font-family:var(--black);font-size:16px;letter-spacing:.01em}
-  .rail .d{margin-top:7px;font-size:12px;line-height:1.75;color:var(--mute)}
 
   footer{
     margin-top:64px;padding-top:18px;border-top:1px solid var(--line);
@@ -544,7 +519,7 @@
     box-sizing:border-box;
     width:min(94vw, 1280px);
     height:min(88vh, 900px);
-    background:#0B0B0C;
+    background:#08090A;
     border:1px solid rgba(204,255,0,.28);
     box-shadow:0 40px 120px -40px rgba(0,0,0,.92);
     overflow:hidden;
@@ -599,11 +574,11 @@
     gap:14px;
     padding:62px 22px 20px;
     border-left:1px solid rgba(204,255,0,.18);
-    background:linear-gradient(180deg,#101012,#0B0B0C 62%);
+    background:linear-gradient(180deg,#101012,#08090A 62%);
     overflow:auto;
     cursor:default;
     font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    color:#F5F6F4;
+    color:#F5F5F5;
     text-align:left;
   }
   .lightbox-kicker{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:#CCFF00;opacity:.85}
@@ -651,7 +626,7 @@
     padding:14px 16px;
     border:1px solid #CCFF00;
     background:#CCFF00;
-    color:#0B0B0C;
+    color:#08090A;
     text-decoration:none;
     font-size:12px;
     font-weight:700;
@@ -662,7 +637,7 @@
   .lightbox-cta b{font-size:14px;letter-spacing:.12em}
   .lightbox-cta em{font-style:normal;font-size:10px;letter-spacing:.18em;opacity:.72}
   .lightbox-cta:hover,
-  .lightbox-cta:focus-visible{background:#F5F6F4;border-color:#F5F6F4;color:#0B0B0C;outline:none;transform:translateY(-1px)}
+  .lightbox-cta:focus-visible{background:#F5F5F5;border-color:#F5F5F5;color:#08090A;outline:none;transform:translateY(-1px)}
   /* 兜底：数据不全时按钮放大成整块，避免右侧只剩一片空白 */
   .lightbox-cta.is-fallback{
     margin-top:auto;
@@ -692,7 +667,7 @@
   }
   .lightbox-close b{font-size:15px;vertical-align:-1px;margin-left:6px}
   .lightbox-close:hover,
-  .lightbox-close:focus-visible{background:#CCFF00;border-color:#CCFF00;color:#0B0B0C;outline:none}
+  .lightbox-close:focus-visible{background:#CCFF00;border-color:#CCFF00;color:#08090A;outline:none}
   @keyframes lightboxIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
   @media(max-width:880px){
     .custom-lightbox{padding:10px}
@@ -764,17 +739,14 @@
     </a>
     <nav class="v4-nav__links" aria-label="首屏导航 / Primary">
       <a href="index.html" data-nav="lab" class="is-active"><span data-i18n="nav_lab">实验室</span></a>
-      <a href="projects.html" data-nav="projects"><span data-i18n="nav_projects">作品集</span></a>
       <a href="archive.html" data-nav="archive"><span data-i18n="nav_archive">归档</span></a>
       <a href="resources.html" data-nav="studio"><span data-i18n="nav_studio">工作室</span></a>
-      <a href="projects.html#about" data-nav="about"><span data-i18n="nav_about">关于</span></a>
     </nav>
     <div class="v4-nav__meta">
       <span class="v4-clock" id="v4-clock" aria-label="本地时间 / Local time">--:--:--</span>
-      <span class="v4-clock__tz">UTC+8</span>
       <span class="v4-live" id="v4-live" role="status">
         <i class="v4-live__dot" aria-hidden="true"></i>
-        <span id="v4-live-label" data-i18n="v4_live_default">默认视觉</span>
+        <span id="v4-live-label" data-i18n="v4_live_default">默认天气</span>
       </span>
       <span class="v4-nav__ctrls">
         <button class="v4-nav__ctrl" id="v4-lang-toggle" type="button" aria-label="切换语言 / Switch language"><span id="v4-lang-label">EN</span></button>
@@ -904,7 +876,7 @@
   <a class="site-nav__brand" href="index.html" aria-label="HJ.FORM 首页 / Home" translate="no"><i aria-hidden="true"></i>HJ<em>.</em>FORM</a>
   <div class="site-nav__links">
     <a class="site-nav__link" data-nav="lab" href="index.html"><span class="site-nav__en" data-i18n="nav_lab">实验室</span></a>
-    <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__en" data-i18n="nav_projects">作品集</span></a>
+    <!-- 作品集入口：V6.3 暂时从导航隐藏，页面与七个案例保留，可直接访问 /projects.html -->
     <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__en" data-i18n="nav_archive">归档</span></a>
     <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__en" data-i18n="nav_studio">工作室</span></a>
   </div>
@@ -950,12 +922,11 @@
       <button class="loc-switch" id="loc-switch" type="button"
               aria-haspopup="dialog" aria-expanded="false" aria-controls="city-panel"
               aria-label="切换实时天气城市，当前长沙" title="切换实时天气城市">切换</button>
-      <span class="loc-note">每日海报取景长沙</span>
     </div>
 
     <h1 class="index-title"><img class="hero-mark" src="assets/brand/hj-mark-lime.svg" alt="" width="32" height="32"><span class="hero-title" data-i18n="hero_title" data-i18n-html>DAILY WEATHER<br><em>POSTERS</em></span></h1>
     <p class="sub" data-i18n="sub" data-i18n-html>每日三张 · 长沙当日天气 · 视觉流派轮换</p>
-    <p class="project-note" translate="no"><b>HJ.FORM</b> / DAILY WEATHER POSTERS — 旗下持续进行的天气艺术项目</p>
+    <p class="project-note" translate="no"><b>HJ.FORM</b> / DAILY WEATHER POSTERS</p>
   </header>
 
   <!-- 每日三重塔罗：爱情 / 事业 / 财运，各限一次 -->
@@ -1101,7 +1072,7 @@
 <!-- STATS -->
     <div class="stat"><span class="k">持续创作</span><div class="v" data-stat="days">13</div><span class="u">天</span></div>
     <div class="stat"><span class="k">海报</span><div class="v" data-stat="total">60</div><span class="u">件归档作品</span></div>
-    <div class="stat"><span class="k">最近风格</span><div class="v" data-stat="style" style="font-size:20px;letter-spacing:0">Minimalism</div><span class="u">最后更新 · 2026.12.13</span></div>
+    <div class="stat"><span class="k">最近风格</span><div class="v" data-stat="style">Minimalism</div><span class="u">最后更新 · 2026.12.13</span></div>
 <!-- /STATS -->
   </section>
 
@@ -1235,35 +1206,9 @@
     </div>
   </section>
 
-  <!-- 归档入口：首页只渲染最新 12 张，完整记录见纯文字列表 -->
-  <a class="enter-archive" href="archive.html">
-    <b>[</b> ENTER ARCHIVE <span>/ 进入归档</span> <b>]</b>
-  </a>
-
-  <!-- TOOLS / 联盟位：替换 data-slot 对应的 href 为你的联盟链接 -->
-  <section class="rail">
-    <a href="https://www.figma.com/" data-slot="AFFILIATE_FIGMA" target="_blank" rel="noopener">
-      <span class="k">Tool 01 / Calibration</span>
-      <span class="t">Figma</span>
-      <p class="d" data-i18n="rail_figma">视觉校准与组件库。网格与字距在这里定稿。</p>
-    </a>
-    <a href="https://fonts.adobe.com/" data-slot="AFFILIATE_ADOBEFONTS" target="_blank" rel="noopener">
-      <span class="k">Tool 02 / Type</span>
-      <span class="t">Adobe Fonts</span>
-      <p class="d" data-i18n="rail_adobe">正文字体的合法来源。商用授权在此取得。</p>
-    </a>
-    <a href="https://creativemarket.com/" data-slot="AFFILIATE_CREATIVEMARKET" target="_blank" rel="noopener">
-      <span class="k">Tool 03 / Reference</span>
-      <span class="t">Creative Market</span>
-      <p class="d" data-i18n="rail_cm">版式参考与纹理。只取结构，不取素材。</p>
-    </a>
-  </section>
-
   <footer>
     <span translate="no">HJ.FORM — FORM IN MOTION.</span>
     <span class="foot-project">DAILY WEATHER POSTERS · CHANGSHA</span>
-    <!-- 打赏入口：爱发电主页 -->
-    <a href="https://ifdian.net/a/weatherposter" data-slot="SPONSOR_LINK" target="_blank" rel="noopener" data-i18n="sponsor">❤️ 赞助支持本站</a>
     <p class="legalnote" data-i18n="legalnote" data-i18n-html>
       本设计由 AI 辅助生成，经人工网格重排、字体选择与色彩校准。本站为免费学习资源库，
       不销售任何商品；若内容对你有用，可到爱发电请作者喝杯咖啡。

@@ -11,7 +11,7 @@
   z-index: 0 !important;
   overflow: hidden;
   pointer-events: none;
-  background: var(--bg, #0B0B0C);
+  background: var(--bg, #08090A);
 }
 
 .p .photo img {
@@ -30,7 +30,7 @@
   position: absolute;
   inset: 0;
   display: block;
-  background: var(--bg, #0B0B0C);
+  background: var(--bg, #08090A);
   opacity: var(--veil-opacity, 0.5);
 }
 
@@ -50,7 +50,7 @@
     radial-gradient(120% 80% at 18% 0%, var(--accent, #CCFF00) 0%, transparent 55%),
     radial-gradient(90% 60% at 92% 100%, var(--accent2, var(--accent, #CCFF00)) 0%, transparent 60%),
     repeating-linear-gradient(135deg, transparent 0 34px, var(--line, rgba(255,255,255,.18)) 34px 35px),
-    linear-gradient(160deg, var(--bg, #0B0B0C) 0%, var(--panel, #111214) 100%);
+    linear-gradient(160deg, var(--bg, #08090A) 0%, var(--panel, #111214) 100%);
   opacity:.9;
 }
 .p .photo.photo-css img{display:none}

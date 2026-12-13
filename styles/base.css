@@ -6,7 +6,7 @@
 /* ---- 1. design tokens：色彩由 scripts/season.mjs 内联注入（--accent 随月份） -- */
 :root{
   /* 兜底：未注入变量时按冬季深底处理 */
-  --bg:#0B0B0C;--ink:#F5F6F4;--mute:#7E8489;--accent:#C0396E;
+  --bg:#08090A;--ink:#F5F5F5;--mute:#7E8489;--accent:#C0396E;
   --line:rgba(245,246,244,.18);--panel:#111214;
   --sans:"Inter","Helvetica Neue",Helvetica,Arial,"PingFang SC","Noto Sans SC",sans-serif;
   --black:"Arial Black","Inter","Helvetica Neue",Arial,"PingFang SC",sans-serif;
@@ -201,7 +201,7 @@ body{
   background:transparent;transition:background .16s ease,color .16s ease;
   clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);
 }
-.buy:hover{background:var(--accent);border-color:var(--accent);color:#0B0B0C}
+.buy:hover{background:var(--accent);border-color:var(--accent);color:#08090A}
 .buy .meta-l{color:var(--mute);font-size: 12px}
 .buy.pending{opacity:.4;pointer-events:none}
 .dl{

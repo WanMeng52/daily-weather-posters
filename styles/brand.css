@@ -114,21 +114,12 @@ html[data-lang="zh"] .v4-brand {
 
 .practice-item {
   position: relative;
-  padding: 18px 18px 16px;
+  padding: 20px 20px 18px;
   border: 1px solid var(--line, rgba(245, 245, 245, .14));
   background: color-mix(in srgb, var(--panel, #111315) 92%, transparent);
 }
 
-.practice-no {
-  position: absolute;
-  top: 14px;
-  right: 16px;
-  font-family: var(--hj-mono);
-  font-size: 9px;
-  letter-spacing: .1em;
-  color: var(--accent, #CCFF00);
-  opacity: .8;
-}
+/* V6.3：创作方向编号已从 UI 移除，卡片只保留标题与说明 */
 
 .practice-item h3 {
   margin: 0 0 8px;
@@ -184,11 +175,9 @@ html[data-lang="zh"] h3 {
 /* 中文小号注记：500 字重保证低分辨率下的可读性 */
 html[lang^="zh"] .kicker,
 html[lang^="zh"] .chip,
-html[lang^="zh"] .loc-note,
 html[lang^="zh"] .sub,
 html[data-lang="zh"] .kicker,
 html[data-lang="zh"] .chip,
-html[data-lang="zh"] .loc-note,
 html[data-lang="zh"] .sub {
   font-weight: 500;
   letter-spacing: .04em;
@@ -226,4 +215,32 @@ html[data-lang="zh"] .hero-title {
 @media (prefers-reduced-motion: reduce) {
   /* 品牌层不新增动画；这里只是显式声明无动效依赖 */
   .v4-brand__svg { transition: none; }
+}
+
+/* ---------- V6.3 · 阅读度量与交互状态统一 ---------- */
+
+/* 长文本限制在可读行宽内，避免大屏上宣传段落拉成整行 */
+.gal-lede,
+.rs-lede,
+.about-bio,
+.mast-sub {
+  max-width: 66ch;
+}
+
+/* 数据看板中的风格名较长，用字号收敛代替内联样式 */
+.stats .v[data-stat="style"] {
+  font-size: 20px;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+/* 键盘焦点：全站统一荧光绿焦点环，不依赖各组件自行补齐 */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-color, #CCFF00);
+  outline-offset: 3px;
 }

@@ -19,12 +19,12 @@
   gap: 3px;
   padding: 6px 7px;
   border: 1px solid var(--line-color, rgba(245, 246, 244, .2));
-  border: 1px solid color-mix(in srgb, var(--text-color, #F5F6F4) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-color, #F5F5F5) 18%, transparent);
   border-radius: 18px;
   background-color: var(--panel-color, #111214);
   background:
     linear-gradient(180deg,
-      color-mix(in srgb, var(--text-color, #F5F6F4) 5%, transparent),
+      color-mix(in srgb, var(--text-color, #F5F5F5) 5%, transparent),
       transparent 46%),
     color-mix(in srgb, var(--panel-color, #111214) 72%, transparent);
   -webkit-backdrop-filter: blur(16px) saturate(170%);
@@ -32,8 +32,8 @@
   box-shadow:
     0 20px 48px -24px rgba(0, 0, 0, .72),
     0 2px 8px -4px rgba(0, 0, 0, .42),
-    inset 0 1px 0 color-mix(in srgb, var(--text-color, #F5F6F4) 12%, transparent);
-  color: var(--text-color, #F5F6F4);
+    inset 0 1px 0 color-mix(in srgb, var(--text-color, #F5F5F5) 12%, transparent);
+  color: var(--text-color, #F5F5F5);
   font-family: var(--rs-mono, var(--font-mono, "JetBrains Mono", "SFMono-Regular", Consolas, monospace));
   line-height: 1;
   white-space: nowrap;
@@ -72,12 +72,12 @@
 
 .site-quickbar .sq-btn:hover,
 .site-quickbar .sq-btn:focus-visible {
-  background: color-mix(in srgb, var(--text-color, #F5F6F4) 10%, transparent);
+  background: color-mix(in srgb, var(--text-color, #F5F5F5) 10%, transparent);
   outline: none;
 }
 
 .site-quickbar .sq-btn:focus-visible {
-  box-shadow: inset 0 0 0 1px var(--accent-color, #E23A2E);
+  box-shadow: inset 0 0 0 1px var(--accent-color, #CCFF00);
 }
 
 .site-quickbar .sq-btn:active {
@@ -116,7 +116,7 @@
   width: 1px;
   height: 16px;
   margin-top: -8px;
-  background: color-mix(in srgb, var(--text-color, #F5F6F4) 14%, transparent);
+  background: color-mix(in srgb, var(--text-color, #F5F5F5) 14%, transparent);
   pointer-events: none;
 }
 
@@ -127,7 +127,7 @@
 
 .sq-opt.is-on {
   opacity: 1;
-  color: var(--accent-color, #E23A2E);
+  color: var(--accent-color, #CCFF00);
 }
 
 .sq-sep {

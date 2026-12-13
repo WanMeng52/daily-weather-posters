@@ -180,7 +180,7 @@
     font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--mute);
     background:
       repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,255,255,.05) 22px 23px),
-      linear-gradient(160deg,#0B0B0C,#131518);
+      linear-gradient(160deg,#08090A,#131518);
   }
   /* 画框四角的 HUD 角标 */
   .work-frame{position:absolute;inset:0;pointer-events:none;z-index:3}
@@ -248,7 +248,7 @@
   }
   .about-avatar{
     position:relative;width:132px;aspect-ratio:1;overflow:hidden;
-    border:1px solid var(--line);background:#0B0B0C;
+    border:1px solid var(--line);background:#08090A;
   }
   .about-avatar::after{
     content:"";position:absolute;right:7px;bottom:7px;width:7px;height:7px;
@@ -345,7 +345,7 @@
   <a class="site-nav__brand" href="index.html" aria-label="HJ.FORM 首页 / Home" translate="no"><i aria-hidden="true"></i>HJ<em>.</em>FORM</a>
   <div class="site-nav__links">
     <a class="site-nav__link" data-nav="lab" href="index.html"><span class="site-nav__en" data-i18n="nav_lab">LAB</span></a>
-    <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__en" data-i18n="nav_projects">PROJECTS</span></a>
+        <!-- 作品集入口：V6.3 暂时从导航隐藏，页面与七个案例保留，可直接访问 /projects.html -->
     <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__en" data-i18n="nav_archive">ARCHIVE</span></a>
     <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__en" data-i18n="nav_studio">STUDIO</span></a>
   </div>
@@ -369,7 +369,7 @@
     <span class="state" id="works-state" role="status" aria-live="polite" data-i18n="projects_loading">正在读取作品…</span>
   </header>
 
-  <main class="works" id="works-grid" aria-label="作品列表 / Works" data-i18n-aria="projects_list_aria"></main>
+  <main class="works" id="works-grid" aria-label="作品列表" data-i18n-aria="projects_list_aria"></main>
 
   <section class="about-card" id="about" aria-labelledby="about-name">
     <div class="about-avatar">
@@ -383,7 +383,7 @@
         HJ.FORM 以空间设计、计算艺术与影像为方法，关注光、结构与人的停留。
         每日天气海报作为独立项目并行。
       </p>
-      <p class="about-tagline" translate="no">FORM IN MOTION. — 形态，持续生成。</p>
+      <p class="about-tagline" translate="no">FORM IN MOTION.</p>
     </div>
   </section>
 
@@ -391,18 +391,15 @@
     <h2 class="practice-title" id="practice-title" data-i18n="projects_practice_title">创作方向 / PRACTICE AREAS</h2>
     <div class="practice-grid" role="list">
       <article class="practice-item" role="listitem">
-        <span class="practice-no" aria-hidden="true">01</span>
-        <h3 data-i18n="practice_spatial">空间设计 / SPATIAL DESIGN</h3>
+        <h3 data-i18n="practice_spatial">空间设计</h3>
         <p data-i18n="practice_spatial_desc">建筑、景观、室内与家具设计作品，均以作者原始设计展板为资料。</p>
       </article>
       <article class="practice-item" role="listitem">
-        <span class="practice-no" aria-hidden="true">02</span>
-        <h3 data-i18n="practice_moving">影像 / MOVING IMAGE</h3>
+        <h3 data-i18n="practice_moving">影像</h3>
         <p data-i18n="practice_moving_desc">AIGC 影像与动态视觉，含《最后一颗种子》等项目位。</p>
       </article>
       <article class="practice-item" role="listitem">
-        <span class="practice-no" aria-hidden="true">03</span>
-        <h3 data-i18n="practice_computational">计算艺术 / COMPUTATIONAL ART</h3>
+        <h3 data-i18n="practice_computational">计算艺术</h3>
         <p data-i18n="practice_computational_desc">生成艺术、数据驱动的形态研究与数字实验。</p>
       </article>
     </div>
