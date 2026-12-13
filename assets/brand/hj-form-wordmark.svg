@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 268 48" role="img" aria-label="HJ.FORM — Computational Art &amp; Spatial Design">
+  <title>HJ.FORM</title>
+  <rect width="48" height="48" fill="#CCFF00"/>
+  <path d="M12 7 H18 V20 H30 V7 H36 V31 L26 41 H21 V35 H24 L30 29 V26 H18 V41 H12 Z" fill="#08090A" transform="translate(0 0)"/>
+  <g font-family="Helvetica Neue, Inter, Arial, sans-serif" fill="#F5F5F5">
+    <text x="66" y="33" font-size="25" font-weight="700" letter-spacing="1.5">HJ.FORM</text>
+  </g>
+</svg>

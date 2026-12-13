@@ -19,6 +19,13 @@
   var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   var GENRE_LIMIT = 10;
 
+  /* 动态文案跟随全站语言；筛选 chip 的 EN/ZH 双标签保留为画廊自身的双语标识 */
+  function L(zh, en) {
+    var l = '';
+    try { l = (window.HJ_I18N && window.HJ_I18N.lang) || localStorage.getItem('hj-lang') || ''; } catch (e) {}
+    return l === 'en' ? en : zh;
+  }
+
   /* A dark stand-in document keeps the single viewer frame from flashing white.
      Wall cards do not use it: they release their iframe instead (see
      unmountCard) because one data: document per card still costs a live
@@ -187,7 +194,7 @@
       anchor = CORE.latestDate(entries);
 
       if (!entries.length) {
-        fail('NO RECORDS FOUND / 档案为空');
+        fail(L('NO RECORDS FOUND / 档案为空', 'NO RECORDS FOUND'));
         return;
       }
 
@@ -205,7 +212,7 @@
       on(window, 'hashchange', onHashChange);
     }).catch(function () {
       if (token !== runToken) return;
-      fail('LOAD FAILED — MANIFEST UNREACHABLE / 读取失败');
+      fail(L('LOAD FAILED — MANIFEST UNREACHABLE / 读取失败', 'LOAD FAILED — MANIFEST UNREACHABLE'));
     });
   }
 
@@ -258,7 +265,9 @@
     b.setAttribute('data-chip', 'genre-more');
     b.setAttribute('data-value', 'toggle');
     b.setAttribute('aria-expanded', genreExpanded ? 'true' : 'false');
-    b.textContent = genreExpanded ? '− LESS 收起' : '＋ ' + hidden + ' MORE 更多';
+    b.textContent = genreExpanded
+      ? L('− LESS 收起', '− LESS')
+      : L('＋ ' + hidden + ' MORE 更多', '＋ ' + hidden + ' MORE');
     b.addEventListener('click', function () {
       genreExpanded = !genreExpanded;
       renderChrome();
@@ -327,21 +336,21 @@
     if (state.year !== 'ALL') scopeBits.push(state.year);
     if (state.month !== 'ALL') scopeBits.push(monthLabel(state.month));
     if (state.genre !== 'ALL') scopeBits.push(genreLabel(state.genre));
-    if (state.range !== 'ALL') scopeBits.push(state.range === '7' ? '近 7 天' : '近 30 天');
+    if (state.range !== 'ALL') scopeBits.push(state.range === '7' ? L('近 7 天', 'LAST 7 DAYS') : L('近 30 天', 'LAST 30 DAYS'));
     if (state.q) scopeBits.push('“' + state.q + '”');
 
     el.countWorks.textContent = String(filtered.length).padStart(2, '0');
-    if (el.filterCount) el.filterCount.textContent = filtered.length + ' 件';
-    el.countScope.textContent = scopeBits.length ? scopeBits.join(' · ') : '全部';
-    el.countDays.textContent = days.days + ' 天 · ' +
+    if (el.filterCount) el.filterCount.textContent = L(filtered.length + ' 件', filtered.length + ' WORKS');
+    el.countScope.textContent = scopeBits.length ? scopeBits.join(' · ') : L('全部', 'ALL');
+    el.countDays.textContent = L(days.days + ' 天 · ', days.days + ' DAYS · ') +
       (days.days ? CORE.formatDate(days.first) + ' — ' + CORE.formatDate(days.last) : '—');
 
     /* header span + footer summary */
     var all = CORE.summary(entries);
     el.span.textContent = CORE.formatDate(all.first) + ' — ' + CORE.formatDate(all.last) +
-      ' · ' + all.works + ' 件';
-    el.summary.textContent = all.works + ' 件作品 · ' + all.days + ' 天 · ' +
-      CORE.genres(entries, manifesto).length + ' 种流派 · 静态归档';
+      L(' · ' + all.works + ' 件', ' · ' + all.works + ' WORKS');
+    el.summary.textContent = all.works + L(' 件作品 · ', ' WORKS · ') + all.days + L(' 天 · ', ' DAYS · ') +
+      CORE.genres(entries, manifesto).length + L(' 种流派 · 静态归档', ' GENRES · STATIC ARCHIVE');
 
     /* wall */
     teardownWall();
@@ -391,7 +400,7 @@
     a.href = entry.lab ? srcOf(entry) : CORE.posterHref(entry);
     a.setAttribute('data-file', entry.file);
     a.setAttribute('aria-label',
-      CORE.formatDate(entry.date) + ' · ' + label + ' · 查看作品');
+      CORE.formatDate(entry.date) + ' · ' + label + L(' · 查看作品', ' · VIEW WORK'));
 
     var media = document.createElement('div');
     media.className = 'g-card__media';
@@ -412,7 +421,7 @@
     if (entry.lab) {
       var sim = document.createElement('em');
       sim.className = 'g-card__sim';
-      sim.textContent = '实验 · 模拟天气';
+      sim.textContent = L('实验 · 模拟天气', 'LAB · SIMULATED WEATHER');
       cap.appendChild(sim);
     }
 
@@ -450,7 +459,7 @@
       return;
     }
     el.lab.hidden = false;
-    el.labCount.textContent = labEntries.length + ' 件';
+    el.labCount.textContent = L(labEntries.length + ' 件', labEntries.length + ' WORKS');
     el.labGrid.innerHTML = '';
     var frag = document.createDocumentFragment();
     labEntries.forEach(function (entry) {
@@ -605,7 +614,7 @@
       return b;
     }
 
-    button('←', page.page - 1, { label: '上一页', disabled: page.page <= 1 });
+    button('←', page.page - 1, { label: L('上一页', 'Previous page'), disabled: page.page <= 1 });
 
     CORE.pageItems(page.pages, page.page, 1).forEach(function (item) {
       if (item.type === 'gap') {
@@ -618,7 +627,7 @@
       }
     });
 
-    button('→', page.page + 1, { label: '下一页', disabled: page.page >= page.pages });
+    button('→', page.page + 1, { label: L('下一页', 'Next page'), disabled: page.page >= page.pages });
   }
 
   function scrollToWall() {
@@ -743,7 +752,7 @@
     el.module.textContent = entry.module || '—';
     el.index.textContent = (entry.idx ? '#' + entry.idx : '—') +
       (entry.slot ? ' · SLOT ' + entry.slot : '');
-    el.desc.textContent = profile.desc || '该作品暂无文字记录。';
+    el.desc.textContent = profile.desc || L('该作品暂无文字记录。', 'No written record for this work yet.');
     el.source.textContent = profile.source;
 
     var href = entry.lab ? srcOf(entry) : CORE.posterHref(entry);

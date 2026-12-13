@@ -18,6 +18,13 @@
 (function () {
   'use strict';
 
+  /* 双语：可访问性文本跟随 HJ_I18N / localStorage 语言，不改变卡面自身内容 */
+  function TL(zh, en) {
+    var l = '';
+    try { l = (window.HJ_I18N && window.HJ_I18N.lang) || localStorage.getItem('hj-lang') || ''; } catch (e) {}
+    return l === 'en' ? en : zh;
+  }
+
   var stage = document.getElementById('tarot-stage');
   var statusEl = document.getElementById('tarot-status');
   var freshEl = document.getElementById('tarot-fresh');
@@ -255,7 +262,7 @@
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
     card.setAttribute('aria-pressed', 'false');
-    card.setAttribute('aria-label', def.zh + ' / ' + def.en + ' 赛博塔罗，点击翻开');
+    card.setAttribute('aria-label', def.zh + ' / ' + def.en + TL(' 赛博塔罗，点击翻开', ' cyber tarot, activate to flip'));
     card.setAttribute('data-id', def.id);
     card.setAttribute('data-state', 'back');
     card.__def = def;
@@ -376,7 +383,7 @@
     frame.setAttribute('tabindex', '-1');
     frame.setAttribute('loading', 'eager');
     var frameGenre = poster && window.HJGallery ? window.HJGallery.genreLabel(poster) : '';
-    frame.setAttribute('title', '今日海报 · ' + String(frameGenre || poster.styleName || poster.style || 'POSTER').toUpperCase());
+    frame.setAttribute('title', TL('今日海报 · ', 'Today’s poster · ') + String(frameGenre || poster.styleName || poster.style || 'POSTER').toUpperCase());
     frame.addEventListener('load', function () {
       art.classList.add('is-ready');
     });
@@ -398,7 +405,7 @@
     card.classList.add('is-flipped');
     if (next === 'flipping') card.classList.add('is-drawing');
     card.setAttribute('aria-pressed', 'true');
-    card.setAttribute('aria-label', def.zh + ' / ' + def.en + ' 赛博塔罗，已翻开');
+    card.setAttribute('aria-label', def.zh + ' / ' + def.en + TL(' 赛博塔罗，已翻开', ' cyber tarot, revealed'));
     setFaceAccessibility(card, true);
     ensurePoster(card);
 
@@ -427,7 +434,7 @@
     card.classList.add('no-anim', 'is-flipped', 'is-settled');
     card.setAttribute('data-state', 'front');
     card.setAttribute('aria-pressed', 'true');
-    card.setAttribute('aria-label', def.zh + ' / ' + def.en + ' 赛博塔罗，已翻开');
+    card.setAttribute('aria-label', def.zh + ' / ' + def.en + TL(' 赛博塔罗，已翻开', ' cyber tarot, revealed'));
     setFaceAccessibility(card, true);
     ensurePoster(card);
     window.setTimeout(function () {
@@ -630,7 +637,7 @@
   function boot() {
     stage.innerHTML = '<span class="tarot-loading">SYNCING MANIFEST /*/</span>';
     stage.setAttribute('aria-busy', 'true');
-    setStatus('SYNCING MANIFEST · 读取今日海报', '');
+    setStatus(TL('SYNCING MANIFEST · 读取今日海报', 'SYNCING MANIFEST · LOADING TODAY’S POSTERS'), '');
     setFresh({ state: 'sync', text: 'SYNCING /*' });
 
     fallbackTimer = window.setTimeout(function () { settle([]); }, 6000);

@@ -1,9 +1,10 @@
 /* ==========================================================================
-   HJ-POSTER · i18n.js —— 全站中英双语切换（原生 JS，无依赖）
+   HJ.FORM · i18n.js —— 全站中英双语切换（原生 JS，无依赖）
    1) 语言字典（zh / en）：界面文案集中管理
    2) 按 data-i18n / data-i18n-html / data-i18n-placeholder /
       data-i18n-aria / data-i18n-title 批量替换页面文字
    3) [ZH / EN] 极简切换按钮 + localStorage 记忆
+   4) 同源 iframe（page-shell / 海报）与宿主语言同步：storage 事件 + 广播
    由 index.html / detail.html 在 main.js 之前以 defer 引入。
    ========================================================================== */
 (function () {
@@ -16,9 +17,65 @@
   var DICT = {
     /* ---------- 首页 / 通用 ---------- */
     title_index: {
-      zh: 'Daily Weather Posters — 每日气象与排版实验',
-      en: 'Daily Weather Posters — A Daily Weather & Typography Study'
+      zh: 'HJ.FORM — 计算艺术与空间设计',
+      en: 'HJ.FORM — Computational Art & Spatial Design'
     },
+    title_about: { zh: '关于 — HJ.FORM', en: 'About — HJ.FORM' },
+    title_projects: { zh: '作品集 — HJ.FORM', en: 'Projects — HJ.FORM' },
+    title_archive: { zh: '作品画廊 — HJ.FORM', en: 'Gallery — HJ.FORM' },
+    title_studio: { zh: '工作室 — HJ.FORM', en: 'Studio — HJ.FORM' },
+    brand_name: { zh: 'HJ.FORM', en: 'HJ.FORM' },
+    brand_role: { zh: '计算艺术与空间设计', en: 'Computational Art & Spatial Design' },
+    brand_tagline: { zh: '形态，持续生成。', en: 'FORM IN MOTION.' },
+    brand_field: { zh: '环境设计 / 计算艺术 / AIGC影像', en: 'Environmental Design / Computational Art / AIGC Film' },
+    brand_sub: { zh: '计算艺术与空间设计', en: 'COMPUTATIONAL ART' },
+    /* ---------- About / 品牌页 ---------- */
+    about_kicker: { zh: '关于 / ABOUT', en: 'ABOUT' },
+    about_bio_a: {
+      zh: 'HJ.FORM 是一个以空间设计、计算艺术与影像创作为核心的个人实践。',
+      en: 'HJ.FORM is an independent practice centred on spatial design, computational art and moving image.'
+    },
+    about_bio_b: {
+      zh: '每日天气海报是其中持续进行的形态研究，保留为旗下独立艺术项目，历史作品署名不变。',
+      en: 'Daily Weather Posters continues as an ongoing study of form — a separate project under the name, with all past work credited as before.'
+    },
+    about_back: { zh: '返回首页', en: 'BACK TO COVER' },
+    field_spatial: { zh: '环境设计', en: 'ENVIRONMENTAL DESIGN' },
+    field_computational: { zh: '计算艺术', en: 'COMPUTATIONAL ART' },
+    field_aigc: { zh: 'AIGC影像', en: 'AIGC FILM' },
+    /* ---------- Projects / 作品集 ---------- */
+    projects_kicker: { zh: '作品索引', en: 'INDEX' },
+    projects_title_zh: { zh: '个人作品集', en: 'SELECTED WORKS' },
+    projects_sub: {
+      zh: '生成式排版、空间图形与界面设计的项目索引。数据来自同目录的 projects.json，纯静态读取。',
+      en: 'An index of generative typography, spatial graphics and interface studies, read statically from projects.json.'
+    },
+    projects_empty: { zh: '作品列表需要启用 JavaScript 才能读取。', en: 'JavaScript is required to read the works index.' },
+    projects_loading: { zh: '正在读取作品…', en: 'READING WORKS…' },
+    projects_empty_list: {
+      zh: '作品清单里还没有内容，可按 id / title / category / image / link / desc 字段添加。',
+      en: 'No works yet — add entries with id / title / category / image / link / desc.'
+    },
+    projects_count_zero: { zh: '0 件作品', en: '0 WORKS' },
+    projects_count_suffix: { zh: ' 件作品', en: ' WORKS' },
+    projects_no_fetch: { zh: '当前浏览器不支持 fetch，无法读取作品清单。', en: 'This browser does not support fetch, so the works index cannot be read.' },
+    projects_failed: { zh: '读取失败', en: 'READ FAILED' },
+    projects_fetch_failed: { zh: '无法读取作品清单', en: 'Could not read the works index' },
+    projects_file_hint: { zh: '若用 file:// 直接打开，请改用本地静态服务器预览。', en: 'When opening via file://, preview through a local static server instead.' },
+    unknown_error: { zh: '未知错误', en: 'unknown error' },
+    projects_about_kicker: { zh: '关于', en: 'ABOUT' },
+    projects_about_bio: {
+      zh: 'HJ.FORM 是一个以空间设计、计算艺术与影像创作为核心的个人实践。每日天气海报保留为旗下独立艺术项目。',
+      en: 'HJ.FORM is an independent practice in spatial design, computational art and moving image. Daily Weather Posters continues as a separate project under the name.'
+    },
+    projects_practice_title: { zh: '创作方向 / PRACTICE AREAS', en: 'PRACTICE AREAS' },
+    projects_list_aria: { zh: '作品列表 / Works', en: 'Works list' },
+    practice_spatial: { zh: '空间设计 / SPATIAL DESIGN', en: 'SPATIAL DESIGN' },
+    practice_spatial_desc: { zh: '环境设计与空间构成，含毕业设计方向的作品档案位。', en: 'Environmental design and spatial composition, including an archive slot for degree work.' },
+    practice_moving: { zh: '影像 / MOVING IMAGE', en: 'MOVING IMAGE' },
+    practice_moving_desc: { zh: 'AIGC 影像与动态视觉，含《最后一颗种子》等项目位。', en: 'AIGC film and moving image, including works such as The Last Seed.' },
+    practice_computational: { zh: '计算艺术 / COMPUTATIONAL ART', en: 'COMPUTATIONAL ART' },
+    practice_computational_desc: { zh: '生成艺术、数据驱动的形态研究与数字实验。', en: 'Generative art, data-driven form studies and digital experiments.' },
     /* ---------- 独立首屏（boot screen） ---------- */
     cover_title: { zh: '每日气象', en: 'DAILY WEATHER' },
     cover_sub: { zh: '设计实验室 / 2026', en: 'DESIGN LAB / 2026' },
@@ -27,15 +84,42 @@
     cover_archive: { zh: '归档', en: 'ARCHIVE' },
     cover_about: { zh: '关于', en: 'ABOUT' },
     cover_studio: { zh: '工作室', en: 'STUDIO' },
+    cover_eyebrow_a: { zh: 'HJ.FORM · 计算艺术与空间设计', en: 'HJ.FORM · COMPUTATIONAL ART & SPATIAL DESIGN' },
+    cover_eyebrow_b: { zh: '空间 / 计算 / 影像', en: 'SPACE / COMPUTATION / IMAGE' },
+
+    /* 首页互动与档案区（含 ARIA / 动态状态） */
+    tarot_kicker: { zh: '每日互动', en: 'DAILY INTERACTION' },
+    tarot_title: { zh: '今日塔罗', en: 'TODAY’S TAROT' },
+    tarot_hint: { zh: '爱情 · 事业 · 财运，各抽一次', en: 'LOVE · CAREER · FORTUNE — one draw each' },
+    tarot_loading: { zh: '正在读取今日牌面', en: 'READING TODAY’S CARDS' },
+    tarot_poster_loading: { zh: '正在读取今日海报…', en: 'LOADING TODAY’S POSTERS…' },
+    tarot_noscript: { zh: '启用 JavaScript 后即可进行今日抽牌。', en: 'Enable JavaScript to draw today’s cards.' },
+    recent_days: { zh: '最近五天', en: 'LAST FIVE DAYS' },
+    recent_days_hint: { zh: '点击某一天，展开当天全部海报', en: 'Select a day to expand all its posters' },
+    range_label: { zh: '时间范围', en: 'TIME RANGE' },
+    range_7: { zh: '近 7 天', en: 'LAST 7 DAYS' },
+    range_30: { zh: '近 30 天', en: 'LAST 30 DAYS' },
+    range_all: { zh: '全部', en: 'ALL' },
+    view_gallery: { zh: '查看完整画廊 →', en: 'VIEW FULL GALLERY →' },
+    browse_type: { zh: '按类型浏览', en: 'BROWSE BY TYPE' },
+    recent_experiments: { zh: '最近的实验', en: 'RECENT EXPERIMENTS' },
+    cat_all: { zh: '全部 <b>—</b>', en: 'ALL <b>—</b>' },
+    cat_typo: { zh: '排版 <b>—</b>', en: 'TYPOGRAPHY <b>—</b>' },
+    cat_spatial: { zh: '空间 <b>—</b>', en: 'SPATIAL <b>—</b>' },
+    cat_ipui: { zh: '界面 <b>—</b>', en: 'INTERFACE <b>—</b>' },
+    cat_color: { zh: '色彩 <b>—</b>', en: 'COLOR <b>—</b>' },
+    cat_arch: { zh: '建筑 <b>—</b>', en: 'ARCHITECTURE <b>—</b>' },
+    cat_texture: { zh: '材质 <b>—</b>', en: 'TEXTURE <b>—</b>' },
     /* ---------- V4 首屏 / 实时三维气象装置 ---------- */
     v4_lede_a: {
-      zh: '以长沙的每日天气为起点，探索数据、图形与排版之间的关系。',
-      en: 'Starting from the daily weather in Changsha, an ongoing study of data, form and typography.'
+      zh: '关于空间设计、计算艺术与影像创作的个人实践。',
+      en: 'An independent practice in spatial design, computational art and moving image.'
     },
     v4_lede_b: {
-      zh: '下方三维装置读取你所在城市的实时天气。',
-      en: 'The installation below responds to live weather in your city.'
+      zh: '每日天气是持续进行的形态研究之一。',
+      en: 'Daily weather is an ongoing exploration of form.'
     },
+    v4_rule: { zh: '形态，持续生成。', en: 'FORM IN MOTION.' },
     v4_live_default: { zh: '默认天气', en: 'DEFAULT WEATHER' },
     v4_live_live: { zh: '实时天气', en: 'LIVE WEATHER' },
     v4_i_loc: { zh: '实时天气', en: 'LIVE WEATHER' },
@@ -151,16 +235,11 @@
       en: 'This design is AI-assisted, then manually re-gridded, type-set and color-calibrated. This site is a free learning archive and sells nothing; if it helps, you can buy the author a coffee on Afdian. Photography from <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a> (Unsplash License, free for commercial use), used only in blend modes and never redistributed as original imagery.'
     },
 
-    /* ---------- ABOUT 弹窗 ---------- */
-    about_title: { zh: 'ABOUT / <b>关于主理人</b>', en: 'ABOUT / <b>THE AUTHOR</b>' },
-    about_name: { zh: '主理人：<b>挽梦</b>', en: 'Author: <b>Wanmeng</b>' },
-    about_school: { zh: '长沙学院 · 环境设计', en: 'Changsha University · Environmental Design' },
-    about_focus: { zh: '专注空间与 IP 视觉设计', en: 'Focused on spatial and IP visual design' },
-    about_wechat: { zh: '合作 / 定制请联系微信：<b>H-jh050706</b>', en: 'Collaboration / custom work — WeChat: <b>H-jh050706</b>' },
-    about_email: { zh: '联系邮箱：', en: 'Email: ' },
-
+    /* ---------- ABOUT ----------
+       品牌页只呈现 HJ.FORM 的实践陈述；姓名、学校、邮箱、微信等个人信息
+       未获公开授权，不写入公开仓库，也不再保留在字典中。 */
     /* ---------- 详情页 ---------- */
-    title_detail: { zh: 'Poster Detail — 海报详情', en: 'Poster Detail — Design Notes' },
+    title_detail: { zh: '海报详情 — HJ.FORM', en: 'Poster Detail — HJ.FORM' },
     back_label: { zh: '返回画廊', en: 'BACK TO GALLERY' },
     hint: { zh: 'CLICK TO ZOOM · 点击放大', en: 'CLICK TO ZOOM' },
     notes_head: { zh: '设计说明', en: 'Design notes' },
@@ -277,14 +356,36 @@
     }
   }
 
-  function setLang(next) {
+  function setLang(next, fromStorage) {
     if (next !== 'zh' && next !== 'en') return;
+    if (next === lang && !fromStorage) return;
     lang = next;
     rootEl.setAttribute('data-lang', lang);
     rootEl.setAttribute('lang', lang === 'en' ? 'en' : 'zh-CN');
-    try { localStorage.setItem(KEY, lang); } catch (e) { /* 忽略 */ }
+    if (!fromStorage) {
+      try { localStorage.setItem(KEY, lang); } catch (e) { /* 忽略 */ }
+    }
     replace(document);
     dispatch();
+  }
+
+  /* 宿主与 iframe / 多标签页共用 localStorage：storage 事件只在“其他”文档触发，
+     因此这里接收外部语言变更，避免重复写回造成循环。 */
+  function syncFromStorage() {
+    var next;
+    try { next = localStorage.getItem(KEY); } catch (e) { return; }
+    if ((next === 'zh' || next === 'en') && next !== lang) setLang(next, true);
+  }
+
+  function bindStorage() {
+    window.addEventListener('storage', function (e) {
+      if (!e || e.key === KEY || e.key === null) syncFromStorage();
+    });
+    /* page-shell 软导航后，如果宿主与 iframe 没有同时收到 storage，
+       在重新可见时对齐一次，保证刷新 / 前进后退后的语言一致。 */
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) syncFromStorage();
+    });
   }
 
   function bind() {
@@ -307,12 +408,15 @@
     },
     apply: replace,
     setLang: setLang,
+    sync: syncFromStorage,
     toggle: function () { setLang(lang === 'zh' ? 'en' : 'zh'); }
   };
 
   function boot() {
     replace(document);
     bind();
+    bindStorage();
+    syncFromStorage();
   }
 
   if (document.readyState === 'loading') {

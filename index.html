@@ -14,20 +14,22 @@
   } catch (e) { /* 隐私模式忽略 */ }
 })();
 </script>
-<meta name="description" content="每日生成的气象数据视觉海报：以长沙天气为起点，探索数据、图形与排版。1080×1920 竖版，可免费下载图片。">
-<meta name="keywords" content="每日海报,气象海报,视觉排版,长沙天气,设计实验,数据可视化,免费海报">
-<meta name="author" content="HJ-POSTER">
+<meta name="description" content="HJ.FORM — 计算艺术与空间设计的个人实践。每日天气海报、生成艺术与影像创作。">
+<meta name="keywords" content="HJ.FORM,计算艺术,空间设计,生成艺术,AIGC,每日海报,气象海报,视觉排版">
+<meta name="author" content="HJ.FORM">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Daily Weather Posters">
-<meta property="og:title" content="Daily Weather Posters — 每日气象与排版实验">
-<meta property="og:description" content="以长沙的每日天气为起点，探索数据、图形与排版之间的关系。每日三张海报，另有一件读取你所在城市实时天气的三维装置。">
+<meta property="og:site_name" content="HJ.FORM">
+<meta property="og:title" content="HJ.FORM — FORM IN MOTION.">
+<meta property="og:description" content="计算艺术与空间设计 / Computational Art &amp; Spatial Design。关于空间设计、计算艺术与影像创作的个人实践。每日天气是持续进行的形态研究之一。">
 <meta property="og:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
 <meta property="og:url" content="https://wanmeng52.github.io/daily-weather-posters/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Daily Weather Posters — 每日气象与排版实验">
+<meta name="twitter:title" content="HJ.FORM — FORM IN MOTION.">
 <meta name="twitter:image" content="https://wanmeng52.github.io/daily-weather-posters/og.png">
-<link rel="icon" type="image/svg+xml" href="logo.svg">
-<title data-i18n="title_index">Daily Weather Posters — 每日气象与排版实验</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="assets/brand/hj-mark-lime.svg">
+<meta name="theme-color" content="#08090A">
+<title data-i18n="title_index">HJ.FORM — 计算艺术与空间设计</title>
 <link rel="stylesheet" href="styles/style.css">
 <style>
   :root{
@@ -717,12 +719,13 @@
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/day-archive.css">
-<script src="scripts/i18n.js?v=525" defer></script>
+<link rel="stylesheet" href="styles/brand.css?v=600">
+<script src="scripts/i18n.js?v=600" defer></script>
 <script src="scripts/gallery-core.js?v=522" defer></script>
 <script src="scripts/weather-location.js" defer></script>
 <script src="scripts/city-picker.js?v=525" defer></script>
 <script src="scripts/tarot-core.js" defer></script>
-<script src="scripts/tarot.js?v=466" defer></script>
+<script src="scripts/tarot.js?v=600" defer></script>
 <script src="scripts/cursor.js" defer></script>
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
 <link rel="stylesheet" href="styles/ambience.css">
@@ -754,10 +757,10 @@
   <div class="v4-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
   <header class="v4-nav">
-    <a class="v4-brand" href="index.html" aria-label="HJ-POSTER 首页 / Home">
-      <span class="v4-brand__mark" aria-hidden="true">HJ</span>
-      <span class="v4-brand__txt">POSTER<em>®</em></span>
-      <span class="v4-brand__sub">WEATHER ART LAB</span>
+    <a class="v4-brand" href="index.html" aria-label="HJ.FORM — 计算艺术与空间设计 / Computational Art &amp; Spatial Design" translate="no">
+      <span class="v4-brand__mark" aria-hidden="true"><svg class="v4-brand__svg" viewBox="0 0 48 48" focusable="false"><path d="M12 7 H18 V20 H30 V7 H36 V31 L26 41 H21 V35 H24 L30 29 V26 H18 V41 H12 Z" fill="currentColor"/></svg></span>
+      <span class="v4-brand__txt">HJ<i class="v4-brand__dot" aria-hidden="true">.</i>FORM</span>
+      <span class="v4-brand__sub" data-i18n="brand_sub">COMPUTATIONAL ART</span>
     </a>
     <nav class="v4-nav__links" aria-label="首屏导航 / Primary">
       <a href="index.html" data-nav="lab" class="is-active"><span data-i18n="nav_lab">实验室</span></a>
@@ -768,7 +771,7 @@
     </nav>
     <div class="v4-nav__meta">
       <span class="v4-clock" id="v4-clock" aria-label="本地时间 / Local time">--:--:--</span>
-      <span class="v4-clock__tz">CST</span>
+      <span class="v4-clock__tz">UTC+8</span>
       <span class="v4-live" id="v4-live" role="status">
         <i class="v4-live__dot" aria-hidden="true"></i>
         <span id="v4-live-label" data-i18n="v4_live_default">默认视觉</span>
@@ -783,23 +786,23 @@
   <div class="v4-main">
     <div class="v4-copy">
       <p class="v4-eyebrow">
-        <span>长沙 · 每日海报</span>
-        <span>数据 / 图形 / 排版</span>
+        <span data-i18n="cover_eyebrow_a">HJ.FORM · 计算艺术与空间设计</span>
+        <span data-i18n="cover_eyebrow_b">空间 / 计算 / 影像</span>
       </p>
 
-      <h1 class="v4-title" aria-label="Daily Weather Posters">
-        <span class="v4-title__line l1"><b>DAILY</b></span>
-        <span class="v4-title__line l2"><b>WEATHER</b></span>
-        <span class="v4-title__line l3"><b>POSTERS</b></span>
+      <h1 class="v4-title" aria-label="FORM IN MOTION." translate="no">
+        <span class="v4-title__line l1"><b>FORM</b></span>
+        <span class="v4-title__line l2"><b>IN</b></span>
+        <span class="v4-title__line l3"><b>MOTION<em>.</em></b></span>
       </h1>
 
       <div class="v4-rule" aria-hidden="true">
-        <span></span><em>每日三张 · 长沙当日天气</em>
+        <span></span><em data-i18n="v4_rule">形态，持续生成。</em>
       </div>
 
       <p class="v4-lede">
-        <span data-i18n="v4_lede_a">以长沙的每日天气为起点，探索数据、图形与排版之间的关系。</span>
-        <span data-i18n="v4_lede_b">下方三维装置读取你所在城市的实时天气。</span>
+        <span data-i18n="v4_lede_a">关于空间设计、计算艺术与影像创作的个人实践。</span>
+        <span data-i18n="v4_lede_b">每日天气是持续进行的形态研究之一。</span>
       </p>
 
       <div class="v4-actions">
@@ -903,7 +906,7 @@
   </button>
 </div>
 <nav class="site-nav" aria-label="站点导航 / Site navigation">
-  <a class="site-nav__brand" href="index.html" aria-label="HJ-POSTER 首页"><i aria-hidden="true"></i>HJ<em>—</em>POSTER</a>
+  <a class="site-nav__brand" href="index.html" aria-label="HJ.FORM 首页 / Home" translate="no"><i aria-hidden="true"></i>HJ<em>.</em>FORM</a>
   <div class="site-nav__links">
     <a class="site-nav__link" data-nav="lab" href="index.html"><span class="site-nav__en" data-i18n="nav_lab">实验室</span></a>
     <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__en" data-i18n="nav_projects">作品集</span></a>
@@ -955,35 +958,36 @@
       <span class="loc-note">每日海报取景长沙</span>
     </div>
 
-    <h1 class="index-title"><img class="hero-mark" src="logo.svg" alt="" width="32" height="32"><span class="hero-title" data-i18n="hero_title" data-i18n-html>DAILY WEATHER<br><em>POSTERS</em></span></h1>
+    <h1 class="index-title"><img class="hero-mark" src="assets/brand/hj-mark-lime.svg" alt="" width="32" height="32"><span class="hero-title" data-i18n="hero_title" data-i18n-html>DAILY WEATHER<br><em>POSTERS</em></span></h1>
     <p class="sub" data-i18n="sub" data-i18n-html>每日三张 · 长沙当日天气 · 视觉流派轮换</p>
+    <p class="project-note" translate="no"><b>HJ.FORM</b> / DAILY WEATHER POSTERS — 旗下持续进行的天气艺术项目</p>
   </header>
 
   <!-- 每日三重塔罗：爱情 / 事业 / 财运，各限一次 -->
   <section class="tarot-sec" id="tarot-sec" aria-labelledby="tarot-title">
     <div class="tarot-head">
-      <span class="tarot-kicker">每日互动</span>
-      <h2 class="tarot-title" id="tarot-title">今日塔罗</h2>
-      <p class="tarot-hint">爱情 · 事业 · 财运，各抽一次</p>
-      <p class="tarot-fresh" id="tarot-fresh" role="note">正在读取今日牌面</p>
+      <span class="tarot-kicker" data-i18n="tarot_kicker">每日互动</span>
+      <h2 class="tarot-title" id="tarot-title" data-i18n="tarot_title">今日塔罗</h2>
+      <p class="tarot-hint" data-i18n="tarot_hint">爱情 · 事业 · 财运，各抽一次</p>
+      <p class="tarot-fresh" id="tarot-fresh" role="note" data-i18n="tarot_loading">正在读取今日牌面</p>
     </div>
     <div class="tarot-stage" id="tarot-stage" aria-busy="true"></div>
-    <p class="tarot-status" id="tarot-status" role="status" aria-live="polite">正在读取今日海报…</p>
-    <noscript><p class="tarot-noscript">启用 JavaScript 后即可进行今日抽牌。</p></noscript>
+    <p class="tarot-status" id="tarot-status" role="status" aria-live="polite" data-i18n="tarot_poster_loading">正在读取今日海报…</p>
+    <noscript><p class="tarot-noscript" data-i18n="tarot_noscript">启用 JavaScript 后即可进行今日抽牌。</p></noscript>
   </section>
 
   <div class="module-head">
-    <span>最近五天</span>
-    <span>点击某一天，展开当天全部海报</span>
+    <span data-i18n="recent_days">最近五天</span>
+    <span data-i18n="recent_days_hint">点击某一天，展开当天全部海报</span>
   </div>
 
   <!-- 时间筛选：只切换已渲染档案盒的可见性，最新 5 天为首屏上限 -->
-  <nav class="hud-filter" id="hud-filter" aria-label="按时间筛选">
-    <span class="hud-filter-k">时间范围</span>
-    <div class="hud-filter-btns" role="group" aria-label="时间范围">
-      <button type="button" class="hud-fbtn is-on" data-range="7" aria-pressed="true">近 7 天</button>
-      <button type="button" class="hud-fbtn" data-range="30" aria-pressed="false">近 30 天</button>
-      <button type="button" class="hud-fbtn" data-range="ALL" aria-pressed="false">全部</button>
+  <nav class="hud-filter" id="hud-filter" aria-label="按时间筛选 / FILTER BY TIME">
+    <span class="hud-filter-k" data-i18n="range_label">时间范围</span>
+    <div class="hud-filter-btns" role="group" aria-label="按时间筛选 / FILTER BY TIME">
+      <button type="button" class="hud-fbtn is-on" data-range="7" aria-pressed="true" data-i18n="range_7">近 7 天</button>
+      <button type="button" class="hud-fbtn" data-range="30" aria-pressed="false" data-i18n="range_30">近 30 天</button>
+      <button type="button" class="hud-fbtn" data-range="ALL" aria-pressed="false" data-i18n="range_all">全部</button>
     </div>
     <span class="hud-filter-state" id="hud-filter-state">0 天</span>
   </nav>
@@ -994,23 +998,23 @@
 
   <div class="timeline-foot">
     <span class="timeline-count" id="timeline-count">— 天 · — 张</span>
-    <a class="gal-entry" href="archive.html">查看完整画廊 →</a>
+    <a class="gal-entry" href="archive.html" data-i18n="view_gallery">查看完整画廊 →</a>
   </div>
 
   <!-- 演化档案：由 scripts/generate_daily.mjs 扫描 archive/ 后按日期倒序写入 -->
   <section class="wheel-sec filter-sec" id="filter-sec">
     <div class="wheel-head">
-      <span>按类型浏览</span>
-      <span>最近的实验</span>
+      <span data-i18n="browse_type">按类型浏览</span>
+      <span data-i18n="recent_experiments">最近的实验</span>
     </div>
     <div class="filters" id="filters">
-      <button type="button" class="fbtn on" data-f="ALL">全部 <b>—</b></button>
-      <button type="button" class="fbtn" data-f="typo">排版 <b>—</b></button>
-      <button type="button" class="fbtn" data-f="spatial">空间 <b>—</b></button>
-      <button type="button" class="fbtn" data-f="ipui">界面 <b>—</b></button>
-      <button type="button" class="fbtn" data-f="color">色彩 <b>—</b></button>
-      <button type="button" class="fbtn" data-f="arch">建筑 <b>—</b></button>
-      <button type="button" class="fbtn" data-f="texture">材质 <b>—</b></button>
+      <button type="button" class="fbtn on" data-f="ALL" data-i18n="cat_all" data-i18n-html>全部 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="typo" data-i18n="cat_typo" data-i18n-html>排版 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="spatial" data-i18n="cat_spatial" data-i18n-html>空间 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="ipui" data-i18n="cat_ipui" data-i18n-html>界面 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="color" data-i18n="cat_color" data-i18n-html>色彩 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="arch" data-i18n="cat_arch" data-i18n-html>建筑 <b>—</b></button>
+      <button type="button" class="fbtn" data-f="texture" data-i18n="cat_texture" data-i18n-html>材质 <b>—</b></button>
     </div>
     <div class="grid filter-grid" id="archive-grid">
 <!-- ARCHIVE_CARDS -->
@@ -1261,7 +1265,8 @@
   </section>
 
   <footer>
-    <span>Daily Weather Posters · 长沙</span>
+    <span translate="no">HJ.FORM — FORM IN MOTION.</span>
+    <span class="foot-project">DAILY WEATHER POSTERS · CHANGSHA</span>
     <!-- 打赏入口：爱发电主页 -->
     <a href="https://ifdian.net/a/weatherposter" data-slot="SPONSOR_LINK" target="_blank" rel="noopener" data-i18n="sponsor">❤️ 赞助支持本站</a>
     <p class="legalnote" data-i18n="legalnote" data-i18n-html>
@@ -1305,7 +1310,7 @@
   addEventListener('resize', queueFit, { passive: true });
   queueFit();
 </script>
-<script src="scripts/main.js?v=525" defer></script>
+<script src="scripts/main.js?v=600" defer></script>
 <script>
 /* 画廊筛选：分类 + 年份/月份 + 搜索 + 2 排限量 + 历史海报动态并入 */
 (function () {
@@ -2128,7 +2133,7 @@
 </div>
 <script src="scripts/ambience.js?v=525"></script>
 <script src="scripts/skin.js"></script>
-<script src="scripts/page-shell.js?v=525"></script>
+<script src="scripts/page-shell.js?v=600"></script>
 <script src="scripts/transition.js?v=525"></script>
 
 <script>

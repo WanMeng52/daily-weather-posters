@@ -3,17 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="挽梦（WanMeng）的个人创作档案：每日气象海报、生成式排版与空间图形练习。">
-<title>关于 — 挽梦 / WanMeng</title>
-<link rel="icon" type="image/svg+xml" href="logo.svg">
+<meta name="description" content="HJ.FORM — 计算艺术与空间设计。空间设计、计算艺术与影像创作的个人实践。">
+<title data-i18n="title_about">关于 — HJ.FORM</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="theme-color" content="#08090A">
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/v4-ui.css?v=453">
 <link rel="stylesheet" href="styles/v41.css?v=453">
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
+<link rel="stylesheet" href="styles/brand.css?v=600">
 <style>
   :root{
     --mono:"JetBrains Mono","SF Mono",Consolas,"Liberation Mono",monospace;
     --black:"Arial Black","Inter","Helvetica Neue",Arial,"PingFang SC",sans-serif;
+    --cjk:"Source Han Sans SC","Source Han Sans CN","Noto Sans CJK SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
   }
   *{box-sizing:border-box}
   html,body{height:100%}
@@ -26,7 +29,7 @@
     padding:32px 20px;
     background:var(--bg-color,#0B0B0C);
     color:var(--text-color,#F5F6F4);
-    font-family:"Inter","Helvetica Neue",Helvetica,Arial,"PingFang SC","Noto Sans SC",sans-serif;
+    font-family:"Inter","Helvetica Neue",Helvetica,Arial,var(--cjk);
     -webkit-font-smoothing:antialiased;
     position:relative;
     overflow-x:hidden;
@@ -47,14 +50,20 @@
 
   .brand{
     position:fixed;top:22px;left:26px;z-index:2;
-    font-family:var(--mono);font-size:9px;letter-spacing:.28em;text-transform:uppercase;
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;
     color:var(--mute-color,#8A9096);text-decoration:none;
   }
+  .brand__mark{
+    display:inline-grid;place-items:center;width:22px;height:22px;
+    background:var(--accent-color,#CCFF00);color:#08090A;
+  }
+  .brand__mark svg{display:block;width:15px;height:15px}
   .brand em{font-style:normal;color:var(--accent-color,#CCFF00)}
 
   .card{
     position:relative;z-index:1;
-    width:min(460px,100%);
+    width:min(520px,100%);
     padding:38px 34px 30px;
     background:var(--panel-color,#111214);
     border:1px solid var(--line-color,rgba(245,246,244,.18));
@@ -78,7 +87,7 @@
     margin:0;
     font-family:var(--black);
     font-weight:900;
-    font-size:clamp(34px,7vw,46px);
+    font-size:clamp(38px,8vw,54px);
     line-height:.98;
     letter-spacing:-.03em;
     text-transform:uppercase;
@@ -99,11 +108,19 @@
     margin:22px 0 0;
     padding-top:20px;
     border-top:1px solid var(--line-color,rgba(245,246,244,.18));
-    font-size:13px;line-height:1.9;
+    font-size:13px;line-height:1.95;
     color:var(--text-color,#F5F6F4);
-    letter-spacing:.02em;
+    letter-spacing:.01em;
   }
-  .bio span{display:block;margin-top:6px;font-size:12px;color:var(--mute-color,#8A9096);letter-spacing:.06em}
+  .bio span{display:block;margin-top:10px;font-size:11px;color:var(--mute-color,#8A9096);letter-spacing:.04em}
+
+  .fields{
+    display:flex;flex-wrap:wrap;gap:8px;
+    margin:22px 0 0;padding:0;list-style:none;
+    font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--mute-color,#8A9096);
+  }
+  .fields li{padding:5px 9px;border:1px solid var(--line-color,rgba(245,246,244,.18))}
 
   .links{
     display:flex;align-items:center;gap:10px;flex-wrap:wrap;
@@ -160,34 +177,40 @@
     <span class="sq-opt" data-mode-opt="light">☀</span><span class="sq-sep" aria-hidden="true">/</span><span class="sq-opt" data-mode-opt="dark">☾</span>
   </button>
 </div>
-<a class="brand" href="index.html">HJ<em>—</em>POSTER</a>
+
+<a class="brand" href="index.html" aria-label="HJ.FORM 首页 / Home" translate="no">
+  <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M12 7 H18 V20 H30 V7 H36 V31 L26 41 H21 V35 H24 L30 29 V26 H18 V41 H12 Z" fill="currentColor"/></svg></span>
+  <span>HJ<em>.</em>FORM</span>
+</a>
 
 <main class="card" aria-labelledby="about-name">
-  <p class="kicker">关于</p>
-  <h1 class="name" id="about-name">WAN<em>MENG</em></h1>
-  <span class="role">视觉设计师</span>
+  <p class="kicker" data-i18n="about_kicker">关于 / ABOUT</p>
+  <h1 class="name" id="about-name" translate="no">HJ<em>.</em>FORM</h1>
+  <span class="role" data-i18n="brand_role">计算艺术与空间设计</span>
 
-  <div style="margin-bottom: 20px; font-family: monospace; font-size: 0.95rem; line-height: 1.8;">
-    <div style="margin-bottom: 8px;"><span style="color: var(--mute-color);">主理人：</span>挽梦（WanMeng）</div>
-    <div style="margin-bottom: 8px;"><span style="color: var(--mute-color);">邮箱：</span>2035131832@qq.com</div>
-    <div><span style="color: var(--mute-color);">GitHub：</span><a href="https://github.com/WanMeng52" target="_blank" style="color: var(--accent-color); text-decoration: underline;">github.com/WanMeng52</a></div>
-  </div>
-
-  <p style="font-size: 0.9rem; line-height: 1.8; color: var(--text-color); opacity: 0.85; margin-bottom: 30px;">
-      这里是我的视觉实验档案。每天用代码与长沙的天气数据生成海报，也做一些空间图形与排版练习。<br>
-      如果这个项目为你带来了灵感，欢迎交流；若愿意支持独立创作，也非常感谢。
+  <p class="bio">
+    <span data-i18n="about_bio_a" style="margin-top:0;font-size:13px;color:var(--text-color,#F5F6F4);line-height:1.95">HJ.FORM 是一个以空间设计、计算艺术与影像创作为核心的个人实践。</span>
+    <span data-i18n="about_bio_b">每日天气海报是其中持续进行的形态研究，保留为旗下独立艺术项目，历史作品署名不变。</span>
   </p>
 
+  <ul class="fields" aria-label="创作领域 / Fields">
+    <li data-i18n="field_spatial">环境设计</li>
+    <li data-i18n="field_computational">计算艺术</li>
+    <li data-i18n="field_aigc">AIGC影像</li>
+  </ul>
+
   <div class="links">
-    <a href="mailto:2035131832@qq.com" style="display: inline-flex; padding: 10px 20px; background: var(--accent-color); color: #000; font-family: monospace; font-weight: bold; text-decoration: none; margin-right: 10px;">赞助支持</a>
-    <a href="https://github.com/wanmeng52/daily-weather-posters" target="_blank" rel="noopener">GitHub</a>
-    <a href="index.html">返回首页</a>
+    <a href="projects.html" data-i18n="nav_projects">作品集</a>
+    <a href="archive.html" data-i18n="nav_archive">归档</a>
+    <a href="resources.html" data-i18n="nav_studio">工作室</a>
+    <a href="index.html" data-i18n="about_back">返回首页</a>
     <span class="spacer"></span>
   </div>
 
-  <p class="foot">Daily Weather Posters · 2026</p>
+  <p class="foot" translate="no">FORM IN MOTION. · HJ.FORM STUDIO / 2026</p>
 </main>
 
+<script src="scripts/i18n.js?v=600" defer></script>
 <script src="scripts/ambience.js?v=525"></script>
 <script src="scripts/skin.js"></script>
 <script src="scripts/site-quickbar.js?v=525" defer></script>

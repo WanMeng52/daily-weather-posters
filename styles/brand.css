@@ -1,0 +1,229 @@
+/* ==========================================================================
+   HJ.FORM · brand.css (V6.0)
+   1) 品牌标识：SVG 字标、字间点、水平组合
+   2) 中文字体层级：思源黑体优先 + 系统降级，修正中文断行/字距/字重
+   3) translate="no" 品牌名保护
+   不引入 WebGL、RAF、外部字体请求；全部为渐进增强的排版规则。
+   ========================================================================== */
+
+:root {
+  --hj-lime: #CCFF00;
+  --hj-ink: #08090A;
+  --hj-paper: #F5F5F5;
+  --hj-mute: #A5A5A5;
+  /* 中文字体：本机已安装的思源黑体优先，其次 Noto / 苹方 / 微软雅黑 */
+  --hj-cjk: "Source Han Sans SC", "Source Han Sans CN", "Noto Sans CJK SC",
+            "Noto Sans SC", "PingFang SC", "Hiragino Sans GB",
+            "Microsoft YaHei", "WenQuanYi Micro Hei", sans-serif;
+  --hj-latin: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --hj-mono: "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+}
+
+/* ---------- 品牌标识 ---------- */
+
+.v4-brand__svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+
+.v4-brand__dot {
+  font-style: normal;
+  color: var(--v4-lime, #CCFF00);
+  margin-right: .02em;
+}
+
+/* 深色封面上的标记本身是荧光绿底黑字，配色不随主题改变 */
+html[data-mode="light"] .v4-brand__mark {
+  background: var(--v4-lime, #CCFF00);
+  color: #08090A;
+}
+
+.v4-title em {
+  font-style: normal;
+  color: var(--v4-lime, #CCFF00);
+}
+
+.site-nav__brand,
+.v4-brand {
+  text-transform: uppercase;
+}
+
+.site-nav__brand em {
+  color: var(--hj-lime);
+}
+
+html[data-lang="zh"] .site-nav__brand,
+html[data-lang="zh"] .v4-brand {
+  letter-spacing: .08em;
+}
+
+/* 首页：品牌与旗下项目的层级说明 */
+.project-note {
+  margin: .9rem 0 0;
+  font-family: var(--hj-mono);
+  font-size: 9px;
+  letter-spacing: .16em;
+  line-height: 1.9;
+  text-transform: uppercase;
+  color: var(--mute, #A5A5A5);
+}
+
+.project-note b {
+  color: var(--accent, #CCFF00);
+  font-weight: 500;
+}
+
+.foot-project {
+  display: inline-block;
+  margin-left: .6em;
+  color: var(--mute, #A5A5A5);
+}
+
+.about-tagline {
+  margin: 16px 0 0;
+  font-family: var(--hj-mono);
+  font-size: 9px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--mute, #A5A5A5);
+}
+
+/* 作品集：三类创作方向的可复用策展结构 */
+.practice {
+  margin: 48px 0 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--line, rgba(245, 245, 245, .14));
+}
+
+.practice-title {
+  margin: 0 0 18px;
+  font-family: var(--hj-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--mute, #A5A5A5);
+}
+
+.practice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.practice-item {
+  position: relative;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--line, rgba(245, 245, 245, .14));
+  background: color-mix(in srgb, var(--panel, #111315) 92%, transparent);
+}
+
+.practice-no {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  font-family: var(--hj-mono);
+  font-size: 9px;
+  letter-spacing: .1em;
+  color: var(--accent, #CCFF00);
+  opacity: .8;
+}
+
+.practice-item h3 {
+  margin: 0 0 8px;
+  font-family: var(--hj-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink, #F5F5F5);
+}
+
+.practice-item p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--mute, #A5A5A5);
+}
+
+/* ---------- 中文字体层级 ---------- */
+
+html[lang^="zh"] body,
+html[data-lang="zh"] body {
+  font-family: var(--hj-latin), var(--hj-cjk);
+}
+
+/* 中文正文：字重 400、字距归零、行高放宽，避免机械照搬英文排版 */
+html[lang^="zh"] p,
+html[data-lang="zh"] p,
+html[lang^="zh"] li,
+html[data-lang="zh"] li,
+html[lang^="zh"] .v4-lede,
+html[data-lang="zh"] .v4-lede {
+  letter-spacing: .01em;
+  line-height: 1.85;
+  text-transform: none;
+}
+
+/* 中文标题：500 / 700 两级，不使用英文式负字距与斜切 */
+html[lang^="zh"] h1,
+html[lang^="zh"] h2,
+html[lang^="zh"] h3,
+html[data-lang="zh"] h1,
+html[data-lang="zh"] h2,
+html[data-lang="zh"] h3 {
+  font-family: var(--hj-latin), var(--hj-cjk);
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.25;
+  text-transform: none;
+  font-style: normal;
+}
+
+/* 中文小号注记：500 字重保证低分辨率下的可读性 */
+html[lang^="zh"] .kicker,
+html[lang^="zh"] .chip,
+html[lang^="zh"] .loc-note,
+html[lang^="zh"] .sub,
+html[data-lang="zh"] .kicker,
+html[data-lang="zh"] .chip,
+html[data-lang="zh"] .loc-note,
+html[data-lang="zh"] .sub {
+  font-weight: 500;
+  letter-spacing: .04em;
+  text-transform: none;
+}
+
+/* 中文环境不把英文展示字体套到汉字上（Arial Black 会强制合成粗体） */
+html[lang^="zh"] .v4-title,
+html[data-lang="zh"] .v4-title,
+html[lang^="zh"] .hero-title,
+html[data-lang="zh"] .hero-title {
+  font-family: "Helvetica Neue", "Inter", "Arial Black", Arial, sans-serif;
+}
+
+/* ---------- 品牌名保护 ---------- */
+
+[translate="no"] {
+  /* 阻止浏览器自动翻译替换品牌名；同时保留选择和可访问性 */
+  unicode-bidi: isolate;
+}
+
+/* ---------- 中文响应式微调 ---------- */
+
+@media (max-width: 720px) {
+  html[lang^="zh"] .v4-lede,
+  html[data-lang="zh"] .v4-lede {
+    line-height: 1.9;
+  }
+  .project-note {
+    font-size: 8.5px;
+    letter-spacing: .1em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 品牌层不新增动画；这里只是显式声明无动效依赖 */
+  .v4-brand__svg { transition: none; }
+}

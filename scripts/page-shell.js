@@ -169,9 +169,7 @@
     if (!doc || !doc.documentElement) return;
     /* 确认 iframe 里是可以访问的同源页面后才取消超时兜底（防止被安全策略拦截后永久空白） */
     clearLoadTimer();
-    try {
-      if (doc.title) document.title = doc.title;
-    } catch (err) {}
+    syncShellLang();
     bindFrameClicks(doc);
     var actual = '';
     try { actual = win.location.pathname + win.location.search + win.location.hash; } catch (err) {}
@@ -182,6 +180,24 @@
       try { history.pushState({ hjShell: true, url: actual }, '', actual); } catch (err) {}
     }
   }
+
+  /* 语言同步：宿主与 iframe 各有一份 i18n 实例。storage 事件保证切换即时双向生效；
+     这里再把 iframe 的本地化标题同步到宿主标签页，刷新 / 前进后退后保持一致。 */
+  function syncShellLang() {
+    if (!frame) return;
+    var doc;
+    try { doc = frame.contentDocument; } catch (err) { return; }
+    if (!doc) return;
+    try {
+      if (doc.title) document.title = doc.title;
+      var frameLang = doc.documentElement.getAttribute('lang');
+      if (frameLang) document.documentElement.setAttribute('lang', frameLang);
+    } catch (err) {}
+  }
+
+  window.addEventListener('storage', function (e) {
+    if (e && (e.key === 'hj-lang' || e.key === null)) syncShellLang();
+  });
 
   function bindFrameClicks(doc) {
     if (!doc || doc.__hjShellBound) return;

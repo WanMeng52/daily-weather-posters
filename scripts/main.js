@@ -98,7 +98,7 @@
       '<div class="hud-row"><span class="hud-k">TEMP</span><span class="hud-v" data-hud="temp">--°C</span></div>',
       '<div class="hud-row"><span class="hud-k">HUM / WIND</span><span class="hud-v" data-hud="hw">--% / --</span></div>',
       '<div class="hud-row"><span class="hud-k">24H TEMP</span><span class="hud-v" data-hud="range">--/--</span></div>',
-      '<div class="hud-chart" data-hud="chart" role="img" aria-label="未来 24 小时温度趋势">',
+      '<div class="hud-chart" data-hud="chart" role="img" aria-label="' + T('未来 24 小时温度趋势', '24-hour temperature trend') + '">',
       '<svg viewBox="0 0 200 40" preserveAspectRatio="none">',
       '<path class="spark-grid" d="M0 12 H200 M0 20 H200 M0 28 H200"/>',
       '<path class="spark-line" d="M0 20 L200 20"/>',

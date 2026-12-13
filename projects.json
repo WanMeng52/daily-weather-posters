@@ -1,18 +1,43 @@
-[
-  {
-    "id": "spatial-typography",
-    "title": "SPATIAL TYPOGRAPHY / 空间排印",
-    "category": "SPATIAL / 空间排版",
-    "image": "assets/photo-1486406146926-c627a92ad1ab.jpg",
-    "link": "archive/poster_20261208.html",
-    "desc": "把版面当作可测量的空间：轴测投影、坐标刻度与网格系统取代装饰，探索文字在三维秩序中的位置与层级。"
-  },
-  {
-    "id": "interface-exploration",
-    "title": "INTERFACE STUDY / 界面探索",
-    "category": "UI / 界面实验",
-    "image": "assets/photo-1550745165-9bc0b252726f.jpg",
-    "link": "archive/poster_20261207-5.html",
-    "desc": "以包豪斯网格与机能风 HUD 为底，试验信息密度、对比度与可读性之间的界面排版平衡。"
-  }
-]
+{
+  "schema": "hj-form-projects/1",
+  "disciplines": [
+    {
+      "id": "spatial",
+      "title": "Spatial Design / 空间设计",
+      "desc": "环境设计、空间构成与毕业设计方向的策展位。",
+      "works": []
+    },
+    {
+      "id": "moving",
+      "title": "Moving Image / 影像",
+      "desc": "AIGC 影像、动态视觉与短片项目（如《最后一颗种子》）的策展位。",
+      "works": []
+    },
+    {
+      "id": "computational",
+      "title": "Computational Art / 计算艺术",
+      "desc": "生成艺术、数据驱动的形态研究与数字实验。",
+      "works": []
+    }
+  ],
+  "works": [
+    {
+      "id": "spatial-typography",
+      "title": "SPATIAL TYPOGRAPHY / 空间排印",
+      "category": "SPATIAL / 空间排版",
+      "discipline": "spatial",
+      "image": "assets/photo-1486406146926-c627a92ad1ab.jpg",
+      "link": "archive/poster_20261208.html",
+      "desc": "把版面当作可测量的空间：轴测投影、坐标刻度与网格系统取代装饰，探索文字在三维秩序中的位置与层级。"
+    },
+    {
+      "id": "interface-exploration",
+      "title": "INTERFACE STUDY / 界面探索",
+      "category": "UI / 界面实验",
+      "discipline": "computational",
+      "image": "assets/photo-1550745165-9bc0b252726f.jpg",
+      "link": "archive/poster_20261207-5.html",
+      "desc": "以包豪斯网格与机能风 HUD 为底，试验信息密度、对比度与可读性之间的界面排版平衡。"
+    }
+  ]
+}
