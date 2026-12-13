@@ -1681,6 +1681,8 @@ function initStudio(root) {
     });
 
     on(document, 'keydown', (event) => {
+      // V6.1a: the spatial workspace owns its own shortcuts.
+      if (document.getElementById('studio')?.dataset.studioMode === 'spatial') return;
       if (event.key === 'Escape') {
         closeExportMenu();
         return;
@@ -1952,4 +1954,3 @@ if (document.readyState === 'loading') {
 }
 
 export { initStudio, mount as mountStudio, unmount as unmountStudio };
-

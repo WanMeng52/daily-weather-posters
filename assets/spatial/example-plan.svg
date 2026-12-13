@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <title>HJ Spatial Study 01 — schematic floor plan</title>
+  <desc>Original schematic interior study for the HJ.FORM spatial diagram example. No real dimensions, no measured areas, not to scale.</desc>
+
+  <rect width="1600" height="1000" fill="#fbfbf9"/>
+
+  <!-- site / survey frame -->
+  <rect x="44" y="44" width="1512" height="912" fill="none" stroke="#c9cbc7" stroke-width="1" stroke-dasharray="10 8"/>
+  <path d="M80 80H1520V920H880" fill="none" stroke="#20252b" stroke-width="7" stroke-linejoin="miter"/>
+  <path d="M760 920H80V80" fill="none" stroke="#20252b" stroke-width="7" stroke-linejoin="miter"/>
+  <path d="M80 80H1520" fill="none" stroke="#e5e5e0" stroke-width="1"/>
+  <path d="M80 86H1520" fill="none" stroke="#b8bcb8" stroke-width="1"/>
+
+  <!-- entry vestibule -->
+  <path d="M760 920V700H820" fill="none" stroke="#20252b" stroke-width="5"/>
+  <path d="M880 920V700H840" fill="none" stroke="#20252b" stroke-width="5"/>
+  <path d="M760 872A48 48 0 0 1 808 920" fill="none" stroke="#8f9598" stroke-width="1.4"/>
+  <path d="M880 872A48 48 0 0 0 832 920" fill="none" stroke="#8f9598" stroke-width="1.4"/>
+  <path d="M770 700H790M850 700H870" fill="none" stroke="#20252b" stroke-width="4"/>
+  <path d="M80 920H40M1520 920H1560M80 80H40M1520 80H1560" fill="none" stroke="#9a9f9d" stroke-width="1"/>
+
+  <!-- reception enclosure -->
+  <path d="M80 430H460" fill="none" stroke="#20252b" stroke-width="5"/>
+  <path d="M460 430A44 44 0 0 1 504 474" fill="none" stroke="#8f9598" stroke-width="1.4"/>
+  <path d="M520 430H540" fill="none" stroke="#20252b" stroke-width="5"/>
+  <path d="M80 430V300" fill="none" stroke="#b8bcb8" stroke-width="1.2" stroke-dasharray="5 5"/>
+
+  <!-- meeting room glazing and door -->
+  <path d="M540 80V440" fill="none" stroke="#8a9092" stroke-width="4"/>
+  <path d="M1000 80V440" fill="none" stroke="#8a9092" stroke-width="4"/>
+  <path d="M540 440H700" fill="none" stroke="#20252b" stroke-width="5"/>
+  <path d="M780 440H1000" fill="none" stroke="#20252b" stroke-width="5"/>
+  <path d="M700 440A80 80 0 0 1 780 440" fill="none" stroke="#8f9598" stroke-width="1.4"/>
+  <path d="M540 126H1000M540 134H1000" fill="none" stroke="#c3c7c5" stroke-width="1"/>
+
+  <!-- service core -->
+  <path d="M1360 80V300M1360 360V700M1360 760V920" fill="none" stroke="#20252b" stroke-width="6"/>
+  <path d="M1360 430H1400M1460 430H1520" fill="none" stroke="#20252b" stroke-width="5"/>
+  <path d="M1360 430A60 60 0 0 1 1420 370" fill="none" stroke="#9a9f9d" stroke-width="1.2"/>
+  <path d="M1460 430A60 60 0 0 0 1400 370" fill="none" stroke="#9a9f9d" stroke-width="1.2"/>
+  <path d="M1360 706A54 54 0 0 1 1414 760" fill="none" stroke="#9a9f9d" stroke-width="1.2"/>
+  <path d="M1360 306A54 54 0 0 1 1414 360" fill="none" stroke="#9a9f9d" stroke-width="1.2"/>
+
+  <!-- structural columns -->
+  <g fill="#20252b">
+    <circle cx="540" cy="460" r="7"/>
+    <circle cx="1000" cy="460" r="7"/>
+    <circle cx="1360" cy="460" r="7"/>
+    <circle cx="1000" cy="820" r="7"/>
+    <circle cx="1360" cy="820" r="7"/>
+    <circle cx="540" cy="820" r="7"/>
+    <circle cx="1080" cy="480" r="6"/>
+    <circle cx="1120" cy="700" r="6"/>
+  </g>
+
+  <!-- reception furniture -->
+  <rect x="238" y="286" width="186" height="50" rx="4" fill="#ecece7" stroke="#20252b" stroke-width="2"/>
+  <rect x="258" y="300" width="70" height="22" rx="2" fill="none" stroke="#9a9f9d" stroke-width="1"/>
+  <circle cx="386" cy="311" r="13" fill="none" stroke="#20252b" stroke-width="2"/>
+  <circle cx="386" cy="311" r="4" fill="#20252b"/>
+  <rect x="150" y="330" width="120" height="38" rx="6" fill="#e7e7e1" stroke="#8a9092" stroke-width="1.6"/>
+  <rect x="150" y="368" width="120" height="12" rx="4" fill="none" stroke="#8a9092" stroke-width="1.2"/>
+  <path d="M120 240H210M120 252H190" fill="none" stroke="#c3c7c5" stroke-width="1"/>
+  <text x="260" y="226" fill="#20252b" font-family="Arial, Helvetica, sans-serif" font-size="19" letter-spacing="3">LOBBY</text>
+  <text x="260" y="246" fill="#5d636a" font-family="Arial, Helvetica, sans-serif" font-size="12" letter-spacing="2">接待与等候</text>
+
+  <!-- meeting furniture -->
+  <rect x="686" y="236" width="190" height="76" rx="38" fill="#ecece7" stroke="#20252b" stroke-width="2"/>
+  <g fill="none" stroke="#5d636a" stroke-width="1.8">
+    <rect x="640" y="248" width="28" height="20" rx="6"/>
+    <rect x="640" y="278" width="28" height="20" rx="6"/>
+    <rect x="894" y="248" width="28" height="20" rx="6"/>
+    <rect x="894" y="278" width="28" height="20" rx="6"/>
+    <rect x="742" y="200" width="24" height="28" rx="6"/>
+    <rect x="794" y="200" width="24" height="28" rx="6"/>
+    <rect x="742" y="320" width="24" height="28" rx="6"/>
+    <rect x="794" y="320" width="24" height="28" rx="6"/>
+  </g>
+  <path d="M560 350H620V400H560Z" fill="none" stroke="#b8bcb8" stroke-width="1.2"/>
+  <text x="560" y="172" fill="#20252b" font-family="Arial, Helvetica, sans-serif" font-size="19" letter-spacing="3">MEETING</text>
+  <text x="560" y="192" fill="#5d636a" font-family="Arial, Helvetica, sans-serif" font-size="12" letter-spacing="2">会议 / 讨论</text>
+
+  <!-- open work furniture -->
+  <g fill="none" stroke="#20252b" stroke-width="1.6">
+    <rect x="610" y="548" width="150" height="46" rx="3"/>
+    <rect x="800" y="548" width="150" height="46" rx="3"/>
+    <rect x="990" y="548" width="150" height="46" rx="3"/>
+    <rect x="1180" y="548" width="130" height="46" rx="3"/>
+    <rect x="610" y="676" width="150" height="46" rx="3"/>
+    <rect x="800" y="676" width="150" height="46" rx="3"/>
+    <rect x="990" y="676" width="150" height="46" rx="3"/>
+    <rect x="1180" y="676" width="130" height="46" rx="3"/>
+    <rect x="610" y="776" width="150" height="38" rx="3"/>
+    <rect x="800" y="776" width="150" height="38" rx="3"/>
+    <rect x="990" y="776" width="150" height="38" rx="3"/>
+  </g>
+  <g fill="none" stroke="#9a9f9d" stroke-width="1">
+    <rect x="642" y="562" width="46" height="18" rx="2"/>
+    <rect x="832" y="562" width="46" height="18" rx="2"/>
+    <rect x="1022" y="562" width="46" height="18" rx="2"/>
+    <rect x="1212" y="562" width="46" height="18" rx="2"/>
+    <rect x="642" y="690" width="46" height="18" rx="2"/>
+    <rect x="832" y="690" width="46" height="18" rx="2"/>
+    <rect x="1022" y="690" width="46" height="18" rx="2"/>
+    <rect x="1212" y="690" width="46" height="18" rx="2"/>
+  </g>
+  <g fill="none" stroke="#5d636a" stroke-width="1.6">
+    <circle cx="686" cy="626" r="13"/>
+    <circle cx="876" cy="626" r="13"/>
+    <circle cx="1066" cy="626" r="13"/>
+    <circle cx="1250" cy="626" r="13"/>
+    <circle cx="686" cy="754" r="13"/>
+    <circle cx="876" cy="754" r="13"/>
+    <circle cx="1066" cy="754" r="13"/>
+    <circle cx="1250" cy="754" r="13"/>
+    <circle cx="686" cy="842" r="11"/>
+    <circle cx="876" cy="842" r="11"/>
+    <circle cx="1066" cy="842" r="11"/>
+  </g>
+  <rect x="1020" y="480" width="320" height="34" rx="2" fill="#e7e7e1" stroke="#8a9092" stroke-width="1.4"/>
+  <path d="M1040 480V514M1090 480V514M1140 480V514M1190 480V514M1240 480V514M1290 480V514" fill="none" stroke="#b8bcb8" stroke-width="1"/>
+  <text x="610" y="518" fill="#20252b" font-family="Arial, Helvetica, sans-serif" font-size="19" letter-spacing="3">OPEN WORK</text>
+  <text x="610" y="538" fill="#5d636a" font-family="Arial, Helvetica, sans-serif" font-size="12" letter-spacing="2">开放办公 / 协作</text>
+
+  <!-- core: stair, lift, WC -->
+  <g fill="none" stroke="#20252b" stroke-width="1.6">
+    <rect x="1382" y="170" width="118" height="212"/>
+    <path d="M1382 196H1500M1382 222H1500M1382 248H1500M1382 274H1500M1382 300H1500M1382 326H1500M1382 352H1500"/>
+    <path d="M1470 170V382" stroke-width="1"/>
+    <rect x="1400" y="458" width="80" height="76"/>
+    <path d="M1400 458L1480 534M1480 458L1400 534" stroke-width="1"/>
+    <rect x="1382" y="620" width="118" height="230"/>
+    <path d="M1382 668H1500M1382 714H1500M1382 760H1500M1382 806H1500"/>
+    <path d="M1444 620V850" stroke-width="1"/>
+    <ellipse cx="1412" cy="642" rx="9" ry="7"/>
+    <ellipse cx="1470" cy="642" rx="9" ry="7"/>
+    <ellipse cx="1412" cy="690" rx="9" ry="7"/>
+    <ellipse cx="1470" cy="690" rx="9" ry="7"/>
+    <rect x="1392" y="786" width="30" height="44" rx="4"/>
+    <rect x="1460" y="786" width="30" height="44" rx="4"/>
+  </g>
+  <text x="1440" y="590" fill="#20252b" font-family="Arial, Helvetica, sans-serif" font-size="17" letter-spacing="3" text-anchor="middle" transform="rotate(-90 1440 590)">CORE</text>
+  <text x="1440" y="612" fill="#5d636a" font-family="Arial, Helvetica, sans-serif" font-size="11" letter-spacing="2" text-anchor="middle" transform="rotate(-90 1440 612)">服务核心</text>
+
+  <!-- entry annotation -->
+  <path d="M810 932V1000" fill="none" stroke="#b9d400" stroke-width="2"/>
+  <path d="M800 984L810 996L820 984" fill="none" stroke="#b9d400" stroke-width="2"/>
+  <text x="836" y="978" fill="#4f5d00" font-family="Arial, Helvetica, sans-serif" font-size="11" letter-spacing="3">ENTRY / 入口</text>
+
+  <!-- windows and openings -->
+  <g fill="none" stroke="#b8bcb8" stroke-width="1.2">
+    <path d="M96 80V140M116 80V140M136 80V140M156 80V140M176 80V140M196 80V140"/>
+    <path d="M96 920V860M116 920V860M136 920V860M156 920V860M176 920V860"/>
+    <path d="M80 470H140M80 500H140M80 530H140M80 560H140M80 590H140M80 620H140M80 650H140M80 680H140"/>
+    <path d="M1520 490H1460M1520 520H1460M1520 550H1460M1520 580H1460"/>
+  </g>
+
+  <!-- north arrow -->
+  <g transform="translate(1480 46)">
+    <circle cx="0" cy="0" r="22" fill="none" stroke="#20252b" stroke-width="1.4"/>
+    <path d="M0 -16L7 8L0 3L-7 8Z" fill="#20252b"/>
+    <text x="0" y="-28" fill="#20252b" font-family="Arial, Helvetica, sans-serif" font-size="11" letter-spacing="2" text-anchor="middle">N</text>
+  </g>
+
+  <!-- drawing header / no dimensions -->
+  <text x="80" y="32" fill="#20252b" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="4">HJ / SPATIAL STUDY 01</text>
+  <path d="M80 39H300" fill="none" stroke="#b9d400" stroke-width="2"/>
+  <text x="80" y="974" fill="#5d636a" font-family="Arial, Helvetica, sans-serif" font-size="10" letter-spacing="2">SCHEMATIC INTERIOR STUDY · ORIGINAL EXAMPLE · NO REAL-WORLD DIMENSIONS</text>
+  <text x="1520" y="974" fill="#5d636a" font-family="Arial, Helvetica, sans-serif" font-size="10" letter-spacing="2" text-anchor="end">NOT TO SCALE</text>
+  <path d="M80 950H1520" fill="none" stroke="#d8dad6" stroke-width="1"/>
+</svg>

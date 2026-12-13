@@ -1002,12 +1002,15 @@ test('studio V4.4.4 UI wires export sizes, work library and undo', () => {
     'data-studio-action="undo"',
     'data-studio-action="redo"',
     'data-studio-action="library-save"',
-    'data-studio-action="project-export"'
+    'data-studio-action="project-export"',
+    'data-workspace-mode="spatial"',
+    'data-spatial-root',
+    'data-spatial-svg'
   ]) {
     assert.ok(html.includes(marker), 'resources.html missing ' + marker);
   }
   assert.match(html, /studio\.css\?v=[\w.]+/);
-  assert.match(html, /studio\.js\?v=528/);
+  assert.match(html, /studio\.js\?v=610/);
 
   const studioSrc = readFileSync(resolve(HERE, 'studio.js'), 'utf8');
   for (const marker of ['indexedDB', 'from \'./project.js', 'from \'./history.js', 'recordHistory', 'exportDimensions', 'parseProject']) {
@@ -1015,7 +1018,7 @@ test('studio V4.4.4 UI wires export sizes, work library and undo', () => {
   }
 
   // The new modules must stay local/pure like the rest of the studio bundle.
-  for (const file of ['engine.js', 'render.js', 'project.js', 'history.js', 'studio.js']) {
+  for (const file of ['engine.js', 'render.js', 'project.js', 'history.js', 'studio.js', 'spatial.js']) {
     const src = readFileSync(resolve(HERE, file), 'utf8');
     assert.ok(!/\bfetch\s*\(/.test(src), file + ' must not call fetch');
     assert.ok(!/XMLHttpRequest|WebSocket|EventSource/.test(src), file + ' must not open sockets');

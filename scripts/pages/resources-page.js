@@ -20,6 +20,7 @@
   var doneTimers = [];
   var listeners = [];
   var studioModule = null;
+  var spatialModule = null;
 
   function on(target, type, fn) {
     target.addEventListener(type, fn);
@@ -151,7 +152,7 @@
   /* ------------------------------- studio -------------------------------- */
 
   function mountStudio(t) {
-    return import('scripts/studio/studio.js?v=528').then(function (mod) {
+    return import('scripts/studio/studio.js?v=610').then(function (mod) {
       studioModule = mod;
       if (t !== token || !mounted) return;
       if (mod && mod.mountStudio) mod.mountStudio();
@@ -160,10 +161,24 @@
     });
   }
 
+  /* 空间图解是同页独立工作区：与海报引擎并行加载，不改变现有生成逻辑 */
+  function mountSpatial(t) {
+    return import('scripts/studio/spatial-ui.js?v=6.1a').then(function (mod) {
+      spatialModule = mod;
+      if (t !== token || !mounted) return;
+      if (mod && mod.mountSpatialStudio) mod.mountSpatialStudio();
+    }).catch(function (err) {
+      console.error('[ SPATIAL ] module load failed', err);
+    });
+  }
+
   /* 模块已加载时同步释放，避免异步 import 在新页面挂载后才销毁新实例 */
   function unmountStudio() {
     if (studioModule && studioModule.unmountStudio) {
       try { studioModule.unmountStudio(); } catch (err) { /* 单个控件清理失败不阻断切换 */ }
+    }
+    if (spatialModule && spatialModule.unmountSpatialStudio) {
+      try { spatialModule.unmountSpatialStudio(); } catch (err) { /* 单个控件清理失败不阻断切换 */ }
     }
   }
 
@@ -192,7 +207,10 @@
       revealStudio();
     }
 
-    return mountStudio(t);
+    return mountStudio(t).then(function () {
+      if (t !== token || !mounted) return;
+      return mountSpatial(t);
+    });
   }
 
   function destroy() {

@@ -405,7 +405,7 @@
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
 <link rel="stylesheet" href="styles/brand.css?v=600">
 <link rel="stylesheet" href="styles/ux.css">
-<link rel="stylesheet" href="styles/studio.css?v=528">
+<link rel="stylesheet" href="styles/studio.css?v=610">
 <link rel="stylesheet" href="styles/seamless.css?v=453">
 <script src="vendor/swup/Swup.umd.js" defer></script>
 <script src="scripts/i18n.js?v=603" defer></script>
@@ -483,6 +483,14 @@
           <span class="studio-eyebrow">作品名称 / TITLE</span>
           <input id="studio-title" type="text" maxlength="64" value="Untitled Composition" autocomplete="off" spellcheck="false" aria-label="作品名称">
         </label>
+        <div class="studio-mode-switch" role="group" aria-label="Studio 工作区">
+          <button class="studio-mode-btn is-active" type="button" data-workspace-mode="poster" aria-pressed="true">
+            <span>视觉海报</span><em>POSTER</em>
+          </button>
+          <button class="studio-mode-btn" type="button" data-workspace-mode="spatial" aria-pressed="false">
+            <span>空间图解</span><em>SPATIAL</em>
+          </button>
+        </div>
         <div class="studio-top__actions">
           <button class="studio-icon-btn" type="button" data-studio-action="undo" title="撤销 (Ctrl/⌘+Z)" aria-label="撤销" disabled>↶</button>
           <button class="studio-icon-btn" type="button" data-studio-action="redo" title="重做 (Ctrl/⌘+Shift+Z)" aria-label="重做" disabled>↷</button>
@@ -507,7 +515,7 @@
         </div>
       </header>
 
-      <div class="studio-body">
+      <div class="studio-body" data-studio-art="poster">
         <aside class="studio-col studio-col--left" aria-label="算法与预设">
           <div class="studio-block">
             <div class="studio-block__head"><span>算法</span><span>Algorithm</span></div>
@@ -649,7 +657,7 @@
         </aside>
       </div>
 
-      <footer class="studio-foot">
+      <footer class="studio-foot" data-studio-art="poster">
         <div class="studio-foot__group">
           <label class="studio-seed" for="studio-seed">
             <span class="studio-foot__label">SEED</span>
@@ -677,6 +685,230 @@
           <span id="studio-stats"></span>
         </div>
       </footer>
+
+      <!-- V6.1a · 空间图解工作区（独立模式，不参与海报生成链路） -->
+      <section class="spatial" data-spatial-root hidden aria-label="空间图解工作区">
+        <aside class="spatial-tools" aria-label="空间图解工具栏">
+          <div class="spatial-tools__brand">
+            <span>SD</span>
+            <em>V6.1a</em>
+          </div>
+
+          <div class="spatial-tools__group" role="toolbar" aria-label="绘图工具">
+            <button class="spatial-tool is-active" type="button" data-spatial-tool="select" aria-pressed="true" title="选择 / 移动 (V)">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3v15l4.2-4.2 3 6 2.6-1.3-3-5.9H17L5 3Z"/></svg>
+              <span>选择</span>
+            </button>
+            <button class="spatial-tool" type="button" data-spatial-tool="rect" aria-pressed="false" title="矩形分区 (R)">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4.5" y="6.5" width="15" height="11"/></svg>
+              <span>矩形</span>
+            </button>
+            <button class="spatial-tool" type="button" data-spatial-tool="polygon" aria-pressed="false" title="多边形分区 (P)">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5 20 9l-3 10H7L4 9l8-5.5Z"/></svg>
+              <span>多边形</span>
+            </button>
+            <button class="spatial-tool" type="button" data-spatial-tool="path" aria-pressed="false" title="动线 (L)">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 17c4 0 4-10 8-10s4 10 8 10"/><path d="m17 14.5 3 2.5-3 2.5"/></svg>
+              <span>动线</span>
+            </button>
+            <button class="spatial-tool" type="button" data-spatial-tool="pan" aria-pressed="false" title="平移画布 (H)">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>
+              <span>平移</span>
+            </button>
+          </div>
+
+          <div class="spatial-tools__rule" aria-hidden="true"></div>
+
+          <div class="spatial-tools__group" role="group" aria-label="历史">
+            <button class="spatial-tool spatial-tool--ghost" type="button" data-spatial-action="undo" title="撤销 (Ctrl/⌘+Z)" aria-label="撤销" disabled>↶</button>
+            <button class="spatial-tool spatial-tool--ghost" type="button" data-spatial-action="redo" title="重做 (Ctrl/⌘+Shift+Z)" aria-label="重做" disabled>↷</button>
+          </div>
+
+          <div class="spatial-tools__rule" aria-hidden="true"></div>
+
+          <div class="spatial-tools__group" role="group" aria-label="视图">
+            <button class="spatial-tool spatial-tool--ghost" type="button" data-view-action="fit" title="适配画布 (0)" aria-label="适配画布">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            </button>
+            <button class="spatial-tool spatial-tool--ghost" type="button" data-doc-action="bg" title="导入底图" aria-label="导入底图">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15"/><path d="m4 16 5-5 4 4 2-2 5 5"/><circle cx="9" cy="9" r="1.5"/></svg>
+            </button>
+          </div>
+        </aside>
+
+        <div class="spatial-main">
+          <div class="spatial-bar">
+            <div class="spatial-bar__title">
+              <span class="spatial-bar__mark">HJ / SPATIAL</span>
+              <input data-doc-name type="text" maxlength="64" value="Untitled Spatial Diagram" autocomplete="off" spellcheck="false" aria-label="空间工程名称">
+            </div>
+            <div class="spatial-bar__actions" role="group" aria-label="工程操作">
+              <button type="button" data-doc-action="new">新建</button>
+              <button type="button" data-doc-action="example">示例</button>
+              <button type="button" data-doc-action="open">打开</button>
+              <button type="button" data-doc-action="save">保存</button>
+              <button type="button" data-doc-action="svg">导出 SVG</button>
+              <button type="button" data-doc-action="json">导出工程</button>
+            </div>
+          </div>
+
+          <div class="spatial-canvas">
+            <div class="spatial-viewport" data-spatial-viewport>
+              <svg class="spatial-svg" data-spatial-svg role="img" aria-label="空间图解画布：底图、功能分区与动线" preserveAspectRatio="xMidYMid meet"></svg>
+
+              <div class="spatial-empty" data-spatial-empty>
+                <p class="spatial-empty__kicker">START / 开始</p>
+                <h3>从一张平面图开始</h3>
+                <p>导入本地 PNG / JPG / SVG 平面图，再叠加功能分区与动线。也可以先载入原创示例。</p>
+                <div class="spatial-empty__actions">
+                  <button type="button" class="is-primary" data-doc-action="bg">导入底图</button>
+                  <button type="button" data-doc-action="example">载入示例</button>
+                </div>
+                <p class="spatial-empty__note">图纸仅在浏览器本地处理 · 不推断真实尺寸或面积</p>
+              </div>
+
+              <span class="spatial-badge">示意 · NOT TO SCALE</span>
+            </div>
+          </div>
+
+          <footer class="spatial-status">
+            <span class="spatial-status__tool">
+              <b data-spatial-tool-label>选择 / SELECT</b>
+              <span data-spatial-hint>选择 · 拖动元素或顶点，Delete 删除，Esc 取消</span>
+            </span>
+            <span class="spatial-status__coords" data-spatial-coords>X 0 · Y 0</span>
+            <span class="spatial-status__counts" data-spatial-counts>分区 0 · 动线 0</span>
+            <span class="spatial-zoombar" role="group" aria-label="画布缩放">
+              <button type="button" data-view-action="out" aria-label="缩小画布">−</button>
+              <button type="button" data-view-action="fit" aria-label="适配画布">FIT</button>
+              <button type="button" data-view-action="in" aria-label="放大画布">+</button>
+              <span data-spatial-zoom>100%</span>
+            </span>
+            <span class="spatial-status__saved" data-spatial-saved role="status" aria-live="polite">就绪</span>
+          </footer>
+        </div>
+
+        <aside class="spatial-inspector" aria-label="属性面板">
+          <header class="spatial-inspector__head">
+            <span>属性</span><span>INSPECTOR</span>
+          </header>
+          <div class="spatial-inspector__body" data-spatial-inspector>
+            <section class="spatial-block" data-inspector="empty">
+              <div class="spatial-block__head"><h4>操作指引</h4><span>GUIDE</span></div>
+              <dl class="spatial-keys">
+                <div><dt>V / R / P / L / H</dt><dd>切换工具</dd></div>
+                <div><dt>Delete</dt><dd>删除选中</dd></div>
+                <div><dt>Esc</dt><dd>取消绘制 / 取消选择</dd></div>
+                <div><dt>Ctrl / ⌘ + Z</dt><dd>撤销，Shift 重做</dd></div>
+                <div><dt>滚轮 / 0</dt><dd>缩放 / 适配画布</dd></div>
+              </dl>
+              <p class="spatial-note">分区与动线均为示意对象，不参与海报生成。图层、文字标注与自动图例在 V6.1b 提供。</p>
+            </section>
+
+            <section class="spatial-block" data-inspector="background" hidden>
+              <div class="spatial-block__head"><h4>底图</h4><span>BASE PLAN</span></div>
+              <label class="spatial-field">
+                <span>名称 / NAME</span>
+                <input type="text" data-bg-name maxlength="64" autocomplete="off" spellcheck="false">
+              </label>
+              <p class="spatial-meta" data-bg-kind>—</p>
+              <div class="spatial-range">
+                <div class="spatial-range__head"><label for="spatial-bg-opacity">不透明度 / OPACITY</label><output data-bg-opacity-out for="spatial-bg-opacity">100%</output></div>
+                <input id="spatial-bg-opacity" type="range" data-bg-opacity min="5" max="100" step="1" value="100">
+              </div>
+              <label class="spatial-check" for="spatial-bg-lock">
+                <input id="spatial-bg-lock" type="checkbox" data-bg-lock>
+                <span>锁定底图位置</span>
+              </label>
+              <div class="spatial-btns">
+                <button type="button" data-bg-import>导入底图</button>
+                <button type="button" data-bg-replace>替换</button>
+                <button type="button" class="is-danger" data-bg-remove>移除</button>
+              </div>
+              <p class="spatial-note">PNG / JPG / SVG · 本地读取。SVG 会被净化：脚本、事件与外部引用不会执行。</p>
+            </section>
+
+            <section class="spatial-block" data-inspector="zone" hidden>
+              <div class="spatial-block__head"><h4>功能分区</h4><span>ZONE</span></div>
+              <label class="spatial-field">
+                <span>名称 / NAME</span>
+                <input type="text" data-zone-name maxlength="64" autocomplete="off" spellcheck="false">
+              </label>
+              <p class="spatial-meta" data-zone-shape>—</p>
+              <div class="spatial-field">
+                <span>填充 / FILL</span>
+                <div class="spatial-swatches" data-zone-fill role="group" aria-label="分区填充色">
+                  <button type="button" data-zone-swatch="#5b8ff9" aria-label="蓝色" style="--swatch:#5b8ff9"></button>
+                  <button type="button" data-zone-swatch="#61c0bf" aria-label="青色" style="--swatch:#61c0bf"></button>
+                  <button type="button" data-zone-swatch="#f6bd16" aria-label="黄色" style="--swatch:#f6bd16"></button>
+                  <button type="button" data-zone-swatch="#7262fd" aria-label="紫色" style="--swatch:#7262fd"></button>
+                  <button type="button" data-zone-swatch="#78d3a7" aria-label="绿色" style="--swatch:#78d3a7"></button>
+                  <button type="button" data-zone-swatch="#b37feb" aria-label="淡紫" style="--swatch:#b37feb"></button>
+                </div>
+              </div>
+              <label class="spatial-color">
+                <span>自定义 / HEX</span>
+                <input type="color" data-zone-color value="#5b8ff9" aria-label="分区自定义颜色">
+              </label>
+              <div class="spatial-range">
+                <div class="spatial-range__head"><label for="spatial-zone-opacity">填充透明度 / OPACITY</label><output data-zone-opacity-out for="spatial-zone-opacity">28%</output></div>
+                <input id="spatial-zone-opacity" type="range" data-zone-opacity min="5" max="90" step="1" value="28">
+              </div>
+              <p class="spatial-meta" data-zone-points>—</p>
+              <button type="button" class="spatial-remove" data-zone-remove>删除分区 · DELETE</button>
+            </section>
+
+            <section class="spatial-block" data-inspector="flow" hidden>
+              <div class="spatial-block__head"><h4>动线</h4><span>FLOW</span></div>
+              <label class="spatial-field">
+                <span>名称 / NAME</span>
+                <input type="text" data-flow-name maxlength="64" autocomplete="off" spellcheck="false">
+              </label>
+              <div class="spatial-field">
+                <span>层级 / TIER</span>
+                <div class="spatial-seg" role="group" aria-label="动线层级">
+                  <button type="button" data-flow-tier="primary">主交通</button>
+                  <button type="button" data-flow-tier="secondary">次交通</button>
+                </div>
+              </div>
+              <label class="spatial-color">
+                <span>颜色 / COLOR</span>
+                <input type="color" data-flow-color value="#e2543e" aria-label="动线颜色">
+              </label>
+              <div class="spatial-range">
+                <div class="spatial-range__head"><label for="spatial-flow-width">线宽 / WIDTH</label><output data-flow-width-out for="spatial-flow-width">4</output></div>
+                <input id="spatial-flow-width" type="range" data-flow-width min="1" max="12" step="0.5" value="4">
+              </div>
+              <div class="spatial-field">
+                <span>线型 / STYLE</span>
+                <div class="spatial-seg" data-flow-dash role="group" aria-label="动线线型">
+                  <button type="button" data-flow-dash-value="solid">实线</button>
+                  <button type="button" data-flow-dash-value="dashed">虚线</button>
+                </div>
+              </div>
+              <div class="spatial-checks">
+                <label class="spatial-check"><input type="checkbox" data-flow-arrow-start><span>起点箭头</span></label>
+                <label class="spatial-check"><input type="checkbox" data-flow-arrow-end checked><span>终点箭头</span></label>
+              </div>
+              <p class="spatial-meta" data-flow-points>—</p>
+              <button type="button" class="spatial-remove" data-flow-remove>删除动线 · DELETE</button>
+            </section>
+
+            <section class="spatial-block">
+              <div class="spatial-block__head"><h4>工程</h4><span>PROJECT</span></div>
+              <p class="spatial-meta" data-doc-meta>—</p>
+              <div class="spatial-btns">
+                <button type="button" data-doc-action="json">导出工程</button>
+                <button type="button" data-doc-action="svg">导出 SVG</button>
+              </div>
+              <p class="spatial-note">工程自动保存在此浏览器（localStorage），不会上传。导出的 JSON 可在其他设备恢复。</p>
+            </section>
+          </div>
+        </aside>
+
+        <input type="file" data-bg-file accept="image/png,image/jpeg,image/svg+xml,.png,.jpg,.jpeg,.svg" hidden>
+        <input type="file" data-project-file accept=".json,application/json" hidden>
+      </section>
     </div>
   </section>
   </div>
@@ -919,9 +1151,9 @@
 <script src="scripts/page-shell.js?v=601"></script>
 <script src="scripts/transition.js?v=525"></script>
 
-<script src="scripts/pages/resources-page.js?v=525"></script>
+<script src="scripts/pages/resources-page.js?v=610"></script>
 
-<script type="module" src="scripts/studio/studio.js?v=528"></script>
+<script type="module" src="scripts/studio/studio.js?v=610"></script>
 <script src="scripts/gallery-core.js?v=525" defer></script>
 <script src="scripts/poster-frame.js?v=527" defer></script>
 <script src="scripts/gallery.js?v=600" defer></script>
