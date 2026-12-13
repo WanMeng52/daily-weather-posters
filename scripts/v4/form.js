@@ -203,3 +203,85 @@ export function sculptureShape(form) {
     };
   });
 }
+
+/* ==========================================================================
+   V4.6.8 · DYNAMIC FLUID BODY
+   The three currents are no longer baked sheets: each is a closed tube swept
+   along a centreline that itself breathes. Below is the body law in JS — the
+   vertex shader (shaders.js: centerPath) evaluates exactly these expressions,
+   and the fluid tests here sample them so "it moved" means the silhouette
+   changed, not that a rotation angle ticked over.
+   ========================================================================== */
+
+/* Section thickness per current, as a fraction of its half-width:
+   the main stream carries volume, the vortex branch stays round, the veil is
+   a film with a rounded edge rather than a cut sheet. */
+const THICK_R = [0.55, 0.80, 0.10];
+
+/* A shared pitch would read as one braid; each current carries a slight
+   divergence so they weave apart and re-converge down the axis. */
+const PITCH_K = [1.00, 1.13, 0.91];
+
+export function fluidBody(form) {
+  const f = form || weatherForm({});
+  return sculptureShape(f).map((L, k) => ({
+    radius: L.radius,
+    width: L.width * 0.55,
+    thick: L.width * 0.55 * THICK_R[k],
+    twist: L.twist * PITCH_K[k],   // radians over the full height
+    phase: L.phase,
+    height: L.height,
+    warp: L.warp,
+    harm: L.harm,
+    amp: L.amp,
+    cycPhase: L.cycPhase,
+    breath: L.breath,
+    heave: L.heave,
+    flow: L.flow,
+    leanX: f.leanX * 0.55,
+    leanZ: f.leanZ * 0.55,
+    layer: k / 2
+  }));
+}
+
+const smooth = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+export function fluidPhase(P, t) {
+  return (TAU * t) / MOTION_CYCLE * P.harm + P.cycPhase;
+}
+
+/** Centreline point at height parameter u ∈ [0,1] — mirrors shaders.js centerPath. */
+export function fluidCentreline(u, P, t) {
+  const cw = fluidPhase(P, t);
+  const flare = Math.pow(Math.max(Math.sin(Math.PI * u), 0), 0.62);
+  const env = 0.84 + 0.30 * flare;
+  let rad = P.radius * env *
+    (1 + 0.15 * Math.sin(TAU * 1.5 * u - cw * P.flow) +
+      0.050 * Math.sin(TAU * 3 * u + cw * 2 * P.flow));
+  rad *= 1 + 0.05 * P.breath * Math.sin(2 * cw + 0.40);
+  const phi = P.phase + P.twist * u + P.amp * Math.sin(cw) +
+    0.14 * Math.sin(TAU * u + cw * P.flow);
+  return {
+    x: Math.cos(phi) * rad + P.leanX * (u - 0.5) * 1.2,
+    y: (u - 0.5) * P.height + P.heave * 0.055 * Math.sin(cw + 1.70) +
+      0.055 * Math.sin(TAU * u + cw * P.flow),
+    z: Math.sin(phi) * rad + P.leanZ * (u - 0.5) * 1.2
+  };
+}
+
+/** Section half-width / half-thickness at u — mirrors the vertex section. */
+export function fluidSection(u, P, t) {
+  const cw = fluidPhase(P, t);
+  const flare = Math.pow(Math.max(Math.sin(Math.PI * u), 0), 0.62);
+  const taper = smooth(0, 0.06, u) * (1 - smooth(0.94, 1, u));
+  const wob = 1 + 0.08 * P.warp * Math.sin(TAU * 2.5 * u + cw * P.flow + P.layer * 2);
+  return {
+    rx: P.width * (0.34 + 0.66 * flare) *
+      (1 + 0.20 * Math.sin(TAU * 2 * u - cw * P.flow)) * taper * wob,
+    ry: P.thick * (0.40 + 0.60 * flare) * taper * wob,
+    taper
+  };
+}

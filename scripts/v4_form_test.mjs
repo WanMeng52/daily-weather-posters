@@ -6,7 +6,12 @@ import assert from 'node:assert/strict';
 
 const SRC = readFileSync(new URL('../scripts/v4/form.js', import.meta.url), 'utf8');
 const mod = await import('data:text/javascript;base64,' + Buffer.from(SRC).toString('base64'));
-const { weatherForm, sculptureShape, currentMotion, motionProfile, MOTION_CYCLE } = mod;
+const {
+  weatherForm, sculptureShape, currentMotion, motionProfile, MOTION_CYCLE,
+  fluidBody, fluidCentreline, fluidSection
+} = mod;
+const SHADER_SRC = readFileSync(new URL('../scripts/v4/shaders.js', import.meta.url), 'utf8');
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const TAU = Math.PI * 2;
 
 let passed = 0;
@@ -237,6 +242,99 @@ ok('extreme weather keeps the live motion bounded', () => {
       assert.ok(Math.abs(m.heave) <= 0.09, 'storm heave left the safe range');
       assert.ok(Math.abs(m.shear) < 0.12, 'storm wring left the safe range');
     }
+  }
+});
+
+/* --------------------------------------------------------------------------
+   V4.6.8 · the body itself must move. These sample the same law the vertex
+   shader runs, so "visible change" means the silhouette changed — not that a
+   rotation angle ticked over or the material recoloured.
+   -------------------------------------------------------------------------- */
+
+ok('the body centreline moves visibly within three seconds', () => {
+  const body = fluidBody(weatherForm(WEATHERS[3]));
+  let maxD = 0;
+  for (const P of body) {
+    for (let i = 0; i <= 20; i++) {
+      const u = i / 20;
+      maxD = Math.max(maxD, dist(fluidCentreline(u, P, 0), fluidCentreline(u, P, 3)));
+    }
+  }
+  assert.ok(maxD > 0.08, 'silhouette barely moves in 3 s: ' + maxD.toFixed(3));
+});
+
+ok('the section bulges and pinches along the path, and travels', () => {
+  const body = fluidBody(weatherForm(WEATHERS[3]));
+  for (const P of body) {
+    const rx = [];
+    for (let i = 1; i <= 23; i++) rx.push(fluidSection(i / 24, P, 0).rx);
+    const spread = Math.max(...rx) - Math.min(...rx);
+    assert.ok(spread > 0.04, 'section is constant: ' + spread.toFixed(3));
+    const a = fluidSection(0.5, P, 0).rx;
+    const b = fluidSection(0.5, P, 4).rx;
+    assert.ok(Math.abs(a - b) > 0.004, 'section never changes with time: ' + (a - b).toFixed(4));
+  }
+});
+
+ok('the three currents move independently, not as one rotation', () => {
+  const body = fluidBody(weatherForm(WEATHERS[3]));
+  const xs = [];
+  const zs = [];
+  for (let t = 0; t < MOTION_CYCLE; t += 2) {
+    const a = fluidCentreline(0.5, body[0], t);
+    const b = fluidCentreline(0.5, body[1], t);
+    xs.push(b.x - a.x);
+    zs.push(b.z - a.z);
+  }
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+  assert.ok(span > 0.12, 'currents hold formation: ' + span.toFixed(3));
+});
+
+ok('the body loop closes exactly at 16 s', () => {
+  const body = fluidBody(weatherForm(WEATHERS[2]));
+  let maxD = 0;
+  for (const P of body) {
+    for (let i = 0; i <= 12; i++) {
+      const u = i / 12;
+      maxD = Math.max(maxD, dist(
+        fluidCentreline(u, P, 0), fluidCentreline(u, P, MOTION_CYCLE)));
+      const s0 = fluidSection(u, P, 0);
+      const s1 = fluidSection(u, P, MOTION_CYCLE);
+      maxD = Math.max(maxD, Math.abs(s0.rx - s1.rx), Math.abs(s0.ry - s1.ry));
+    }
+  }
+  assert.ok(maxD < 1e-9, 'body does not close at the seam: ' + maxD.toExponential(2));
+});
+
+ok('extreme weather keeps the body inside the stage', () => {
+  for (const w of WEATHERS) {
+    const body = fluidBody(weatherForm(w));
+    for (const P of body) {
+      for (let i = 0; i <= 12; i++) {
+        const u = i / 12;
+        for (const t of [0, 4, 8, 12]) {
+          const p = fluidCentreline(u, P, t);
+          const s = fluidSection(u, P, t);
+          assert.ok(Number.isFinite(p.x + p.y + p.z + s.rx + s.ry), 'non-finite body');
+          const r = Math.hypot(p.x, p.z) + Math.max(s.rx, s.ry);
+          assert.ok(r < 2.3, 'body escaped the stage: ' + r.toFixed(2) + ' [' + w.wx + ']');
+          assert.ok(Math.abs(p.y) < 2.6, 'body left the vertical frame: ' + w.wx);
+        }
+      }
+    }
+  }
+});
+
+ok('the vertex shader still runs the same body law as the JS mirror', () => {
+  const tokens = [
+    '0.15 * sin(6.2831853 * 1.5 * u - cw * flow)',
+    '0.34 + 0.66 * flare',
+    '0.40 + 0.60 * flare',
+    'heaveA * 0.055 * sin(cw + 1.70)',
+    '0.20 * sin(6.2831853 * 2.0 * u - cw * flow)'
+  ];
+  for (const tk of tokens) {
+    assert.ok(SHADER_SRC.includes(tk), 'shader drifted from the body law: ' + tk);
   }
 });
 

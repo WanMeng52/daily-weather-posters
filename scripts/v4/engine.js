@@ -1,19 +1,20 @@
 /* ==========================================================================
-   V4.6.7 · WEATHER ENGINE — LIVING WATER
+   V4.6.8 · WEATHER ENGINE — DYNAMIC FLUID SCULPTURE
    One controlled Three.js/WebGL2 renderer for the cover installation.
    Layers: env IBL, deep-space backdrop, weak-reflection floor,
-   chrome orbital rings at distinct inclinations, a smoked-glass shell,
-   three weather-shaped helical currents (continuous vertex morph, independent
-   sway/phase per current), fibre optics, a vapour field sharing the sculpture
-   axis (up to 100k), drifting low mist, shockwaves,
+   faint chrome orbital rings, a smoked-glass shell, three closed water
+   currents swept along a shader-solved, time-varying centreline with a
+   variable elliptical section (independent harmonic per current), fibre
+   optics, a vapour field sharing the sculpture axis (up to 100k), low mist,
+   shockwaves,
    HDR post + controlled bloom + DOF.
    No external assets: every texture and every vertex is procedural.
    ========================================================================== */
 
-import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=468';
-import { PostPipeline } from './post.js?v=468';
-import * as SH from './shaders.js?v=468';
-import { weatherForm, sculptureShape, hash1, vnoise, MOTION_CYCLE } from './form.js?v=468';
+import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=469';
+import { PostPipeline } from './post.js?v=469';
+import * as SH from './shaders.js?v=469';
+import { weatherForm, sculptureShape, fluidBody, hash1, vnoise, MOTION_CYCLE } from './form.js?v=469';
 
 const THREE_SOURCES = [
   'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',
@@ -512,28 +513,23 @@ export class WeatherEngine {
     });
   }
 
-  /* Three weather-shaped ribbons on one axis, 120° apart and sharing one
-     turn count. Each is a continuous helical film with a staggered radius,
-     a mid-height waist and open ends. Positions come from continuous weather
-     form, so wind opens the pitch, humidity swells the body, rain thins the
-     films and direction shears the axis. Two endpoint buffers (base + target)
-     let the vertex shader morph between weathers — one draw call, one
-     geometry, no per-frame CPU rebuild. */
+  /* V4.6.8 · three closed water currents on one axis, 120° apart.
+     The geometry is only a tube grid: every vertex position is solved in the
+     vertex shader from a time-varying centreline plus a variable elliptical
+     section, so the body itself moves instead of a baked sheet being rotated.
+     A weather change swaps the *parameters* (radius, section, twist, lean) and
+     the CPU lerps them for 1.6 s — no geometry rebuild, no extra buffers. */
   _buildSculpture() {
     const THREE = this.THREE;
     const wf = weatherForm(this.weather);
     const shape = sculptureShape(wf);
-    const data = this._sculptureData(shape, wf);
-    const normals = this._computeNormals(data.pos, data.index);
+    const data = this._sculptureData(shape);
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(data.pos, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-    geo.setAttribute('aPosNext', new THREE.BufferAttribute(data.pos.slice(), 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setAttribute('aNrmNext', new THREE.BufferAttribute(normals.slice(), 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setAttribute('aEdge', new THREE.BufferAttribute(data.edge, 1));
-    geo.setAttribute('aLayer', new THREE.BufferAttribute(data.layer, 1));
     geo.setAttribute('aU', new THREE.BufferAttribute(data.u, 1));
+    geo.setAttribute('aV', new THREE.BufferAttribute(data.v, 1));
+    geo.setAttribute('aLayer', new THREE.BufferAttribute(data.layer, 1));
     geo.setAttribute('aTone', new THREE.BufferAttribute(data.tone, 1));
     geo.setIndex(new THREE.BufferAttribute(data.index, 1));
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 5.2);
@@ -550,7 +546,6 @@ export class WeatherEngine {
       depthWrite: true,
       uniforms: {
         uTime: { value: 0 },
-        uMorph: { value: this._morph },
         uReveal: { value: this.reduced ? 1 : 0 },
         uOpacity: { value: 1 },
         uFlow: { value: 1 },
@@ -577,7 +572,17 @@ export class WeatherEngine {
         uCycPhase: { value: new THREE.Vector3(0, TAU / 3, (TAU * 2) / 3) },
         uBreath: { value: new THREE.Vector3(1.0, 1.15, 0.9) },
         uHeave: { value: new THREE.Vector3(1.0, 0.75, 1.25) },
-        uFlowDir: { value: new THREE.Vector3(1, -1, 1) }
+        uFlowDir: { value: new THREE.Vector3(1, -1, 1) },
+        /* V4.6.8 · the body itself: centreline radius, section half-width,
+           section half-thickness, turns, azimuth start, warp, height, lean. */
+        uRadius: { value: new THREE.Vector3(1.14, 0.98, 1.03) },
+        uWidth: { value: new THREE.Vector3(0.36, 0.27, 0.30) },
+        uThick: { value: new THREE.Vector3(0.20, 0.21, 0.032) },
+        uTwist: { value: new THREE.Vector3(1.375, 1.750, 2.125) },
+        uPhase: { value: new THREE.Vector3(0, TAU / 3, (TAU * 2) / 3) },
+        uWarp: { value: new THREE.Vector3(1, 1, 1) },
+        uHeight: { value: 4.2 },
+        uLean: { value: new THREE.Vector2(0, 0) }
       }
     });
 
@@ -586,124 +591,40 @@ export class WeatherEngine {
     mesh.frustumCulled = false;
     this.world.add(mesh);
     this.sculpture = mesh;
+    this._setSculptureShape(wf, true);
     this._shapeSig = shapeSignature(this.weather);
   }
 
-  /** Build one vertex buffer for all ribbons. Keeps the V4 attribute contract
-      so the fragment shader and fibre field continue to work. */
-  _sculptureData(shape, form) {
-    const NU = 64;
-    const NV = 10;
-    const DU = 1e-3;
+  /** V4.6.8 · tube grid. NU rings along the path, NV points around the
+      section. Only the parameterisation is stored: the vertex shader solves
+      every position, so changing weather never rebuilds this buffer. */
+  _sculptureData(shape) {
+    const NU = 84;
+    const NV = 18;
     const nL = shape.length;
-    const per = (NU + 1) * (NV + 1);
-    const total = per * nL;
+    const total = nL * (NU + 1) * (NV + 1);
     const pos = new Float32Array(total * 3);
-    const edge = new Float32Array(total);
-    const layerA = new Float32Array(total);
     const uA = new Float32Array(total);
+    const vA = new Float32Array(total);
+    const layerA = new Float32Array(total);
     const toneA = new Float32Array(total);
     const index = new Uint16Array(nL * NU * NV * 6);
-    const c0 = [0, 0, 0];
-    const cp = [0, 0, 0];
-    const cm = [0, 0, 0];
     let v = 0;
     let ii = 0;
-
-    const center = (L, u, out) => {
-      const flare = Math.pow(Math.max(Math.sin(Math.PI * u), 0), 0.62);
-      /* waist at mid-height, ends open outward: the middle wraps the core,
-         the two ends stay readable as distinct helical entries. */
-      const envelope = L.waist + L.flare * (1 - flare);
-      const radius = L.radius * envelope *
-        (1 + 0.030 * Math.sin(u * TAU * 2.6 + 0.8) + 0.012 * Math.sin(u * TAU * 5.1));
-      const swell = 1 + (form.swell - 0.82) * 0.20 * (flare - 0.45);
-      const tight = 1 - form.windN * 0.06 * flare;
-      const r = radius * swell * tight;
-      const phi = L.phase + L.twist * u;
-      const shear = (u - 0.5) * 0.9 + 0.08 * Math.sin(Math.PI * u);
-      out[0] = Math.cos(phi) * r + form.leanX * L.lean * shear;
-      out[1] = (u - 0.5) * L.height + Math.sin(u * TAU * 1.5 + 0.7) * 0.018 * L.warp;
-      out[2] = Math.sin(phi) * r + form.leanZ * L.lean * shear;
-    };
 
     for (let k = 0; k < nL; k++) {
       const L = shape[k];
       const base = v;
-
       for (let i = 0; i <= NU; i++) {
         const u = i / NU;
-        center(L, u, c0);
-        center(L, Math.min(1, u + DU), cp);
-        center(L, Math.max(0, u - DU), cm);
-        let tx = cp[0] - cm[0];
-        let ty = cp[1] - cm[1];
-        let tz = cp[2] - cm[2];
-        const tl = Math.hypot(tx, ty, tz) || 1;
-        tx /= tl; ty /= tl; tz /= tl;
-
-        const phi = L.phase + L.twist * u;
-        let rx = Math.cos(phi);
-        let rz = Math.sin(phi);
-        const rd = rx * tx + rz * tz;
-        rx -= tx * rd; rz -= tz * rd;
-        const rl = Math.hypot(rx, rz) || 1;
-        rx /= rl; rz /= rl;
-
-        // width direction = tangent × radial; normal = width × tangent
-        let bx = ty * rz;
-        let by = tz * rx - tx * rz;
-        let bz = -ty * rx;
-        const bl = Math.hypot(bx, by, bz) || 1;
-        bx /= bl; by /= bl; bz /= bl;
-        let nx = by * tz - bz * ty;
-        let ny = bz * tx - bx * tz;
-        let nz = bx * ty - by * tx;
-        const nl = Math.hypot(nx, ny, nz) || 1;
-        nx /= nl; ny /= nl; nz /= nl;
-
-        const roll = L.roll0 + L.roll * u;
-        const cr = Math.cos(roll);
-        const sr = Math.sin(roll);
-        const wdx = bx * cr + nx * sr;
-        const wdy = by * cr + ny * sr;
-        const wdz = bz * cr + nz * sr;
-        const ndx = -bx * sr + nx * cr;
-        const ndy = -by * sr + ny * cr;
-        const ndz = -bz * sr + nz * cr;
-
-        const flare = Math.pow(Math.max(Math.sin(Math.PI * u), 0), 0.62);
-        let halfW = L.width * (0.16 + 0.92 * flare) *
-          (1 + 0.025 * Math.sin(u * TAU * 3.0 + L.phase));
-        halfW = Math.max(0.018, halfW);
-
         for (let j = 0; j <= NV; j++) {
-          const w = -1 + (2 * j) / NV;
-          const cup = L.scoop * halfW * (w * w - 0.34) +
-            L.scoop * halfW * 0.04 * Math.sin(u * 15.0 + L.phase) * w;
-          let px = c0[0] + wdx * w * halfW + ndx * cup;
-          let py = c0[1] + wdy * w * halfW + ndy * cup;
-          let pz = c0[2] + wdz * w * halfW + ndz * cup;
-
-          const amp = 0.05 + 0.12 * form.warp;
-          const n1 = vnoise(px * 0.82 + L.seed, py * 0.72, pz * 0.82 + k * 1.7);
-          const n2 = vnoise(py * 1.55 + L.seed * 2.3, px * 1.05, pz * 1.05);
-          px += (n1 - 0.5) * amp;
-          py += (n2 - 0.5) * amp * 0.72;
-          pz += (n2 - 0.5) * amp;
-
-          const o = v * 3;
-          pos[o] = px;
-          pos[o + 1] = py;
-          pos[o + 2] = pz;
-          edge[v] = Math.abs(w);
-          layerA[v] = k / (nL - 1);
           uA[v] = u;
+          vA[v] = j / NV;
+          layerA[v] = k / (nL - 1);
           toneA[v] = L.tone;
           v++;
         }
       }
-
       for (let i = 0; i < NU; i++) {
         for (let j = 0; j < NV; j++) {
           const a = base + i * (NV + 1) + j;
@@ -714,71 +635,59 @@ export class WeatherEngine {
       }
     }
 
-    return { pos, edge, layer: layerA, u: uA, tone: toneA, index };
+    return { pos, u: uA, v: vA, layer: layerA, tone: toneA, index };
   }
 
-  _computeNormals(pos, index) {
-    const THREE = this.THREE;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setIndex(new THREE.BufferAttribute(index, 1));
-    geo.computeVertexNormals();
-    const n = geo.attributes.normal.array;
-    geo.dispose();
-    return n;
-  }
-
-  /** Bake the in-flight blend into the base buffers so a new weather front can
-      start from exactly what is on screen. Runs once per weather change. */
-  _bakeSculpture() {
-    if (!this.sculpture || this._morph <= 1e-4) return;
-    const attrs = this.sculpture.geometry.attributes;
-    const pos = attrs.position.array;
-    const next = attrs.aPosNext.array;
-    const nrm = attrs.normal.array;
-    const nnext = attrs.aNrmNext.array;
-    const m = this._morph;
-    // match the shader's smoothstep so a fast weather switch cannot jump
-    const t = m * m * (3 - 2 * m);
-    for (let i = 0; i < pos.length; i += 3) {
-      pos[i] += (next[i] - pos[i]) * t;
-      pos[i + 1] += (next[i + 1] - pos[i + 1]) * t;
-      pos[i + 2] += (next[i + 2] - pos[i + 2]) * t;
-      let x = nrm[i] + (nnext[i] - nrm[i]) * t;
-      let y = nrm[i + 1] + (nnext[i + 1] - nrm[i + 1]) * t;
-      let z = nrm[i + 2] + (nnext[i + 2] - nrm[i + 2]) * t;
-      const l = Math.hypot(x, y, z) || 1;
-      nrm[i] = x / l; nrm[i + 1] = y / l; nrm[i + 2] = z / l;
-    }
-    this._morph = 0;
-    attrs.position.needsUpdate = true;
-    attrs.normal.needsUpdate = true;
-  }
-
+  /** Swap the body for a new weather front. Nothing is rebuilt: the vertex
+      shader reads these parameters, and _lerpFluid eases them over 1.6 s. */
   _setSculptureShape(form, instant) {
-    if (!this.sculpture) return;
-    const shape = sculptureShape(form);
-    const data = this._sculptureData(shape, form);
-    const normals = this._computeNormals(data.pos, data.index);
-    const attrs = this.sculpture.geometry.attributes;
-
-    if (instant) {
-      attrs.position.array.set(data.pos);
-      attrs.normal.array.set(normals);
-      attrs.aPosNext.array.set(data.pos);
-      attrs.aNrmNext.array.set(normals);
+    if (!this.fluidMat) return;
+    const target = fluidBody(form);
+    if (instant || !this._fluidParams) {
+      this._fluidParams = target;
+      this._fluidFrom = target;
+      this._fluidTo = target;
       this._morph = 1;
     } else {
-      this._bakeSculpture();
-      attrs.aPosNext.array.set(data.pos);
-      attrs.aNrmNext.array.set(normals);
+      this._fluidFrom = this._fluidParams.map((p) => ({ ...p }));
+      this._fluidTo = target;
       this._morph = 0;
     }
-    attrs.position.needsUpdate = true;
-    attrs.normal.needsUpdate = true;
-    attrs.aPosNext.needsUpdate = true;
-    attrs.aNrmNext.needsUpdate = true;
-    this.fluidMat.uniforms.uMorph.value = this._morph;
+    this._pushFluidParams();
+  }
+
+  _pushFluidParams() {
+    const P = this._fluidParams;
+    if (!P || !this.fluidMat) return;
+    const u = this.fluidMat.uniforms;
+    u.uRadius.value.set(P[0].radius, P[1].radius, P[2].radius);
+    u.uWidth.value.set(P[0].width, P[1].width, P[2].width);
+    u.uThick.value.set(P[0].thick, P[1].thick, P[2].thick);
+    u.uTwist.value.set(P[0].twist / TAU, P[1].twist / TAU, P[2].twist / TAU);
+    u.uPhase.value.set(P[0].phase, P[1].phase, P[2].phase);
+    u.uWarp.value.set(P[0].warp, P[1].warp, P[2].warp);
+    u.uHarm.value.set(P[0].harm, P[1].harm, P[2].harm);
+    u.uAmp.value.set(P[0].amp, P[1].amp, P[2].amp);
+    u.uCycPhase.value.set(P[0].cycPhase, P[1].cycPhase, P[2].cycPhase);
+    u.uBreath.value.set(P[0].breath, P[1].breath, P[2].breath);
+    u.uHeave.value.set(P[0].heave, P[1].heave, P[2].heave);
+    u.uFlowDir.value.set(P[0].flow, P[1].flow, P[2].flow);
+    u.uHeight.value = P[0].height;
+    u.uLean.value.set(P[0].leanX, P[0].leanZ);
+  }
+
+  _lerpFluid(t) {
+    const A = this._fluidFrom;
+    const B = this._fluidTo;
+    const P = this._fluidParams;
+    if (!A || !B || !P) return;
+    for (let k = 0; k < P.length; k++) {
+      const a = A[k];
+      const b = B[k];
+      const p = P[k];
+      for (const key in p) p[key] = a[key] + (b[key] - a[key]) * t;
+    }
+    this._pushFluidParams();
   }
 
   /* Precision fibre optics: hair-thin strands following the same helix
@@ -1176,12 +1085,6 @@ export class WeatherEngine {
       fu.uHaze.value = this.hazeN;
       fu.uWet.value = wf.wetN;
       fu.uCloud.value = wf.cloudN;
-      fu.uHarm.value.set(shape[0].harm, shape[1].harm, shape[2].harm);
-      fu.uAmp.value.set(shape[0].amp, shape[1].amp, shape[2].amp);
-      fu.uCycPhase.value.set(shape[0].cycPhase, shape[1].cycPhase, shape[2].cycPhase);
-      fu.uBreath.value.set(shape[0].breath, shape[1].breath, shape[2].breath);
-      fu.uHeave.value.set(shape[0].heave, shape[1].heave, shape[2].heave);
-      fu.uFlowDir.value.set(shape[0].flow, shape[1].flow, shape[2].flow);
     }
     if (this.fiberMat) {
       const fb = this.fiberMat.uniforms;
@@ -1204,7 +1107,7 @@ export class WeatherEngine {
     }
     if (this.glowMat) {
       this.glowMat.color.copy(tint);
-      this._glowBaseOpacity = 0.075 * form.core * (0.86 + 0.26 * (this.tempWarm * 0.5 + 0.5));
+      this._glowBaseOpacity = 0.045 * form.core * (0.86 + 0.26 * (this.tempWarm * 0.5 + 0.5));
       this.glowMat.opacity = this._glowBaseOpacity;
     }
     if (this.glassMats) {
@@ -1490,10 +1393,12 @@ export class WeatherEngine {
       fu.uCursorAmt.value = this._pointerInside ? 1 : 0;
       fu.uFocus.value = this.focus;
       fu.uTension.value.set(this.tension.x, this.tension.y, this.tension.amt);
-      // weather morph runs on a fixed ~1.6s cadence; the shader smooth-steps it
+      // weather morph runs on a fixed ~1.6s cadence: the CPU eases the body
+      // parameters, so the shader only ever sees one settled set.
       if (this._morph < 1 && dt > 0) {
         this._morph = Math.min(1, this._morph + dt / 1.6);
-        fu.uMorph.value = this._morph;
+        const e = this._morph * this._morph * (3 - 2 * this._morph);
+        this._lerpFluid(e);
       }
     }
     if (this.fiberMat) {
@@ -1529,9 +1434,9 @@ export class WeatherEngine {
       this.ringGroup.rotation.y = Math.sin(time * 0.09) * 0.08 + this.pt.x * 0.03;
       this.ringGroup.rotation.x = 0.06 + Math.sin(time * 0.07) * 0.014 - this.pt.y * 0.014;
       this.ringGroup.scale.setScalar(0.94 + 0.06 * orbitIn);
-      /* V4.6.7: the rails are a frame for the water, not a second subject */
-      this.metalMat.opacity = orbitIn * 0.46;
-      this.accentRingMat.opacity = orbitIn * 0.26;
+      /* V4.6.8: the currents are the subject; the rails are a faint frame */
+      this.metalMat.opacity = orbitIn * 0.20;
+      this.accentRingMat.opacity = orbitIn * 0.09;
     }
     if (this.core) {
       const beat = 1 + Math.sin(time * 1.9) * 0.035;
@@ -1543,7 +1448,7 @@ export class WeatherEngine {
       this.glowMat.opacity = this._glowBaseOpacity * (0.30 + 0.70 * coreIn) * (1 + 0.40 * focus);
       if (this.coreMat) {
         this.coreMat.uniforms.uOpacity.value =
-          this._coreBaseOpacity * (0.55 + 0.45 * coreIn) * (1 + 0.14 * focus);
+          this._coreBaseOpacity * (0.30 + 0.25 * coreIn) * (1 + 0.10 * focus);
       }
     }
     this.world.rotation.z = Math.sin(time * 0.1) * 0.012;

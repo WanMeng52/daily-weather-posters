@@ -101,15 +101,15 @@ void main() {
   float n = snoise(vec3(p.x * 1.15, p.y * 2.35 - uTime * 0.021, uTime * 0.017));
   float band = smoothstep(0.16, 1.0, n) * exp(-r * 2.45);
   band *= 1.0 - smoothstep(0.55, 1.25, abs(p.y));
-  col += mix(uColorB, uColorC, 0.18) * band * 0.10 * uDensity;
+  col += mix(uColorB, uColorC, 0.18) * band * 0.07 * uDensity;
 
   // V4.6.7: the water is the subject — the field is almost empty now, just
   // enough grain that the dark behind the currents is not a dead flat plane.
   vec2 g = uv * vec2(168.0, 94.0);
   vec2 gi = floor(g);
   float h = hash21(gi);
-  float star = smoothstep(0.070, 0.0, length(fract(g) - 0.5)) * step(0.988, h);
-  col += vec3(0.42, 0.66, 0.92) * star * (0.09 + 0.24 * hash21(gi + 9.13));
+  float star = smoothstep(0.070, 0.0, length(fract(g) - 0.5)) * step(0.9962, h);
+  col += vec3(0.42, 0.66, 0.92) * star * (0.05 + 0.14 * hash21(gi + 9.13));
 
   gl_FragColor = vec4(col * uIntro, 1.0);
 }
@@ -237,12 +237,11 @@ void main() {
 
 export const fluidVert = `
 precision highp float;
-attribute float aEdge;
-attribute float aLayer;
 attribute float aU;
+attribute float aV;
+attribute float aLayer;
 attribute float aTone;
-attribute vec3 aPosNext;
-attribute vec3 aNrmNext;
+
 varying vec3 vWorldPosition;
 varying vec3 vNormalW;
 varying float vEdge;
@@ -250,111 +249,147 @@ varying float vLayer;
 varying float vU;
 varying float vTone;
 varying float vFlowDir;
+varying float vRatio;
+varying float vAround;
+
 uniform float uTime;
-uniform float uMorph;
-uniform float uReveal;
-uniform vec2 uWindDir;
-uniform float uAir;
-uniform float uTemp;
-uniform vec3 uTension;
-uniform float uFlow;
-uniform float uWet;
 uniform float uCycle;
+uniform float uReveal;
+uniform vec3 uTension;
+uniform float uHeight;
+uniform vec2 uLean;
+uniform vec3 uCursor;
+uniform float uCursorAmt;
+
+uniform vec3 uRadius;
+uniform vec3 uWidth;
+uniform vec3 uThick;
+uniform vec3 uTwist;
+uniform vec3 uPhase;
+uniform vec3 uWarp;
 uniform vec3 uHarm;
 uniform vec3 uAmp;
 uniform vec3 uCycPhase;
 uniform vec3 uBreath;
 uniform vec3 uHeave;
 uniform vec3 uFlowDir;
+
+float pick3(vec3 v) {
+  return aLayer < 0.25 ? v.x : (aLayer < 0.75 ? v.y : v.z);
+}
+
+/* V4.6.8 · the centreline is the sculpture.
+   Each current is a closed tube swept along a path that itself breathes: the
+   radius swells and pinches as a wave travels along the length, the azimuth
+   sweeps on the 16 s cycle, and the path leans with the wind. Nothing here is
+   a flat sheet — the section is an ellipse that can flatten to a film or open
+   into a rolling lobe. */
+vec3 centerPath(float u, float R, float twist, float phase, float amp,
+                float breath, float heaveA, float flow, float cw) {
+  float flare = pow(max(sin(3.14159265 * u), 0.0), 0.62);
+  float env = 0.84 + 0.30 * flare;
+  float rad = R * env
+            * (1.0 + 0.15 * sin(6.2831853 * 1.5 * u - cw * flow)
+                   + 0.050 * sin(6.2831853 * 3.0 * u + cw * 2.0 * flow));
+  rad *= 1.0 + 0.05 * breath * sin(cw * 2.0 + 0.40);
+  float phi = phase + twist * 6.2831853 * u + amp * sin(cw)
+            + 0.14 * sin(6.2831853 * u + cw * flow);
+  vec3 p;
+  p.x = cos(phi) * rad + uLean.x * (u - 0.5) * 1.2;
+  p.z = sin(phi) * rad + uLean.y * (u - 0.5) * 1.2;
+  p.y = (u - 0.5) * uHeight + heaveA * 0.055 * sin(cw + 1.70)
+      + 0.055 * sin(6.2831853 * u + cw * flow);
+  return p;
+}
+
 void main() {
-  // smoothstep on the blend: weather fronts ease in and settle, no linear snap
-  float t = uMorph * uMorph * (3.0 - 2.0 * uMorph);
-  vec3 p = mix(position, aPosNext, t);
-  vec3 n = normalize(mix(normalize(normal), normalize(aNrmNext), t));
-  // slow breathing: subtle, the silhouette must stay sculptural
-  float w = sin(p.y * 1.9 + uTime * 0.62 + aLayer * 6.2831);
-  p += n * w * 0.014 * (0.35 + aEdge) * (1.0 - t * 0.7);
+  float harm = pick3(uHarm);
+  float amp = pick3(uAmp);
+  float ph = pick3(uCycPhase);
+  float breath = pick3(uBreath);
+  float heaveA = pick3(uHeave);
+  float flow = pick3(uFlowDir);
+  float R = pick3(uRadius);
+  float W = pick3(uWidth);
+  float T = pick3(uThick);
+  float tw = pick3(uTwist);
+  float phase = pick3(uPhase);
+  float warp = pick3(uWarp);
 
-  /* Generation: each sheet waits its turn, then untwists and stretches out of
-     the seed. uReveal only runs during the first second; afterwards the term
-     is exactly 1 and the shader costs the same as before. */
-  float delay = 0.08 + 0.09 * aLayer + 0.08 * aU;
-  float e = smoothstep(delay, delay + 0.52, uReveal);
+  float cw = 6.2831853 * (uTime / uCycle) * harm + ph;
+  float u = aU;
+  float du = 1.0 / 96.0;
+
+  vec3 p0 = centerPath(u, R, tw, phase, amp, breath, heaveA, flow, cw);
+  vec3 pp = centerPath(min(1.0, u + du), R, tw, phase, amp, breath, heaveA, flow, cw);
+  vec3 pm = centerPath(max(0.0, u - du), R, tw, phase, amp, breath, heaveA, flow, cw);
+  vec3 Tn = normalize(pp - pm + vec3(0.000001, 0.0, 0.0));
+
+  /* a stable frame: the path's own radial direction, so the section keeps its
+     orientation while the centreline swings through the cycle */
+  vec3 radial = normalize(vec3(p0.x, 0.0, p0.z) + vec3(0.0001, 0.0, 0.0));
+  vec3 Bv = normalize(cross(Tn, radial));
+  vec3 Nv = normalize(cross(Bv, Tn));
+
+  float th = aV * 6.2831853;
+  float ct = cos(th);
+  float st = sin(th);
+
+  float flare = pow(max(sin(3.14159265 * u), 0.0), 0.62);
+  /* pinch the ends shut so the current closes into a tip, not a cut pipe */
+  float taper = smoothstep(0.0, 0.06, u) * (1.0 - smoothstep(0.94, 1.0, u));
+
+  /* the section: width travels as a bulge/pinch wave, thickness breathes with
+     the weather, and a three-lobe term lets the film roll and curl */
+  float wob = 1.0 + 0.08 * warp * sin(6.2831853 * 2.5 * u + cw * flow + aLayer * 2.0);
+  float rx = W * (0.34 + 0.66 * flare)
+           * (1.0 + 0.20 * sin(6.2831853 * 2.0 * u - cw * flow)) * taper * wob;
+  float ry = T * (0.40 + 0.60 * flare) * taper * wob;
+  float lobe = 1.0 + 0.22 * sin(3.0 * th + 6.2831853 * u + cw * flow);
+  float rsec = ry * lobe;
+  rx = max(rx, 0.006);
+  rsec = max(rsec, 0.003);
+
+  vec3 surf = p0 + Nv * (rx * ct) + Bv * (rsec * st);
+  vec3 dPdv = Nv * (-rx * st) + Bv * (rsec * ct + ry * 0.66 * cos(3.0 * th + 6.2831853 * u + cw * flow) * st);
+  vec3 nrm = normalize(cross(dPdv, Tn));
+
+  /* formation: the current spins out of the axis in the first second */
+  float delay = 0.06 + 0.08 * aLayer + 0.06 * u;
+  float e = smoothstep(delay, delay + 0.55, uReveal);
   float grow = e * e * (3.0 - 2.0 * e);
-  float ang = (1.0 - grow) * (0.85 + 0.45 * aLayer);
-  float ca = cos(ang);
-  float sa = sin(ang);
-  vec2 rxz = vec2(p.x * ca - p.z * sa, p.x * sa + p.z * ca);
-  rxz *= mix(0.05, 1.0, grow);
-  p.x = rxz.x;
-  p.z = rxz.y;
-  p.y *= mix(0.02, 1.0, smoothstep(0.0, 0.86, e));
+  surf *= mix(0.04, 1.0, grow);
 
-  /* Wind is a live field, not only a baked lean: a directional sway runs
-     through the sheets after they form. Amplitude stays small so the
-     architecture never turns into cloth. */
-  float gust = sin(uTime * (0.55 + uAir * 0.9) + p.y * 0.85 + aLayer * 4.2);
-  p.xz += uWindDir * gust * (0.008 + 0.038 * uAir) * (0.35 + aU) * grow;
-  /* Warm air lets the sheets stand a fraction taller; cold draws them in.
-     Kept at 1.2% so temperature reads as tension, not as a different object. */
-  p.xz *= 1.0 + uTemp * 0.012;
-
-  /* Held tension (long press): a reversible breath and twist. With
-     uTension.z at 0 the branch is skipped and the vertex cost is unchanged. */
-  if (uTension.z > 0.0005) {
-    float breath = 0.5 + 0.5 * sin(uTime * 1.7 + aLayer * 2.0);
-    p.xz *= 1.0 + uTension.z * (0.040 + 0.020 * breath);
-    p.y *= 1.0 + uTension.z * uTension.y * 0.055;
-    float tang = uTension.x * uTension.z * 0.15 * (0.30 + aU);
-    float ct = cos(tang);
-    float st = sin(tang);
-    p.xz = vec2(p.x * ct - p.z * st, p.x * st + p.z * ct);
+  /* pointer: a local push, never a global wobble */
+  if (uCursorAmt > 0.001) {
+    vec3 toW = surf - uCursor;
+    float dl = length(toW);
+    float infl = exp(-dl * dl * 2.4) * 0.13 * uCursorAmt;
+    surf += normalize(toW + vec3(0.0001)) * infl * (0.55 + 0.45 * sin(uTime * 2.0));
   }
 
-  /* V4.6.7 · LIVING WATER
-     One current per ribbon, all on a 16 s cycle, each at its own integer
-     harmonic (1 / 2 / 3) and phase. The integer harmonics make the whole piece
-     repeat exactly every 16 s, so the loop has no seam; the different
-     harmonics make the three sheets lead, chase and overtake each other. */
-  float kH = aLayer < 0.25 ? uHarm.x : (aLayer < 0.75 ? uHarm.y : uHarm.z);
-  float kAmp = aLayer < 0.25 ? uAmp.x : (aLayer < 0.75 ? uAmp.y : uAmp.z);
-  float kPhase = aLayer < 0.25 ? uCycPhase.x : (aLayer < 0.75 ? uCycPhase.y : uCycPhase.z);
-  float kBreath = aLayer < 0.25 ? uBreath.x : (aLayer < 0.75 ? uBreath.y : uBreath.z);
-  float kHeave = aLayer < 0.25 ? uHeave.x : (aLayer < 0.75 ? uHeave.y : uHeave.z);
-  float kDir = aLayer < 0.25 ? uFlowDir.x : (aLayer < 0.75 ? uFlowDir.y : uFlowDir.z);
-  float cw = 6.2831853 * (uTime / uCycle) * kH + kPhase;
+  /* long press: a reversible swell and wring, skipped entirely at rest */
+  if (uTension.z > 0.0005) {
+    float held = 0.5 + 0.5 * sin(uTime * 1.7 + aLayer * 2.0);
+    surf.xz *= 1.0 + uTension.z * (0.05 + 0.02 * held);
+    surf.y *= 1.0 + uTension.z * uTension.y * 0.05;
+  }
 
-  /* 1. the sheet sweeps around the shared axis, one flank ahead of the other */
-  float spin = kAmp * (sin(cw) + 0.35 * sin(2.0 * cw + 1.10));
-  /* 2. the whole sheet swells and settles */
-  p.xz *= 1.0 + 0.060 * kBreath * sin(2.0 * cw + 0.40);
-  /* 3. a shallow vertical ride, bounded well inside the framing envelope */
-  p.y += 0.055 * kHeave * sin(cw + 1.70);
-  /* 4. the sheet wrings: a twist that varies along its height */
-  spin += 0.085 * sin(aU * 9.4248 - cw * kDir);
-  float cs = cos(spin);
-  float ss = sin(spin);
-  p.xz = vec2(p.x * cs - p.z * ss, p.x * ss + p.z * cs);
-  n.xz = vec2(n.x * cs - n.z * ss, n.x * ss + n.z * cs);
-
-  /* 5. water running along the spiral: crests travel the sheet's length, an
-     integer number of passes per cycle so the motion also closes cleanly.
-     Short wavelength, small amplitude: ripples, not a flapping flag. */
-  float flowPh = aU * 25.133 - 6.2831853 * (uTime / uCycle) * 5.0 * kDir + kPhase;
-  float crest = sin(flowPh) * 0.62 + sin(flowPh * 1.5 + 1.7) * 0.26;
-  p += n * crest * (0.026 + 0.014 * uWet) * kBreath * (0.70 + 0.55 * uAir);
-
-  vec4 wp = modelMatrix * vec4(p, 1.0);
+  vec4 wp = modelMatrix * vec4(surf, 1.0);
   vWorldPosition = wp.xyz;
-  vNormalW = normalize(mat3(modelMatrix) * n);
-  vEdge = aEdge;
+  vNormalW = normalize(mat3(modelMatrix) * nrm);
+  vEdge = abs(st);
   vLayer = aLayer;
-  vU = aU;
+  vU = u;
   vTone = aTone;
-  vFlowDir = kDir;
+  vFlowDir = flow;
+  vRatio = clamp(rsec / max(rx, 0.0008), 0.0, 1.0);
+  vAround = aV;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
+
+
 
 /* V4.6.7 · LIVING WATER
    The sheet is water carrying light, not a painted surface. Three roles share
@@ -374,6 +409,8 @@ varying float vLayer;
 varying float vU;
 varying float vTone;
 varying float vFlowDir;
+varying float vRatio;
+varying float vAround;
 uniform float uTime;
 uniform float uCycle;
 uniform float uOpacity;
@@ -407,12 +444,13 @@ void main() {
      quantised to whole passes per cycle, so the loop has no seam. */
   float dir = vFlowDir < 0.0 ? -1.0 : 1.0;
   float ts = 6.2831853 * (uTime / uCycle);
-  float ph = vU * 8.0 + vLayer * 6.2831 * dir + ts * 3.0 * dir;
+  /* fine ripples travel around the section, a slow swell along its length */
+  float ph = vAround * 26.0 + vU * 4.0 + vLayer * 6.2831 * dir + ts * 3.0 * dir;
   vec2 rip = vec2(sin(ph * 2.0 + vEdge * 3.1), sin(ph * 3.1 - vEdge * 2.2 + 1.7));
   rip += 0.55 * vec2(sin(ph * 5.3 + 0.9), cos(ph * 4.3 + 2.4));
   /* a second, slower swell crossing the fast ripples: interference, not a comb.
      Both terms run whole cycles per 16 s so the surface also closes at the seam. */
-  float ph2 = vU * 3.4 - ts * 2.0 * dir + vLayer * 2.1;
+  float ph2 = vAround * 9.0 + vU * 2.2 - ts * 2.0 * dir + vLayer * 2.1;
   rip += 0.45 * vec2(sin(ph2), cos(ph2 * 1.5 + 0.8));
   vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N0) + vec3(0.0001, 0.0, 0.0));
   vec3 B = cross(N0, T);
@@ -448,7 +486,8 @@ void main() {
            + body * (0.50 + 0.09 * uHaze + 0.05 * uHum);
 
   /* Wet streaks running the sheet: the highlighted lanes of a moving current. */
-  float laneU = fract(vU * 3.0 - ts * 4.0 * dir + vLayer * 0.37);
+  /* lanes run the length of the current and drift around the section */
+  float laneU = fract(vAround * 9.0 - ts * 2.0 * dir + vLayer * 0.37);
   float streak = smoothstep(0.82, 0.995, laneU) * (1.0 - smoothstep(0.995, 1.0, laneU));
   col += vec3(0.40, 0.56, 0.66) * streak * (0.10 + 0.10 * silver) * (1.0 - veil * 0.5);
 
@@ -477,15 +516,17 @@ void main() {
 
   /* One lime hairline, only where the surface turns: an accent, not a colour. */
   float lane = smoothstep(0.70, 0.995, vEdge);
-  float s = sin((vU * 10.0 - ts * 2.0 * dir) * 6.2831 + vLayer * 9.7);
+  float s = sin((vAround * 3.0 - ts * 2.0 * dir) * 6.2831 + vLayer * 9.7);
   col += uLime * pow(smoothstep(0.93, 1.0, s), 4.0) * lane * 0.07;
 
   col *= 1.0 - 0.10 * uHaze;
   /* HDR knee: highlights compress before bloom, so nothing clips to white. */
   col = col / (1.0 + max(col, vec3(0.0)) * 0.16);
-  /* Thin rim is nearly clear, the thick spine is dense water; depth writes keep
-     the three currents genuinely in front of and behind one another. */
-  float alpha = clamp(0.34 + 0.46 * thick + 0.10 * fres + 0.05 * silver, 0.0, 0.96);
+  /* How much water the view ray crosses decides opacity: the thin veil stays
+     clear, the main stream's spine is dense. Depth writes keep the currents
+     genuinely in front of and behind one another. */
+  float dense = mix(0.64, 1.0, clamp(vRatio * 2.4, 0.0, 1.0));
+  float alpha = clamp((0.24 + 0.50 * thick + 0.10 * fres + 0.05 * silver) * dense, 0.0, 0.96);
   gl_FragColor = vec4(clamp(col, 0.0, 3.0), alpha * uOpacity);
 }
 `;
