@@ -47,8 +47,9 @@ test('素材板：catalog 与本地文件一致，含授权信息', () => {
   }
 });
 
-test('素材策略：仅 4 个流派接入，禁用流派为空', () => {
-  for (const id of ['risograph', 'constructivism', 'editorial', 'glitch-art']) {
+test('素材策略：全部 V5 流派均接入素材板，禁用集保持为空', () => {
+  assert.equal(NO_MATERIAL_STYLES.size, 0);
+  for (const id of Object.keys(PLAN_BY_STYLE)) {
     const plan = materialPlan(id);
     assert.ok(plan, `${id} 应接入素材`);
     assert.equal(plan.id, id);
@@ -56,15 +57,10 @@ test('素材策略：仅 4 个流派接入，禁用流派为空', () => {
     for (const t of plan.treatments) assert.ok(TREATMENTS[t], `未知处理 ${t}`);
     for (const r of plan.roles) assert.ok(ROLES[r], `未知角色 ${r}`);
   }
-  for (const id of NO_MATERIAL_STYLES) {
-    assert.equal(materialPlan(id), null, `${id} 不应有主摄影`);
-  }
-  assert.equal(materialPlan('swiss'), null);
-  assert.equal(materialPlan('op-art'), null);
-  assert.equal(materialPlan('parametric'), null);
+  for (const id of NO_MATERIAL_STYLES) assert.equal(materialPlan(id), null, `${id} 不应有主摄影`);
 });
 
-test('4 个接入流派：稳定产出，候选含素材层且文字安全', () => {
+test('全部流派：稳定产出，候选含素材层且文字安全', () => {
   for (const id of Object.keys(PLAN_BY_STYLE)) {
     const r = planFor(id);
     assert.ok(r.chosen, `${id} 无合格候选：${r.reason}`);
@@ -84,18 +80,43 @@ test('4 个接入流派：稳定产出，候选含素材层且文字安全', () 
         assert.ok(c.html.includes(k), `${id} 缺少 ${k}`);
       }
     }
-    // 素材是可选层：同一流派至少保留一个纯排版候选
-    assert.ok(r.candidates.some((c) => !c.material), `${id} 没有纯排版候选`);
   }
 });
 
-test('未接入流派：不出现素材层', () => {
-  for (const id of ['swiss', 'bauhaus', 'oriental-min', 'parametric', 'isometric', 'op-art']) {
-    const r = planFor(id);
-    if (!r.chosen) continue;
-    assert.ok(!/class="v5-mat"|data-material="/.test(r.chosen.html), `${id} 不应出现素材`);
-    assert.equal(r.chosen.material, null);
-  }
+test('V5.4 方向：摄影编辑主导、摄影拼贴、计算艺术各自成立', () => {
+  const editorial = planFor('swiss', { direction: 'editorial' });
+  assert.ok(editorial.chosen, editorial.reason);
+  assert.equal(editorial.direction, 'editorial');
+  assert.equal(editorial.chosen.composition, 'photo-editorial');
+  assert.equal(editorial.chosen.art.kind, 'photo-editorial');
+  assert.match(editorial.chosen.html, /class="v5-mat"/);
+  assert.match(editorial.chosen.html, /data-material-role="editorial-hero"/);
+  assert.ok(editorial.chosen.report.material.safe);
+  assert.ok(!/class="v5-grid"/.test(editorial.chosen.html), '编辑方向不应有装饰网格');
+
+  const collage = planFor('risograph', { direction: 'collage' });
+  assert.ok(collage.chosen, collage.reason);
+  assert.equal(collage.direction, 'collage');
+  assert.match(collage.chosen.html, /class="v5-mat"/);
+  assert.ok(['halftone-duotone', 'duotone-split', 'posterize'].includes(collage.chosen.material.treatment));
+
+  const computational = planFor('parametric', { direction: 'computational' });
+  assert.ok(computational.chosen, computational.reason);
+  assert.equal(computational.direction, 'computational');
+  assert.equal(computational.chosen.material, null);
+  assert.ok(!/class="v5-mat"/.test(computational.chosen.html));
+  assert.ok(['param-shell', 'param-ribbon', 'param-flow', 'param-terrain', 'param-strata',
+    'noise-ridges', 'halftone-gradient', 'isometric-surface', 'zen-scroll', 'orbital']
+    .includes(computational.chosen.art.kind));
+});
+
+test('V5.4 素材缺失时，编辑方向安全降级并记录原因', () => {
+  const r = planFor('swiss', { direction: 'editorial', materialMode: 'off' });
+  assert.ok(r.chosen, r.reason);
+  assert.equal(r.direction, 'editorial');
+  assert.equal(r.directionFallback, 'material-unavailable');
+  assert.equal(r.chosen.material, null);
+  assert.ok(!/class="v5-mat"/.test(r.chosen.html));
 });
 
 test('素材去重：当日已用素材不再进入新候选', () => {

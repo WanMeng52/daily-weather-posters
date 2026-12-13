@@ -96,8 +96,8 @@ function localResources(html) {
 }
 
 /* 1. 引擎版本与预期 */
-test('engine version is 5.3.0', () => {
-  assert.equal(V5_VERSION, '5.3.0');
+test('engine version is 5.4.0', () => {
+  assert.equal(V5_VERSION, '5.4.0');
 });
 
 /* 2. 同参数两次生成完全一致（无随机数冒充审美） */
@@ -160,7 +160,7 @@ test('hard structural constraints hold', () => {
     assert.ok(c.built.accentArea <= 0.12 + 1e-9, 'accent area <= 0.12');
     assert.ok(c.score.completeness >= 99, 'completeness score');
     assert.ok(c.html.includes('data-note-px="11"'), 'note 11px marker');
-    assert.ok(c.html.includes('data-engine="5.3.0"'), 'engine marker');
+    assert.ok(c.html.includes('data-engine="5.4.0"'), 'engine marker');
     assert.ok(c.html.includes('data-composition='), 'composition marker');
     for (const line of c.typography.lines) {
       assert.ok(

@@ -522,6 +522,12 @@ const LAYOUTS = {
 const DAILY_LAYOUTS = ['center', 'split', 'collage', 'tiles', 'wall', 'frame'];
 /* 每日固定产出 3 张：同一天内 style / layout / motif 三者都必须互异。 */
 const DAILY_POSTER_COUNT = 3;
+/* V5.4 · 每日三个 slot 固定三种构图方向：摄影主导 / 摄影拼贴 / 参数化计算艺术 */
+const SLOT_DIRECTIONS = ['editorial', 'collage', 'computational'];
+function directionForSlot(slot) {
+  const i = Math.max(1, Number(slot) || 1) - 1;
+  return SLOT_DIRECTIONS[i % SLOT_DIRECTIONS.length];
+}
 /* 每日母题池：只用静态几何纹理，排除旋转类装饰 */
 const DAILY_MOTIFS = ['grain', 'scan', 'halftone', 'iso', 'ascii', 'blueprint', 'rings', 'dots', 'hairlines', 'perspective', 'blobs', 'riso'];
 
@@ -1119,7 +1125,8 @@ function dailySlots(entries, dateStr, count = DAILY_POSTER_COUNT) {
     usedTreats.add(treat);
 
     const viz = vizFor(dateStr, `|DAILY3-S${slot}`);
-    slots.push({ slot, style, layout, motif, pal, treat, viz });
+    const direction = directionForSlot(slot);
+    slots.push({ slot, style, layout, motif, pal, treat, viz, direction });
   }
   return slots;
 }
@@ -1199,6 +1206,16 @@ function validateDayArchive(dateStr, entries) {
     for (const err of posterContentErrors(html)) errors.push(`${file}: ${err}`);
     if (entry && entry.slot != null && Number(entry.slot) !== slot) {
       errors.push(`${file}: slot 应为 ${slot}，manifest 为 ${entry.slot}`);
+    }
+    if (entry && entry.direction) {
+      const expectedDirection = directionForSlot(slot);
+      if (entry.direction !== expectedDirection) {
+        errors.push(`${file}: direction 应为 ${expectedDirection}，manifest 为 ${entry.direction}`);
+      }
+      const dm = /data-direction="([^"]*)"/.exec(html);
+      if (!dm || dm[1] !== entry.direction) {
+        errors.push(`${file}: HTML direction 与 manifest 不一致`);
+      }
     }
     if (entry && (!entry.weather || entry.weather.temp == null
       || entry.weather.hum == null || entry.weather.wind == null
@@ -1811,6 +1828,7 @@ async function main() {
         pal: paletteFor(dateStr),
         treat: treatmentFor(dateStr),
         viz: vizFor(dateStr),
+        direction: directionForSlot(1),
         file: `poster_${ymd}-${suffix}.html`,
       }];
     })()
@@ -1833,6 +1851,7 @@ async function main() {
         palette: p.pal.id,
         treatment: p.treat,
         viz: p.viz,
+        direction: p.direction,
         exists: existingFiles.has(p.file || dailyPosterFile(dateStr, p.slot)),
       })),
     };
@@ -1861,6 +1880,7 @@ async function main() {
     const v5 = planV5Slot({
       ctx, style: plan.style, dateStr, entries, used: {},
       wx, weatherSource, maxCandidates: 4, remoteMaterial,
+      direction: plan.direction,
     });
     if (!v5.chosen) {
       const reason = `no-qualified-candidate: ${v5.reason}`;
@@ -1874,7 +1894,7 @@ async function main() {
       preview: previewPath, date: dateStr, slot: plan.slot,
       style: plan.style.id, layout: v5.chosen.composition, motif: v5.chosen.art.kind,
       school: v5.chosen.school.id, score: v5.chosen.score.total,
-      engine: V5_VERSION,
+      engine: V5_VERSION, direction: v5.direction || plan.direction,
     };
     console.log(JSON.stringify(pv));
     return pv;
@@ -1916,6 +1936,7 @@ async function main() {
     const v5 = planV5Slot({
       ctx, style: plan.style, dateStr, entries, used: usedV5,
       wx, weatherSource, maxCandidates: 4, remoteMaterial,
+      direction: plan.direction,
     });
     if (!v5.chosen) {
       const reason = `no-qualified-candidate: ${v5.reason}`;
@@ -1957,6 +1978,7 @@ async function main() {
       slot: plan.slot,
       dailyCount: DAILY_POSTER_COUNT,
       engine: V5_VERSION,
+      direction: chosen.direction || plan.direction,
       school: chosen.school.id,
       composition: chosen.composition,
       artKind: chosen.art.kind,
@@ -1996,6 +2018,7 @@ async function main() {
       viz: chosen.art.kind,
       score: chosen.score,
       engine: V5_VERSION,
+      direction: chosen.direction || plan.direction,
       photo,
       idx,
     });
@@ -2011,7 +2034,7 @@ async function main() {
         if (!(err && err.code === 'EEXIST')) throw err;
       }
     }
-    console.log(`[POSTER] ${dateStr} ${plan.slot}/${DAILY_POSTER_COUNT} · archive/${file} · ${ctx.style.name} / ${ctx.style.zh} · ${chosen.composition}/${chosen.art.kind} · score ${chosen.score.total} · ${chosen.palette.id}`);
+    console.log(`[POSTER] ${dateStr} ${plan.slot}/${DAILY_POSTER_COUNT} · ${plan.direction} · archive/${file} · ${ctx.style.name} / ${ctx.style.zh} · ${chosen.composition}/${chosen.art.kind} · score ${chosen.score.total} · ${chosen.palette.id}`);
   }
 
   if (created.length) {
@@ -2967,5 +2990,3 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     main().catch(e => { console.error(e); process.exit(1); });
   }
 }
-
-

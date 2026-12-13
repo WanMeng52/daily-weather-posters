@@ -40,6 +40,12 @@ export const CANVAS_H = Math.round((560 * 16) / 9);
 
 /** 图像角色 → 版面矩形（560×996 坐标系）。z-index 1：在艺术层之上、保护遮罩之下。 */
 export const ROLES = {
+  'editorial-hero': {
+    role: 'editorial-hero',
+    rect: { x: 0, y: 0, w: 560, h: 548 },
+    clip: '',
+    label: '编辑主图带',
+  },
   'hero-image': {
     role: 'hero-image',
     rect: { x: 0, y: 0, w: 560, h: 470 },
@@ -169,49 +175,51 @@ export function materialVisual(mat, pal = {}) {
 }
 
 /**
- * 4 个接入流派的素材策略；其余流派不在此表 = 保持字体/图形。
- * remote: 是否允许尝试既有 fetchPhoto 的外部素材（失败自动回本地板）。
+ * V5.4：摄影从“可选装饰层”升级为“构图驱动层”，全部流派都接入素材策略。
+ * 注意：每日 slot 的方向（editorial/collage/computational）由引擎强制，
+ * 此表只决定同一流派在普通候选里的摄影权重与处理方式。
+ * remote: 沿用既有 fetchPhoto 结果（失败自动回本地板），本版不新增抓取逻辑。
  */
-export const PLAN_BY_STYLE = {
-  risograph: {
-    id: 'risograph',
-    categories: { architecture: 1.2, object: 1, nature: 0.8, texture: 0.8 },
-    roles: ['background-image', 'collage-cutout'],
-    treatments: ['halftone-duotone', 'halftone', 'duotone'],
-    remote: true,
-    maxCoverage: 0.62,
-  },
-  constructivism: {
-    id: 'constructivism',
-    categories: { architecture: 1.5, object: 1 },
-    roles: ['collage-cutout'],
-    treatments: ['duotone-split', 'posterize'],
-    remote: true,
-    maxCoverage: 0.42,
-  },
-  editorial: {
-    id: 'editorial',
-    categories: { architecture: 1.2, nature: 1, object: 1, texture: 0.7 },
-    roles: ['hero-image'],
-    treatments: ['grayscale-contrast', 'duotone-mute'],
-    remote: true,
-    maxCoverage: 0.5,
-  },
-  'glitch-art': {
-    id: 'glitch-art',
-    categories: { abstract: 1.6, texture: 1.2, architecture: 0.7 },
-    roles: ['texture-overlay', 'background-image'],
-    treatments: ['posterize-scan', 'rgb-shift'],
-    remote: true,
-    maxCoverage: 0.85,
-  },
+const PLAN_TEMPLATE = {
+  swiss: { categories: { architecture: 1.25, object: 1, texture: 0.9 }, roles: ['editorial-hero', 'background-image'], treatments: ['grayscale-contrast', 'duotone-mute'], remote: true, maxCoverage: 0.52 },
+  'swiss-intl': { categories: { architecture: 1.3, object: 1, texture: 0.9 }, roles: ['editorial-hero', 'background-image'], treatments: ['grayscale-contrast', 'halftone'], remote: true, maxCoverage: 0.52 },
+  editorial: { categories: { architecture: 1.2, nature: 1, object: 1, texture: 0.7 }, roles: ['editorial-hero'], treatments: ['grayscale-contrast', 'duotone-mute'], remote: true, maxCoverage: 0.55 },
+  bauhaus: { categories: { architecture: 1.3, object: 1.2, abstract: 1 }, roles: ['collage-cutout', 'background-image'], treatments: ['posterize', 'halftone-duotone'], remote: true, maxCoverage: 0.58 },
+  'bauhaus-min': { categories: { architecture: 1.2, object: 1.2, texture: 1 }, roles: ['collage-cutout', 'background-image'], treatments: ['posterize', 'duotone'], remote: true, maxCoverage: 0.55 },
+  constructivism: { categories: { architecture: 1.5, object: 1 }, roles: ['collage-cutout'], treatments: ['duotone-split', 'posterize'], remote: true, maxCoverage: 0.42 },
+  'ru-construct': { categories: { architecture: 1.5, object: 1.1 }, roles: ['collage-cutout', 'background-image'], treatments: ['duotone-split', 'posterize'], remote: true, maxCoverage: 0.55 },
+  brutalism: { categories: { architecture: 1.6, texture: 1.2 }, roles: ['background-image', 'collage-cutout'], treatments: ['posterize', 'halftone'], remote: true, maxCoverage: 0.7 },
+  'op-art': { categories: { abstract: 1.6, texture: 1.2 }, roles: ['background-image', 'texture-overlay'], treatments: ['posterize', 'halftone'], remote: true, maxCoverage: 0.8 },
+  'acid-pop': { categories: { abstract: 1.5, object: 1.1 }, roles: ['collage-cutout', 'background-image'], treatments: ['posterize', 'rgb-shift'], remote: true, maxCoverage: 0.75 },
+  'glitch-art': { categories: { abstract: 1.6, texture: 1.2, architecture: 0.7 }, roles: ['texture-overlay', 'background-image'], treatments: ['posterize-scan', 'rgb-shift'], remote: true, maxCoverage: 0.85 },
+  risograph: { categories: { architecture: 1.2, object: 1, nature: 0.8, texture: 0.8 }, roles: ['background-image', 'collage-cutout'], treatments: ['halftone-duotone', 'halftone', 'duotone'], remote: true, maxCoverage: 0.62 },
+  'avant-collage': { categories: { texture: 1.3, object: 1.1, architecture: 1 }, roles: ['collage-cutout', 'background-image'], treatments: ['duotone-split', 'halftone-duotone'], remote: true, maxCoverage: 0.62 },
+  memphis: { categories: { object: 1.2, abstract: 1.3, texture: 1 }, roles: ['collage-cutout', 'background-image'], treatments: ['duotone', 'posterize'], remote: true, maxCoverage: 0.6 },
+  'memphis-max': { categories: { object: 1.2, abstract: 1.4 }, roles: ['collage-cutout', 'background-image'], treatments: ['duotone', 'posterize'], remote: true, maxCoverage: 0.65 },
+  maximalism: { categories: { texture: 1.4, architecture: 1.1 }, roles: ['collage-cutout', 'background-image'], treatments: ['duotone-split', 'posterize'], remote: true, maxCoverage: 0.68 },
+  deconstructivism: { categories: { architecture: 1.4, texture: 1.2 }, roles: ['collage-cutout', 'background-image'], treatments: ['duotone-split', 'posterize-scan'], remote: true, maxCoverage: 0.62 },
+  futurism: { categories: { architecture: 1.5, object: 1 }, roles: ['editorial-hero', 'background-image'], treatments: ['duotone-split', 'posterize-scan'], remote: true, maxCoverage: 0.56 },
+  wasteland: { categories: { nature: 1.4, architecture: 1.1, texture: 1.2 }, roles: ['background-image', 'editorial-hero'], treatments: ['grayscale-contrast', 'duotone-split'], remote: true, maxCoverage: 0.6 },
+  terminal: { categories: { architecture: 1.3, abstract: 1.2 }, roles: ['background-image', 'texture-overlay'], treatments: ['posterize-scan', 'rgb-shift'], remote: true, maxCoverage: 0.7 },
+  cyberpunk: { categories: { architecture: 1.3, abstract: 1.4 }, roles: ['collage-cutout', 'background-image'], treatments: ['rgb-shift', 'duotone-split'], remote: true, maxCoverage: 0.68 },
+  'arch-space': { categories: { architecture: 1.6, texture: 0.8 }, roles: ['editorial-hero', 'background-image'], treatments: ['grayscale-contrast', 'duotone-mute'], remote: true, maxCoverage: 0.56 },
+  isometric: { categories: { architecture: 1.6, object: 1 }, roles: ['editorial-hero', 'background-image'], treatments: ['grayscale-contrast', 'duotone-mute'], remote: true, maxCoverage: 0.5 },
+  'art-deco': { categories: { architecture: 1.5, object: 1.1 }, roles: ['editorial-hero', 'background-image'], treatments: ['grayscale-contrast', 'duotone-mute'], remote: true, maxCoverage: 0.52 },
+  'oriental-min': { categories: { nature: 1.5, texture: 1.1 }, roles: ['editorial-hero', 'background-image'], treatments: ['grayscale-contrast', 'duotone-mute'], remote: true, maxCoverage: 0.46 },
+  'neo-chinese': { categories: { nature: 1.4, architecture: 1.1 }, roles: ['editorial-hero', 'background-image'], treatments: ['grayscale-contrast', 'duotone-mute'], remote: true, maxCoverage: 0.5 },
+  'wabi-sabi': { categories: { texture: 1.5, nature: 1.2 }, roles: ['editorial-hero', 'background-image'], treatments: ['grayscale-contrast', 'duotone'], remote: true, maxCoverage: 0.46 },
+  minimalism: { categories: { architecture: 1.2, texture: 1.1 }, roles: ['editorial-hero', 'background-image'], treatments: ['grayscale-contrast', 'duotone-mute'], remote: true, maxCoverage: 0.42 },
+  parametric: { categories: { abstract: 1.5, architecture: 1.1 }, roles: ['background-image', 'texture-overlay'], treatments: ['posterize', 'rgb-shift'], remote: true, maxCoverage: 0.7 },
+  glassmorphism: { categories: { abstract: 1.5, texture: 1.3 }, roles: ['background-image', 'texture-overlay'], treatments: ['duotone', 'posterize'], remote: true, maxCoverage: 0.66 },
+  neumorphism: { categories: { abstract: 1.4, texture: 1.3 }, roles: ['background-image', 'texture-overlay'], treatments: ['duotone-mute', 'grayscale-contrast'], remote: true, maxCoverage: 0.58 },
 };
 
-/** 明令不加主摄影的流派（仅允许现有艺术层的弱纹理）。 */
-export const NO_MATERIAL_STYLES = new Set([
-  'swiss', 'swiss-intl', 'bauhaus', 'bauhaus-min', 'oriental-min', 'neo-chinese',
-  'wabi-sabi', 'minimalism', 'parametric', 'isometric', 'op-art', 'editorial-min',
-]);
+export const PLAN_BY_STYLE = Object.fromEntries(
+  Object.entries(PLAN_TEMPLATE).map(([id, plan]) => [id, { id, ...plan }]),
+);
+
+/** V5.4：不再有“明令不加主摄影”的流派；computational 方向在引擎层主动留空。 */
+export const NO_MATERIAL_STYLES = new Set([]);
 
 export function materialPlan(styleId) {
   const id = String(styleId || '').toLowerCase();
@@ -294,13 +302,17 @@ function localCandidates(plan, sig) {
     .filter((e) => e.weight > 0);
 }
 
-function buildLocalMaterial(plan, seed, sig, used) {
+function buildLocalMaterial(plan, seed, sig, used, overrides = null) {
   const pool = localCandidates(plan, sig);
   if (!pool.length) return null;
   const candidates = pool.filter((e) => !used.has(e.plate.id));
   const usable = candidates.length ? candidates : pool;
-  const role = plan.roles[hash32(`${seed}:role`) % plan.roles.length];
-  const treatment = plan.treatments[hash32(`${seed}:treat`) % plan.treatments.length];
+  const roles = overrides && overrides.roles && overrides.roles.length ? overrides.roles : plan.roles;
+  const treatments = overrides && overrides.treatments && overrides.treatments.length
+    ? overrides.treatments
+    : plan.treatments;
+  const role = roles[hash32(`${seed}:role`) % roles.length];
+  const treatment = treatments[hash32(`${seed}:treat`) % treatments.length];
   const pickedId = pickWeighted(usable.map((e) => ({ key: e.plate.id, weight: e.weight })), `${seed}:plate`);
   const plate = usable.find((e) => e.plate.id === pickedId)?.plate || usable[0].plate;
   return {
@@ -329,10 +341,18 @@ function buildLocalMaterial(plan, seed, sig, used) {
  * @param {number} o.count      候选数，默认 4
  * @returns {Array<object|null>} 每个候选对应一个素材描述（null = 纯排版候选）
  */
-export function resolveMaterialSlots({ styleId, seed = '', sig = {}, used = new Set(), remote = null, count = 4 } = {}) {
+export function resolveMaterialSlots({
+  styleId, seed = '', sig = {}, used = new Set(), remote = null, count = 4,
+  direction = null, materialMode = 'auto', roles = null, treatments = null,
+} = {}) {
   const plan = materialPlan(styleId);
   const out = new Array(count).fill(null);
   if (!plan) return out;
+  // V5.4：computational 方向必须保持“原创参数化艺术”，显式关闭摄影。
+  if (materialMode === 'off' || direction === 'computational') return out;
+  const overrides = (roles && roles.length) || (treatments && treatments.length)
+    ? { roles, treatments }
+    : null;
 
   const baseSeed = `${seed}:${plan.id}:${sig.code ?? ''}:${sig.season || ''}:${sig.sky || ''}`;
   const seen = new Set(used);
@@ -341,14 +361,14 @@ export function resolveMaterialSlots({ styleId, seed = '', sig = {}, used = new 
   const remoteUsable = remote && remote.path
     && existsSync(isAbsolute(remote.path) ? remote.path : join(ROOT, remote.path));
   const first = remoteUsable
-    ? remoteMaterial(plan, remote, baseSeed)
-    : buildLocalMaterial(plan, baseSeed, sig, seen);
+    ? remoteMaterial(plan, remote, baseSeed, overrides)
+    : buildLocalMaterial(plan, baseSeed, sig, seen, overrides);
   out[0] = first;
   if (first) seen.add(first.id);
 
   // 第二个候选：本地板（与首个不同 id），保留纯排版候选的空位
   if (count > 1) {
-    const second = buildLocalMaterial(plan, `${baseSeed}:b`, sig, seen);
+    const second = buildLocalMaterial(plan, `${baseSeed}:b`, sig, seen, overrides);
     if (second && (!first || second.id !== first.id)) {
       out[1] = second;
       seen.add(second.id);
@@ -358,7 +378,7 @@ export function resolveMaterialSlots({ styleId, seed = '', sig = {}, used = new 
   // V5.3：摄影拼贴流派需要每张候选都带真实素材，继续补足不同 id 的本地板。
   // 池子耗尽时留空，不重复同一张照片。
   for (let i = 2; i < count; i++) {
-    const next = buildLocalMaterial(plan, `${baseSeed}:c${i}`, sig, seen);
+    const next = buildLocalMaterial(plan, `${baseSeed}:c${i}`, sig, seen, overrides);
     if (!next || seen.has(next.id)) break;
     out[i] = next;
     seen.add(next.id);
@@ -366,8 +386,12 @@ export function resolveMaterialSlots({ styleId, seed = '', sig = {}, used = new 
   return out;
 }
 
-function remoteMaterial(plan, remote, seed) {
+function remoteMaterial(plan, remote, seed, overrides = null) {
   const photoId = remote.photoId || null;
+  const roles = overrides && overrides.roles && overrides.roles.length ? overrides.roles : plan.roles;
+  const treatments = overrides && overrides.treatments && overrides.treatments.length
+    ? overrides.treatments
+    : plan.treatments;
   return {
     id: photoId || remote.path,
     kind: 'remote',
@@ -375,8 +399,8 @@ function remoteMaterial(plan, remote, seed) {
     tone: remote.tone || 'mid',
     luma: remote.luma ?? 0.5,
     file: remote.path,
-    role: plan.roles[hash32(`${seed}:role`) % plan.roles.length],
-    treatment: plan.treatments[hash32(`${seed}:treat`) % plan.treatments.length],
+    role: roles[hash32(`${seed}:role`) % roles.length],
+    treatment: treatments[hash32(`${seed}:treat`) % treatments.length],
     plan: plan.id,
     fallback: false,
     attribution: {

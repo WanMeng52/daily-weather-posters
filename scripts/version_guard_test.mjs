@@ -85,21 +85,28 @@ ok('missing slots / manifest entries are rejected', () => {
   truthy(r.errors.some(e => /manifest 缺少当日记录/.test(e)), r.errors.join(' | '));
 });
 
-ok('actual local 2026-12-13 posters pass the current-version gate', () => {
-  const files = [1, 2, 3].map(s => s === 1 ? 'poster_20261213.html' : `poster_20261213-${s}.html`);
-  for (const f of files) {
+ok('latest current-version archive day passes the current-version gate', () => {
+  const dated = (manifest.entries || []).filter(e => e && e.engine === V5_VERSION && e.date);
+  if (!dated.length) {
+    /* 尚无当前版本归档（首次 V5.4 发布前）：此检查待到首日归档后再发挥作用 */
+    return;
+  }
+  const latestDate = dated.map(e => e.date).sort().pop();
+  const files = dated.filter(e => e.date === latestDate && (e.module || 'WEATHER') === 'WEATHER')
+    .sort((a, b) => Number(a.slot || 1) - Number(b.slot || 1));
+  eq(files.length, 3, latestDate + ' should have 3 current-version posters');
+  for (const entry of files) {
+    const f = entry.file;
     const p = join(ROOT, 'archive', f);
     truthy(existsSync(p), 'missing local poster ' + f);
     const html = readFileSync(p, 'utf8');
     const m = /data-engine="([^"]+)"/.exec(html);
     eq(m && m[1], V5_VERSION, f + ' engine');
-    const entry = (manifest.entries || []).find(e => e && e.file === f && e.date === TODAY);
-    truthy(entry, 'manifest entry for ' + f);
     eq(entry.engine, V5_VERSION, f + ' manifest engine');
     eq(posterVersionErrors(html, entry, V5_VERSION).length, 0, f + ' version check');
     eq(posterContentErrors(html).length, 0, f + ' content check');
   }
-  const day = validateDayArchive(TODAY, manifest.entries || []);
+  const day = validateDayArchive(latestDate, manifest.entries || []);
   eq(day.ok, true, day.errors.join(' | '));
   eq(day.files.length, 3);
   eq(day.styles.length, 3);

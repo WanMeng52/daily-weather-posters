@@ -18,7 +18,7 @@ import { join, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const V5_VERSION = '5.3.0';
+export const V5_VERSION = '5.4.0';
 export const ROOT = join(HERE, '..', '..');
 
 import {
@@ -1706,6 +1706,79 @@ function artPhotoCollage(sig, pal, o = {}) {
     shapes: panels.map((p) => ({ type: 'rect', x: p.x, y: p.y, w: p.w, h: p.h, fill: pal.bg, opacity: 0.32 })),
     photoBoxes: panels,
     photoCoverage: coverage,
+    embedsMaterial: true,
+  };
+}
+
+/**
+ * V5.4 · EDITORIAL：摄影主导的编辑排版。
+ * 上 55% 为整幅受光主图，按素材主体类别与天气决定取景焦点和裁切倍率；
+ * 下 45% 留给标题与天气读数，用一条印刷规则线分隔，不叠微型 UI。
+ */
+function artPhotoEditorial(sig, pal, o = {}) {
+  const cl = climate(sig);
+  const seed = o.seed || 1;
+  const mat = o.material || null;
+  const uri = mat && photoDataUri(mat.file);
+  // 无素材时退回原创图形，绝不伪造照片。
+  if (!uri) return artNoiseRidges(sig, pal, o);
+
+  const band = 548;
+  const focusByCategory = {
+    architecture: 0.46, nature: 0.4, texture: 0.52, object: 0.44, abstract: 0.5, photography: 0.5,
+  };
+  const fx = clamp(
+    0.5 + (cl.dir == null ? 0 : Math.cos(cl.dir) * 0.08) + (hash2(1, 31, seed) - 0.5) * 0.06 + cl.wind * 0.04,
+    0.34,
+    0.66,
+  );
+  const fy = clamp(
+    (focusByCategory[mat.category] ?? 0.48) + (hash2(2, 31, seed) - 0.5) * 0.06
+      + cl.rain * 0.06 + ((sig.temp ?? 12) - 12) / 160,
+    0.26,
+    0.72,
+  );
+  const zoom = clamp(1.06 + cl.rain * 0.18 + cl.wind * 0.1, 1.02, 1.4);
+  const tx = -(zoom - 1) * 560 * fx;
+  const ty = -(zoom - 1) * band * fy;
+  const dark = String(pal.mode) !== 'paper';
+  const tint = clamp(0.14 + cl.hum * 0.1 + cl.cloud * 0.08, 0.1, 0.3);
+  const id = `pe${(seed % 99991).toString(36)}`;
+  const svg = svgWrap(`<defs>
+      <clipPath id="${id}-c"><rect width="560" height="${band}"/></clipPath>
+    </defs>
+    <rect width="560" height="996" fill="${pal.bg}"/>
+    <g clip-path="url(#${id}-c)">
+      <rect width="560" height="${band}" fill="${pal.bg}"/>
+      <g transform="translate(${f1(tx)} ${f1(ty)}) scale(${f2(zoom)})">
+        <image href="${uri}" x="0" y="0" width="560" height="${band}" preserveAspectRatio="xMidYMid slice" style="filter:grayscale(1) contrast(${f2(1.08 + cl.rain * 0.2)}) brightness(${f2(dark ? 1.06 : 1)})"/>
+      </g>
+      <rect width="560" height="${band}" fill="${pal.accent}" style="mix-blend-mode:${dark ? 'color' : 'multiply'}" opacity="${f2(tint)}"/>
+      <rect width="560" height="${band}" fill="${pal.accent2}" style="mix-blend-mode:${dark ? 'color' : 'multiply'}" opacity="${f2(tint * 0.45)}"/>
+      <rect width="560" height="${band}" fill="${pal.bg}" opacity="${f2(0.06 + cl.cloud * 0.1)}"/>
+    </g>
+    <rect x="0" y="${band - 1}" width="560" height="1" fill="${pal.ink}" opacity=".5"/>
+    <rect x="44" y="${band - 16}" width="${f1(18 + cl.wind * 26)}" height="2" fill="${pal.accent}" opacity=".8"/>`);
+
+  return {
+    kind: 'photo-editorial',
+    svg,
+    coverage: 0.55,
+    accentArea: 0.004,
+    mapping: { temp: true, hum: true, wind: true, sky: true },
+    params: {
+      band,
+      focusX: f2(fx),
+      focusY: f2(fy),
+      zoom: f2(zoom),
+      crop: f2(zoom),
+      tint: f2(tint),
+    },
+    linkage: 0.9,
+    shapes: [],
+    photoBoxes: [{ x: 0, y: 0, w: 560, h: band }],
+    photoCoverage: band / 996,
+    embedsMaterial: true,
   };
 }
 
@@ -1983,6 +2056,7 @@ export const ART_KINDS = {
   'param-strata': artParamStrata,
   'riso-plates': artRisoPlates,
   'photo-collage': artPhotoCollage,
+  'photo-editorial': artPhotoEditorial,
   'vapor-horizon': artVaporHorizon,
   'zen-scroll': artZenScroll,
   'glass-stacks': artGlassStacks,
@@ -2004,6 +2078,41 @@ export const STYLE_ART_PREFERENCE = {
   swiss: ['swiss-field', 'dot-field', 'block-field'],
   'swiss-intl': ['swiss-field', 'dot-field', 'block-field'],
   'bauhaus-min': ['block-field', 'orbital'],
+};
+
+/**
+ * V5.4 每日方向：三个 slot 分别承担摄影主导 / 摄影拼贴 / 原创参数化艺术。
+ * 素材不可用时由 planV5Slot 显式降级并记录原因，不静默替换成假照片。
+ */
+export const SLOT_DIRECTIONS = {
+  editorial: {
+    id: 'editorial',
+    label: 'EDITORIAL',
+    material: true,
+    arts: ['photo-editorial'],
+    compositions: ['photo-editorial'],
+    roles: ['editorial-hero'],
+    treatments: ['grayscale-contrast', 'duotone-mute'],
+  },
+  collage: {
+    id: 'collage',
+    label: 'COLLAGE',
+    material: true,
+    arts: ['photo-collage'],
+    compositions: ['modular-collage', 'constructivist-axis', 'asymmetric', 'editorial-grid'],
+    roles: ['collage-cutout', 'background-image'],
+    treatments: ['halftone-duotone', 'duotone-split', 'posterize'],
+  },
+  computational: {
+    id: 'computational',
+    label: 'COMPUTATIONAL',
+    material: false,
+    arts: ['param-shell', 'param-ribbon', 'param-flow', 'param-terrain', 'param-strata',
+      'noise-ridges', 'halftone-gradient', 'isometric-surface', 'zen-scroll', 'orbital'],
+    compositions: ['graphic-sculpture', 'spatial-perspective', 'swiss-grid', 'oriental-void', 'minimal-void', 'asymmetric'],
+    roles: [],
+    treatments: [],
+  },
 };
 
 const ART_CSS = '.v5-art{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}.v5-art .v5-svg{display:block;width:100%;height:100%}';
@@ -2925,6 +3034,49 @@ const COMP_DEFS = {
       });
     },
   },
+  'photo-editorial': {
+    titleBox: { x: 44, y: 604, w: 472, h: 210 },
+    maxLines: 2,
+    dataPx: 40,
+    whitespaceDelta: 0.1,
+    densityDelta: -0.06,
+    gridSnap: 0.9,
+    balance: 0.32,
+    css: `.pe-top{position:absolute;left:calc(44 * var(--u));right:calc(44 * var(--u));top:calc(560 * var(--u));display:flex;justify-content:space-between;gap:calc(12 * var(--u));z-index:6;font-family:var(--body);font-size:clamp(9px,calc(11 * var(--u)),11px);line-height:1.2;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+    .pe-top .kicker{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+    .pe-date{flex:none}
+    .pe-rule{position:absolute;left:calc(44 * var(--u));top:calc(592 * var(--u));width:calc(472 * var(--u));height:1px;background:var(--ink);opacity:.5;z-index:2}
+    .pe-title{position:absolute;left:calc(44 * var(--u));top:calc(604 * var(--u));width:calc(472 * var(--u));z-index:6}
+    .pe-note{position:absolute;left:calc(44 * var(--u));top:calc(826 * var(--u));width:calc(286 * var(--u));z-index:5}
+    .pe-meta{position:absolute;left:calc(356 * var(--u));top:calc(826 * var(--u));width:calc(160 * var(--u));z-index:5;border-left:1px solid var(--ink);padding-left:calc(10 * var(--u))}`,
+    build({ content, typo, school }) {
+      const html = `<div class="pe-top"><span class="kicker">${esc(content.kicker)}</span><span class="pe-date">${esc(content.date)}</span></div>
+      <span class="pe-rule" aria-hidden="true"></span>
+      <div class="pe-title">${titleHTML(typo)}</div>
+      <div class="pe-note"><p class="note" data-note-px="11">${esc(content.note)}</p></div>
+      <aside class="meta pe-meta">${metaHTML(content)}</aside>
+      ${footHTML(content)}`;
+      const boxes = [
+        box(44, 560, 472, 24),
+        box(44, 604, 472, 210),
+        box(44, 826, 286, 86),
+        box(356, 826, 160, 120),
+        box(44, 952, 472, 24),
+      ];
+      return finishBuilt(html, boxes, {
+        whitespaceBase: school.color.whitespace + this.whitespaceDelta,
+        densityBase: school.color.density + this.densityDelta,
+        artCoverage: 0.56,
+        balance: this.balance,
+        gridSnap: this.gridSnap,
+        accentArea: 0.004,
+        noteText: content.note,
+        noteW: 286,
+        noteH: 86,
+        typoFits: typo.fits,
+      });
+    },
+  },
 };
 
 export const COMPOSITIONS = Object.keys(COMP_DEFS);
@@ -3087,7 +3239,7 @@ export function renderV5(ctx, c) {
   const desc = `${school.zh} / ${school.movement} / ${content.date} / ${content.weatherLine}`;
 
   return `<!DOCTYPE html>
-<html lang="zh-CN" data-engine="${V5_VERSION}" data-style="${esc(styleId)}" data-school="${esc(school.id)}" data-layout="${esc(layout)}" data-composition="${esc(composition)}" data-motif="${esc(motif)}" data-art="${esc(art.kind)}" data-palette="${esc(pal.id)}" data-treatment="${esc(art.kind)}" data-viz="${esc(art.kind)}" data-slot="${esc(ctx.slot || 1)}" data-weather-source="${esc(sig.source)}" data-title-px="${t.size}" data-note-px="11" data-score-kind="static-structure" data-protect="${masks.length}" data-wx-ready="${content.weather.ready ? 1 : 0}" data-score="pending"${matAttrs}>
+<html lang="zh-CN" data-engine="${V5_VERSION}" data-style="${esc(styleId)}" data-school="${esc(school.id)}" data-layout="${esc(layout)}" data-composition="${esc(composition)}" data-direction="${esc(c.direction || '')}" data-motif="${esc(motif)}" data-art="${esc(art.kind)}" data-palette="${esc(pal.id)}" data-treatment="${esc(art.kind)}" data-viz="${esc(art.kind)}" data-slot="${esc(ctx.slot || 1)}" data-weather-source="${esc(sig.source)}" data-title-px="${t.size}" data-note-px="11" data-score-kind="static-structure" data-protect="${masks.length}" data-wx-ready="${content.weather.ready ? 1 : 0}" data-score="pending"${matAttrs}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -3101,7 +3253,7 @@ export function renderV5(ctx, c) {
 ${matLayer ? materialDefs() : ''}
 ${photoHtml}
 <div class="v5-art" aria-hidden="true">${artSvg}</div>
-<div class="v5-grid" aria-hidden="true"></div>
+${c.direction === 'editorial' ? '' : '<div class="v5-grid" aria-hidden="true"></div>'}
 ${protectHtml}
 ${built.html}
 </main>
@@ -3503,9 +3655,14 @@ function asSet(v) {
   return new Set();
 }
 
-function pickOptions(school, variant, used, dateKey = '', styleId = '', history = null) {
-  const comps = school.compositions.filter((id) => COMP_DEFS[id]);
-  const arts = school.artKinds.filter((id) => ART_KINDS[id]);
+function pickOptions(school, variant, used, dateKey = '', styleId = '', history = null, direction = null) {
+  const dir = SLOT_DIRECTIONS[direction] || null;
+  const schoolComps = school.compositions.filter((id) => COMP_DEFS[id]);
+  const schoolArts = school.artKinds.filter((id) => ART_KINDS[id]);
+  const dirComps = dir && dir.compositions ? dir.compositions.filter((id) => COMP_DEFS[id]) : [];
+  const dirArts = dir && dir.arts ? dir.arts.filter((id) => ART_KINDS[id]) : [];
+  const comps = dirComps.length ? dirComps : schoolComps;
+  const arts = dirArts.length ? dirArts : schoolArts;
 
   // 同一流派最近 14 天用过的 (构图, 图形) 组合进入回避池。
   // 关键：按「组合」而不是独立维度回避——每校只有 3 个构图，14 天内必然复用到某个构图，
@@ -3519,7 +3676,7 @@ function pickOptions(school, variant, used, dateKey = '', styleId = '', history 
   // 不能把 parametric 的曲面塞给 glassmorphism，否则多样性会变成流派标签漂移。
   const GENRE_ARTS = new Set([
     'param-shell', 'param-ribbon', 'param-flow', 'param-terrain', 'param-strata',
-    'photo-collage',
+    'photo-collage', 'photo-editorial',
     'glass-stacks', 'glass-shards', 'glass-orbit',
     'riso-plates', 'vapor-horizon', 'zen-scroll', 'ink-wash',
     'constructivist-axis', 'swiss-field', 'swiss-dots',
@@ -3531,7 +3688,8 @@ function pickOptions(school, variant, used, dateKey = '', styleId = '', history 
     ...arts.filter((id) => !GENRE_ARTS.has(id)),
     'dot-field', 'block-field', 'orbital', 'noise-ridges', 'halftone-gradient', 'isometric-surface',
   ])].filter((id) => ART_KINDS[id] && !preferred.includes(id));
-  const artBase = preferred.length ? [...preferred, ...neutral] : arts;
+  // 方向模式只允许该方向的艺术构造，不混入中性图形，保证三张主视觉分工明确。
+  const artBase = dir ? arts : (preferred.length ? [...preferred, ...neutral] : arts);
 
   const recentAll = ((history && history.all) || []);
   const recentPairs = new Set(recentAll
@@ -3566,9 +3724,12 @@ function pickOptions(school, variant, used, dateKey = '', styleId = '', history 
   return { comp: picked.comp, art: picked.art, palVariant };
 }
 
-function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, force = null, material = null, relax = false, prefer = null }) {
+function buildCandidate({
+  ctx, school, sig, variant, used, dateKey, history, force = null, material = null,
+  relax = false, prefer = null, direction = null,
+}) {
   const styleId = (ctx.style && ctx.style.id) || school.styleIds[0];
-  const picked = pickOptions(school, variant, used, dateKey, styleId, history);
+  const picked = pickOptions(school, variant, used, dateKey, styleId, history, direction);
   const compId = (force && force.comp) || (prefer && prefer.composition) || picked.comp;
   const artKind = (force && force.art) || (prefer && prefer.art) || picked.art;
   const palVariant = (force && force.palVariant) || picked.palVariant;
@@ -3619,8 +3780,9 @@ function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, for
     built,
     content,
     material,
-    // 摄影拼贴已经把素材嵌进艺术层：不再叠一张满版素材层，避免双重曝光。
-    materialLayer: material && art.kind !== 'photo-collage' ? renderMaterialLayer(material, pal) : null,
+    direction: direction || null,
+    // 摄影主导/拼贴已把素材嵌进艺术层：不再叠一张满版素材层，避免双重曝光。
+    materialLayer: material && !art.embedsMaterial ? renderMaterialLayer(material, pal) : null,
     html: '',
     report: null,
     score: null,
@@ -3641,7 +3803,7 @@ function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, for
   // 素材可选层：万一内联图让单页超出体积上限，同参数重建无图版本，
   // 而不是放宽体积门槛或让候选被淘汰。
   if (material && c.report.hard.includes('html-size')) {
-    return buildCandidate({ ctx, school, sig, variant, used, dateKey, history, force, material: null });
+    return buildCandidate({ ctx, school, sig, variant, used, dateKey, history, force, material: null, direction });
   }
   c.score = scoreCandidate(c, used, history);
   c.html = c.html.replace('data-score="pending"', `data-score="${c.score.total}"`);
@@ -3651,6 +3813,7 @@ function buildCandidate({ ctx, school, sig, variant, used, dateKey, history, for
     school: school.id,
     schoolZh: school.zh,
     composition: compId,
+    direction: direction || null,
     artKind: art.kind,
     layout: compId,
     palette: pal.id,
@@ -3699,6 +3862,8 @@ export function planV5Slot(opts) {
     maxCandidates = 4,
     remoteMaterial = null,
     prefer = null,
+    direction = null,
+    materialMode = 'auto',
   } = opts;
 
   const school = schoolForStyle(style.id);
@@ -3709,6 +3874,10 @@ export function planV5Slot(opts) {
     source: weatherSource,
   });
   const history = historyContext(entries, dateStr);
+  const dir = SLOT_DIRECTIONS[direction] || null;
+  const dirMaterial = Boolean(dir && dir.material);
+  const dirRoles = dir && dir.roles && dir.roles.length ? dir.roles : null;
+  const dirTreatments = dir && dir.treatments && dir.treatments.length ? dir.treatments : null;
   const usedSets = {
     compositions: asSet(used.compositions),
     arts: asSet(used.arts),
@@ -3724,7 +3893,19 @@ export function planV5Slot(opts) {
     used: usedSets.materials,
     remote: remoteMaterial,
     count,
+    direction: dir ? dir.id : null,
+    materialMode,
+    roles: dirRoles,
+    treatments: dirTreatments,
   });
+  const anyMaterial = materialSlots.some(Boolean);
+  // 摄影方向但素材板不可用：显式降级为同日普通候选，并记录原因。
+  if (dirMaterial && !anyMaterial) {
+    const neutral = planV5Slot({ ...opts, direction: null, materialMode: 'off' });
+    neutral.direction = dir.id;
+    neutral.directionFallback = 'material-unavailable';
+    return neutral;
+  }
 
   const candidates = [];
   const rejected = [];
@@ -3733,6 +3914,10 @@ export function planV5Slot(opts) {
 
   for (let variant = 0; variant < limit; variant++) {
     try {
+      if (dirMaterial && !materialSlots[variant]) {
+        rejected.push({ variant, direction: dir.id, error: 'direction-material-missing' });
+        continue;
+      }
       const c = buildCandidate({
         ctx: { ...ctx, style },
         school,
@@ -3743,6 +3928,7 @@ export function planV5Slot(opts) {
         history,
         material: materialSlots[variant] || null,
         prefer,
+        direction: dir ? dir.id : null,
       });
       const combo = `${c.composition}|${c.art.kind}`;
       const hard = seenCombos.has(combo)
@@ -3771,6 +3957,10 @@ export function planV5Slot(opts) {
   if (!chosen) {
     for (let variant = 0; variant < limit; variant++) {
       try {
+        if (dirMaterial && !materialSlots[variant]) {
+          rejected.push({ variant, direction: dir.id, relax: true, error: 'direction-material-missing' });
+          continue;
+        }
         const c = buildCandidate({
           ctx: { ...ctx, style },
           school,
@@ -3781,6 +3971,7 @@ export function planV5Slot(opts) {
           history,
           material: materialSlots[variant] || null,
           prefer,
+          direction: dir ? dir.id : null,
         });
         const combo = `${c.composition}|${c.art.kind}`;
         const hard = seenCombos.has(combo)
@@ -3910,6 +4101,8 @@ export function planV5Slot(opts) {
     fallback,
     rejected,
     reason,
+    direction: dir ? dir.id : null,
+    directionFallback: dir && fallback ? 'safe-fallback' : null,
   };
 }
 
