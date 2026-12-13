@@ -1129,6 +1129,48 @@ function dailyPosterFile(dateStr, slot) {
   return slot <= 1 ? `poster_${ymd}.html` : `poster_${ymd}-${slot}.html`;
 }
 
+/* 引擎版本标记校验：新海报必须等于当前 V5_VERSION；
+ * 历史归档里的合法 5.x.y 版本仍然可读（isLegalV5Version），不会被误判。 */
+function isLegalV5Version(version) {
+  return typeof version === 'string' && /^5\.\d+\.\d+$/.test(version);
+}
+
+function posterVersionErrors(html, entry, expectedVersion) {
+  const errors = [];
+  const expected = expectedVersion || V5_VERSION;
+  const m = /data-engine="([^"]*)"/.exec(String(html || ''));
+  if (!m) {
+    errors.push('缺少 V5 引擎标记');
+    return errors;
+  }
+  const version = m[1];
+  if (!isLegalV5Version(version)) errors.push(`引擎版本不是合法 V5：${version}`);
+  else if (version !== expected) errors.push(`引擎版本 ${version} 与当前 ${expected} 不一致`);
+  if (entry && entry.engine && entry.engine !== version) {
+    errors.push(`manifest engine ${entry.engine} 与 HTML ${version} 不一致`);
+  }
+  return errors;
+}
+
+/* 海报内容健康校验（纯函数，便于回归测试）：闭合、真实天气、评分落盘、字段完整。 */
+function posterContentErrors(html) {
+  const text = String(html || '');
+  const errors = [];
+  if (!/<\/html>\s*$/i.test(text)) errors.push('HTML 未完整闭合');
+  if (!/data-wx-ready="1"/.test(text)) errors.push('天气未就绪，不能作为正式海报');
+  if (/data-score="pending"/.test(text)) errors.push('静态评分未落盘');
+  if (!/data-weather-source="(?:open-meteo|archive-fallback)"/.test(text)) {
+    errors.push('天气来源不是真实接口');
+  }
+  if (!/湿度/.test(text) || !/体感/.test(text) || !/高/.test(text) || !/低/.test(text)) {
+    errors.push('天气字段不完整');
+  }
+  if (/湿度\s*--|体感\s*--|高\s*--|低\s*--/.test(text)) {
+    errors.push('天气数值仍为占位符');
+  }
+  return errors;
+}
+
 /* 当日完整性校验：3 个 slot 必须各有真实存在、可读、带真实天气的 V5 海报，
  * 且文件与 manifest 元数据一致。任何缺失/占位/测试天气都视为未完成。 */
 function validateDayArchive(dateStr, entries) {
@@ -1153,19 +1195,8 @@ function validateDayArchive(dateStr, entries) {
     if (size < 5000) { errors.push(`${file}: 文件过小 ${size}B`); continue; }
     let html = '';
     try { html = readFileSync(rel, 'utf8'); } catch (e) { errors.push(`${file}: 读取失败 (${e.message})`); continue; }
-    if (!/<\/html>\s*$/i.test(html)) errors.push(`${file}: HTML 未完整闭合`);
-    if (!/data-engine="5\.0\.\d+"/.test(html)) errors.push(`${file}: 缺少 V5 引擎标记`);
-    if (!/data-wx-ready="1"/.test(html)) errors.push(`${file}: 天气未就绪，不能作为正式海报`);
-    if (/data-score="pending"/.test(html)) errors.push(`${file}: 静态评分未落盘`);
-    if (!/data-weather-source="(?:open-meteo|archive-fallback)"/.test(html)) {
-      errors.push(`${file}: 天气来源不是真实接口`);
-    }
-    if (!/湿度/.test(html) || !/体感/.test(html) || !/高/.test(html) || !/低/.test(html)) {
-      errors.push(`${file}: 天气字段不完整`);
-    }
-    if (/湿度\s*--|体感\s*--|高\s*--|低\s*--/.test(html)) {
-      errors.push(`${file}: 天气数值仍为占位符`);
-    }
+    for (const err of posterVersionErrors(html, entry, V5_VERSION)) errors.push(`${file}: ${err}`);
+    for (const err of posterContentErrors(html)) errors.push(`${file}: ${err}`);
     if (entry && entry.slot != null && Number(entry.slot) !== slot) {
       errors.push(`${file}: slot 应为 ${slot}，manifest 为 ${entry.slot}`);
     }
@@ -2918,6 +2949,7 @@ export {
   main, regenerate, renderPoster, STYLES,
   rebuildIndex, rebuildIndexFromManifest, holidayFor, termsOfYear, nearestTerm,
   inlineSharedCss, toStandalone, fillRecent, assertNoLinePatterns,
+  validateDayArchive, posterVersionErrors, posterContentErrors, isLegalV5Version,
 };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
