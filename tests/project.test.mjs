@@ -96,8 +96,8 @@ test('the film page never autoplays and defers the video download', () => {
   assert.match(html, /poster="assets\/projects\/the-last-seed\/video-poster\.webp"/);
   assert.match(html, /playsinline/);
   assert.ok(!/autoplay/i.test(html), 'no autoplay attribute anywhere on the page');
-  assert.match(html, /styles\/project\.css\?v=601/);
-  assert.match(html, /scripts\/project\.js\?v=601/);
+  assert.match(html, /styles\/project\.css\?v=602/);
+  assert.match(html, /scripts\/project\.js\?v=602/);
   assert.match(html, /data-i18n="seed_tagline"/);
 });
 
@@ -130,4 +130,33 @@ test('the case template supports a slug parameter for future works', () => {
   assert.match(js, /URLSearchParams\(location\.search\)/);
   assert.match(js, /q\.get\('slug'\)/);
   assert.match(js, /fetch\('projects\/' \+ slug \+ '\.json'/, 'the template reads data by slug');
+});
+
+test('image-led works reuse the case template without film-only fields', () => {
+  const slugs = ['light-ring', 'ring-pavilion', 'herbal-landscape', 'public-seating', 'autumn-interior'];
+  for (const slug of slugs) {
+    const work = JSON.parse(read(`projects/${slug}.json`));
+    assert.equal(work.schema, 'hj-form-project/1', `${slug} uses the shared case schema`);
+    assert.equal(work.kind, 'image', `${slug} is an image-led case`);
+    assert.equal(work.slug, slug);
+    assert.ok(work.title.zh && work.title.en, `${slug} has bilingual titles`);
+    assert.equal(work.video, undefined, `${slug} does not require a film`);
+    assert.equal(work.chapters, undefined, `${slug} does not require a timeline`);
+    const hero = typeof work.hero === 'string' ? work.hero : work.hero.image;
+    assert.ok(exists(hero), `${slug} hero resolves`);
+    assert.ok(exists(work.board.full), `${slug} board resolves`);
+    assert.ok(work.sections.length >= 3, `${slug} is curated into sections`);
+    for (const section of work.sections) {
+      if (section.image) assert.ok(exists(section.image.src), `${slug} section image resolves`);
+      for (const item of section.items || []) {
+        assert.ok(exists(item.src), `${slug} drawing ${item.src} resolves`);
+      }
+    }
+  }
+
+  const html = read('project.html');
+  assert.match(html, /id="case-image"/);
+  assert.match(html, /id="case-board-sec"/);
+  assert.match(read('scripts/project.js'), /function renderImage\(/);
+  assert.match(read('scripts/project.js'), /function renderImageBoard\(/);
 });

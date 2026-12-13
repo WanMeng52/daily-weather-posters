@@ -1,0 +1,223 @@
+{
+  "schema": "hj-form-project/1",
+  "slug": "herbal-landscape",
+  "kind": "image",
+  "featured": false,
+  "order": 4,
+  "title": {
+    "zh": "百草经络",
+    "en": "HERBAL MERIDIANS"
+  },
+  "subtitle": {
+    "zh": "中医药文化主题公园",
+    "en": "TRADITIONAL CHINESE MEDICINE CULTURE PARK"
+  },
+  "kicker": {
+    "zh": "景观 / 文化",
+    "en": "LANDSCAPE / CULTURE"
+  },
+  "code": "P–04",
+  "year": "—",
+  "category": {
+    "zh": "景观设计",
+    "en": "Landscape"
+  },
+  "format": {
+    "zh": "设计展板",
+    "en": "Design board"
+  },
+  "status": {
+    "zh": "建成信息未标注",
+    "en": "Completion not documented"
+  },
+  "hero": {
+    "image": "assets/projects/herbal-landscape/hero.webp",
+    "alt": {
+      "zh": "百草经络：中医药文化主题公园水岸与药植花园效果图",
+      "en": "Herbal Meridians: waterside and herb garden render of the TCM culture park"
+    },
+    "position": "74% 58%"
+  },
+  "cover": "assets/projects/herbal-landscape/cover.webp",
+  "coverAlt": {
+    "zh": "百草经络公园效果图：曲折步道、药植花境与木亭",
+    "en": "Herbal Meridians: winding paths, herb borders and a timber pavilion"
+  },
+  "lead": {
+    "zh": "以五行与经络为空间线索，把中医药文化转译为一座可游、可读、可停留的主题公园。",
+    "en": "Five elements and meridians become spatial clues: the park translates traditional Chinese medicine into a place to wander, read and linger."
+  },
+  "facts": [
+    {
+      "label": { "zh": "类型", "en": "Type" },
+      "value": { "zh": "景观设计 / 文化主题公园", "en": "Landscape / culture park" }
+    },
+    {
+      "label": { "zh": "区位", "en": "Location" },
+      "value": { "zh": "湖南长沙开福区月湖公园", "en": "Yuehu Park, Kaifu, Changsha" }
+    },
+    {
+      "label": { "zh": "设计重点", "en": "Focus" },
+      "value": { "zh": "五行分区 · 经络步道 · 药植景观", "en": "Five-element zones · meridian walk · herbal planting" }
+    },
+    {
+      "label": { "zh": "图纸", "en": "Drawings" },
+      "value": { "zh": "分析图、剖面、节点轴测", "en": "Analysis, section, node axonometrics" }
+    },
+    {
+      "label": { "zh": "资料", "en": "Source" },
+      "value": { "zh": "作者原始设计展板", "en": "Author's original design board" }
+    },
+    {
+      "label": { "zh": "状态", "en": "Status" },
+      "value": { "zh": "建成信息未标注", "en": "Completion not documented" }
+    }
+  ],
+  "sections": [
+    {
+      "id": "concept",
+      "nav": { "zh": "概念", "en": "Concept" },
+      "title": { "zh": "一座可读的公园", "en": "A PARK THAT CAN BE READ" },
+      "en": "DESIGN CONCEPT",
+      "lead": {
+        "zh": "展板把项目描述为「一座公园，更是一本可读、可感的中医药文化体验馆」。",
+        "en": "The board describes the project as a park that is also a readable, sensory museum of traditional Chinese medicine."
+      },
+      "type": "split",
+      "image": {
+        "src": "assets/projects/herbal-landscape/planting.webp",
+        "alt": {
+          "zh": "百草经络植物搭配分析：药植组团与季相结构",
+          "en": "Herbal Meridians: planting study of herb groups and seasonal structure"
+        },
+        "caption": {
+          "zh": "植物搭配 / 展板节选",
+          "en": "Planting / board excerpt"
+        }
+      },
+      "body": [
+        {
+          "zh": "设计把中医药文化拆解为可被步行阅读的线索：五行对应五个功能片区，十二经络对应一条 12 色步道，药植则构成可触摸、可嗅闻的地被与花境。",
+          "en": "The design breaks traditional Chinese medicine into clues that can be read on foot: the five elements become five programme zones, the twelve meridians a twelve-colour walk, and medicinal plants a ground layer that can be touched and smelled."
+        },
+        {
+          "zh": "整体布局保留公园原有的水岸与地形，把文化展示分散到日常游线之中，而不是集中成一座封闭的展馆。",
+          "en": "The layout retains the existing waterside and topography, distributing cultural display along everyday routes rather than concentrating it in a closed museum building."
+        }
+      ]
+    },
+    {
+      "id": "zones",
+      "nav": { "zh": "分区", "en": "Zones" },
+      "title": { "zh": "五行、五区、十二条经络", "en": "FIVE ELEMENTS, FIVE ZONES, TWELVE MERIDIANS" },
+      "en": "FIVE-ELEMENT ZONES",
+      "lead": {
+        "zh": "五个片区以五行养脏为主题，各自配置对应的药植、色彩与空间氛围。",
+        "en": "Five zones take the five elements and their associated organs as their theme, each with its own medicinal planting, colour and atmosphere."
+      },
+      "type": "split",
+      "reverse": true,
+      "image": {
+        "src": "assets/projects/herbal-landscape/elements.webp",
+        "alt": {
+          "zh": "百草经络五个主题片区效果图",
+          "en": "Herbal Meridians: renders of the five themed zones"
+        },
+        "caption": {
+          "zh": "园区效果 / 展板节选",
+          "en": "Park scenes / board excerpt"
+        }
+      },
+      "body": [
+        {
+          "zh": "土行区（养脾）以山药、白术、陈皮等药材为种植线索，用台地式社区农园与微地形表现「孕育」与「运化」；金行区（养肺）配置银杏、百合、玉竹，留出较为开敞的呼吸空间。",
+          "en": "The earth zone (spleen) uses yam, atractylodes and tangerine peel, with terraced community gardens and micro-relief expressing nourishment and transformation; the metal zone (lungs) uses ginkgo, lily and polygonatum, kept more open for breathing."
+        },
+        {
+          "zh": "木行区（养肝）种植杜仲、香附、薄荷等疏肝理气药材，搭配青绿色景墙与蜿蜒木栈道；水行区（养肾）围绕生态浅水池布置荷花、芡实、枸杞，以深色卵石收边。",
+          "en": "The wood zone (liver) plants eucommia, cyperus and mint along green walls and a winding timber walk; the water zone (kidneys) surrounds a shallow ecological pool with lotus, fox nut and goji, edged in dark pebbles."
+        },
+        {
+          "zh": "火行区（养心）选用丹参、红花、栀子等红色系花木，结合暖色铺装与圆形休憩广场，形成园区中最活跃的聚集点。12 色步道沿全园串联五个片区，沿线设置药植解说牌。",
+          "en": "The fire zone (heart) uses red-flowered salvia, safflower and gardenia with warm paving and a circular gathering space, forming the park's most active point. A twelve-colour walk threads all five zones, with interpretive signage along the way."
+        }
+      ]
+    },
+    {
+      "id": "drawings",
+      "nav": { "zh": "图纸", "en": "Drawings" },
+      "title": { "zh": "分析、剖面与节点", "en": "ANALYSIS, SECTION & NODES" },
+      "en": "DRAWINGS",
+      "lead": {
+        "zh": "分析图与剖面裁取自原始展板，保留原有标注；节点轴测呈现五个景观小品的空间结构。",
+        "en": "Analysis and section are cropped from the original board with annotations intact; the node axonometrics show the spatial structure of five landscape pieces."
+      },
+      "type": "drawings",
+      "items": [
+        {
+          "src": "assets/projects/herbal-landscape/analysis.webp",
+          "alt": {
+            "zh": "百草经络交通、功能与景观生成分析",
+            "en": "Herbal Meridians: circulation, programme and landscape generation analysis"
+          },
+          "caption": { "zh": "分析图 / ANALYSIS", "en": "ANALYSIS / 分析图" },
+          "span": 8
+        },
+        {
+          "src": "assets/projects/herbal-landscape/section.webp",
+          "alt": {
+            "zh": "百草经络景观剖面与高差关系",
+            "en": "Herbal Meridians: landscape section and level changes"
+          },
+          "caption": { "zh": "景观剖面 / SECTION", "en": "SECTION / 景观剖面" },
+          "span": 4
+        },
+        {
+          "src": "assets/projects/herbal-landscape/axo.webp",
+          "alt": {
+            "zh": "百草经络五个景观节点轴测图",
+            "en": "Herbal Meridians: axonometrics of five landscape nodes"
+          },
+          "caption": { "zh": "节点轴测 / NODE AXONOMETRICS", "en": "NODE AXONOMETRICS / 节点轴测" },
+          "span": 12
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "nav": { "zh": "细节", "en": "Details" },
+      "title": { "zh": "把药草种进日常", "en": "PLANTING HERBS INTO EVERYDAY LIFE" },
+      "en": "LANDSCAPE DETAILS",
+      "lead": {
+        "zh": "中医科普景牌、中医景观雕塑、特色生态路灯、中医刻字石与适老化健身器材分布在游线节点。",
+        "en": "Interpretive signs, landscape sculptures, ecological lighting, carved stone and age-friendly fitness equipment are distributed along the route."
+      },
+      "type": "full",
+      "image": {
+        "src": "assets/projects/herbal-landscape/details.webp",
+        "alt": {
+          "zh": "百草经络景观细节：生态路灯、刻字石、展廊与健身器材",
+          "en": "Herbal Meridians: landscape details including lighting, carved stone, gallery and fitness equipment"
+        },
+        "caption": {
+          "zh": "细节分析 / 展板节选",
+          "en": "Details / board excerpt"
+        }
+      }
+    }
+  ],
+  "board": {
+    "thumb": "assets/projects/herbal-landscape/board.webp",
+    "full": "assets/projects/herbal-landscape/board-full.webp",
+    "width": 910,
+    "height": 2048,
+    "caption": {
+      "zh": "百草经络完整展板。含设计说明、区位与现状分析、交通与功能分区、景观生成、植物搭配、五区设计、剖面、细节与节点轴测。",
+      "en": "Herbal Meridians — complete board: concept, site and existing conditions, circulation and programme, landscape generation, planting, five zones, section, details and node axonometrics."
+    }
+  },
+  "credit": {
+    "zh": "页面图像均裁取自作者原始设计展板，未另行生成效果图；面积、建成状态与获奖信息未在原始资料中标注。",
+    "en": "All images are cropped from the author's original design board; no renders were generated for this page. Area, completion status and awards are not documented in the source material."
+  }
+}

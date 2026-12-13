@@ -877,3 +877,210 @@
   }
   .reveal{opacity:1;transform:none}
 }
+
+/* ------------------------------------------------------- image projects */
+
+.case.is-image .case-hero h1 span{
+  font-size:clamp(30px,4.8vw,66px);
+  letter-spacing:-.025em;
+  line-height:1.04;
+}
+
+.case.is-image .case-hero__en{
+  max-width:30ch;
+  letter-spacing:.3em;
+  line-height:1.6;
+}
+
+.case-hero__status{
+  max-width:22ch;
+  color:var(--mute);
+  line-height:1.6;
+}
+
+.case-work__note{
+  margin:24px 0 0;
+  padding:16px 18px;
+  border-left:1px solid var(--accent);
+  background:rgba(204,255,0,.035);
+  color:rgba(242,241,236,.72);
+  font-size:13px;
+  line-height:1.85;
+  max-width:72ch;
+}
+
+.case-work__split{
+  display:grid;
+  grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+  gap:clamp(24px,4vw,56px);
+  align-items:start;
+}
+
+.case-work__split--reverse{
+  grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+}
+
+.case-work__split--reverse .case-work__figure{order:2}
+.case-work__split--reverse .case-prose{order:1}
+
+.case-work__figure{
+  margin:0;
+  border:1px solid var(--line);
+  background:#0B0C0D;
+}
+
+.case-work__figure img{
+  display:block;
+  width:100%;
+  height:auto;
+}
+
+.case-work__figure figcaption{
+  display:flex;
+  justify-content:space-between;
+  gap:16px;
+  padding:11px 14px;
+  border-top:1px solid var(--line-soft);
+  color:var(--mute);
+  font-size:10px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+}
+
+.case-zoom{
+  display:block;
+  width:100%;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  cursor:zoom-in;
+}
+
+.case-zoom img{
+  display:block;
+  width:100%;
+  height:auto;
+  transition:opacity .25s ease;
+}
+
+.case-zoom:hover img,
+.case-zoom:focus-visible img{opacity:.88}
+
+.case-work__grid{
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  gap:clamp(14px,2vw,24px);
+}
+
+.case-work__item{
+  grid-column:span 6;
+  margin:0;
+  border:1px solid var(--line);
+  background:#0B0C0D;
+}
+
+.case-work__item.span-4{grid-column:span 4}
+.case-work__item.span-5{grid-column:span 5}
+.case-work__item.span-7{grid-column:span 7}
+.case-work__item.span-8{grid-column:span 8}
+.case-work__item.span-12{grid-column:span 12}
+
+.case-work__item figcaption{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 12px;
+  border-top:1px solid var(--line-soft);
+  color:var(--mute);
+  font-size:10px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+
+.case-work__full{margin-bottom:clamp(24px,4vh,40px)}
+.case-work__full img{width:100%}
+
+.case-work__grid + .case-prose,
+.case-work__full + .case-prose{
+  margin-top:clamp(24px,4vh,40px);
+}
+
+.case-board img{
+  width:100%;
+  height:auto;
+}
+
+.case-lightbox{
+  position:fixed;
+  inset:0;
+  z-index:10000;
+  display:grid;
+  grid-template-rows:1fr auto;
+  place-items:center;
+  gap:14px;
+  padding:clamp(16px,4vw,48px);
+  background:rgba(4,5,4,.97);
+}
+
+.case-lightbox[hidden]{display:none}
+
+.case-lightbox img{
+  max-width:94vw;
+  max-height:82vh;
+  width:auto;
+  height:auto;
+  object-fit:contain;
+}
+
+.case-lightbox__cap{
+  margin:0;
+  color:var(--mute);
+  font-size:11px;
+  letter-spacing:.14em;
+  text-align:center;
+  max-width:80vw;
+}
+
+.case-lightbox__close{
+  position:absolute;
+  top:18px;
+  right:20px;
+  width:44px;
+  height:44px;
+  border:1px solid rgba(242,241,236,.28);
+  background:rgba(8,9,10,.6);
+  color:var(--ink);
+  font-size:26px;
+  line-height:1;
+  cursor:pointer;
+}
+
+.case-lightbox__close:hover,
+.case-lightbox__close:focus-visible{
+  border-color:var(--accent);
+  color:var(--accent);
+}
+
+body.has-lightbox{overflow:hidden}
+
+@media(max-width:1080px){
+  .case-work__split,
+  .case-work__split--reverse{grid-template-columns:1fr}
+  .case-work__split--reverse .case-work__figure{order:0}
+  .case-work__split--reverse .case-prose{order:1}
+}
+
+@media(max-width:820px){
+  .case-work__grid{grid-template-columns:1fr}
+  .case-work__item,
+  .case-work__item.span-4,
+  .case-work__item.span-5,
+  .case-work__item.span-7,
+  .case-work__item.span-8,
+  .case-work__item.span-12{grid-column:auto}
+}
+
+@media(max-width:640px){
+  .case.is-image .case-hero__en{letter-spacing:.18em}
+}

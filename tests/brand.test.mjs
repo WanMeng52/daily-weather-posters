@@ -92,16 +92,29 @@ test('language sync covers storage events, iframe title and document lang', () =
   assert.match(i18n, /setAttribute\('lang'/);
 });
 
-test('projects data keeps the three disciplines without invented works', () => {
+test('projects data keeps three disciplines and lists only real works', () => {
   const data = JSON.parse(read('projects.json'));
   assert.equal(data.schema, 'hj-form-projects/1');
   assert.deepEqual(data.disciplines.map((d) => d.id), ['spatial', 'moving', 'computational']);
   for (const discipline of data.disciplines) {
     assert.equal(discipline.works.length, 0, `${discipline.id} stays an empty curated slot`);
   }
-  assert.equal(data.works.length, 3, 'two archive studies plus the featured film case');
+  assert.equal(data.works.length, 6, 'the featured film plus five real design works');
+  const ids = data.works.map((work) => work.id);
+  assert.deepEqual(ids, [
+    'the-last-seed',
+    'light-ring',
+    'ring-pavilion',
+    'herbal-landscape',
+    'public-seating',
+    'autumn-interior'
+  ]);
+  assert.ok(!ids.includes('spatial-typography'), 'the default spatial study is removed');
+  assert.ok(!ids.includes('interface-exploration'), 'the default interface study is removed');
   for (const work of data.works) {
     assert.ok(work.discipline, `${work.id} is mapped to a discipline`);
+    assert.ok(work.title.zh && work.title.en, `${work.id} has bilingual titles`);
+    assert.ok(work.desc.zh && work.desc.en, `${work.id} has bilingual descriptions`);
     assert.ok(exists(work.image.replace(/^assets\//, 'assets/')), `${work.id} image resolves`);
   }
   const seed = data.works.find((work) => work.id === 'the-last-seed');
@@ -109,4 +122,10 @@ test('projects data keeps the three disciplines without invented works', () => {
   assert.equal(seed.featured, true, 'the film case is marked as featured');
   assert.equal(seed.link, 'project.html?slug=the-last-seed', 'the card deep-links into the case template');
   assert.ok(exists('projects/the-last-seed.json'), 'the last seed project data resolves');
+
+  for (const slug of ['light-ring', 'ring-pavilion', 'herbal-landscape', 'public-seating', 'autumn-interior']) {
+    assert.equal(data.works.find((work) => work.id === slug).link, `project.html?slug=${slug}`);
+    assert.ok(exists(`projects/${slug}.json`), `${slug} project data resolves`);
+    assert.ok(exists(`assets/projects/${slug}/board.webp`), `${slug} board resolves`);
+  }
 });

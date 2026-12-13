@@ -4,13 +4,13 @@
     {
       "id": "spatial",
       "title": "Spatial Design / 空间设计",
-      "desc": "环境设计、空间构成与毕业设计方向的策展位。",
+      "desc": "建筑、景观、室内与家具设计。",
       "works": []
     },
     {
       "id": "moving",
       "title": "Moving Image / 影像",
-      "desc": "AIGC 影像、动态视觉与短片项目（如《最后一颗种子》）的策展位。",
+      "desc": "AIGC 影像、动态视觉与短片项目（如《最后一颗种子》）。",
       "works": []
     },
     {
@@ -23,31 +23,76 @@
   "works": [
     {
       "id": "the-last-seed",
-      "title": "THE LAST SEED / 最后一颗种子",
-      "category": "FEATURED / 影像 · AIGC FILM",
+      "title": { "zh": "最后一颗种子", "en": "THE LAST SEED" },
+      "category": { "zh": "影像 / AIGC 影片", "en": "MOVING IMAGE / AIGC FILM" },
       "discipline": "moving",
       "featured": true,
       "image": "assets/projects/the-last-seed/hero.webp",
       "link": "project.html?slug=the-last-seed",
-      "desc": "公元 2437 年，最后一艘方舟断裂。生态维护机器人 M0 带着一粒种子坠向荒芜星球——把宏大的末世，压缩成一次安静的播种。"
+      "desc": {
+        "zh": "公元 2437 年，最后一艘方舟断裂。生态维护机器人 M0 带着一粒种子坠向荒芜星球——把宏大的末世，压缩成一次安静的播种。",
+        "en": "In 2437 the last ark breaks apart. M0, an ecological maintenance robot, falls toward a barren planet with a single seed — compressing an epic ending into one quiet act of sowing."
+      }
     },
     {
-      "id": "spatial-typography",
-      "title": "SPATIAL TYPOGRAPHY / 空间排印",
-      "category": "SPATIAL / 空间排版",
+      "id": "light-ring",
+      "title": { "zh": "光溯环厦", "en": "LIGHT TRACES THE RING OF BUILDING" },
+      "category": { "zh": "建筑 / 空间设计", "en": "ARCHITECTURE / SPATIAL DESIGN" },
       "discipline": "spatial",
-      "image": "assets/photo-1486406146926-c627a92ad1ab.jpg",
-      "link": "archive/poster_20261208.html",
-      "desc": "把版面当作可测量的空间：轴测投影、坐标刻度与网格系统取代装饰，探索文字在三维秩序中的位置与层级。"
+      "image": "assets/projects/light-ring/cover.webp",
+      "link": "project.html?slug=light-ring",
+      "desc": {
+        "zh": "两个环形体量围合共享庭院，把自然采光、通风与办公生活组织进同一处中心。",
+        "en": "Two annular volumes enclose a shared courtyard, drawing daylight, ventilation and office life around one centre."
+      }
     },
     {
-      "id": "interface-exploration",
-      "title": "INTERFACE STUDY / 界面探索",
-      "category": "UI / 界面实验",
-      "discipline": "computational",
-      "image": "assets/photo-1550745165-9bc0b252726f.jpg",
-      "link": "archive/poster_20261207-5.html",
-      "desc": "以包豪斯网格与机能风 HUD 为底，试验信息密度、对比度与可读性之间的界面排版平衡。"
+      "id": "ring-pavilion",
+      "title": { "zh": "环屿·光巢", "en": "RING ISLET · LIGHT NEST" },
+      "category": { "zh": "公共空间 / 构筑物", "en": "PUBLIC SPACE / PAVILION" },
+      "discipline": "spatial",
+      "image": "assets/projects/ring-pavilion/cover.webp",
+      "link": "project.html?slug=ring-pavilion",
+      "desc": {
+        "zh": "月湖公园浏阳河畔的环形遮阳构筑：轻量顶棚、细柱与环形石凳围合出一处公共光巢。",
+        "en": "A ring-shaped shelter beside the Liuyang River: a light canopy, slender columns and a stone bench form a public nest in the park."
+      }
+    },
+    {
+      "id": "herbal-landscape",
+      "title": { "zh": "百草经络", "en": "HERBAL MERIDIANS" },
+      "category": { "zh": "景观 / 文化公园", "en": "LANDSCAPE / CULTURE PARK" },
+      "discipline": "spatial",
+      "image": "assets/projects/herbal-landscape/cover.webp",
+      "link": "project.html?slug=herbal-landscape",
+      "desc": {
+        "zh": "以五行分区与十二经络步道组织药植景观，把中医药文化转译为一座可游、可读的公园。",
+        "en": "Five-element zones and a twelve-meridian walk organise medicinal planting, translating traditional Chinese medicine into a park to wander and read."
+      }
+    },
+    {
+      "id": "public-seating",
+      "title": { "zh": "公共座椅设计", "en": "PUBLIC SEATING" },
+      "category": { "zh": "家具 / 公共座椅", "en": "FURNITURE / PUBLIC SEATING" },
+      "discipline": "spatial",
+      "image": "assets/projects/public-seating/cover.webp",
+      "link": "project.html?slug=public-seating",
+      "desc": {
+        "zh": "连续木条模拟桥与远山的轮廓，让公共座椅成为可坐、可望、可停留的微型景观。",
+        "en": "Continuous timber strips trace a bridge and distant ridges, turning public seating into a small landscape for sitting and looking."
+      }
+    },
+    {
+      "id": "autumn-interior",
+      "title": { "zh": "秋意雅致", "en": "AUTUMN ELEGANCE" },
+      "category": { "zh": "室内 / 住宅", "en": "INTERIOR / RESIDENTIAL" },
+      "discipline": "spatial",
+      "image": "assets/projects/autumn-interior/cover.webp",
+      "link": "project.html?slug=autumn-interior",
+      "desc": {
+        "zh": "米白、浅灰与黑色线条为基底，用金色细节、一体化收纳和无主灯照明建立克制温润的居住氛围。",
+        "en": "Cream, pale grey and black lines, lifted by gold details, integrated storage and layered lighting: a restrained, warm interior."
+      }
     }
   ]
 }

@@ -1,0 +1,209 @@
+{
+  "schema": "hj-form-project/1",
+  "slug": "public-seating",
+  "kind": "image",
+  "featured": false,
+  "order": 5,
+  "title": {
+    "zh": "公共座椅设计",
+    "en": "PUBLIC SEATING"
+  },
+  "subtitle": {
+    "zh": "木质曲面 · 模块结构 · 材料研究",
+    "en": "CURVED WOOD · MODULAR STRUCTURE · MATERIAL STUDY"
+  },
+  "kicker": {
+    "zh": "家具 / 公共",
+    "en": "FURNITURE / PUBLIC"
+  },
+  "code": "P–05",
+  "year": "—",
+  "category": {
+    "zh": "家具设计",
+    "en": "Furniture"
+  },
+  "format": {
+    "zh": "设计展板",
+    "en": "Design board"
+  },
+  "status": {
+    "zh": "工作题名待确认",
+    "en": "Working title, pending confirmation"
+  },
+  "hero": {
+    "image": "assets/projects/public-seating/hero.webp",
+    "alt": {
+      "zh": "公共座椅设计：连续木条曲面座椅置于山石与树影之间",
+      "en": "Public Seating: continuous curved timber bench against stone and trees"
+    },
+    "position": "55% 55%"
+  },
+  "cover": "assets/projects/public-seating/cover.webp",
+  "coverAlt": {
+    "zh": "公共座椅设计：黑胡桃木条带围合的曲面座椅",
+    "en": "Public Seating: curved bench formed from black walnut strips"
+  },
+  "lead": {
+    "zh": "以连续木条模拟桥与远山的轮廓，让公共座椅成为可坐、可望、可停留的微型景观构筑。",
+    "en": "Continuous timber strips trace the profile of a bridge and distant mountains, turning public seating into a small landscape to sit in, look from and linger."
+  },
+  "facts": [
+    {
+      "label": { "zh": "类型", "en": "Type" },
+      "value": { "zh": "公共座椅 / 家具设计", "en": "Public seating / furniture" }
+    },
+    {
+      "label": { "zh": "场景", "en": "Setting" },
+      "value": { "zh": "公园、景区", "en": "Parks and scenic areas" }
+    },
+    {
+      "label": { "zh": "设计重点", "en": "Focus" },
+      "value": { "zh": "木质曲面 · 模块结构 · 无线充电", "en": "Curved timber · modular structure · wireless charging" }
+    },
+    {
+      "label": { "zh": "材料", "en": "Materials" },
+      "value": { "zh": "黑胡桃木、天然石材", "en": "Black walnut, natural stone" }
+    },
+    {
+      "label": { "zh": "资料", "en": "Source" },
+      "value": { "zh": "作者原始设计展板", "en": "Author's original design board" }
+    },
+    {
+      "label": { "zh": "状态", "en": "Status" },
+      "value": { "zh": "工作题名待确认", "en": "Working title, pending confirmation" }
+    }
+  ],
+  "note": {
+    "zh": "展板题名为「山桥·坐望」，宣传海报题名为「青山·坐望」，两者不一致。在作者确认前，本站暂以「公共座椅设计」作为工作题名，不采用任一宣传题名。",
+    "en": "The board is titled “Shanqiao · Zuowang” while the promotional poster reads “Qingshan · Zuowang”. Until the author confirms, this page uses “Public Seating” as a working title and adopts neither promotional title."
+  },
+  "sections": [
+    {
+      "id": "concept",
+      "nav": { "zh": "概念", "en": "Concept" },
+      "title": { "zh": "以桥为媒，坐望山河", "en": "A BRIDGE FOR SITTING, A SEAT FOR LOOKING" },
+      "en": "DESIGN CONCEPT",
+      "lead": {
+        "zh": "流线型木质条带是设计的骨架：它既模拟桥梁跨越空间的柔和弧度，也暗合远山在天际线处的轮廓。",
+        "en": "The flowing timber strip is the structural and formal backbone: it echoes the soft arc of a bridge crossing space and the silhouette of distant mountains on the horizon."
+      },
+      "type": "split",
+      "image": {
+        "src": "assets/projects/public-seating/detail.webp",
+        "alt": {
+          "zh": "公共座椅细节分析：条带起伏、镂空与无线充电",
+          "en": "Public Seating: strip rhythm, perforation and wireless charging"
+        },
+        "caption": {
+          "zh": "细节分析 / 展板节选",
+          "en": "Details / board excerpt"
+        }
+      },
+      "body": [
+        {
+          "zh": "从侧面观察，条带的起伏如同层峦叠嶂；从正面落座，又仿佛置身一座微型的「自然之桥」。设计以「以桥为媒，坐望山河」传递人与家具、自然之间的深度交融。",
+          "en": "Seen from the side, the strips rise and fall like layered ridges; seated front-on, the sitter enters a miniature natural bridge. The piece is conceived as a bridge for looking out — a deep exchange between people, furniture and landscape."
+        },
+        {
+          "zh": "设计目的并非复刻传统家具，而是把现代简约美学与天然材料结合，使座椅同时承担坐具、景观与公共活动节点的角色。",
+          "en": "The aim is not to reproduce a traditional furniture type but to join contemporary restraint with natural material, so the bench acts at once as seat, landscape and public gathering point."
+        }
+      ],
+      "quote": {
+        "zh": "以桥为媒，坐望山河。",
+        "en": "A bridge as medium; sitting to look at the land."
+      }
+    },
+    {
+      "id": "structure",
+      "nav": { "zh": "结构与材料", "en": "Structure & Material" },
+      "title": { "zh": "条带、模块与触感", "en": "STRIPS, MODULES AND TOUCH" },
+      "en": "STRUCTURE & MATERIALS",
+      "lead": {
+        "zh": "座椅以黑胡桃木条带与天然石材构成，条带之间的镂空让风穿过时放大声响，形成可听的细节。",
+        "en": "The bench combines black walnut strips with natural stone. Gaps between the strips amplify the sound of wind passing through, making an audible detail."
+      },
+      "type": "drawings",
+      "items": [
+        {
+          "src": "assets/projects/public-seating/structure.webp",
+          "alt": {
+            "zh": "公共座椅结构分析：前视、后视与侧视",
+            "en": "Public Seating: front, rear and side structure views"
+          },
+          "caption": { "zh": "结构分析 / STRUCTURE", "en": "STRUCTURE / 结构分析" },
+          "span": 6
+        },
+        {
+          "src": "assets/projects/public-seating/materials.webp",
+          "alt": {
+            "zh": "公共座椅材料分析：黑胡桃木与天然石材",
+            "en": "Public Seating: black walnut and natural stone"
+          },
+          "caption": { "zh": "材料分析 / MATERIALS", "en": "MATERIALS / 材料分析" },
+          "span": 6
+        },
+        {
+          "src": "assets/projects/public-seating/palette.webp",
+          "alt": {
+            "zh": "公共座椅色彩搭配：四种大地色",
+            "en": "Public Seating: four earth-tone finishes"
+          },
+          "caption": { "zh": "色彩搭配 / PALETTE", "en": "PALETTE / 色彩搭配" },
+          "span": 6
+        },
+        {
+          "src": "assets/projects/public-seating/inspiration.webp",
+          "alt": {
+            "zh": "公共座椅灵感来源：风雨桥",
+            "en": "Public Seating: wind-and-rain bridge reference"
+          },
+          "caption": { "zh": "灵感来源 / REFERENCE", "en": "REFERENCE / 灵感来源" },
+          "span": 6
+        }
+      ],
+      "body": [
+        {
+          "zh": "模块化构造允许座椅按场地长度增减单元；部分单元集成无线充电，并以可拆卸结构方便维护与更换。",
+          "en": "A modular construction lets the bench grow or shrink with the site; selected modules integrate wireless charging, and demountable connections simplify maintenance and replacement."
+        }
+      ]
+    },
+    {
+      "id": "scenes",
+      "nav": { "zh": "场景", "en": "Scenes" },
+      "title": { "zh": "在公园里坐下", "en": "SITTING IN THE PARK" },
+      "en": "IN SITU",
+      "lead": {
+        "zh": "展板底部的四组场景效果图呈现座椅在公园、山石与树影之间的不同朝向与组合方式。",
+        "en": "Four scene renders along the bottom of the board show the bench in different orientations and groupings among park planting, stone and trees."
+      },
+      "type": "full",
+      "image": {
+        "src": "assets/projects/public-seating/renders.webp",
+        "alt": {
+          "zh": "公共座椅四组公园场景效果图",
+          "en": "Public Seating: four park scenes"
+        },
+        "caption": {
+          "zh": "场景效果 / 展板节选",
+          "en": "Scenes / board excerpt"
+        }
+      }
+    }
+  ],
+  "board": {
+    "thumb": "assets/projects/public-seating/board.webp",
+    "full": "assets/projects/public-seating/board-full.webp",
+    "width": 1448,
+    "height": 2048,
+    "caption": {
+      "zh": "公共座椅设计完整展板。含家具介绍、设计说明与目的、结构分析、细节分析、灵感来源、材质与色彩分析、场景效果。",
+      "en": "Public Seating — complete board: furniture data, concept, structure, details, reference, materials and colour, and scene renders."
+    }
+  },
+  "credit": {
+    "zh": "页面图像仅裁取自作者原始设计展板；含姓名与班级信息的宣传海报未用于本站。尺寸、建成状态与获奖信息未在原始资料中标注。",
+    "en": "All images are cropped only from the author's original design board; the promotional poster containing name and class information is not used here. Dimensions, completion status and awards are not documented in the source material."
+  }
+}

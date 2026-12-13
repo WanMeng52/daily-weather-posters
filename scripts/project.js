@@ -23,6 +23,22 @@
   var posterGrid = document.getElementById('case-posters');
   var processEl = document.getElementById('case-process');
   var toolsEl = document.getElementById('case-tools');
+  var imageWrap = document.getElementById('case-image');
+  var imageSections = document.getElementById('case-image-sections');
+  var imageTitleText = document.getElementById('case-image-title-text');
+  var imageTitleEn = document.getElementById('case-image-title-en');
+  var imageLead = document.getElementById('case-image-lead');
+  var imageFacts = document.getElementById('case-facts-image');
+  var imageNote = document.getElementById('case-work-note');
+  var heroImage = document.getElementById('hero-image');
+  var heroKicker = document.getElementById('hero-kicker');
+  var heroTitle = document.getElementById('hero-title');
+  var heroEn = document.getElementById('hero-en');
+  var heroTagline = document.getElementById('hero-tagline');
+  var heroCode = document.getElementById('hero-code');
+  var heroYear = document.getElementById('hero-year');
+  var heroStatus = document.getElementById('hero-status');
+  var heroScroll = document.getElementById('hero-scroll');
 
   var slug = 'the-last-seed';
   try {
@@ -73,10 +89,23 @@
   var data = null;
   var chapterButtons = [];
   var activeChapter = -1;
+  var isImage = false;
+  var lightboxBound = false;
 
   /* ------------------------------------------------------------ render */
 
   function renderFacts(d) {
+    if (isImage && Array.isArray(d.facts)) {
+      if (!imageFacts) return;
+      imageFacts.innerHTML = '';
+      d.facts.forEach(function (fact) {
+        var wrap = document.createElement('div');
+        wrap.appendChild(el('dt', null, pick(fact.label)));
+        wrap.appendChild(el('dd', null, pick(fact.value)));
+        imageFacts.appendChild(wrap);
+      });
+      return;
+    }
     if (!factList) return;
     factList.innerHTML = '';
     var items = [
@@ -244,6 +273,257 @@
     if (open) open.href = d.board.full;
   }
 
+  /* -------------------------------------------------------- image work */
+
+  function isImageProject(d) {
+    return !!d && d.kind === 'image';
+  }
+
+  function stripI18n(node) {
+    if (node) node.removeAttribute('data-i18n');
+  }
+
+  function figureFor(image, extraClass) {
+    var fig = el('figure', 'case-work__figure' + (extraClass ? ' ' + extraClass : ''));
+    var btn = el('button', 'case-zoom');
+    btn.type = 'button';
+    btn.setAttribute('data-zoom', image.src);
+    btn.setAttribute('data-caption', image.caption ? pick(image.caption) : '');
+    btn.setAttribute('aria-label', T('work_zoom', '点击放大'));
+    var img = document.createElement('img');
+    img.src = image.src;
+    img.alt = image.alt ? pick(image.alt) : '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    btn.appendChild(img);
+    fig.appendChild(btn);
+    if (image.caption) {
+      var cap = document.createElement('figcaption');
+      cap.appendChild(el('span', null, pick(image.caption)));
+      fig.appendChild(cap);
+    }
+    return fig;
+  }
+
+  function proseFor(body) {
+    var prose = el('div', 'case-prose');
+    (body || []).forEach(function (paragraph) {
+      prose.appendChild(el('p', null, pick(paragraph)));
+    });
+    return prose;
+  }
+
+  function renderHeroImage(d) {
+    isImage = true;
+    root.classList.add('is-image');
+    document.body.classList.add('is-image-work');
+
+    if (heroImage) {
+      heroImage.src = d.hero.image;
+      heroImage.alt = pick(d.hero.alt);
+      heroImage.style.objectPosition = d.hero.position || '50% 50%';
+    }
+    [heroKicker, heroTitle, heroEn, heroTagline, heroCode, heroYear, heroStatus].forEach(stripI18n);
+
+    if (heroKicker) heroKicker.textContent = pick(d.kicker);
+    if (heroTitle) heroTitle.textContent = pick(d.title);
+    if (heroEn) heroEn.textContent = lang() === 'zh' ? (d.title.en || '') : (d.subtitle.en || '');
+    if (heroTagline) heroTagline.textContent = pick(d.lead);
+    if (heroCode) heroCode.textContent = d.code || '—';
+    if (heroYear) heroYear.textContent = [d.year, pick(d.format)].filter(Boolean).join(' · ');
+    if (heroStatus) {
+      heroStatus.hidden = false;
+      heroStatus.textContent = pick(d.status);
+    }
+    if (heroScroll) {
+      heroScroll.setAttribute('href', '#case-image');
+      var scrollLabel = heroScroll.querySelector('span');
+      if (scrollLabel) {
+        scrollLabel.removeAttribute('data-i18n');
+        scrollLabel.textContent = T('work_scroll', '向下浏览');
+      }
+    }
+
+    var desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.setAttribute('content', pick(d.lead));
+    var og = document.querySelector('meta[property="og:title"]');
+    if (og) og.setAttribute('content', pick(d.title) + ' — HJ.FORM');
+    var ogImage = document.querySelector('meta[property="og:image"]');
+    if (ogImage) ogImage.setAttribute('content', d.cover || d.hero.image);
+    var ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', pick(d.lead));
+  }
+
+  function renderImageSections(d) {
+    if (!imageSections) return;
+    imageSections.innerHTML = '';
+    var sections = Array.isArray(d.sections) ? d.sections : [];
+
+    sections.forEach(function (sec, index) {
+      var number = String(index + 2).padStart(2, '0');
+      var section = el('section', 'case-sec case-work');
+      if (sec.id) section.id = 'sec-' + sec.id;
+      section.setAttribute('aria-labelledby', 'work-title-' + index);
+
+      var wrap = el('div', 'case-wrap');
+      var grid = el('div', 'case-sec__grid');
+      var no = el('div', 'case-sec__no case-mono');
+      no.appendChild(el('span', null, number));
+      no.appendChild(el('span', null, pick(sec.nav)));
+      grid.appendChild(no);
+
+      var content = el('div');
+      var head = el('div', 'case-sec__head');
+      var title = document.createElement('h2');
+      title.id = 'work-title-' + index;
+      title.appendChild(el('span', null, pick(sec.title)));
+      title.appendChild(el('em', null, sec.en || ''));
+      head.appendChild(title);
+      if (sec.lead) head.appendChild(el('p', 'case-sec__lead', pick(sec.lead)));
+      content.appendChild(head);
+
+      if (sec.type === 'split' && sec.image) {
+        var split = el('div', 'case-work__split' + (sec.reverse ? ' case-work__split--reverse' : ''));
+        split.appendChild(figureFor(sec.image));
+        var prose = proseFor(sec.body);
+        if (sec.quote) {
+          var quote = document.createElement('blockquote');
+          quote.className = 'case-quote';
+          quote.textContent = pick(sec.quote);
+          prose.appendChild(quote);
+        }
+        split.appendChild(prose);
+        content.appendChild(split);
+      } else if (sec.type === 'drawings' && Array.isArray(sec.items)) {
+        var items = el('div', 'case-work__grid');
+        sec.items.forEach(function (item) {
+          var itemFig = figureFor(item, 'case-work__item span-' + (item.span || 6));
+          items.appendChild(itemFig);
+        });
+        content.appendChild(items);
+        if (sec.body) content.appendChild(proseFor(sec.body));
+      } else if (sec.type === 'full' && sec.image) {
+        content.appendChild(figureFor(sec.image, 'case-work__full'));
+        if (sec.body) content.appendChild(proseFor(sec.body));
+      } else {
+        content.appendChild(proseFor(sec.body));
+        if (sec.quote) {
+          var loneQuote = document.createElement('blockquote');
+          loneQuote.className = 'case-quote';
+          loneQuote.textContent = pick(sec.quote);
+          content.appendChild(loneQuote);
+        }
+      }
+
+      grid.appendChild(content);
+      wrap.appendChild(grid);
+      section.appendChild(wrap);
+      imageSections.appendChild(section);
+    });
+  }
+
+  function renderImageBoard(d) {
+    if (!d.board) return;
+    var section = document.getElementById('case-board-sec');
+    var link = document.getElementById('case-board-work-link');
+    var img = document.getElementById('case-board-work-img');
+    var open = document.getElementById('case-board-work-open');
+    var cap = document.getElementById('case-board-work-cap');
+    var no = document.getElementById('case-board-no');
+    if (section) section.hidden = false;
+    if (link) link.href = d.board.full;
+    if (open) open.href = d.board.full;
+    if (img) {
+      img.src = d.board.thumb;
+      img.alt = d.board.caption ? pick(d.board.caption) : T('work_board_img_alt', '原始设计展板');
+      if (d.board.width) img.width = d.board.width;
+      if (d.board.height) img.height = d.board.height;
+    }
+    if (cap) cap.textContent = d.board.caption ? pick(d.board.caption) : T('work_board_cap', '原始设计展板。');
+    if (cap) cap.removeAttribute('data-i18n');
+    if (no) no.textContent = String((d.sections ? d.sections.length : 0) + 2).padStart(2, '0');
+  }
+
+  function renderImage(d) {
+    renderHeroImage(d);
+    if (imageWrap) imageWrap.hidden = false;
+    if (imageTitleText) imageTitleText.textContent = T('work_overview_title', '项目概览');
+    if (imageTitleEn) imageTitleEn.textContent = d.subtitle ? (d.subtitle.en || '') : '';
+    if (imageLead) imageLead.textContent = pick(d.lead);
+    if (imageNote) {
+      if (d.note) {
+        imageNote.hidden = false;
+        imageNote.textContent = pick(d.note);
+      } else {
+        imageNote.hidden = true;
+        imageNote.textContent = '';
+      }
+    }
+    var footNote = document.querySelector('.case-foot [data-i18n="seed_footer_note"]');
+    if (footNote) {
+      footNote.removeAttribute('data-i18n');
+      footNote.textContent = 'WORK ' + (d.code || '—');
+    }
+    renderFacts(d);
+    renderImageSections(d);
+    renderImageBoard(d);
+    applyI18n();
+    bindReveal();
+  }
+
+  function hideSeedSections() {
+    ['screening', 'world', 'story', 'characters', 'posters', 'process'].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (node) node.hidden = true;
+    });
+    var kickerLabel = document.querySelector('.case-hero__side > .case-mono');
+    if (kickerLabel) {
+      kickerLabel.removeAttribute('data-i18n');
+      kickerLabel.textContent = T('work_code', '作品编号');
+    }
+  }
+
+  function openLightbox(src, alt, caption) {
+    var box = document.getElementById('case-lightbox');
+    var img = document.getElementById('case-lightbox-img');
+    var cap = document.getElementById('case-lightbox-cap');
+    if (!box || !img) return;
+    img.src = src;
+    img.alt = alt || '';
+    if (cap) cap.textContent = caption || '';
+    box.hidden = false;
+    document.body.classList.add('has-lightbox');
+    var close = document.getElementById('case-lightbox-close');
+    if (close) close.focus();
+  }
+
+  function closeLightbox() {
+    var box = document.getElementById('case-lightbox');
+    if (!box || box.hidden) return;
+    box.hidden = true;
+    document.body.classList.remove('has-lightbox');
+  }
+
+  function bindLightbox() {
+    if (lightboxBound) return;
+    lightboxBound = true;
+    document.addEventListener('click', function (event) {
+      var trigger = event.target.closest ? event.target.closest('[data-zoom]') : null;
+      if (trigger) {
+        event.preventDefault();
+        var img = trigger.querySelector('img');
+        openLightbox(trigger.getAttribute('data-zoom'), img ? img.alt : '', trigger.getAttribute('data-caption'));
+        return;
+      }
+      if (event.target === document.getElementById('case-lightbox') || (event.target.closest && event.target.closest('#case-lightbox-close'))) {
+        closeLightbox();
+      }
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeLightbox();
+    });
+  }
+
   /* ------------------------------------------------------------- video */
 
   function seekTo(seconds) {
@@ -351,7 +631,7 @@
     try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (err) {}
     if (reduced) return;
 
-    var targets = document.querySelectorAll('.case-chapter, .case-char, .case-figure, .case-step, .case-board, .case-poster');
+    var targets = document.querySelectorAll('.case-chapter, .case-char, .case-figure, .case-step, .case-board, .case-poster, .case-work__figure');
     if (!targets.length) return;
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
@@ -370,12 +650,17 @@
   /* --------------------------------------------------------------- i18n */
 
   function syncTitle() {
-    var value = T('title_project', '最后一颗种子 — HJ.FORM');
+    var value = isImage && data ? (pick(data.title) + ' — HJ.FORM') : T('title_project', '最后一颗种子 — HJ.FORM');
     if (value && value !== 'title_project') document.title = value;
   }
 
   function syncDynamicText() {
     if (!data) return;
+    if (isImage) {
+      renderHeroImage(data);
+      renderImage(data);
+      return;
+    }
     var facts = factList ? factList.querySelectorAll('[data-fact]') : [];
     var values = {
       'seed_f_category': pick(data.category),
@@ -413,6 +698,14 @@
 
   function renderAll(d) {
     data = d;
+    if (isImageProject(d)) {
+      isImage = true;
+      hideSeedSections();
+      renderImage(d);
+      bindLightbox();
+      bindLang();
+      return;
+    }
     renderFacts(d);
     renderPalette(d);
     renderChapters(d);

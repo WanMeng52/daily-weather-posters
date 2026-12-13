@@ -19,9 +19,9 @@
 <link rel="stylesheet" href="styles/v41.css?v=453">
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
 <link rel="stylesheet" href="styles/brand.css?v=600">
-<link rel="stylesheet" href="styles/project.css?v=601">
+<link rel="stylesheet" href="styles/project.css?v=602">
 <link rel="stylesheet" href="styles/cursor.css">
-<script src="scripts/i18n.js?v=601" defer></script>
+<script src="scripts/i18n.js?v=602" defer></script>
 <script src="scripts/site-nav.js?v=601" defer></script>
 <script src="scripts/site-quickbar.js?v=525" defer></script>
 <script src="scripts/cursor.js" defer></script>
@@ -66,19 +66,20 @@
     <div class="case-wrap">
       <div class="case-hero__inner">
         <div class="case-hero__main">
-          <span class="case-mono case-hero__code" data-i18n="seed_kicker">影像 / AIGC 影片</span>
-          <h1><span data-i18n="seed_title">最后一颗种子</span></h1>
-          <span class="case-hero__en" translate="no">MOVING IMAGE · 02:56</span>
-          <p class="case-hero__tagline" data-i18n="seed_tagline">文明延续的秘密，不是征服宇宙，而是让生命继续生长。</p>
+          <span class="case-mono case-hero__code" id="hero-kicker" data-i18n="seed_kicker">影像 / AIGC 影片</span>
+          <h1><span id="hero-title" data-i18n="seed_title">最后一颗种子</span></h1>
+          <span class="case-hero__en" id="hero-en" translate="no">MOVING IMAGE · 02:56</span>
+          <p class="case-hero__tagline" id="hero-tagline" data-i18n="seed_tagline">文明延续的秘密，不是征服宇宙，而是让生命继续生长。</p>
         </div>
         <div class="case-hero__side">
           <span class="case-mono" data-i18n="seed_code">项目代号</span>
-          <strong translate="no">A-73 / M0</strong>
-          <span class="case-mono" translate="no">2026 · 1920 × 1080</span>
+          <strong id="hero-code" translate="no">A-73 / M0</strong>
+          <span class="case-mono" id="hero-year" translate="no">2026 · 1920 × 1080</span>
+          <span class="case-mono case-hero__status" id="hero-status" hidden></span>
         </div>
       </div>
     </div>
-    <a class="case-hero__scroll case-mono" href="#screening"><i aria-hidden="true"></i><span data-i18n="seed_scroll">向下观看</span></a>
+    <a class="case-hero__scroll case-mono" id="hero-scroll" href="#screening"><i aria-hidden="true"></i><span data-i18n="seed_scroll">向下观看</span></a>
   </header>
 
   <section class="case-screen" id="screening" aria-labelledby="screening-title">
@@ -107,6 +108,46 @@
 
       <dl class="case-facts" id="case-facts"></dl>
       <div class="case-jumpbar" id="case-jumpbar" role="group" aria-label="章节跳转 / Chapter jumps"></div>
+    </div>
+  </section>
+
+  <!-- IMAGE WORK · overview + editorial sections (rendered from projects/<slug>.json) -->
+  <section class="case-sec case-work" id="case-image" aria-labelledby="case-image-title" hidden>
+    <div class="case-wrap">
+      <div class="case-sec__grid">
+        <div class="case-sec__no case-mono"><span>01</span><span data-i18n="work_nav_overview">概览</span></div>
+        <div>
+          <div class="case-sec__head">
+            <h2 id="case-image-title"><span id="case-image-title-text">—</span><em id="case-image-title-en">—</em></h2>
+            <p class="case-sec__lead" id="case-image-lead">—</p>
+          </div>
+          <dl class="case-facts" id="case-facts-image"></dl>
+          <p class="case-work__note" id="case-work-note" hidden></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="case-image-sections"></div>
+
+  <section class="case-sec case-work" id="case-board-sec" aria-labelledby="case-board-title" hidden>
+    <div class="case-wrap">
+      <div class="case-sec__grid">
+        <div class="case-sec__no case-mono"><span id="case-board-no">06</span><span data-i18n="work_nav_board">展板</span></div>
+        <div>
+          <div class="case-sec__head">
+            <h2 id="case-board-title"><span data-i18n="work_board_title">原始设计展板</span><em>ORIGINAL DESIGN BOARD</em></h2>
+            <p class="case-sec__lead" data-i18n="work_board_lead">完整展板保留原始设计结构；页面图像为其中节选，点击查看高清原图。</p>
+          </div>
+          <figure class="case-board" id="case-board-work">
+            <a id="case-board-work-link" href="#" target="_blank" rel="noopener noreferrer">
+              <img id="case-board-work-img" src="" alt="" width="1000" height="1500" loading="lazy" decoding="async">
+            </a>
+            <a class="case-board__link" id="case-board-work-open" href="#" target="_blank" rel="noopener noreferrer" data-i18n="work_board_open">查看高清完整展板 ↗</a>
+            <figcaption id="case-board-work-cap" data-i18n="work_board_cap">原始设计展板（网页发行版）。点击查看高清原图。</figcaption>
+          </figure>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -227,13 +268,19 @@
   </footer>
 </main>
 
+<div class="case-lightbox" id="case-lightbox" role="dialog" aria-modal="true" aria-labelledby="case-lightbox-cap" hidden>
+  <button class="case-lightbox__close" id="case-lightbox-close" type="button" aria-label="关闭 / Close"><span aria-hidden="true">×</span></button>
+  <img id="case-lightbox-img" src="" alt="">
+  <p class="case-lightbox__cap" id="case-lightbox-cap"></p>
+</div>
+
 <noscript>
   <div class="case-wrap" style="padding:40px 0;color:#939890">
-    作品详情需要启用 JavaScript 才能载入影片、分镜与角色资料。
+    作品详情需要启用 JavaScript 才能载入作品资料与完整展板。
   </div>
 </noscript>
 
-<script src="scripts/project.js?v=601"></script>
+<script src="scripts/project.js?v=602"></script>
 <script src="scripts/page-shell.js?v=601"></script>
 <script src="scripts/ambience.js?v=525"></script>
 <script src="scripts/skin.js"></script>

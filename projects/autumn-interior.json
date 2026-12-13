@@ -1,0 +1,241 @@
+{
+  "schema": "hj-form-project/1",
+  "slug": "autumn-interior",
+  "kind": "image",
+  "featured": false,
+  "order": 6,
+  "title": {
+    "zh": "秋意雅致",
+    "en": "AUTUMN ELEGANCE"
+  },
+  "subtitle": {
+    "zh": "现代轻奢风格室内设计",
+    "en": "CONTEMPORARY LIGHT-LUXURY INTERIOR"
+  },
+  "kicker": {
+    "zh": "室内 / 住宅",
+    "en": "INTERIOR / RESIDENTIAL"
+  },
+  "code": "P–06",
+  "year": "—",
+  "category": {
+    "zh": "室内设计",
+    "en": "Interior"
+  },
+  "format": {
+    "zh": "设计展板",
+    "en": "Design board"
+  },
+  "status": {
+    "zh": "建成信息未标注",
+    "en": "Completion not documented"
+  },
+  "hero": {
+    "image": "assets/projects/autumn-interior/hero.webp",
+    "alt": {
+      "zh": "秋意雅致：现代轻奢住宅客厅，米白基调与黑色电视墙",
+      "en": "Autumn Elegance: light-luxury living room in cream with a black media wall"
+    },
+    "position": "50% 50%"
+  },
+  "cover": "assets/projects/autumn-interior/cover.webp",
+  "coverAlt": {
+    "zh": "秋意雅致客厅效果图：一体化柜体、线性灯带与金色细节",
+    "en": "Autumn Elegance: living room with integrated joinery, linear lighting and gold details"
+  },
+  "lead": {
+    "zh": "以米白、浅灰与黑色线条为基底，用金色细节和柔和光线建立克制、温润的居住氛围。",
+    "en": "A base of cream, pale grey and black lines, lifted by gold details and soft light: a restrained, warm domestic atmosphere."
+  },
+  "facts": [
+    {
+      "label": { "zh": "类型", "en": "Type" },
+      "value": { "zh": "室内设计", "en": "Interior design" }
+    },
+    {
+      "label": { "zh": "对象", "en": "Subject" },
+      "value": { "zh": "住宅客餐厅与私密空间", "en": "Residential living, dining and private rooms" }
+    },
+    {
+      "label": { "zh": "设计重点", "en": "Focus" },
+      "value": { "zh": "一体化收纳 · 无主灯照明 · 材质搭配", "en": "Integrated storage · layered lighting · materials" }
+    },
+    {
+      "label": { "zh": "图纸", "en": "Drawings" },
+      "value": { "zh": "平面、天花、灯具、立面", "en": "Plans, ceiling, lighting, elevations" }
+    },
+    {
+      "label": { "zh": "资料", "en": "Source" },
+      "value": { "zh": "作者原始设计展板", "en": "Author's original design board" }
+    },
+    {
+      "label": { "zh": "状态", "en": "Status" },
+      "value": { "zh": "建成信息未标注", "en": "Completion not documented" }
+    }
+  ],
+  "sections": [
+    {
+      "id": "concept",
+      "nav": { "zh": "概念", "en": "Concept" },
+      "title": { "zh": "极简雅致，温润克制", "en": "RESTRAINT, WARMTH, CLARITY" },
+      "en": "DESIGN CONCEPT",
+      "lead": {
+        "zh": "客厅以「现代轻奢、极简雅致」为核心风格，在色调上选取柔和的米白与浅灰作为基底。",
+        "en": "The living room is built on a contemporary light-luxury language: soft cream and pale grey as the base, with restraint and warmth as the guiding tone."
+      },
+      "type": "split",
+      "image": {
+        "src": "assets/projects/autumn-interior/cover.webp",
+        "alt": {
+          "zh": "秋意雅致客厅：米白柜体、黑色展示龛与金色吊顶线条",
+          "en": "Autumn Elegance living room: cream joinery, black display niche and gold ceiling line"
+        },
+        "caption": {
+          "zh": "客厅效果 / 展板节选",
+          "en": "Living room / board excerpt"
+        }
+      },
+      "body": [
+        {
+          "zh": "黑色线条与金色装饰（如吊顶边框、茶几金属支脚）形成视觉点缀，既保持了空间的柔和质感，又以精致细节凸显高级氛围。",
+          "en": "Black lines and gold accents — the ceiling border, the metal legs of the coffee table — act as visual punctuation, preserving softness while giving the space its precision."
+        },
+        {
+          "zh": "布局与收纳采用一体化定制设计：电视墙与储物柜无缝衔接，同时融入黑色内嵌展示区与艺术摆件，在满足日常收纳需求的同时，让空间层次更丰富。",
+          "en": "Layout and storage are resolved as one integrated system: the media wall meets the cabinetry without a seam, while a black recessed display niche and objects add depth without adding clutter."
+        },
+        {
+          "zh": "灯光系统采用无主灯与氛围灯结合的方式：吊顶嵌入射灯提供均匀基础照明，背景墙、走廊的线性灯带则进一步营造温馨松弛的居住氛围。",
+          "en": "Lighting combines a lightless main ceiling with layered ambience: recessed spots give even background illumination, while linear strips along the feature wall and corridor build a softer, more relaxed mood."
+        }
+      ]
+    },
+    {
+      "id": "needs",
+      "nav": { "zh": "需求", "en": "Brief" },
+      "title": { "zh": "为共同生活而设计", "en": "DESIGNED FOR SHARED LIVING" },
+      "en": "USER BRIEF",
+      "lead": {
+        "zh": "展板把居住者设定为父母与女儿：设计需要在收纳、舒适安全、风格兼容与互动独立之间取得平衡。",
+        "en": "The board sets the household as parents and a daughter; the design has to balance storage, comfort and safety, stylistic compatibility, and togetherness with privacy."
+      },
+      "type": "text",
+      "body": [
+        {
+          "zh": "实用收纳：父母注重居家整洁，一体化定制柜既收纳日常杂物与长辈物品，也为女儿的书籍、摆件提供专属展示区，兼顾全家储物需求。",
+          "en": "Storage: the parents value an orderly home. Integrated cabinetry takes everyday items and the elders' belongings, while giving the daughter a dedicated place for books and objects."
+        },
+        {
+          "zh": "舒适安全：布艺沙发的柔和质感适配父母休闲放松的习惯；无主灯设计避免强光直射，保护长辈视力；线性灯带的柔和光线也符合女儿日常学习、休闲的照度需求。",
+          "en": "Comfort and safety: the soft fabric sofa suits the parents' way of resting; the lightless ceiling avoids direct glare for older eyes, while linear lighting meets the daughter's needs for study and relaxing."
+        },
+        {
+          "zh": "风格兼容：浅色调基底契合父母偏好的「温馨稳重」，金色、大理石等轻奢元素又能满足女儿对「精致审美」的追求，平衡两代人的审美差异。",
+          "en": "Style: the pale base meets the parents' preference for warmth and stability, while gold and marble details answer the daughter's taste for refinement — a balance between two generations."
+        },
+        {
+          "zh": "互动与独立：开放布局方便父母与女儿日常互动（如客厅休闲、交流），定制柜的分区设计也能为女儿保留独立的展示与收纳空间，兼顾家庭共处与个人私密性。",
+          "en": "Together and apart: the open plan supports everyday contact in the living room, while zoned cabinetry reserves a measure of independent display and storage for the daughter."
+        }
+      ]
+    },
+    {
+      "id": "drawings",
+      "nav": { "zh": "图纸", "en": "Drawings" },
+      "title": { "zh": "平面、天花与立面", "en": "PLANS, CEILING & ELEVATIONS" },
+      "en": "DRAWINGS",
+      "lead": {
+        "zh": "图纸裁取自原始展板：墙体定位、平面布置、家具尺寸、综合天花、灯具定位、彩色总平与各空间立面。",
+        "en": "Drawings are cropped from the original board: wall setting-out, layout, furniture dimensions, ceiling, lighting, colour plan and room elevations."
+      },
+      "type": "drawings",
+      "items": [
+        {
+          "src": "assets/projects/autumn-interior/plans.webp",
+          "alt": {
+            "zh": "秋意雅致平面布置、天花、灯具与彩色总平图",
+            "en": "Autumn Elegance: layout, ceiling, lighting and colour plans"
+          },
+          "caption": { "zh": "平面与天花 / PLANS & CEILING", "en": "PLANS & CEILING / 平面与天花" },
+          "span": 7
+        },
+        {
+          "src": "assets/projects/autumn-interior/elevations.webp",
+          "alt": {
+            "zh": "秋意雅致客餐厅、儿童房、卧室与书房立面图",
+            "en": "Autumn Elegance: elevations for living, child's room, bedroom and study"
+          },
+          "caption": { "zh": "立面布置 / ELEVATIONS", "en": "ELEVATIONS / 立面布置" },
+          "span": 5
+        }
+      ]
+    },
+    {
+      "id": "materials",
+      "nav": { "zh": "材料", "en": "Materials" },
+      "title": { "zh": "材质的层次", "en": "LAYERS OF MATERIAL" },
+      "en": "MATERIALS & DETAILS",
+      "lead": {
+        "zh": "布艺、大理石、金属与线性灯带构成主要的材质关系；建筑模型与节点分析说明柜体、墙面的收口方式。",
+        "en": "Fabric, marble, metal and linear light form the main material relationships; the model and node studies explain how joinery meets wall."
+      },
+      "type": "drawings",
+      "items": [
+        {
+          "src": "assets/projects/autumn-interior/materials.webp",
+          "alt": {
+            "zh": "秋意雅致色彩与材料分析",
+            "en": "Autumn Elegance: colour and material study"
+          },
+          "caption": { "zh": "色彩材料 / MATERIALS", "en": "MATERIALS / 色彩材料" },
+          "span": 6
+        },
+        {
+          "src": "assets/projects/autumn-interior/model.webp",
+          "alt": {
+            "zh": "秋意雅致建筑模型与节点分析",
+            "en": "Autumn Elegance: interior model and node analysis"
+          },
+          "caption": { "zh": "模型与节点 / MODEL & NODES", "en": "MODEL & NODES / 模型与节点" },
+          "span": 6
+        }
+      ]
+    },
+    {
+      "id": "renders",
+      "nav": { "zh": "效果", "en": "Renders" },
+      "title": { "zh": "客厅、书房与卧室", "en": "LIVING, STUDY, BEDROOM" },
+      "en": "INTERIOR SCENES",
+      "lead": {
+        "zh": "展板底部的连续效果图呈现客餐厅、书房与卧室在同一材质与光线系统下的关系。",
+        "en": "A continuous strip of renders shows living, study and bedroom sharing one material and lighting system."
+      },
+      "type": "full",
+      "image": {
+        "src": "assets/projects/autumn-interior/renders.webp",
+        "alt": {
+          "zh": "秋意雅致室内效果图：客厅、书房、卧室与立面效果",
+          "en": "Autumn Elegance: interior renders of living room, study, bedroom and elevation views"
+        },
+        "caption": {
+          "zh": "效果图 / 展板节选",
+          "en": "Renders / board excerpt"
+        }
+      }
+    }
+  ],
+  "board": {
+    "thumb": "assets/projects/autumn-interior/board.webp",
+    "full": "assets/projects/autumn-interior/board-full.webp",
+    "width": 1549,
+    "height": 2048,
+    "caption": {
+      "zh": "秋意雅致完整展板。含风格与搭配、业主需求分析、平面布置、天花与灯具、立面布置、材质与节点、效果图。",
+      "en": "Autumn Elegance — complete board: style, user brief, layout, ceiling and lighting, elevations, materials and details, and renders."
+    }
+  },
+  "credit": {
+    "zh": "页面图像均裁取自作者原始设计展板，未另行生成效果图；面积、建成状态与获奖信息未在原始资料中标注。",
+    "en": "All images are cropped from the author's original design board; no renders were generated for this page. Area, completion status and awards are not documented in the source material."
+  }
+}

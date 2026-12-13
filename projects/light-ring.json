@@ -1,0 +1,192 @@
+{
+  "schema": "hj-form-project/1",
+  "slug": "light-ring",
+  "kind": "image",
+  "featured": false,
+  "order": 2,
+  "title": {
+    "zh": "光溯环厦",
+    "en": "LIGHT TRACES THE RING OF BUILDING"
+  },
+  "subtitle": {
+    "zh": "可持续建筑与空间设计",
+    "en": "SUSTAINABLE ARCHITECTURE & SPATIAL DESIGN"
+  },
+  "kicker": {
+    "zh": "建筑 / 空间",
+    "en": "ARCHITECTURE / SPACE"
+  },
+  "code": "P–02",
+  "year": "—",
+  "category": {
+    "zh": "建筑与空间",
+    "en": "Architecture & Space"
+  },
+  "format": {
+    "zh": "设计展板",
+    "en": "Design board"
+  },
+  "status": {
+    "zh": "建成信息未标注",
+    "en": "Completion not documented"
+  },
+  "hero": {
+    "image": "assets/projects/light-ring/hero.webp",
+    "alt": {
+      "zh": "光溯环厦：两个环形体量围合的办公建筑鸟瞰效果图",
+      "en": "Light Traces the Ring of Building: aerial view of the two-ring office building"
+    },
+    "position": "50% 48%"
+  },
+  "cover": "assets/projects/light-ring/cover.webp",
+  "coverAlt": {
+    "zh": "光溯环厦建筑效果图，环形玻璃立面与屋顶绿化",
+    "en": "Light Traces the Ring of Building: ring-shaped glass facade and roof planting"
+  },
+  "lead": {
+    "zh": "以「光」为线索的环形建筑：两个环形体量围合共享庭院，让自然采光、通风与办公生活围绕同一处中心展开。",
+    "en": "A ring-shaped building traced by light: two annular volumes enclose a shared courtyard, turning daylight, ventilation and everyday office life around a single centre."
+  },
+  "facts": [
+    {
+      "label": { "zh": "类型", "en": "Type" },
+      "value": { "zh": "可持续建筑设计", "en": "Sustainable architecture" }
+    },
+    {
+      "label": { "zh": "对象", "en": "Subject" },
+      "value": { "zh": "城市文化办公建筑", "en": "Urban cultural office building" }
+    },
+    {
+      "label": { "zh": "设计重点", "en": "Focus" },
+      "value": { "zh": "环形布局 · 共享庭院 · 光伏表皮", "en": "Ring plan · shared courtyard · photovoltaic skin" }
+    },
+    {
+      "label": { "zh": "图纸", "en": "Drawings" },
+      "value": { "zh": "平面、剖面、分析图", "en": "Plans, section, analysis" }
+    },
+    {
+      "label": { "zh": "资料", "en": "Source" },
+      "value": { "zh": "作者原始设计展板", "en": "Author's original design board" }
+    },
+    {
+      "label": { "zh": "状态", "en": "Status" },
+      "value": { "zh": "建成信息未标注", "en": "Completion not documented" }
+    }
+  ],
+  "sections": [
+    {
+      "id": "concept",
+      "nav": { "zh": "概念", "en": "Concept" },
+      "title": { "zh": "把光写进环里", "en": "TRACING LIGHT INTO A RING" },
+      "en": "DESIGN CONCEPT",
+      "lead": {
+        "zh": "设计以「光」为引，追溯空间与时间交融的复意场景，并把可持续理念放入建筑与自然共生的关系之中。",
+        "en": "Light becomes the guide: the scheme traces the layered meeting of space and time, and places sustainability inside a larger relationship between building and nature."
+      },
+      "type": "split",
+      "image": {
+        "src": "assets/projects/light-ring/analysis.webp",
+        "alt": {
+          "zh": "光溯环厦分析图：环形体量、庭院与城市街区的关系",
+          "en": "Light Traces the Ring of Building: analysis of the ring volumes, courtyard and urban block"
+        },
+        "caption": {
+          "zh": "分析图 / 展板节选",
+          "en": "Analysis / board excerpt"
+        }
+      },
+      "body": [
+        {
+          "zh": "建筑以两个环形体量组织主要功能，打断传统办公建筑的封闭边界。环形体量像一枚「光盘」，也像一条回环的路径，把城市界面、庭院与室内空间串联起来。",
+          "en": "Two annular volumes organise the programme and interrupt the closed boundary of a conventional office block. The rings read as an optical disc and as a looping path, linking the urban edge, the courtyard and the interior."
+        },
+        {
+          "zh": "白天，天窗与玻璃界面把自然光引入室内；夜晚，室内光线向外溢出，建筑与城市的光线互相渗透。庭院位于两环之间，成为采光、通风与交流的共同核心。",
+          "en": "By day, skylights and glazed interfaces draw daylight inward; at night, interior light spills out and the building exchanges light with the city. The courtyard sits between the rings as a shared core for daylight, ventilation and encounter."
+        }
+      ],
+      "quote": {
+        "zh": "环形既是围合，也是循环。",
+        "en": "The ring encloses, and it also circulates."
+      }
+    },
+    {
+      "id": "spaces",
+      "nav": { "zh": "空间", "en": "Spaces" },
+      "title": { "zh": "沿环展开的公共生活", "en": "PUBLIC LIFE ALONG THE RING" },
+      "en": "SPATIAL ORGANISATION",
+      "lead": {
+        "zh": "接待、展示、书画、棋牌、休憩与阅览等空间沿环布置，办公与文化活动共享同一条连续动线。",
+        "en": "Reception, exhibition, calligraphy, games, rest and reading rooms are arranged along the ring, so office and cultural programmes share one continuous route."
+      },
+      "type": "split",
+      "reverse": true,
+      "image": {
+        "src": "assets/projects/light-ring/interiors.webp",
+        "alt": {
+          "zh": "光溯环厦室内效果图：接待室、展示厅、书画室、棋牌室、休憩区与阅览室",
+          "en": "Light Traces the Ring of Building: reception, exhibition, calligraphy, games, rest and reading rooms"
+        },
+        "caption": {
+          "zh": "室内空间 / 展板节选",
+          "en": "Interior spaces / board excerpt"
+        }
+      },
+      "body": [
+        {
+          "zh": "环形体量以流动的平面连接各层，庭院作为「心脏」被公共空间环绕。展板中的室内效果图依次呈现接待、展示、书画、棋牌、休憩与阅览等场景。",
+          "en": "Fluid floor plates connect the levels, with the courtyard acting as a heart surrounded by public space. The interior renders on the board move through reception, exhibition, calligraphy, games, rest and reading."
+        },
+        {
+          "zh": "建筑立面部分采用光伏玻璃，把光能转化为电能；屋顶天窗兼顾采光与通风，庭院绿化则帮助调节微气候。可持续策略被组织进日常使用，而不是附加在建筑表面。",
+          "en": "Photovoltaic glazing on the facade converts light into electricity; roof skylights combine daylight with ventilation, while courtyard planting helps moderate the microclimate. Sustainability is folded into daily use rather than applied to the surface."
+        }
+      ]
+    },
+    {
+      "id": "drawings",
+      "nav": { "zh": "图纸", "en": "Drawings" },
+      "title": { "zh": "平面与剖面", "en": "PLANS & SECTION" },
+      "en": "DRAWINGS",
+      "lead": {
+        "zh": "以下图纸裁取自原始设计展板，保留原有线型与标注，未重新绘制。",
+        "en": "The drawings below are cropped from the original board; line weights and annotations are retained and nothing was redrawn."
+      },
+      "type": "drawings",
+      "items": [
+        {
+          "src": "assets/projects/light-ring/plan.webp",
+          "alt": {
+            "zh": "光溯环厦各层平面图",
+            "en": "Light Traces the Ring of Building: floor plans"
+          },
+          "caption": { "zh": "平面图 / FLOOR PLANS", "en": "FLOOR PLANS / 平面图" },
+          "span": 4
+        },
+        {
+          "src": "assets/projects/light-ring/section.webp",
+          "alt": {
+            "zh": "光溯环厦建筑剖面与立面图",
+            "en": "Light Traces the Ring of Building: section and elevations"
+          },
+          "caption": { "zh": "剖面与立面 / SECTION & ELEVATIONS", "en": "SECTION & ELEVATIONS / 剖面与立面" },
+          "span": 8
+        }
+      ]
+    }
+  ],
+  "board": {
+    "thumb": "assets/projects/light-ring/board.webp",
+    "full": "assets/projects/light-ring/board-full.webp",
+    "width": 1448,
+    "height": 2048,
+    "caption": {
+      "zh": "光溯环厦 · 可持续建筑设计完整展板。含设计理念、定位与建筑分析、平面、剖面、室内效果与建筑外观。",
+      "en": "Light Traces the Ring of Building — complete sustainable architecture board: concept, site and building analysis, plans, section, interiors and exterior renders."
+    }
+  },
+  "credit": {
+    "zh": "页面图像均裁取自作者原始设计展板，未另行生成效果图；尺寸、建成状态与获奖信息未在原始资料中标注。",
+    "en": "All images are cropped from the author's original design board; no renders were generated for this page. Dimensions, completion status and awards are not documented in the source material."
+  }
+}

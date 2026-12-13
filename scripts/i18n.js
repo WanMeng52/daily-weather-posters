@@ -47,10 +47,12 @@
     projects_kicker: { zh: '作品索引', en: 'INDEX' },
     projects_title_zh: { zh: '个人作品集', en: 'SELECTED WORKS' },
     projects_sub: {
-      zh: '生成式排版、空间图形与界面设计的项目索引。数据来自同目录的 projects.json，纯静态读取。',
-      en: 'An index of generative typography, spatial graphics and interface studies, read statically from projects.json.'
+      zh: '建筑、景观、室内、家具与影像作品索引。数据来自同目录的 projects.json，纯静态读取。',
+      en: 'An index of architecture, landscape, interior, furniture and moving-image work, read statically from projects.json.'
     },
     projects_empty: { zh: '作品列表需要启用 JavaScript 才能读取。', en: 'JavaScript is required to read the works index.' },
+    projects_open_aria: { zh: '打开作品', en: 'Open project' },
+    projects_preview_alt: { zh: '作品预览图', en: 'Project preview' },
     projects_loading: { zh: '正在读取作品…', en: 'READING WORKS…' },
     projects_empty_list: {
       zh: '作品清单里还没有内容，可按 id / title / category / image / link / desc 字段添加。',
@@ -65,13 +67,13 @@
     unknown_error: { zh: '未知错误', en: 'unknown error' },
     projects_about_kicker: { zh: '关于', en: 'ABOUT' },
     projects_about_bio: {
-      zh: 'HJ.FORM 是一个以空间设计、计算艺术与影像创作为核心的个人实践。每日天气海报保留为旗下独立艺术项目。',
-      en: 'HJ.FORM is an independent practice in spatial design, computational art and moving image. Daily Weather Posters continues as a separate project under the name.'
+      zh: 'HJ.FORM 是一个以空间设计、计算艺术与影像创作为核心的个人实践。每日天气海报保留为旗下独立艺术项目。作品资料来自作者原始设计展板与成片，网页图像不做虚构补充。',
+      en: 'HJ.FORM is an independent practice in spatial design, computational art and moving image. Daily Weather Posters continues as a separate project under the name. Project material comes from the author’s original boards and finished films; no imagery is invented for the site.'
     },
     projects_practice_title: { zh: '创作方向 / PRACTICE AREAS', en: 'PRACTICE AREAS' },
     projects_list_aria: { zh: '作品列表 / Works', en: 'Works list' },
     practice_spatial: { zh: '空间设计 / SPATIAL DESIGN', en: 'SPATIAL DESIGN' },
-    practice_spatial_desc: { zh: '环境设计与空间构成，含毕业设计方向的作品档案位。', en: 'Environmental design and spatial composition, including an archive slot for degree work.' },
+    practice_spatial_desc: { zh: '建筑、景观、室内与家具设计作品，均以作者原始设计展板为资料。', en: 'Architecture, landscape, interior and furniture work, documented from the author’s original design boards.' },
     practice_moving: { zh: '影像 / MOVING IMAGE', en: 'MOVING IMAGE' },
     practice_moving_desc: { zh: 'AIGC 影像与动态视觉，含《最后一颗种子》等项目位。', en: 'AIGC film and moving image, including works such as The Last Seed.' },
     practice_computational: { zh: '计算艺术 / COMPUTATIONAL ART', en: 'COMPUTATIONAL ART' },
@@ -409,7 +411,18 @@
     seed_video_blocked: { zh: '浏览器阻止了自动播放，请再次点击播放。', en: 'The browser blocked playback — please press play again.' },
     seed_video_playing: { zh: '正在播放影片。', en: 'Playing the film.' },
     seed_video_paused: { zh: '影片已暂停。', en: 'Film paused.' },
-    seed_video_ended: { zh: '影片播放结束。', en: 'Film ended.' }
+    seed_video_ended: { zh: '影片播放结束。', en: 'Film ended.' },
+    work_code: { zh: '作品编号', en: 'WORK NO.' },
+    work_scroll: { zh: '向下浏览', en: 'SCROLL' },
+    work_nav_overview: { zh: '概览', en: 'OVERVIEW' },
+    work_overview_title: { zh: '项目概览', en: 'PROJECT OVERVIEW' },
+    work_nav_board: { zh: '展板', en: 'BOARD' },
+    work_board_title: { zh: '原始设计展板', en: 'ORIGINAL DESIGN BOARD' },
+    work_board_lead: { zh: '完整展板保留原始设计结构；页面图像为其中节选，点击查看高清原图。', en: 'The complete board retains its original structure; page images are excerpts. Click to view the full-resolution original.' },
+    work_board_open: { zh: '查看高清完整展板 ↗', en: 'OPEN FULL-RESOLUTION BOARD ↗' },
+    work_board_cap: { zh: '原始设计展板（网页发行版）。点击查看高清原图。', en: 'Original design board, web edition. Click for the full-resolution image.' },
+    work_board_img_alt: { zh: '原始设计展板', en: 'Original design board' },
+    work_zoom: { zh: '点击放大', en: 'CLICK TO ZOOM' }
   };
 
   var lang = 'zh';

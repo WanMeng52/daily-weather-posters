@@ -1,0 +1,292 @@
+{
+  "schema": "hj-form-project/1",
+  "slug": "ring-pavilion",
+  "kind": "image",
+  "featured": false,
+  "order": 3,
+  "title": {
+    "zh": "环屿·光巢",
+    "en": "RING ISLET · LIGHT NEST"
+  },
+  "subtitle": {
+    "zh": "公共空间 · 环形构筑物",
+    "en": "PUBLIC SPACE · RING PAVILION"
+  },
+  "kicker": {
+    "zh": "公共空间 / 构筑",
+    "en": "PUBLIC SPACE / PAVILION"
+  },
+  "code": "P–03",
+  "year": "—",
+  "category": {
+    "zh": "公共空间",
+    "en": "Public Space"
+  },
+  "format": {
+    "zh": "设计展板",
+    "en": "Design board"
+  },
+  "status": {
+    "zh": "建成信息未标注",
+    "en": "Completion not documented"
+  },
+  "hero": {
+    "image": "assets/projects/ring-pavilion/hero.webp",
+    "alt": {
+      "zh": "环屿·光巢：月湖公园中的环形遮阳构筑物效果图",
+      "en": "Ring Islet · Light Nest: ring-shaped pavilion in Yuehu Park"
+    },
+    "position": "52% 55%"
+  },
+  "cover": "assets/projects/ring-pavilion/cover.webp",
+  "coverAlt": {
+    "zh": "环屿·光巢环形顶棚与草坡庭院",
+    "en": "Ring Islet · Light Nest: ring canopy above a planted courtyard"
+  },
+  "lead": {
+    "zh": "以环形载体包裹一片自然绿洲，在月湖公园浏阳河畔形成轻盈、可停留的公共光巢。",
+    "en": "A ring wraps a patch of green: a light, inhabitable public nest beside the Liuyang River in Yuehu Park."
+  },
+  "facts": [
+    {
+      "label": {
+        "zh": "类型",
+        "en": "Type"
+      },
+      "value": {
+        "zh": "公共空间 / 景观构筑物",
+        "en": "Public space / landscape pavilion"
+      }
+    },
+    {
+      "label": {
+        "zh": "选址",
+        "en": "Site"
+      },
+      "value": {
+        "zh": "月湖公园浏阳河畔",
+        "en": "Yuehu Park, Liuyang River"
+      }
+    },
+    {
+      "label": {
+        "zh": "设计重点",
+        "en": "Focus"
+      },
+      "value": {
+        "zh": "轻量化环形结构 · 遮阳顶棚 · 节点构造",
+        "en": "Lightweight ring · canopy · tectonic detail"
+      }
+    },
+    {
+      "label": {
+        "zh": "图纸",
+        "en": "Drawings"
+      },
+      "value": {
+        "zh": "节点大样、爆炸轴测、立面、平面",
+        "en": "Node details, exploded axonometric, elevation, plans"
+      }
+    },
+    {
+      "label": {
+        "zh": "资料",
+        "en": "Source"
+      },
+      "value": {
+        "zh": "作者原始设计展板",
+        "en": "Author's original design board"
+      }
+    },
+    {
+      "label": {
+        "zh": "状态",
+        "en": "Status"
+      },
+      "value": {
+        "zh": "建成信息未标注",
+        "en": "Completion not documented"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "concept",
+      "nav": {
+        "zh": "概念",
+        "en": "Concept"
+      },
+      "title": {
+        "zh": "把绿洲收进环里",
+        "en": "A GREEN ISLET INSIDE A RING"
+      },
+      "en": "DESIGN CONCEPT",
+      "lead": {
+        "zh": "设计以「环形载体包裹自然绿洲」为灵感，构筑城市公园中一座轻盈悬浮的休憩之环。",
+        "en": "The pavilion is conceived as a ring that holds a green islet — a light, hovering place of rest inside the city park."
+      },
+      "type": "split",
+      "image": {
+        "src": "assets/projects/ring-pavilion/exploded.webp",
+        "alt": {
+          "zh": "环屿·光巢爆炸轴测图：顶棚、柱列与环形石凳的分层关系",
+          "en": "Ring Islet · Light Nest: exploded axonometric showing canopy, columns and ring bench"
+        },
+        "caption": {
+          "zh": "爆炸轴测 / 展板节选",
+          "en": "Exploded axonometric / board excerpt"
+        }
+      },
+      "body": [
+        {
+          "zh": "建筑犹如嵌入绿意的光巢：白昼与日光交叠，夜晚则透出柔光。环形顶棚、细柱与环形石凳共同围合出一处可停留的公共客厅，让公园的日常活动在遮荫下自然发生。",
+          "en": "The structure sits like a light nest in the greenery: daylight filters through by day and a soft glow emerges at night. Canopy, slender columns and a ring bench together form a public living room in the shade."
+        },
+        {
+          "zh": "设计属于现代轻量主义公共建筑风格，以轻量化、通透感与几何简洁性为基调，弱化建筑的厚重感，强调与环境的融合而非对立。展板把这种弧形轻量构件与新加坡滨海湾花园「超级树」、日本台场「彩虹大桥」并置参照。",
+          "en": "The language is contemporary lightweight public architecture: lightness, transparency and geometric restraint, with mass reduced so the pavilion merges with its setting rather than opposing it. The board relates the curved lightweight members to the Supertrees at Gardens by the Bay and the Rainbow Bridge in Odaiba."
+        }
+      ],
+      "quote": {
+        "zh": "在喧嚣都市中，编织一处拥抱天空、土地与彼此的静谧绿洲。",
+        "en": "Within the noisy city, a quiet islet that holds sky, ground and one another."
+      }
+    },
+    {
+      "id": "structure",
+      "nav": {
+        "zh": "结构",
+        "en": "Structure"
+      },
+      "title": {
+        "zh": "轻量化的环形构造",
+        "en": "A LIGHTWEIGHT RING"
+      },
+      "en": "STRUCTURE & TECTONICS",
+      "lead": {
+        "zh": "分段式金属框架与预制通透面板拼接，实现大弧形无柱跨度；柱列退让出连续的地面活动带。",
+        "en": "Segmented metal frames and prefabricated translucent panels achieve the large curved clear span, while the columns pull back to leave a continuous ground-level activity band."
+      },
+      "type": "split",
+      "reverse": true,
+      "image": {
+        "src": "assets/projects/ring-pavilion/node.webp",
+        "alt": {
+          "zh": "环屿·光巢节点大样：弧形石材、镀锌处理干挂与圆形柱面",
+          "en": "Ring Islet · Light Nest: node details for curved stone, galvanised dry-hung cladding and round columns"
+        },
+        "caption": {
+          "zh": "节点大样 / 展板节选",
+          "en": "Node details / board excerpt"
+        }
+      },
+      "body": [
+        {
+          "zh": "展板材料标注包括膨胀螺丝、不锈钢管、花岗岩石柱、10mm 定制倒角中空夹层与环形石凳。构造表达集中在顶棚边缘、柱脚与石凳的连接方式。",
+          "en": "The board annotates expansion bolts, stainless-steel tubes, granite columns, 10 mm custom chamfered hollow sandwich panels and the ring bench. Details concentrate on the canopy edge, column bases and bench connections."
+        },
+        {
+          "zh": "结构参照巴黎拉德芳斯「新凯旋门」的大跨度钢结构，采用分段式金属框架拼接与预制通透面板，使环形顶棚在视觉上保持轻薄，同时获得足够的跨度。",
+          "en": "The structure refers to the long-span steel frame of the Grande Arche in La Défense: segmented metal frames and prefabricated translucent panels keep the ring visually thin while spanning the required distance."
+        }
+      ]
+    },
+    {
+      "id": "drawings",
+      "nav": {
+        "zh": "图纸",
+        "en": "Drawings"
+      },
+      "title": {
+        "zh": "立面、平面与材料",
+        "en": "ELEVATION, PLANS & MATERIALS"
+      },
+      "en": "DRAWINGS",
+      "lead": {
+        "zh": "图纸与材料样本裁取自原始展板；尺寸标注与构造线型保持原样。",
+        "en": "Drawings and material samples are cropped from the original board; dimensions and construction linework are unchanged."
+      },
+      "type": "drawings",
+      "items": [
+        {
+          "src": "assets/projects/ring-pavilion/elevation.webp",
+          "alt": {
+            "zh": "环屿·光巢立面图",
+            "en": "Ring Islet · Light Nest: elevation"
+          },
+          "caption": {
+            "zh": "立面图 / ELEVATION",
+            "en": "ELEVATION / 立面图"
+          },
+          "span": 12
+        },
+        {
+          "src": "assets/projects/ring-pavilion/plans.webp",
+          "alt": {
+            "zh": "环屿·光巢平面图：环形顶棚与石凳布局",
+            "en": "Ring Islet · Light Nest: plans of canopy and bench"
+          },
+          "caption": {
+            "zh": "平面图 / PLANS",
+            "en": "PLANS / 平面图"
+          },
+          "span": 7
+        },
+        {
+          "src": "assets/projects/ring-pavilion/materials.webp",
+          "alt": {
+            "zh": "环屿·光巢材料分析：花岗岩、不锈钢、玻璃与石凳",
+            "en": "Ring Islet · Light Nest: material study"
+          },
+          "caption": {
+            "zh": "材料分析 / MATERIALS",
+            "en": "MATERIALS / 材料分析"
+          },
+          "span": 5
+        }
+      ]
+    },
+    {
+      "id": "renders",
+      "nav": {
+        "zh": "效果",
+        "en": "Renders"
+      },
+      "title": {
+        "zh": "昼夜之间的停留",
+        "en": "STAYING BETWEEN DAY AND NIGHT"
+      },
+      "en": "ATMOSPHERE",
+      "lead": {
+        "zh": "展板以四组效果图记录构筑物在公园日常中的不同状态：清晨、正午、傍晚与夜色。",
+        "en": "Four renders record the pavilion across an ordinary park day: morning, midday, dusk and night."
+      },
+      "type": "full",
+      "image": {
+        "src": "assets/projects/ring-pavilion/renders.webp",
+        "alt": {
+          "zh": "环屿·光巢四组公园场景效果图",
+          "en": "Ring Islet · Light Nest: four park scenes"
+        },
+        "caption": {
+          "zh": "效果图展示 / 展板节选",
+          "en": "Renders / board excerpt"
+        }
+      }
+    }
+  ],
+  "board": {
+    "thumb": "assets/projects/ring-pavilion/board.webp",
+    "full": "assets/projects/ring-pavilion/board-full.webp",
+    "width": 1448,
+    "height": 2048,
+    "caption": {
+      "zh": "环屿·光巢完整展板。含设计说明、设计特色、项目选址、材料分析、节点大样、爆炸轴测、立面、平面、色彩分析与效果图。",
+      "en": "Ring Islet · Light Nest — complete board: concept, features, site, materials, node details, exploded axonometric, elevation, plans, colour study and renders."
+    }
+  },
+  "credit": {
+    "zh": "页面图像均裁取自作者原始设计展板，未另行生成效果图；尺寸、建成状态与获奖信息未在原始资料中标注。",
+    "en": "All images are cropped from the author's original design board; no renders were generated for this page. Dimensions, completion status and awards are not documented in the source material."
+  }
+}

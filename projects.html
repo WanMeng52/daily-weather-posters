@@ -130,9 +130,9 @@
   }
   .work:hover::after,.work:focus-visible::after{opacity:.13}
 
-  /* 图片：object-fit: cover 铺满 4:3 画框 */
+  /* 图片：object-fit: cover 铺满 3:2 画框 */
   .work-media{
-    position:relative;display:block;aspect-ratio:4/3;overflow:hidden;background:#07080A;
+    position:relative;display:block;aspect-ratio:3/2;overflow:hidden;background:#07080A;
     border-bottom:1px solid var(--line);
   }
   .work-media img{
@@ -144,6 +144,12 @@
   .work:hover .work-media img,.work:focus-visible .work-media img{
     transform:scale(1.055);filter:none;opacity:1;
   }
+  /* 重点作品：通栏，16:9 画框 */
+  .work--featured{grid-column:1/-1}
+  .work--featured .work-media{aspect-ratio:16/9}
+  .work--featured .work-body{padding:22px 22px 24px}
+  .work--featured .work-title{font-size:clamp(24px,2.6vw,38px)}
+  .work--featured .work-desc{max-width:72ch}
   /* 图片缺失 / 读取失败时的深色兜底 */
   .work-media.is-missing::before{
     content:"图片暂不可用";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
@@ -260,7 +266,7 @@
 <link rel="stylesheet" href="styles/v41.css?v=453">
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
 <link rel="stylesheet" href="styles/brand.css?v=600">
-<script src="scripts/i18n.js?v=601" defer></script>
+<script src="scripts/i18n.js?v=602" defer></script>
 <script src="scripts/site-nav.js?v=601" defer></script>
 <script src="scripts/site-quickbar.js?v=525" defer></script>
 <link rel="stylesheet" href="styles/cursor.css">
@@ -307,7 +313,7 @@
       <span class="kicker" translate="no">HJ.FORM / SELECTED WORKS</span>
       <h1>WORKS<span class="zh" data-i18n="projects_title_zh">个人作品集</span></h1>
       <p class="mast-sub" data-i18n="projects_sub">
-        生成式排版、空间图形与界面设计的项目索引。数据来自同目录的
+        建筑、景观、室内、家具与影像作品索引。数据来自同目录的
         <code>projects.json</code>，纯静态读取。
       </p>
     </div>
@@ -327,7 +333,7 @@
       <span class="about-role" data-i18n="brand_role">计算艺术与空间设计</span>
       <p class="about-bio" data-i18n="projects_about_bio">
         HJ.FORM 是一个以空间设计、计算艺术与影像创作为核心的个人实践。
-        每日天气海报保留为旗下独立艺术项目。
+        每日天气海报保留为旗下独立艺术项目。作品资料来自作者原始设计展板与成片，网页图像不做虚构补充。
       </p>
       <p class="about-tagline" translate="no">FORM IN MOTION. — 形态，持续生成。</p>
     </div>
@@ -339,7 +345,7 @@
       <article class="practice-item" role="listitem">
         <span class="practice-no" aria-hidden="true">01</span>
         <h3 data-i18n="practice_spatial">空间设计 / SPATIAL DESIGN</h3>
-        <p data-i18n="practice_spatial_desc">环境设计与空间构成，含毕业设计方向的作品档案位。</p>
+        <p data-i18n="practice_spatial_desc">建筑、景观、室内与家具设计作品，均以作者原始设计展板为资料。</p>
       </article>
       <article class="practice-item" role="listitem">
         <span class="practice-no" aria-hidden="true">02</span>
@@ -375,6 +381,7 @@
   var grid = document.getElementById('works-grid');
   var state = document.getElementById('works-state');
   if (!grid) return;
+  var lastList = null;
 
   /* 文案统一走 i18n 字典；字典缺失时回退中文，保证静态可读 */
   function T(key, fallback) {
@@ -385,6 +392,16 @@
       }
     } catch (e) { /* 忽略 */ }
     return fallback;
+  }
+
+  function lang() {
+    try { return (window.HJ_I18N && window.HJ_I18N.lang) || 'zh'; } catch (e) { return 'zh'; }
+  }
+
+  function pick(value) {
+    if (value == null) return '';
+    if (typeof value === 'string') return value;
+    return value[lang()] || value.zh || value.en || '';
   }
 
   function setState(text, hit) {
@@ -412,20 +429,23 @@
   function makeCard(item, index) {
     var href = String(item.link || '#');
     var external = /^https?:/i.test(href);
+    var title = pick(item.title) || 'UNTITLED';
+    var category = pick(item.category) || 'WORK';
+    var desc = pick(item.desc);
 
     var card = document.createElement('a');
-    card.className = 'work';
+    card.className = 'work' + (item.featured ? ' work--featured' : '');
     card.href = href;
     if (external) { card.target = '_blank'; card.rel = 'noopener noreferrer'; }
     card.setAttribute('data-id', String(item.id || 'work-' + (index + 1)));
-    card.setAttribute('aria-label', String(item.title || '') + ' · ' +
-      String(item.category || '') + ' — 打开作品');
+    card.setAttribute('aria-label', title + ' · ' + category + ' — ' +
+      T('projects_open_aria', '打开作品'));
 
     var media = el('div', 'work-media');
     if (item.image) {
       var img = document.createElement('img');
       img.src = String(item.image);
-      img.alt = String(item.title || '') + ' 预览图';
+      img.alt = title + ' — ' + T('projects_preview_alt', '作品预览图');
       img.loading = 'lazy';
       img.decoding = 'async';
       img.addEventListener('error', function () {
@@ -443,9 +463,9 @@
     media.appendChild(frame);
 
     var body = el('div', 'work-body');
-    body.appendChild(el('span', 'work-cat', '[ ' + String(item.category || 'WORK') + ' ]'));
-    body.appendChild(el('h2', 'work-title', String(item.title || 'UNTITLED')));
-    if (item.desc) body.appendChild(el('p', 'work-desc', String(item.desc)));
+    body.appendChild(el('span', 'work-cat', '[ ' + category + ' ]'));
+    body.appendChild(el('h2', 'work-title', title));
+    if (desc) body.appendChild(el('p', 'work-desc', desc));
 
     var foot = el('div', 'work-foot');
     foot.appendChild(el('span', null, 'NO.' + String(index + 1).padStart(2, '0')));
@@ -458,6 +478,7 @@
   }
 
   function render(list) {
+    lastList = Array.isArray(list) ? list : null;
     grid.innerHTML = '';
     if (!Array.isArray(list) || !list.length) {
       emptyBox(T('projects_empty_list', '作品清单里还没有内容，可按 id / title / category / image / link / desc 字段添加。'));
@@ -470,29 +491,38 @@
     setState(list.length + T('projects_count_suffix', ' 件作品'));
   }
 
+  window.addEventListener('hj:langchange', function () {
+    if (lastList) render(lastList);
+  });
+
   /* 纯静态数据读取：同目录 projects.json，无后端 */
   if (!window.fetch) {
     emptyBox(T('projects_no_fetch', '当前浏览器不支持 fetch，无法读取作品清单。'));
     setState(T('projects_failed', '读取失败'));
     return;
   }
-  fetch('projects.json', { cache: 'no-store' })
-    .then(function (res) {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
-    })
-    .then(function (data) {
-      /* V6.0 策展结构：兼容旧数组，也支持 { disciplines, works } */
-      if (Array.isArray(data)) return render(data);
-      if (data && Array.isArray(data.works)) return render(data.works);
-      render([]);
-    })
-    .catch(function (err) {
-      emptyBox(T('projects_fetch_failed', '无法读取作品清单') + '（' +
-        (err && err.message ? err.message : T('unknown_error', '未知错误')) +
-        '）。' + T('projects_file_hint', '若用 file:// 直接打开，请改用本地静态服务器预览。'));
-      setState(T('projects_failed', '读取失败'));
-    });
+  function boot() {
+    fetch('projects.json', { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        /* V6.0 策展结构：兼容旧数组，也支持 { disciplines, works } */
+        if (Array.isArray(data)) return render(data);
+        if (data && Array.isArray(data.works)) return render(data.works);
+        render([]);
+      })
+      .catch(function (err) {
+        emptyBox(T('projects_fetch_failed', '无法读取作品清单') + '（' +
+          (err && err.message ? err.message : T('unknown_error', '未知错误')) +
+          '）。' + T('projects_file_hint', '若用 file:// 直接打开，请改用本地静态服务器预览。'));
+        setState(T('projects_failed', '读取失败'));
+      });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
 </script>
 
