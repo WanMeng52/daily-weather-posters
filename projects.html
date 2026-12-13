@@ -107,49 +107,73 @@
 
   /* ---------------- 作品网格 ---------------- */
   .works{
-    display:grid;gap:22px;
+    display:grid;gap:30px 26px;margin-top:6px;
     grid-template-columns:repeat(2,minmax(0,1fr));
-    align-items:stretch;
+    align-items:start;
   }
   .work{
     position:relative;display:flex;flex-direction:column;text-decoration:none;color:inherit;
-    background:var(--panel);border:1px solid var(--line);
-    /* 切角：右上 / 左下 45° 斜切，机能风 HUD 轮廓 */
-    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));
-    transition:border-color .28s ease,transform .28s ease;
+    background:#0C0D0F;border:1px solid rgba(245,245,245,.10);
+    /* 切角收小：保留品牌轮廓，但更接近编辑版面的直角画框 */
+    clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
+    transition:border-color .32s ease,transform .32s ease,background-color .32s ease;
     will-change:transform;
   }
   .work:hover,.work:focus-visible{
-    border-color:var(--accent);transform:translateY(-3px);outline:none;
+    border-color:rgba(204,255,0,.55);transform:translateY(-2px);outline:none;
+    background:#0E0F11;
   }
-  /* 悬停微光：右下角的低强度辉光扫描 */
+  /* 悬停微光：只留一层很低的空气感，不再做机能扫描 */
   .work::after{
-    content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
-    background:radial-gradient(120% 90% at 82% 108%,var(--accent),transparent 62%);
-    opacity:0;transition:opacity .3s ease;mix-blend-mode:screen;
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+    background:radial-gradient(120% 90% at 78% 104%,var(--accent),transparent 64%);
+    opacity:0;transition:opacity .42s ease;mix-blend-mode:screen;
   }
-  .work:hover::after,.work:focus-visible::after{opacity:.13}
+  .work:hover::after,.work:focus-visible::after{opacity:.05}
 
-  /* 图片：object-fit: cover 铺满 3:2 画框 */
+  /* 图片：封面已按 3:2 裁切，网页端只叠加暗角、雾与颗粒 */
   .work-media{
     position:relative;display:block;aspect-ratio:3/2;overflow:hidden;background:#07080A;
-    border-bottom:1px solid var(--line);
+    border-bottom:1px solid rgba(245,245,245,.08);isolation:isolate;
+  }
+  .work-media::before{
+    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:
+      linear-gradient(180deg,rgba(8,9,10,.46) 0%,rgba(8,9,10,0) 24%,rgba(8,9,10,0) 62%,rgba(8,9,10,.52) 100%),
+      radial-gradient(125% 105% at 50% 42%,transparent 48%,rgba(8,9,10,.42) 100%);
+  }
+  .work-media::after{
+    content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.30;
+    mix-blend-mode:soft-light;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.55'/%3E%3C/svg%3E");
+    background-size:150px 150px;
   }
   .work-media img{
-    display:block;width:100%;height:100%;object-fit:cover;object-position:center 45%;
-    filter:none;
-    transition:transform .6s cubic-bezier(.2,.7,.2,1),filter .4s ease,opacity .3s ease;
+    display:block;width:100%;height:100%;object-fit:cover;object-position:center 50%;
+    filter:saturate(.96) brightness(.98);
+    transition:transform .7s cubic-bezier(.2,.7,.2,1),filter .42s ease,opacity .3s ease;
     opacity:1;
   }
   .work:hover .work-media img,.work:focus-visible .work-media img{
-    transform:scale(1.055);filter:none;opacity:1;
+    transform:scale(1.035);filter:saturate(1) brightness(1.02);opacity:1;
   }
   /* 重点作品：通栏，16:9 画框 */
   .work--featured{grid-column:1/-1}
+  .work--featured{background:#0D0E10}
   .work--featured .work-media{aspect-ratio:16/9}
-  .work--featured .work-body{padding:22px 22px 24px}
-  .work--featured .work-title{font-size:clamp(24px,2.6vw,38px)}
-  .work--featured .work-desc{max-width:72ch}
+  .work--featured .work-media::before{
+    background:
+      linear-gradient(180deg,rgba(8,9,10,.50) 0%,rgba(8,9,10,0) 26%,rgba(8,9,10,0) 64%,rgba(8,9,10,.58) 100%),
+      radial-gradient(130% 110% at 50% 40%,transparent 50%,rgba(8,9,10,.46) 100%);
+  }
+  .work--featured .work-body{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.78fr);
+    gap:4px 48px;align-items:end;padding:26px 26px 24px;
+  }
+  .work--featured .work-cat{grid-column:1/-1}
+  .work--featured .work-title{grid-column:1;font-size:clamp(26px,3.1vw,44px);letter-spacing:-.035em}
+  .work--featured .work-desc{grid-column:2;grid-row:2;max-width:none;font-size:13px;padding-bottom:3px}
+  .work--featured .work-foot{grid-column:1/-1}
   /* 图片缺失 / 读取失败时的深色兜底 */
   .work-media.is-missing::before{
     content:"图片暂不可用";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
@@ -159,33 +183,51 @@
       linear-gradient(160deg,#0B0B0C,#131518);
   }
   /* 画框四角的 HUD 角标 */
-  .work-frame{position:absolute;inset:0;pointer-events:none;z-index:2}
+  .work-frame{position:absolute;inset:0;pointer-events:none;z-index:3}
   .work-frame i{
-    position:absolute;width:12px;height:12px;border:1px solid var(--line);
+    position:absolute;width:10px;height:10px;border:1px solid rgba(245,245,245,.28);
     transition:border-color .28s ease;
   }
-  .work-frame i:nth-child(1){top:8px;left:8px;border-right:0;border-bottom:0}
-  .work-frame i:nth-child(2){top:8px;right:8px;border-left:0;border-bottom:0}
-  .work-frame i:nth-child(3){bottom:8px;left:8px;border-right:0;border-top:0}
-  .work-frame i:nth-child(4){bottom:8px;right:8px;border-left:0;border-top:0}
+  .work-frame i:nth-child(1){top:10px;left:10px;border-right:0;border-bottom:0}
+  .work-frame i:nth-child(2){top:10px;right:10px;border-left:0;border-bottom:0}
+  .work-frame i:nth-child(3){bottom:10px;left:10px;border-right:0;border-top:0}
+  .work-frame i:nth-child(4){bottom:10px;right:10px;border-left:0;border-top:0}
   .work:hover .work-frame i{border-color:var(--accent)}
 
-  .work-body{display:flex;flex-direction:column;gap:10px;padding:18px 18px 20px}
+  /* 封面上的编号 / 类别，像展签而不是界面角标 */
+  .work-no{
+    position:absolute;left:16px;top:14px;z-index:4;pointer-events:none;
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.26em;color:rgba(245,245,245,.86);
+    text-shadow:0 1px 10px rgba(0,0,0,.7);
+  }
+  .work-no::before{
+    content:"";display:inline-block;width:16px;height:1px;background:var(--accent);opacity:.85;
+  }
+  .work-kind{
+    position:absolute;right:16px;top:14px;z-index:4;pointer-events:none;
+    padding:3px 7px;border:1px solid rgba(245,245,245,.20);
+    background:rgba(8,9,10,.34);backdrop-filter:blur(6px);
+    font-family:var(--mono);font-size:7px;letter-spacing:.22em;text-transform:uppercase;
+    color:rgba(245,245,245,.72);
+  }
+
+  .work-body{display:flex;flex-direction:column;gap:9px;padding:20px 20px 18px}
   .work-cat{
-    font-family:var(--mono);font-size:8px;letter-spacing:.24em;text-transform:uppercase;
-    color:var(--accent);
+    font-family:var(--mono);font-size:8px;letter-spacing:.26em;text-transform:uppercase;
+    color:rgba(204,255,0,.92);
   }
   .work-title{
-    font-family:var(--black);font-size:20px;line-height:1.06;letter-spacing:-.02em;
-    text-transform:uppercase;margin:0;
+    font-family:var(--black);font-size:21px;line-height:1.02;letter-spacing:-.028em;
+    text-transform:uppercase;margin:0;text-wrap:balance;
   }
   .work-desc{
-    font-size:12px;line-height:1.72;color:var(--mute);margin:0;
+    font-size:12.5px;line-height:1.76;color:rgba(165,165,165,.94);margin:0;max-width:42ch;
   }
   .work-foot{
-    display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;
-    padding-top:12px;border-top:1px solid var(--line);
-    font-family:var(--mono);font-size:8px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);
+    display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:7px;
+    padding-top:12px;border-top:1px solid rgba(245,245,245,.08);
+    font-family:var(--mono);font-size:8px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);
   }
   .work-open{color:var(--ink);transition:color .25s ease,transform .25s ease;display:inline-block}
   .work:hover .work-open,.work:focus-visible .work-open{color:var(--accent);transform:translateX(3px)}
@@ -249,9 +291,16 @@
 
   @media(max-width:768px){
     .wrap{padding:0 20px}
-    .works{grid-template-columns:1fr}
+    .works{grid-template-columns:1fr;gap:22px}
     .top{margin:52px 0 38px;font-size:8px;letter-spacing:.18em}
-    .work-title{font-size:17px}
+    .work-title{font-size:18px}
+    .work-body{padding:18px 18px 16px}
+    .work-desc{font-size:12px}
+    .work--featured .work-body{display:flex;gap:9px;padding:20px 18px 18px}
+    .work--featured .work-title{font-size:clamp(22px,6.4vw,30px)}
+    .work--featured .work-desc{font-size:12px}
+    .work-no{left:12px;top:11px;font-size:8px}
+    .work-kind{right:12px;top:11px;font-size:6.5px}
     .about-card{grid-template-columns:1fr;gap:20px;padding:24px 20px 26px;margin-top:48px}
     .about-avatar{width:96px}
     footer{font-size:7px;letter-spacing:.18em}
@@ -266,7 +315,7 @@
 <link rel="stylesheet" href="styles/v41.css?v=453">
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
 <link rel="stylesheet" href="styles/brand.css?v=600">
-<script src="scripts/i18n.js?v=602" defer></script>
+<script src="scripts/i18n.js?v=603" defer></script>
 <script src="scripts/site-nav.js?v=601" defer></script>
 <script src="scripts/site-quickbar.js?v=525" defer></script>
 <link rel="stylesheet" href="styles/cursor.css">
@@ -313,8 +362,7 @@
       <span class="kicker" translate="no">HJ.FORM / SELECTED WORKS</span>
       <h1>WORKS<span class="zh" data-i18n="projects_title_zh">个人作品集</span></h1>
       <p class="mast-sub" data-i18n="projects_sub">
-        建筑、景观、室内、家具与影像作品索引。数据来自同目录的
-        <code>projects.json</code>，纯静态读取。
+        七件作品，关于光、结构与日常栖居的片段。
       </p>
     </div>
 
@@ -332,8 +380,8 @@
       <h2 class="about-name" id="about-name" translate="no">HJ<em>.</em>FORM</h2>
       <span class="about-role" data-i18n="brand_role">计算艺术与空间设计</span>
       <p class="about-bio" data-i18n="projects_about_bio">
-        HJ.FORM 是一个以空间设计、计算艺术与影像创作为核心的个人实践。
-        每日天气海报保留为旗下独立艺术项目。作品资料来自作者原始设计展板与成片，网页图像不做虚构补充。
+        HJ.FORM 以空间设计、计算艺术与影像为方法，关注光、结构与人的停留。
+        每日天气海报作为独立项目并行。
       </p>
       <p class="about-tagline" translate="no">FORM IN MOTION. — 形态，持续生成。</p>
     </div>
@@ -457,6 +505,15 @@
       media.classList.add('is-missing');
     }
 
+    var no = el('span', 'work-no', String(index + 1).padStart(2, '0'));
+    no.setAttribute('aria-hidden', 'true');
+    media.appendChild(no);
+    if (item.discipline) {
+      var kind = el('span', 'work-kind', String(item.discipline).toUpperCase());
+      kind.setAttribute('aria-hidden', 'true');
+      media.appendChild(kind);
+    }
+
     var frame = el('div', 'work-frame');
     frame.setAttribute('aria-hidden', 'true');
     for (var i = 0; i < 4; i++) frame.appendChild(document.createElement('i'));
@@ -468,7 +525,6 @@
     if (desc) body.appendChild(el('p', 'work-desc', desc));
 
     var foot = el('div', 'work-foot');
-    foot.appendChild(el('span', null, 'NO.' + String(index + 1).padStart(2, '0')));
     foot.appendChild(el('span', 'work-open', external ? 'OPEN ↗' : 'VIEW →'));
     body.appendChild(foot);
 

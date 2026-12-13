@@ -47,8 +47,8 @@
     projects_kicker: { zh: '作品索引', en: 'INDEX' },
     projects_title_zh: { zh: '个人作品集', en: 'SELECTED WORKS' },
     projects_sub: {
-      zh: '建筑、景观、室内、家具与影像作品索引。数据来自同目录的 projects.json，纯静态读取。',
-      en: 'An index of architecture, landscape, interior, furniture and moving-image work, read statically from projects.json.'
+      zh: '七件作品，关于光、结构与日常栖居的片段。',
+      en: 'Seven works — fragments of light, structure and dwelling.'
     },
     projects_empty: { zh: '作品列表需要启用 JavaScript 才能读取。', en: 'JavaScript is required to read the works index.' },
     projects_open_aria: { zh: '打开作品', en: 'Open project' },
@@ -67,17 +67,17 @@
     unknown_error: { zh: '未知错误', en: 'unknown error' },
     projects_about_kicker: { zh: '关于', en: 'ABOUT' },
     projects_about_bio: {
-      zh: 'HJ.FORM 是一个以空间设计、计算艺术与影像创作为核心的个人实践。每日天气海报保留为旗下独立艺术项目。作品资料来自作者原始设计展板与成片，网页图像不做虚构补充。',
-      en: 'HJ.FORM is an independent practice in spatial design, computational art and moving image. Daily Weather Posters continues as a separate project under the name. Project material comes from the author’s original boards and finished films; no imagery is invented for the site.'
+      zh: 'HJ.FORM 以空间设计、计算艺术与影像为方法，关注光、结构与人的停留。每日天气海报作为独立项目并行。',
+      en: 'HJ.FORM works across spatial design, computational art and moving image — on light, structure and the places people pause. Daily Weather Posters runs alongside as a separate project.'
     },
     projects_practice_title: { zh: '创作方向 / PRACTICE AREAS', en: 'PRACTICE AREAS' },
     projects_list_aria: { zh: '作品列表 / Works', en: 'Works list' },
     practice_spatial: { zh: '空间设计 / SPATIAL DESIGN', en: 'SPATIAL DESIGN' },
-    practice_spatial_desc: { zh: '建筑、景观、室内与家具设计作品，均以作者原始设计展板为资料。', en: 'Architecture, landscape, interior and furniture work, documented from the author’s original design boards.' },
+    practice_spatial_desc: { zh: '从建筑到家具，在尺度之间组织光线与停留。', en: 'From buildings to furniture, organising light and pause across scales.' },
     practice_moving: { zh: '影像 / MOVING IMAGE', en: 'MOVING IMAGE' },
-    practice_moving_desc: { zh: 'AIGC 影像与动态视觉，含《最后一颗种子》等项目位。', en: 'AIGC film and moving image, including works such as The Last Seed.' },
+    practice_moving_desc: { zh: '以影像搭建世界，也保留一次安静的注视。', en: 'Building worlds in moving image, and holding one quiet look.' },
     practice_computational: { zh: '计算艺术 / COMPUTATIONAL ART', en: 'COMPUTATIONAL ART' },
-    practice_computational_desc: { zh: '生成艺术、数据驱动的形态研究与数字实验。', en: 'Generative art, data-driven form studies and digital experiments.' },
+    practice_computational_desc: { zh: '以代码与数据推演形态，让图形持续生长。', en: 'Form pushed through code and data, always still growing.' },
     /* ---------- 独立首屏（boot screen） ---------- */
     cover_title: { zh: '每日气象', en: 'DAILY WEATHER' },
     cover_sub: { zh: '设计实验室 / 2026', en: 'DESIGN LAB / 2026' },

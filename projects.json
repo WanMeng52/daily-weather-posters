@@ -27,11 +27,11 @@
       "category": { "zh": "影像 / AIGC 影片", "en": "MOVING IMAGE / AIGC FILM" },
       "discipline": "moving",
       "featured": true,
-      "image": "assets/projects/the-last-seed/hero.webp",
+      "image": "assets/projects/the-last-seed/card.webp",
       "link": "project.html?slug=the-last-seed",
       "desc": {
-        "zh": "公元 2437 年，最后一艘方舟断裂。生态维护机器人 M0 带着一粒种子坠向荒芜星球——把宏大的末世，压缩成一次安静的播种。",
-        "en": "In 2437 the last ark breaks apart. M0, an ecological maintenance robot, falls toward a barren planet with a single seed — compressing an epic ending into one quiet act of sowing."
+        "zh": "当文明熄火，一粒种子仍在等待。",
+        "en": "When the world goes dark, a single seed keeps waiting."
       }
     },
     {
@@ -39,11 +39,11 @@
       "title": { "zh": "清江信物", "en": "TOKENS OF QINGJIANG" },
       "category": { "zh": "影像 / AIGC 短片", "en": "MOVING IMAGE / AIGC FILM" },
       "discipline": "moving",
-      "image": "assets/projects/qingjiang-tokens/cover.webp",
+      "image": "assets/projects/qingjiang-tokens/card.webp",
       "link": "project.html?slug=qingjiang-tokens",
       "desc": {
-        "zh": "三件信物，一条回家的路。阿沅沿清江走过老城、飞拉达、索道与浅滩，在崖壁与江水之间，把母亲留下的记忆重新拾起。",
-        "en": "Three keepsakes, one road home. Along the Qingjiang, A Yuan moves through the old town, a via ferrata, a cable car and the shallows — gathering the memories her mother left behind."
+        "zh": "三件信物，沿清江逆流回家。",
+        "en": "Three keepsakes, carried home up the Qingjiang."
       }
     },
     {
@@ -51,11 +51,11 @@
       "title": { "zh": "光溯环厦", "en": "LIGHT TRACES THE RING OF BUILDING" },
       "category": { "zh": "建筑 / 空间设计", "en": "ARCHITECTURE / SPATIAL DESIGN" },
       "discipline": "spatial",
-      "image": "assets/projects/light-ring/cover.webp",
+      "image": "assets/projects/light-ring/card.webp",
       "link": "project.html?slug=light-ring",
       "desc": {
-        "zh": "两个环形体量围合共享庭院，把自然采光、通风与办公生活组织进同一处中心。",
-        "en": "Two annular volumes enclose a shared courtyard, drawing daylight, ventilation and office life around one centre."
+        "zh": "双环围合庭院，让光在楼宇间回旋。",
+        "en": "Two rings enclose a court where daylight turns."
       }
     },
     {
@@ -63,11 +63,11 @@
       "title": { "zh": "环屿·光巢", "en": "RING ISLET · LIGHT NEST" },
       "category": { "zh": "公共空间 / 构筑物", "en": "PUBLIC SPACE / PAVILION" },
       "discipline": "spatial",
-      "image": "assets/projects/ring-pavilion/cover.webp",
+      "image": "assets/projects/ring-pavilion/card.webp",
       "link": "project.html?slug=ring-pavilion",
       "desc": {
-        "zh": "月湖公园浏阳河畔的环形遮阳构筑：轻量顶棚、细柱与环形石凳围合出一处公共光巢。",
-        "en": "A ring-shaped shelter beside the Liuyang River: a light canopy, slender columns and a stone bench form a public nest in the park."
+        "zh": "河畔一顶轻环，把光落在人群身上。",
+        "en": "A light ring on the riverbank, gathering people in."
       }
     },
     {
@@ -75,11 +75,11 @@
       "title": { "zh": "百草经络", "en": "HERBAL MERIDIANS" },
       "category": { "zh": "景观 / 文化公园", "en": "LANDSCAPE / CULTURE PARK" },
       "discipline": "spatial",
-      "image": "assets/projects/herbal-landscape/cover.webp",
+      "image": "assets/projects/herbal-landscape/card.webp",
       "link": "project.html?slug=herbal-landscape",
       "desc": {
-        "zh": "以五行分区与十二经络步道组织药植景观，把中医药文化转译为一座可游、可读的公园。",
-        "en": "Five-element zones and a twelve-meridian walk organise medicinal planting, translating traditional Chinese medicine into a park to wander and read."
+        "zh": "以经络为径，让药草长成一座公园。",
+        "en": "Meridians as paths, medicinal herbs as a park."
       }
     },
     {
@@ -87,11 +87,11 @@
       "title": { "zh": "公共座椅设计", "en": "PUBLIC SEATING" },
       "category": { "zh": "家具 / 公共座椅", "en": "FURNITURE / PUBLIC SEATING" },
       "discipline": "spatial",
-      "image": "assets/projects/public-seating/cover.webp",
+      "image": "assets/projects/public-seating/card.webp",
       "link": "project.html?slug=public-seating",
       "desc": {
-        "zh": "连续木条模拟桥与远山的轮廓，让公共座椅成为可坐、可望、可停留的微型景观。",
-        "en": "Continuous timber strips trace a bridge and distant ridges, turning public seating into a small landscape for sitting and looking."
+        "zh": "木纹如远山起伏，坐下便是风景。",
+        "en": "Timber rises like distant ridges — a seat, a view."
       }
     },
     {
@@ -99,11 +99,11 @@
       "title": { "zh": "秋意雅致", "en": "AUTUMN ELEGANCE" },
       "category": { "zh": "室内 / 住宅", "en": "INTERIOR / RESIDENTIAL" },
       "discipline": "spatial",
-      "image": "assets/projects/autumn-interior/cover.webp",
+      "image": "assets/projects/autumn-interior/card.webp",
       "link": "project.html?slug=autumn-interior",
       "desc": {
-        "zh": "米白、浅灰与黑色线条为基底，用金色细节、一体化收纳和无主灯照明建立克制温润的居住氛围。",
-        "en": "Cream, pale grey and black lines, lifted by gold details, integrated storage and layered lighting: a restrained, warm interior."
+        "zh": "米白与黑线之间，留一点秋的温度。",
+        "en": "Between cream and black lines, a little autumn warmth."
       }
     }
   ]
