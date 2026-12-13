@@ -103,12 +103,13 @@ void main() {
   band *= 1.0 - smoothstep(0.55, 1.25, abs(p.y));
   col += mix(uColorB, uColorC, 0.18) * band * 0.10 * uDensity;
 
-  // sparse ice dust; 1px points, no bloom hit at this intensity
+  // V4.6.7: the water is the subject — the field is almost empty now, just
+  // enough grain that the dark behind the currents is not a dead flat plane.
   vec2 g = uv * vec2(168.0, 94.0);
   vec2 gi = floor(g);
   float h = hash21(gi);
-  float star = smoothstep(0.075, 0.0, length(fract(g) - 0.5)) * step(0.972, h);
-  col += vec3(0.42, 0.66, 0.92) * star * (0.14 + 0.34 * hash21(gi + 9.13));
+  float star = smoothstep(0.070, 0.0, length(fract(g) - 0.5)) * step(0.988, h);
+  col += vec3(0.42, 0.66, 0.92) * star * (0.09 + 0.24 * hash21(gi + 9.13));
 
   gl_FragColor = vec4(col * uIntro, 1.0);
 }
@@ -258,10 +259,12 @@ uniform float uTemp;
 uniform vec3 uTension;
 uniform float uFlow;
 uniform float uWet;
-uniform vec3 uSway;
-uniform vec3 uRate;
-uniform vec3 uPhase;
+uniform float uCycle;
+uniform vec3 uHarm;
+uniform vec3 uAmp;
+uniform vec3 uCycPhase;
 uniform vec3 uBreath;
+uniform vec3 uHeave;
 uniform vec3 uFlowDir;
 void main() {
   // smoothstep on the blend: weather fronts ease in and settle, no linear snap
@@ -308,27 +311,38 @@ void main() {
     p.xz = vec2(p.x * ct - p.z * st, p.x * st + p.z * ct);
   }
 
-  /* One current per ribbon: each sheet sways around the shared axis on its own
-     clock and its own amplitude, so the three turn with and against each
-     other instead of rotating as a single display model. The amplitude is a
-     few degrees — a drift, not a turntable. */
-  float kSway = aLayer < 0.25 ? uSway.x : (aLayer < 0.75 ? uSway.y : uSway.z);
-  float kRate = aLayer < 0.25 ? uRate.x : (aLayer < 0.75 ? uRate.y : uRate.z);
-  float kPhase = aLayer < 0.25 ? uPhase.x : (aLayer < 0.75 ? uPhase.y : uPhase.z);
+  /* V4.6.7 · LIVING WATER
+     One current per ribbon, all on a 16 s cycle, each at its own integer
+     harmonic (1 / 2 / 3) and phase. The integer harmonics make the whole piece
+     repeat exactly every 16 s, so the loop has no seam; the different
+     harmonics make the three sheets lead, chase and overtake each other. */
+  float kH = aLayer < 0.25 ? uHarm.x : (aLayer < 0.75 ? uHarm.y : uHarm.z);
+  float kAmp = aLayer < 0.25 ? uAmp.x : (aLayer < 0.75 ? uAmp.y : uAmp.z);
+  float kPhase = aLayer < 0.25 ? uCycPhase.x : (aLayer < 0.75 ? uCycPhase.y : uCycPhase.z);
   float kBreath = aLayer < 0.25 ? uBreath.x : (aLayer < 0.75 ? uBreath.y : uBreath.z);
+  float kHeave = aLayer < 0.25 ? uHeave.x : (aLayer < 0.75 ? uHeave.y : uHeave.z);
   float kDir = aLayer < 0.25 ? uFlowDir.x : (aLayer < 0.75 ? uFlowDir.y : uFlowDir.z);
-  float spin = kSway * sin(uTime * kRate * 6.2831 + kPhase);
+  float cw = 6.2831853 * (uTime / uCycle) * kH + kPhase;
+
+  /* 1. the sheet sweeps around the shared axis, one flank ahead of the other */
+  float spin = kAmp * (sin(cw) + 0.35 * sin(2.0 * cw + 1.10));
+  /* 2. the whole sheet swells and settles */
+  p.xz *= 1.0 + 0.060 * kBreath * sin(2.0 * cw + 0.40);
+  /* 3. a shallow vertical ride, bounded well inside the framing envelope */
+  p.y += 0.055 * kHeave * sin(cw + 1.70);
+  /* 4. the sheet wrings: a twist that varies along its height */
+  spin += 0.085 * sin(aU * 9.4248 - cw * kDir);
   float cs = cos(spin);
   float ss = sin(spin);
   p.xz = vec2(p.x * cs - p.z * ss, p.x * ss + p.z * cs);
   n.xz = vec2(n.x * cs - n.z * ss, n.x * ss + n.z * cs);
 
-  /* A travelling swell runs up the sheet: two frequencies beating against each
-     other read as moving water, a single sine would read as a hanging cloth. */
-  float travel = uTime * (0.55 + 0.55 * uFlow) * kDir + kPhase;
-  float swell = sin(aU * 7.5 + travel * 1.10) * 0.60
-              + sin(aU * 15.0 - travel * 0.70 + kPhase * 1.7) * 0.26;
-  p += n * swell * (0.020 + 0.012 * uWet) * kBreath * (0.55 + 0.9 * uAir);
+  /* 5. water running along the spiral: crests travel the sheet's length, an
+     integer number of passes per cycle so the motion also closes cleanly.
+     Short wavelength, small amplitude: ripples, not a flapping flag. */
+  float flowPh = aU * 25.133 - 6.2831853 * (uTime / uCycle) * 5.0 * kDir + kPhase;
+  float crest = sin(flowPh) * 0.62 + sin(flowPh * 1.5 + 1.7) * 0.26;
+  p += n * crest * (0.026 + 0.014 * uWet) * kBreath * (0.70 + 0.55 * uAir);
 
   vec4 wp = modelMatrix * vec4(p, 1.0);
   vWorldPosition = wp.xyz;
@@ -342,12 +356,14 @@ void main() {
 }
 `;
 
-/* V4.6.6 · LIQUID FILM
+/* V4.6.7 · LIVING WATER
    The sheet is water carrying light, not a painted surface. Three roles share
    one model: the dark current underneath gives the body depth, the lit front
    current reflects the room, and the thin outer veil transmits it. There is no
    metal/glass switch and no hard studio panel: one soft analytic environment,
    one fake refraction gradient, a flow-warped normal and a thin body gradient.
+   Ripples travel at whole passes per 16 s cycle so the loop closes; thickness
+   drives colour and alpha so the near current genuinely occludes the far one.
    Everything is cheap: a few sine waves, one reflect, one refract. */
 export const fluidFrag = `
 precision highp float;
@@ -359,6 +375,7 @@ varying float vU;
 varying float vTone;
 varying float vFlowDir;
 uniform float uTime;
+uniform float uCycle;
 uniform float uOpacity;
 uniform float uFlow;
 uniform float uGlow;
@@ -385,15 +402,21 @@ void main() {
   float silver = smoothstep(0.78, 0.99, vTone);
   float veil = smoothstep(0.40, 0.66, vTone) * (1.0 - silver);
 
-  /* Flow-warped normal: the surface is a slow travelling ripple, so the
-     reflection moves across the sheet instead of sliding with the geometry. */
+  /* Flow-warped normal: ripples travel the sheet, so the reflection moves
+     across the surface instead of sliding with the geometry. The time base is
+     quantised to whole passes per cycle, so the loop has no seam. */
   float dir = vFlowDir < 0.0 ? -1.0 : 1.0;
-  float ph = vU * 8.0 + vLayer * 6.2831 * dir + uTime * (0.35 + 0.55 * uFlow) * dir;
+  float ts = 6.2831853 * (uTime / uCycle);
+  float ph = vU * 8.0 + vLayer * 6.2831 * dir + ts * 3.0 * dir;
   vec2 rip = vec2(sin(ph * 2.0 + vEdge * 3.1), sin(ph * 3.1 - vEdge * 2.2 + 1.7));
   rip += 0.55 * vec2(sin(ph * 5.3 + 0.9), cos(ph * 4.3 + 2.4));
+  /* a second, slower swell crossing the fast ripples: interference, not a comb.
+     Both terms run whole cycles per 16 s so the surface also closes at the seam. */
+  float ph2 = vU * 3.4 - ts * 2.0 * dir + vLayer * 2.1;
+  rip += 0.45 * vec2(sin(ph2), cos(ph2 * 1.5 + 0.8));
   vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N0) + vec3(0.0001, 0.0, 0.0));
   vec3 B = cross(N0, T);
-  float amp = (0.050 + 0.055 * uWet + 0.035 * uHaze) * (0.75 + 0.5 * uFlow);
+  float amp = (0.095 + 0.075 * uWet + 0.045 * uHaze) * (0.80 + 0.45 * uFlow);
   vec3 N = normalize(N0 + (T * rip.x + B * rip.y) * amp * (1.0 + back * 0.6));
 
   /* Soft room: a broad sky, one soft window, a low horizon band. Cloud and
@@ -412,19 +435,22 @@ void main() {
   vec3 thru = mix(uDeep * 1.5, vec3(0.19, 0.29, 0.35), smoothstep(-0.60, 0.70, Tr.y));
   thru += vec3(0.50, 0.64, 0.75) * win * 0.26;
 
-  /* Body: cool white at the edges, blue-grey in the volume, charcoal down in
-     the thick interior. Thickness comes from this gradient, not from a rim. */
-  vec3 bodyDeep = mix(uDeep * 2.2, vec3(0.055, 0.105, 0.135), 0.55);
-  vec3 bodyMid = vec3(0.30, 0.38, 0.43) * (0.85 + 0.15 * silver);
-  vec3 bodyThin = mix(vec3(0.60, 0.70, 0.76), uIce, 0.30);
-  vec3 body = mix(bodyDeep, bodyMid, smoothstep(0.10, 0.55, ndv));
-  body = mix(body, bodyThin, pow(ndv, 3.2) * 0.45);
+  /* Body: thin rims are pale and see-through, the thick spine is deep water.
+     Thickness drives both colour and opacity — no uniform milky veil. */
+  float thick = clamp((1.0 - vEdge) * 0.80 + (1.0 - ndv) * 0.20, 0.0, 1.0);
+  vec3 bodyDeep = mix(uDeep * 2.4, vec3(0.022, 0.050, 0.066), 0.50);
+  vec3 bodyThin = mix(vec3(0.40, 0.50, 0.57), uIce, 0.24);
+  vec3 body = mix(bodyThin, bodyDeep, smoothstep(0.12, 0.86, thick));
 
   float fres = pow(1.0 - ndv, 3.2);
-  float density = 0.22 + 0.40 * silver + 0.10 * (1.0 - veil);
-  vec3 col = env * (density + fres * 0.75)
-           + thru * (0.30 - 0.10 * silver) * (1.0 - fres)
-           + body * (0.55 + 0.10 * uHaze + 0.06 * uHum);
+  vec3 col = env * (0.24 + 0.34 * silver + fres * 0.80)
+           + thru * (0.34 - 0.12 * silver) * (1.0 - fres)
+           + body * (0.50 + 0.09 * uHaze + 0.05 * uHum);
+
+  /* Wet streaks running the sheet: the highlighted lanes of a moving current. */
+  float laneU = fract(vU * 3.0 - ts * 4.0 * dir + vLayer * 0.37);
+  float streak = smoothstep(0.82, 0.995, laneU) * (1.0 - smoothstep(0.995, 1.0, laneU));
+  col += vec3(0.40, 0.56, 0.66) * streak * (0.10 + 0.10 * silver) * (1.0 - veil * 0.5);
 
   /* Light skimming the surface: a broken glint, not a dead white patch. */
   vec3 L = normalize(vec3(-0.52, 0.74, 0.42));
@@ -451,15 +477,15 @@ void main() {
 
   /* One lime hairline, only where the surface turns: an accent, not a colour. */
   float lane = smoothstep(0.70, 0.995, vEdge);
-  float s = sin((vU * 10.0 - uTime * 0.32 * uFlow) * 6.2831 + vLayer * 9.7);
+  float s = sin((vU * 10.0 - ts * 2.0 * dir) * 6.2831 + vLayer * 9.7);
   col += uLime * pow(smoothstep(0.93, 1.0, s), 4.0) * lane * 0.07;
 
   col *= 1.0 - 0.10 * uHaze;
   /* HDR knee: highlights compress before bloom, so nothing clips to white. */
   col = col / (1.0 + max(col, vec3(0.0)) * 0.16);
-  /* The veil is the translucent layer, the dark current the densest one. */
-  float alpha = clamp(0.62 + 0.28 * fres + 0.10 * uHaze + 0.08 * silver - 0.14 * veil,
-                      0.0, 0.96);
+  /* Thin rim is nearly clear, the thick spine is dense water; depth writes keep
+     the three currents genuinely in front of and behind one another. */
+  float alpha = clamp(0.34 + 0.46 * thick + 0.10 * fres + 0.05 * silver, 0.0, 0.96);
   gl_FragColor = vec4(clamp(col, 0.0, 3.0), alpha * uOpacity);
 }
 `;

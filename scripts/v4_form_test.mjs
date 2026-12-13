@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 const SRC = readFileSync(new URL('../scripts/v4/form.js', import.meta.url), 'utf8');
 const mod = await import('data:text/javascript;base64,' + Buffer.from(SRC).toString('base64'));
-const { weatherForm, sculptureShape } = mod;
+const { weatherForm, sculptureShape, currentMotion, motionProfile, MOTION_CYCLE } = mod;
 const TAU = Math.PI * 2;
 
 let passed = 0;
@@ -168,21 +168,75 @@ ok('each current carries its own bounded motion identity', () => {
   for (const w of WEATHERS) {
     const shape = sculptureShape(weatherForm(w));
     for (const s of shape) {
-      for (const key of ['sway', 'rate', 'movePhase', 'breath', 'flow']) {
+      for (const key of ['harm', 'amp', 'cycPhase', 'breath', 'heave', 'flow']) {
         assert.ok(Number.isFinite(s[key]), key + ' not finite');
       }
-      assert.ok(s.sway > 0.02 && s.sway < 0.20, 'sway must stay a drift');
-      assert.ok(s.rate > 0.01 && s.rate < 0.15, 'rate outside a slow current');
+      assert.ok(s.amp > 0.12 && s.amp < 0.42, 'sweep amplitude outside bounds');
+      assert.equal(Number.isInteger(s.harm) && s.harm >= 1 && s.harm <= 3, true, 'harmonic must be 1..3');
       assert.ok(s.breath > 0.5 && s.breath < 1.6, 'breathing weight outside bounds');
+      assert.ok(s.heave > 0.4 && s.heave < 2.0, 'heave weight outside bounds');
       assert.equal(Math.abs(s.flow), 1, 'flow must be a direction');
     }
-    // three currents, not three copies: rates, phases and sways all differ
-    const rates = shape.map((s) => s.rate);
-    const phases = shape.map((s) => s.movePhase);
-    const sways = shape.map((s) => s.sway);
-    assert.equal(new Set(rates).size, 3, 'currents share one rotation rate');
-    assert.equal(new Set(phases).size, 3, 'currents share one phase');
-    assert.equal(new Set(sways).size, 3, 'currents share one sway amplitude');
+    // three currents, not three copies: harmonics, phases and amplitudes differ
+    assert.equal(new Set(shape.map((s) => s.harm)).size, 3, 'currents share one harmonic');
+    assert.equal(new Set(shape.map((s) => s.cycPhase)).size, 3, 'currents share one phase');
+    assert.equal(new Set(shape.map((s) => s.amp)).size, 3, 'currents share one amplitude');
+  }
+});
+
+ok('the sculpture is actually moving across the cycle', () => {
+  for (let i = 0; i < 3; i++) {
+    const samples = [];
+    for (let t = 0; t < MOTION_CYCLE; t += 1) samples.push(currentMotion(t, i));
+    const angles = samples.map((s) => s.angle);
+    const swing = Math.max(...angles) - Math.min(...angles);
+    // visible at cover distance, well under the 120° that separates the sheets
+    assert.ok(swing > 0.25, 'current ' + i + ' sweeps only ' + swing.toFixed(3) + ' rad');
+    assert.ok(swing < 0.85, 'current ' + i + ' sweeps past its bounds: ' + swing.toFixed(3));
+    const scales = samples.map((s) => s.scale);
+    assert.ok(Math.max(...scales) - Math.min(...scales) > 0.02, 'current ' + i + ' does not swell');
+  }
+});
+
+ok('the three currents move independently, in every phase of the loop', () => {
+  let separated = 0;
+  for (let t = 0; t < MOTION_CYCLE; t += 0.5) {
+    const a = [0, 1, 2].map((i) => currentMotion(t, i).angle);
+    const spread = Math.max(...a) - Math.min(...a);
+    if (spread > 0.05) separated++;
+  }
+  // at least half the cycle has the three currents visibly offset
+  assert.ok(separated > 16, 'currents move in lockstep for most of the loop');
+});
+
+ok('the 16 s cycle closes exactly, without a seam', () => {
+  for (let i = 0; i < 3; i++) {
+    const a = currentMotion(0, i);
+    const b = currentMotion(MOTION_CYCLE, i);
+    for (const key of ['angle', 'scale', 'heave', 'shear']) {
+      assert.ok(Math.abs(a[key] - b[key]) < 1e-9, key + ' does not close at the seam');
+    }
+    // and the loop is not static in between
+    const mid = currentMotion(MOTION_CYCLE / 4, i);
+    assert.ok(Math.abs(mid.angle - a.angle) > 0.02, 'current ' + i + ' is frozen mid-cycle');
+    // periodicity holds at any offset, not only at t = 0
+    const later = currentMotion(3.25 + MOTION_CYCLE, i);
+    const base = currentMotion(3.25, i);
+    assert.ok(Math.abs(later.angle - base.angle) < 1e-9, 'cycle drifts when sampled off-zero');
+  }
+});
+
+ok('extreme weather keeps the live motion bounded', () => {
+  const storm = weatherForm({ temp: 27, hum: 100, wind: 90, dir: 270, cloud: 100, precip: 40, wx: 'storm' });
+  const prof = [0, 1, 2].map((i) => motionProfile(i, storm));
+  for (const p of prof) {
+    for (let t = 0; t < MOTION_CYCLE; t += 0.5) {
+      const m = currentMotion(t, 0, p);
+      assert.ok(Math.abs(m.angle) < 0.60, 'storm sweep left the safe arc');
+      assert.ok(m.scale > 0.9 && m.scale < 1.1, 'storm swell left the safe range');
+      assert.ok(Math.abs(m.heave) <= 0.09, 'storm heave left the safe range');
+      assert.ok(Math.abs(m.shear) < 0.12, 'storm wring left the safe range');
+    }
   }
 });
 

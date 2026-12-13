@@ -1,5 +1,5 @@
 /* ==========================================================================
-   V4.6.6 · WEATHER ENGINE — LIQUID SCULPTURE
+   V4.6.7 · WEATHER ENGINE — LIVING WATER
    One controlled Three.js/WebGL2 renderer for the cover installation.
    Layers: env IBL, deep-space backdrop, weak-reflection floor,
    chrome orbital rings at distinct inclinations, a smoked-glass shell,
@@ -10,10 +10,10 @@
    No external assets: every texture and every vertex is procedural.
    ========================================================================== */
 
-import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=466';
-import { PostPipeline } from './post.js?v=466';
-import * as SH from './shaders.js?v=466';
-import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=466';
+import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=468';
+import { PostPipeline } from './post.js?v=468';
+import * as SH from './shaders.js?v=468';
+import { weatherForm, sculptureShape, hash1, vnoise, MOTION_CYCLE } from './form.js?v=468';
 
 const THREE_SOURCES = [
   'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',
@@ -483,8 +483,9 @@ export class WeatherEngine {
     // One open glass arc + one shard. No closed bubble: the shell is a veil
     // behind the blades that only catches the silhouette.
     const shellMat = base;
-    shellMat.uniforms.uOpacity.value = 0.30;
-    shellMat.userData.baseOpacity = 0.30;
+    /* V4.6.7: the shell is a silhouette cue only; at 0.30 it veiled the water */
+    shellMat.uniforms.uOpacity.value = 0.16;
+    shellMat.userData.baseOpacity = 0.16;
     this.glassMats.push(shellMat);
     const shell = new THREE.Mesh(
       new THREE.SphereGeometry(1.92, 48, 28, Math.PI * 0.14, Math.PI * 0.92, Math.PI * 0.30, Math.PI * 0.58),
@@ -495,7 +496,7 @@ export class WeatherEngine {
     this.world.add(shell);
 
     const shards = [
-      [1.62, 40, 26, 0.2, 1.25, 0.45, 0.85, 0.25, 2.3, 0.3, 0.26]
+      [1.62, 40, 26, 0.2, 1.25, 0.45, 0.85, 0.25, 2.3, 0.3, 0.12]
     ];
     shards.forEach((s) => {
       const mat = base.clone();
@@ -541,11 +542,12 @@ export class WeatherEngine {
       vertexShader: SH.fluidVert,
       fragmentShader: SH.fluidFrag,
       side: THREE.DoubleSide,
-      /* Translucent film: the sheets must read through one another. Nothing
-         writes depth here, and the mesh draws before the fog/particle layers,
-         so the layered order inside the piece stays stable. */
+      /* V4.6.7: the film writes depth. With three stacked sheets and no depth
+         write, every seam blended again and again and the piece turned milky;
+         writing depth gives real occlusion — the near current hides the far
+         one — while the fragment alpha keeps thin rims clear. */
       transparent: true,
-      depthWrite: false,
+      depthWrite: true,
       uniforms: {
         uTime: { value: 0 },
         uMorph: { value: this._morph },
@@ -567,11 +569,14 @@ export class WeatherEngine {
         uFocus: { value: 0 },
         uWet: { value: 0 },
         uCloud: { value: 0.5 },
-        /* per-current motion: sway (rad), rate (Hz), phase, breath, direction */
-        uSway: { value: new THREE.Vector3(0.09, 0.06, 0.10) },
-        uRate: { value: new THREE.Vector3(0.047, 0.068, 0.039) },
-        uPhase: { value: new THREE.Vector3(0, 2.1, 4.3) },
-        uBreath: { value: new THREE.Vector3(1.05, 0.82, 1.28) },
+        /* per-current motion: harmonic, amplitude (rad), phase, breath, heave,
+           flow direction. 16 s cycle, integer harmonics (see form.js). */
+        uCycle: { value: MOTION_CYCLE },
+        uHarm: { value: new THREE.Vector3(1, 2, 3) },
+        uAmp: { value: new THREE.Vector3(0.26, 0.20, 0.30) },
+        uCycPhase: { value: new THREE.Vector3(0, TAU / 3, (TAU * 2) / 3) },
+        uBreath: { value: new THREE.Vector3(1.0, 1.15, 0.9) },
+        uHeave: { value: new THREE.Vector3(1.0, 0.75, 1.25) },
         uFlowDir: { value: new THREE.Vector3(1, -1, 1) }
       }
     });
@@ -861,7 +866,7 @@ export class WeatherEngine {
         uFocus: { value: 0 }
       }
     });
-    this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18, 3), this.coreMat);
+    this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 3), this.coreMat);
     this.core.position.y = 0.05;
     this.core.renderOrder = 12;
     this.world.add(this.core);
@@ -876,7 +881,7 @@ export class WeatherEngine {
     });
     this.glow = new THREE.Sprite(this.glowMat);
     this.glow.position.y = 0.05;
-    this.glow.scale.setScalar(1.55);
+    this.glow.scale.setScalar(1.25);
     this.glow.renderOrder = 9;
     this.world.add(this.glow);
   }
@@ -1171,10 +1176,11 @@ export class WeatherEngine {
       fu.uHaze.value = this.hazeN;
       fu.uWet.value = wf.wetN;
       fu.uCloud.value = wf.cloudN;
-      fu.uSway.value.set(shape[0].sway, shape[1].sway, shape[2].sway);
-      fu.uRate.value.set(shape[0].rate, shape[1].rate, shape[2].rate);
-      fu.uPhase.value.set(shape[0].movePhase, shape[1].movePhase, shape[2].movePhase);
+      fu.uHarm.value.set(shape[0].harm, shape[1].harm, shape[2].harm);
+      fu.uAmp.value.set(shape[0].amp, shape[1].amp, shape[2].amp);
+      fu.uCycPhase.value.set(shape[0].cycPhase, shape[1].cycPhase, shape[2].cycPhase);
       fu.uBreath.value.set(shape[0].breath, shape[1].breath, shape[2].breath);
+      fu.uHeave.value.set(shape[0].heave, shape[1].heave, shape[2].heave);
       fu.uFlowDir.value.set(shape[0].flow, shape[1].flow, shape[2].flow);
     }
     if (this.fiberMat) {
@@ -1198,7 +1204,7 @@ export class WeatherEngine {
     }
     if (this.glowMat) {
       this.glowMat.color.copy(tint);
-      this._glowBaseOpacity = 0.12 * form.core * (0.86 + 0.26 * (this.tempWarm * 0.5 + 0.5));
+      this._glowBaseOpacity = 0.075 * form.core * (0.86 + 0.26 * (this.tempWarm * 0.5 + 0.5));
       this.glowMat.opacity = this._glowBaseOpacity;
     }
     if (this.glassMats) {
@@ -1523,8 +1529,9 @@ export class WeatherEngine {
       this.ringGroup.rotation.y = Math.sin(time * 0.09) * 0.08 + this.pt.x * 0.03;
       this.ringGroup.rotation.x = 0.06 + Math.sin(time * 0.07) * 0.014 - this.pt.y * 0.014;
       this.ringGroup.scale.setScalar(0.94 + 0.06 * orbitIn);
-      this.metalMat.opacity = orbitIn * 0.92;
-      this.accentRingMat.opacity = orbitIn * 0.50;
+      /* V4.6.7: the rails are a frame for the water, not a second subject */
+      this.metalMat.opacity = orbitIn * 0.46;
+      this.accentRingMat.opacity = orbitIn * 0.26;
     }
     if (this.core) {
       const beat = 1 + Math.sin(time * 1.9) * 0.035;

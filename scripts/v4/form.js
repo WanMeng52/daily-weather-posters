@@ -122,21 +122,61 @@ const RIBBONS = [
   { r: 1.06, width: 0.44, roll: 1.34, roll0: 0.13, scoop: 0.46, ph: (TAU * 2) / 3, tone: 0.58, waist: 0.91, flare: 0.21, warp: 0.80 }
 ];
 
-/* Each current moves on its own clock: amplitude (rad), frequency (Hz), phase,
-   breathing weight and the direction its local surface pattern travels.
-   Different rates, bounded amplitudes: the sheets drift against each other but
-   never braid or collide. */
+/* V4.6.7 · LIVING WATER
+   Every current runs on one 16 s cycle, at its own integer harmonic (1 / 2 / 3)
+   and its own phase. Integer harmonics mean the whole piece closes the loop
+   exactly every 16 s: no drift, no snap at the seam. Amplitude is in radians of
+   azimuth — large enough to read at cover distance, still far below the 120°
+   that separates the sheets. */
+export const MOTION_CYCLE = 16;
 const MOTION = [
-  { sway: 0.090, rate: 0.047, phase: 0.00, breath: 1.05, flow: 1.0 },
-  { sway: 0.062, rate: 0.068, phase: 2.10, breath: 0.82, flow: -1.0 },
-  { sway: 0.108, rate: 0.039, phase: 4.30, breath: 1.28, flow: 1.0 }
+  { harm: 1, amp: 0.26, phase: 0.00, breath: 1.00, heave: 1.00, flow: 1 },
+  { harm: 2, amp: 0.20, phase: TAU / 3, breath: 1.15, heave: 0.75, flow: -1 },
+  { harm: 3, amp: 0.30, phase: (TAU * 2) / 3, breath: 0.90, heave: 1.25, flow: 1 }
 ];
+
+/**
+ * The autonomous motion law of one current at time t (seconds).
+ * Deliberately pure so the test suite can prove the cycle closes, that the
+ * three currents differ, and that nothing leaves its bounds. The vertex
+ * shader implements exactly these expressions against the same uniforms.
+ */
+export function currentMotion(t, i, motion) {
+  const M = motion || MOTION[((i % 3) + 3) % 3];
+  const w = (TAU * t) / MOTION_CYCLE * M.harm + M.phase;
+  return {
+    /* the sheet sweeps around the shared axis, faster on one flank */
+    angle: M.amp * (Math.sin(w) + 0.35 * Math.sin(2 * w + 1.10)),
+    /* the whole sheet swells and settles */
+    scale: 1 + 0.060 * M.breath * Math.sin(2 * w + 0.40),
+    /* a shallow vertical ride, never enough to drift off the axis */
+    heave: 0.055 * M.heave * Math.sin(w + 1.70),
+    /* a per-height twist: the sheet wrings while it flows */
+    shear: 0.085 * Math.sin(w),
+    flow: M.flow,
+    harm: M.harm
+  };
+}
+
+/** A motion identity resolved for the live weather (used by the shaders). */
+export function motionProfile(i, form) {
+  const M = MOTION[i];
+  const f = form || weatherForm({});
+  return {
+    harm: M.harm,
+    amp: M.amp * (0.90 + f.windN * 0.30),
+    phase: M.phase,
+    breath: M.breath * (0.90 + f.humN * 0.35),
+    heave: M.heave * (0.85 + f.wetN * 0.30),
+    flow: M.flow
+  };
+}
 
 /** Continuous form → the three-ribbon helix table consumed by the builder. */
 export function sculptureShape(form) {
   const f = form || weatherForm({});
   return RIBBONS.map((L, i) => {
-    const M = MOTION[i];
+    const M = motionProfile(i, f);
     return {
       radius: L.r * f.volume,
       height: HELIX_HEIGHT * (0.99 + f.cloudN * 0.02 + f.wetN * 0.01),
@@ -154,10 +194,11 @@ export function sculptureShape(form) {
       seed: L.ph * 1.7 + i * 0.613,
       tone: L.tone,
       /* independent current identity, gently modulated by the live weather */
-      sway: M.sway * (0.90 + f.windN * 0.35),
-      rate: M.rate * (0.88 + f.wetN * 0.40),
-      movePhase: M.phase,
-      breath: M.breath * (0.90 + f.cloudN * 0.20),
+      harm: M.harm,
+      amp: M.amp,
+      cycPhase: M.phase,
+      breath: M.breath,
+      heave: M.heave,
       flow: M.flow
     };
   });
