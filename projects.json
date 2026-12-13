@@ -35,6 +35,18 @@
       }
     },
     {
+      "id": "qingjiang-tokens",
+      "title": { "zh": "清江信物", "en": "TOKENS OF QINGJIANG" },
+      "category": { "zh": "影像 / AIGC 短片", "en": "MOVING IMAGE / AIGC FILM" },
+      "discipline": "moving",
+      "image": "assets/projects/qingjiang-tokens/cover.webp",
+      "link": "project.html?slug=qingjiang-tokens",
+      "desc": {
+        "zh": "三件信物，一条回家的路。阿沅沿清江走过老城、飞拉达、索道与浅滩，在崖壁与江水之间，把母亲留下的记忆重新拾起。",
+        "en": "Three keepsakes, one road home. Along the Qingjiang, A Yuan moves through the old town, a via ferrata, a cable car and the shallows — gathering the memories her mother left behind."
+      }
+    },
+    {
       "id": "light-ring",
       "title": { "zh": "光溯环厦", "en": "LIGHT TRACES THE RING OF BUILDING" },
       "category": { "zh": "建筑 / 空间设计", "en": "ARCHITECTURE / SPATIAL DESIGN" },

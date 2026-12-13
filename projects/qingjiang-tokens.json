@@ -1,0 +1,376 @@
+{
+  "schema": "hj-form-project/1",
+  "kind": "film",
+  "slug": "qingjiang-tokens",
+  "featured": false,
+  "title": { "zh": "清江信物", "en": "TOKENS OF QINGJIANG" },
+  "kicker": { "zh": "影像 / AIGC 短片 · 恩施", "en": "MOVING IMAGE / AIGC SHORT · ENSHI" },
+  "heroEn": "TOKENS OF QINGJIANG · 04:04",
+  "code": "QJ-01 / TOKENS",
+  "year": "2026",
+  "duration": "04:04",
+  "durationSeconds": 244.4,
+  "category": { "zh": "影像 / AIGC 短片", "en": "MOVING IMAGE / AIGC FILM" },
+  "format": "960 × 544",
+  "audio": "STEREO",
+  "status": { "zh": "成片", "en": "COMPLETED" },
+  "lead": {
+    "zh": "三件信物，一条回家的路。阿沅沿清江走过老城、飞拉达、索道与浅滩，在崖壁与江水之间，把母亲留下的记忆重新拾起。",
+    "en": "Three keepsakes, one road home. Along the Qingjiang, A Yuan moves through the old town, a via ferrata, a cable car and the shallows — gathering the memories her mother left behind."
+  },
+  "hero": {
+    "image": "assets/projects/qingjiang-tokens/hero.webp",
+    "width": 1600,
+    "height": 1143,
+    "alt": {
+      "zh": "阿沅站在清江峡谷前，远处缆车穿过云雾 / A Yuan before the Qingjiang gorge, a cable car passing through mist",
+      "en": "A Yuan before the Qingjiang gorge, a cable car passing through mist"
+    },
+    "position": "50% 32%"
+  },
+  "cover": "assets/projects/qingjiang-tokens/cover.webp",
+  "video": {
+    "src": "assets/projects/qingjiang-tokens/video/qingjiang-tokens-960.mp4",
+    "poster": "assets/projects/qingjiang-tokens/video-poster.webp",
+    "width": 960,
+    "height": 544
+  },
+  "palette": [
+    { "name": { "zh": "江雾蓝", "en": "RIVER MIST" }, "hex": "#1C2A33" },
+    { "name": { "zh": "崖壁灰", "en": "CLIFF GREY" }, "hex": "#6E7F7B" },
+    { "name": { "zh": "织锦红", "en": "BROCADE RED" }, "hex": "#8E2F26" },
+    { "name": { "zh": "土豆金", "en": "POTATO GOLD" }, "hex": "#C79A4F" }
+  ],
+  "chapters": [
+    {
+      "no": "01",
+      "en": "RETURN",
+      "start": "00:00",
+      "end": "00:38",
+      "time": 0,
+      "image": "assets/projects/qingjiang-tokens/still-town.webp",
+      "width": 960,
+      "height": 544,
+      "title": { "zh": "归乡", "en": "RETURN" },
+      "body": {
+        "zh": "恩施老城与织锦店。阿沅与朋友走进挂着「西兰卡普」招牌的铺子，土家阿婆把一张泛黄纸条塞给她：背面用红笔圈出飞拉达、索道、蝴蝶崖。",
+        "en": "The old town of Enshi and a brocade shop. A Tujia grandmother presses a yellowed note into A Yuan's hand — on its back, three places circled in red: the via ferrata, the cable car, Butterfly Cliff."
+      }
+    },
+    {
+      "no": "02",
+      "en": "VIA FERRATA",
+      "start": "00:38",
+      "end": "01:06",
+      "time": 38,
+      "image": "assets/projects/qingjiang-tokens/still-ferrata.webp",
+      "width": 960,
+      "height": 544,
+      "title": { "zh": "飞拉达", "en": "VIA FERRATA" },
+      "body": {
+        "zh": "清江峡谷的崖壁钢索上，阿沅在紧张与犹豫中继续向上。岩缝里的竹筒中，她找到第一件信物——蝴蝶银锁片，阳光在金属上炸开成一枚星芒。",
+        "en": "On the steel route above the Qingjiang gorge, A Yuan climbs through fear and hesitation. Inside a bamboo tube wedged in the rock she finds the first keepsake — a butterfly silver pendant, sunlight bursting across it."
+      }
+    },
+    {
+      "no": "03",
+      "en": "CABLE CAR",
+      "start": "01:06",
+      "end": "01:45",
+      "time": 66,
+      "image": "assets/projects/qingjiang-tokens/still-cablecar.webp",
+      "width": 960,
+      "height": 544,
+      "title": { "zh": "索道", "en": "CABLE CAR" },
+      "body": {
+        "zh": "红白轿厢驶出站台，第一人称视角悬在江面之上，白雾从山谷涌入。轿厢骤停，阿沅从地板缝里抠出密封袋，里面是一块黑底红纹、白蝶展翅的织锦碎片。",
+        "en": "A red-and-white cabin leaves the station; a first-person view hangs above the river as mist pours into the valley. The cabin jerks to a stop. From a floor seam A Yuan pulls a sealed bag holding a fragment of black brocade, patterned in red with a white butterfly."
+      }
+    },
+    {
+      "no": "04",
+      "en": "SHALLOWS",
+      "start": "01:45",
+      "end": "02:15",
+      "time": 105,
+      "image": "assets/projects/qingjiang-tokens/still-shallows.webp",
+      "width": 960,
+      "height": 544,
+      "title": { "zh": "浅滩", "en": "SHALLOWS" },
+      "body": {
+        "zh": "摩托艇穿过江面抵达蝴蝶崖，阿沅在浅滩水中摸到第三件信物——一枚铜绿斑驳的铜扣。低机位仰拍中，飞瀑前展开一道完整的彩虹。",
+        "en": "A motorboat carries A Yuan across the river to Butterfly Cliff, where her hand finds the third keepsake in the shallows — a green-bronze button. From a low angle, a full rainbow opens before the waterfall."
+      }
+    },
+    {
+      "no": "05",
+      "en": "POTATO SLOPE",
+      "start": "02:15",
+      "end": "04:04",
+      "time": 135,
+      "image": "assets/projects/qingjiang-tokens/still-field.webp",
+      "width": 960,
+      "height": 544,
+      "title": { "zh": "土豆坡", "en": "POTATO SLOPE" },
+      "body": {
+        "zh": "老岩面前摆着三颗烤土豆和一个牛皮纸信封。三件信物并排：银锁片、织锦、铜扣。母亲的信在画外音里读完——「不是要你找到我，是要你找到回家的路。」阿沅咬下烤土豆，与外公认出彼此。",
+        "en": "Three baked potatoes and a kraft envelope lie before Lao Yan. The three keepsakes are placed side by side: the silver pendant, the brocade, the bronze button. The mother's letter plays in voice-over — “I did not want you to find me; I wanted you to find the way home.” A Yuan bites into a potato, and the two finally recognise each other."
+      }
+    }
+  ],
+  "characters": [
+    {
+      "id": "ayuan",
+      "image": "assets/projects/qingjiang-tokens/char-ayuan.webp",
+      "name": { "zh": "阿沅", "en": "A YUAN" },
+      "role": { "zh": "主角 / PROTAGONIST", "en": "PROTAGONIST" },
+      "meta": {
+        "zh": "归乡的年轻女性。脖颈旧疤与蝴蝶纹样呼应；沿三处地点找回信物，也找回与外公认出的路。",
+        "en": "A young woman returning home. An old scar at her neck rhymes with the butterfly motif; three locations return the keepsakes, and the road back to her grandfather."
+      },
+      "shape": "tall"
+    },
+    {
+      "id": "friend",
+      "image": "assets/projects/qingjiang-tokens/char-friend.webp",
+      "name": { "zh": "朋友", "en": "FRIEND" },
+      "role": { "zh": "同行者 / COMPANION", "en": "COMPANION" },
+      "meta": {
+        "zh": "陪阿沅走进老城与山路的人。用日常对话推动她继续前行，也让这段寻访不至于变成独白。",
+        "en": "The friend who walks with A Yuan through the old town and the mountain paths, pushing her forward through ordinary conversation."
+      },
+      "shape": "wide"
+    },
+    {
+      "id": "laoyan",
+      "image": "assets/projects/qingjiang-tokens/char-laoyan.webp",
+      "name": { "zh": "老岩", "en": "LAO YAN" },
+      "role": { "zh": "外公 / GRANDFATHER", "en": "GRANDFATHER" },
+      "meta": {
+        "zh": "独居清江边土豆坡的老人。削土豆、烤土豆，守着女儿留下的信，也守着崖边的那条回家的路。",
+        "en": "An old man living alone on the potato slope above the Qingjiang. He peels and bakes potatoes, keeps his daughter's letter, and waits at the cliff edge."
+      },
+      "shape": "wide"
+    },
+    {
+      "id": "driver",
+      "image": "assets/projects/qingjiang-tokens/char-driver.webp",
+      "name": { "zh": "驾驶员", "en": "DRIVER" },
+      "role": { "zh": "摩托艇驾驶员 / BOAT DRIVER", "en": "BOAT DRIVER" },
+      "meta": {
+        "zh": "载阿沅穿过清江水面、抵达蝴蝶崖浅滩的驾驶员。沉默、利落，是这段水路唯一的引路人。",
+        "en": "The driver who carries A Yuan across the Qingjiang to the shallows of Butterfly Cliff — silent, efficient, the only guide on this water road."
+      },
+      "shape": "wide"
+    }
+  ],
+  "posters": [
+    {
+      "image": "assets/projects/qingjiang-tokens/hero.webp",
+      "caption": {
+        "zh": "主视觉 · 阿沅与跨江索道 / KEY VISUAL — A YUAN & THE CABLE CAR",
+        "en": "KEY VISUAL — A YUAN & THE CABLE CAR"
+      },
+      "alt": {
+        "zh": "阿沅侧脸望向峡谷与缆车 / A Yuan in profile, looking toward the gorge and cable car",
+        "en": "A Yuan in profile, looking toward the gorge and cable car"
+      }
+    },
+    {
+      "image": "assets/projects/qingjiang-tokens/token-silver.webp",
+      "caption": {
+        "zh": "信物一 · 银锁片 / TOKEN 01 — SILVER PENDANT",
+        "en": "TOKEN 01 — SILVER PENDANT"
+      },
+      "alt": {
+        "zh": "飞瀑与山雾前的蝴蝶银锁片 / A butterfly silver pendant before a waterfall and mountain mist",
+        "en": "A butterfly silver pendant before a waterfall and mountain mist"
+      }
+    },
+    {
+      "image": "assets/projects/qingjiang-tokens/token-brocade.webp",
+      "caption": {
+        "zh": "信物二 · 西兰卡普织锦 / TOKEN 02 — XILANKAPU BROCADE",
+        "en": "TOKEN 02 — XILANKAPU BROCADE"
+      },
+      "alt": {
+        "zh": "黑底红纹白蝶的西兰卡普织锦 / Xilankapu brocade with a white butterfly on black and red",
+        "en": "Xilankapu brocade with a white butterfly on black and red"
+      }
+    },
+    {
+      "image": "assets/projects/qingjiang-tokens/token-bronze.webp",
+      "caption": {
+        "zh": "信物三 · 苗纹铜扣 / TOKEN 03 — BRONZE BUTTON",
+        "en": "TOKEN 03 — BRONZE BUTTON"
+      },
+      "alt": {
+        "zh": "峡谷岩石上的铜绿苗纹铜扣 / A green-bronze button with Miao patterns on gorge rock",
+        "en": "A green-bronze button with Miao patterns on gorge rock"
+      }
+    }
+  ],
+  "storyboard": [
+    {
+      "image": "assets/projects/qingjiang-tokens/storyboard-1.webp",
+      "caption": { "zh": "分镜板 01 · 九宫格镜头预览", "en": "STORYBOARD 01 — NINE-FRAME PREVIEW" },
+      "alt": { "zh": "分镜板 01，九宫格镜头", "en": "Storyboard 01, nine frames" }
+    },
+    {
+      "image": "assets/projects/qingjiang-tokens/storyboard-2.webp",
+      "caption": { "zh": "分镜板 02 · 九宫格镜头预览", "en": "STORYBOARD 02 — NINE-FRAME PREVIEW" },
+      "alt": { "zh": "分镜板 02，九宫格镜头", "en": "Storyboard 02, nine frames" }
+    },
+    {
+      "image": "assets/projects/qingjiang-tokens/storyboard-3.webp",
+      "caption": { "zh": "分镜板 03 · 九宫格镜头预览", "en": "STORYBOARD 03 — NINE-FRAME PREVIEW" },
+      "alt": { "zh": "分镜板 03，九宫格镜头", "en": "Storyboard 03, nine frames" }
+    },
+    {
+      "image": "assets/projects/qingjiang-tokens/storyboard-4.webp",
+      "caption": { "zh": "分镜板 04 · 九宫格镜头预览", "en": "STORYBOARD 04 — NINE-FRAME PREVIEW" },
+      "alt": { "zh": "分镜板 04，九宫格镜头", "en": "Storyboard 04, nine frames" }
+    },
+    {
+      "image": "assets/projects/qingjiang-tokens/storyboard-5.webp",
+      "caption": { "zh": "分镜板 05 · 九宫格镜头预览", "en": "STORYBOARD 05 — NINE-FRAME PREVIEW" },
+      "alt": { "zh": "分镜板 05，九宫格镜头", "en": "Storyboard 05, nine frames" }
+    },
+    {
+      "image": "assets/projects/qingjiang-tokens/storyboard-6.webp",
+      "caption": { "zh": "分镜板 06 · 九宫格镜头预览", "en": "STORYBOARD 06 — NINE-FRAME PREVIEW" },
+      "alt": { "zh": "分镜板 06，九宫格镜头", "en": "Storyboard 06, nine frames" }
+    },
+    {
+      "image": "assets/projects/qingjiang-tokens/storyboard-7.webp",
+      "caption": { "zh": "分镜板 07 · 九宫格镜头预览", "en": "STORYBOARD 07 — NINE-FRAME PREVIEW" },
+      "alt": { "zh": "分镜板 07，九宫格镜头", "en": "Storyboard 07, nine frames" }
+    }
+  ],
+  "tools": [],
+  "process": [
+    {
+      "no": "A",
+      "title": { "zh": "剧本与地域", "en": "SCRIPT & PLACE" },
+      "body": {
+        "zh": "17 组分镜合并为五幕；以恩施清江、蝴蝶崖、西兰卡普与土家织锦为真实地域和文化依据。",
+        "en": "Seventeen storyboard groups resolved into five acts, grounded in the real landscape and culture of Enshi, Butterfly Cliff and Xilankapu weaving."
+      }
+    },
+    {
+      "no": "B",
+      "title": { "zh": "视觉设定", "en": "VISUAL BIBLE" },
+      "body": {
+        "zh": "统一 16:9 超写实电影质感；为四位人物建立三视图、表情系统与服装细节，锁定跨镜头一致性。",
+        "en": "A single 16:9 hyper-real cinematic language; turnarounds, expression systems and costume details for four characters keep them consistent across shots."
+      }
+    },
+    {
+      "no": "C",
+      "title": { "zh": "镜头生成", "en": "SHOT GENERATION" },
+      "body": {
+        "zh": "按组分镜逐镜生成，控制焦段、光线与雾、水、崖壁的质感，保持山水人文电影美学。",
+        "en": "Shot-by-shot generation with controlled focal lengths, light, mist, water and rock texture, holding the landscape-humanist film aesthetic."
+      }
+    },
+    {
+      "no": "D",
+      "title": { "zh": "剪辑与声音", "en": "EDIT & SOUND" },
+      "body": {
+        "zh": "按五幕结构剪辑；对白、山风、江水与脚步声建立空间，保留成片原有节奏。",
+        "en": "Cut to the five-act structure; dialogue, mountain wind, river water and footsteps build the space and keep the film's original rhythm."
+      }
+    },
+    {
+      "no": "E",
+      "title": { "zh": "网页策展", "en": "WEB CURATION" },
+      "body": {
+        "zh": "从原始海报、角色设定与分镜截图中裁切发行图像；成片按 960×544 原规格发布，不重压缩、不提升分辨率。",
+        "en": "Release images are cropped from the original posters, character sheets and storyboard screenshots; the film is published at its native 960×544 without recompression or upscaling."
+      }
+    }
+  ],
+  "copy": {
+    "screenSub": { "zh": "完整影片 · 04:04", "en": "FULL FILM · 04:04" },
+    "world": {
+      "nav": { "zh": "地域", "en": "PLACE" },
+      "title": { "zh": "清江、崖壁与土豆坡", "en": "A LANDSCAPE OF RETURN" },
+      "en": "LANDSCAPE & CULTURAL CONTEXT",
+      "lead": {
+        "zh": "故事发生在恩施清江流域：老城、飞拉达崖壁、跨江索道、蝴蝶崖与江边土豆坡。",
+        "en": "The film unfolds along the Qingjiang in Enshi: the old town, the via ferrata cliffs, the river cable car, Butterfly Cliff and a potato slope above the water."
+      },
+      "body": [
+        {
+          "zh": "恩施清江流域是土家族聚居地。老城的青瓦坡顶、跨江索道、崖壁钢索与江边洋芋地，共同构成阿沅回乡的现实路径。",
+          "en": "The Qingjiang valley is Tujia country. Grey-tiled roofs in the old town, the river cable car, the steel route on the cliffs and the potato fields by the water form A Yuan's real route home."
+        },
+        {
+          "zh": "西兰卡普（土家织锦）的蝴蝶纹样贯穿全片：银锁片、织锦碎片、铜扣三件信物，对应飞拉达、索道、蝴蝶崖三处地点。",
+          "en": "The butterfly motif of Xilankapu — Tujia brocade — runs through the film. Three keepsakes, a silver pendant, a brocade fragment and a bronze button, correspond to the via ferrata, the cable car and Butterfly Cliff."
+        },
+        {
+          "zh": "影片用山雾、江水、索道与崖壁建立空间，把“寻找”拍成一次缓慢的归乡；最终的落点不是奇观，而是崖边的一顿烤土豆。",
+          "en": "Mist, river, cable car and cliff build the space; the search becomes a slow homecoming. Its destination is not a spectacle but a meal of baked potatoes at the cliff edge."
+        }
+      ],
+      "quote": {
+        "zh": "蝴蝶飞再远……也记得回来的路。",
+        "en": "However far the butterfly flies, it remembers the way home."
+      },
+      "image": "assets/projects/qingjiang-tokens/still-cliff.webp",
+      "alt": {
+        "zh": "阿沅站在蝴蝶崖飞瀑前 / A Yuan before the waterfall at Butterfly Cliff",
+        "en": "A Yuan before the waterfall at Butterfly Cliff"
+      },
+      "width": 766,
+      "height": 435,
+      "fig": { "zh": "蝴蝶崖 · 成片截帧", "en": "BUTTERFLY CLIFF — FILM STILL" },
+      "scene": "SCENE 04"
+    },
+    "story": {
+      "nav": { "zh": "五幕", "en": "ACTS" },
+      "title": { "zh": "一条回家的路", "en": "THE ROAD HOME" },
+      "en": "FIVE ACTS · CALIBRATED TO 04:04",
+      "lead": {
+        "zh": "分镜表共 17 组，按五幕结构组织；页面时间码以实际成片 04:04 换算，点击可跳转至对应片段。",
+        "en": "Seventeen storyboard groups, organised into five acts. Timecodes are scaled to the actual 04:04 runtime; click to jump to the corresponding passage."
+      }
+    },
+    "characters": {
+      "nav": { "zh": "人物", "en": "CAST" },
+      "title": { "zh": "四个人物，一条江", "en": "FOUR PEOPLE, ONE RIVER" },
+      "en": "CHARACTERS & CONTINUITY",
+      "lead": {
+        "zh": "角色以三视图、表情系统与服装细节建立连续性；织锦店的阿婆承担纸条与线索的叙事功能，不另设人物卡。",
+        "en": "Turnarounds, expression systems and costume details keep the cast continuous. The grandmother at the brocade shop carries the note and the clue, and has no separate character card."
+      }
+    },
+    "posters": {
+      "nav": { "zh": "信物", "en": "TOKENS" },
+      "title": { "zh": "三件信物与主视觉", "en": "THREE TOKENS, ONE KEY VISUAL" },
+      "en": "KEY ART & TOKENS",
+      "lead": {
+        "zh": "三件信物对应三处地点；页面图像取自原始海报的视觉区，旧题字与生成水印未纳入发行版本。",
+        "en": "Three keepsakes for three locations. Release images are cropped from the visual area of the original posters; the old title typography and generation watermark are not included."
+      }
+    },
+    "process": {
+      "nav": { "zh": "过程", "en": "PROCESS" },
+      "title": { "zh": "从分镜到成片", "en": "FROM STORYBOARD TO FILM" },
+      "en": "PROCESS & METHOD",
+      "lead": {
+        "zh": "AIGC 不是一次生成，而是一套可重复的导演方法：统一规格、拆分镜头、锁定人物，再用剪辑把情绪接起来。",
+        "en": "AIGC is not a single generation but a repeatable directorial method: fix the format, break down the shots, lock the characters, then edit the emotion together."
+      }
+    },
+    "creditA": {
+      "zh": "影片、角色设定、分镜与海报由 HJ.FORM 创作。本页图片取自原始海报、角色设定与分镜截图，未另行生成。",
+      "en": "Film, character design, storyboard and posters by HJ.FORM. Images on this page are cropped from the original posters, character sheets and storyboard screenshots; no new imagery was generated."
+    },
+    "creditB": {
+      "zh": "作品信息以最新设计文档与成片为准；原始素材保持只读，网页图像仅作裁切与 WebP 压缩。",
+      "en": "Project information follows the latest design document and the finished film. Original materials remain read-only; web images are only cropped and WebP-compressed."
+    }
+  }
+}

@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="styles/v41.css?v=453">
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
 <link rel="stylesheet" href="styles/brand.css?v=600">
-<link rel="stylesheet" href="styles/project.css?v=602">
+<link rel="stylesheet" href="styles/project.css?v=603">
 <link rel="stylesheet" href="styles/cursor.css">
 <script src="scripts/i18n.js?v=602" defer></script>
 <script src="scripts/site-nav.js?v=601" defer></script>
@@ -86,7 +86,7 @@
     <div class="case-wrap">
       <div class="case-screen__head">
         <h2 id="screening-title"><span>01</span><span data-i18n="seed_screen">放映</span></h2>
-        <span class="case-mono" data-i18n="seed_screen_sub">完整影片 · 02:56</span>
+        <span class="case-mono" id="screen-sub" data-i18n="seed_screen_sub">完整影片 · 02:56</span>
       </div>
 
       <div class="player" id="player">
@@ -155,24 +155,24 @@
   <section class="case-sec" id="world" aria-labelledby="world-title">
     <div class="case-wrap">
       <div class="case-sec__grid">
-        <div class="case-sec__no case-mono"><span>02</span><span data-i18n="seed_nav_world">世界观</span></div>
+        <div class="case-sec__no case-mono"><span>02</span><span id="world-nav" data-i18n="seed_nav_world">世界观</span></div>
         <div>
           <div class="case-sec__head">
-            <h2 id="world-title"><span data-i18n="seed_world_title">末世的另一种解法</span><em>WORLDVIEW &amp; DESIGN CONCEPT</em></h2>
-            <p class="case-sec__lead" data-i18n="seed_world_lead">把宏大的文明危机，压缩成一次安静而具体的播种行为。</p>
+            <h2 id="world-title"><span id="world-title-text" data-i18n="seed_world_title">末世的另一种解法</span><em id="world-title-en">WORLDVIEW &amp; DESIGN CONCEPT</em></h2>
+            <p class="case-sec__lead" id="world-lead" data-i18n="seed_world_lead">把宏大的文明危机，压缩成一次安静而具体的播种行为。</p>
           </div>
 
           <div class="case-world">
             <div class="case-prose">
-              <p data-i18n="seed_world_p1">公元 2437 年，地球生态崩溃。人类启动「方舟计划」，把最后一批生态样本送入深空。最后一艘方舟 A-73 在宇宙中断裂，生态维护机器人 M0 坠落到一颗荒芜星球。</p>
-              <p data-i18n="seed_world_p2">它只剩 7% 能源，和一具银色保险箱。箱中没有拯救文明的技术，只有一粒普通的种子。</p>
-              <p data-i18n="seed_world_p3">影片把宏大的末世压缩为一次安静的播种：不依赖激烈冲突，而由机械动作、光线变化与环境声建立情感。科技在此既非救世主，也非反派，它只是把「继续生长」这件事，替人类做完。</p>
-              <blockquote class="case-quote" data-i18n="seed_tagline">文明延续的秘密，不是征服宇宙，而是让生命继续生长。</blockquote>
+              <p id="world-p1" data-i18n="seed_world_p1">公元 2437 年，地球生态崩溃。人类启动「方舟计划」，把最后一批生态样本送入深空。最后一艘方舟 A-73 在宇宙中断裂，生态维护机器人 M0 坠落到一颗荒芜星球。</p>
+              <p id="world-p2" data-i18n="seed_world_p2">它只剩 7% 能源，和一具银色保险箱。箱中没有拯救文明的技术，只有一粒普通的种子。</p>
+              <p id="world-p3" data-i18n="seed_world_p3">影片把宏大的末世压缩为一次安静的播种：不依赖激烈冲突，而由机械动作、光线变化与环境声建立情感。科技在此既非救世主，也非反派，它只是把「继续生长」这件事，替人类做完。</p>
+              <blockquote class="case-quote" id="world-quote" data-i18n="seed_tagline">文明延续的秘密，不是征服宇宙，而是让生命继续生长。</blockquote>
             </div>
             <div>
               <figure class="case-figure">
                 <img id="world-image" src="assets/projects/the-last-seed/scene-wreck.webp" alt="方舟残骸中的 M0 / M0 inside the ark wreck" width="1600" height="900" loading="lazy" decoding="async">
-                <figcaption><span data-i18n="seed_world_fig">方舟残骸 / THE WRECK</span><span translate="no">SCENE 03</span></figcaption>
+                <figcaption><span id="world-fig" data-i18n="seed_world_fig">方舟残骸 / THE WRECK</span><span translate="no" id="world-scene">SCENE 03</span></figcaption>
               </figure>
               <div class="case-palette" id="case-palette" aria-label="视觉基调 / Tonal palette"></div>
             </div>
@@ -186,11 +186,11 @@
   <section class="case-sec" id="story" aria-labelledby="story-title">
     <div class="case-wrap">
       <div class="case-sec__grid">
-        <div class="case-sec__no case-mono"><span>03</span><span data-i18n="seed_nav_story">分镜</span></div>
+        <div class="case-sec__no case-mono"><span>03</span><span id="story-nav" data-i18n="seed_nav_story">分镜</span></div>
         <div>
           <div class="case-sec__head">
-            <h2 id="story-title"><span data-i18n="seed_story_title">六段故事，一次播种</span><em>SIX CHAPTERS · CALIBRATED TO THE FILM</em></h2>
-            <p class="case-sec__lead" data-i18n="seed_storyboard_note">原始规划为六个 30 秒段落；下列时间码已按真实成片校准，点击可跳转至对应片段。</p>
+            <h2 id="story-title"><span id="story-title-text" data-i18n="seed_story_title">六段故事，一次播种</span><em id="story-title-en">SIX CHAPTERS · CALIBRATED TO THE FILM</em></h2>
+            <p class="case-sec__lead" id="story-lead" data-i18n="seed_storyboard_note">原始规划为六个 30 秒段落；下列时间码已按真实成片校准，点击可跳转至对应片段。</p>
           </div>
           <div class="case-chapters" id="case-chapters"></div>
         </div>
@@ -202,11 +202,11 @@
   <section class="case-sec" id="characters" aria-labelledby="characters-title">
     <div class="case-wrap">
       <div class="case-sec__grid">
-        <div class="case-sec__no case-mono"><span>04</span><span data-i18n="seed_nav_chars">角色</span></div>
+        <div class="case-sec__no case-mono"><span>04</span><span id="characters-nav" data-i18n="seed_nav_chars">角色</span></div>
         <div>
           <div class="case-sec__head">
-            <h2 id="characters-title"><span data-i18n="seed_chars_title">机器、人类与森林</span><em>CHARACTER DEVELOPMENT</em></h2>
-            <p class="case-sec__lead" data-i18n="seed_chars_lead">角色不做情绪表演：M0 的磨损、孩子的发光发辫、小兽的警觉，承担了全部的叙事重量。</p>
+            <h2 id="characters-title"><span id="characters-title-text" data-i18n="seed_chars_title">机器、人类与森林</span><em id="characters-title-en">CHARACTER DEVELOPMENT</em></h2>
+            <p class="case-sec__lead" id="characters-lead" data-i18n="seed_chars_lead">角色不做情绪表演：M0 的磨损、孩子的发光发辫、小兽的警觉，承担了全部的叙事重量。</p>
           </div>
           <div class="case-chars" id="case-chars"></div>
         </div>
@@ -218,11 +218,11 @@
   <section class="case-sec" id="posters" aria-labelledby="posters-title">
     <div class="case-wrap">
       <div class="case-sec__grid">
-        <div class="case-sec__no case-mono"><span>05</span><span data-i18n="seed_nav_posters">海报</span></div>
+        <div class="case-sec__no case-mono"><span>05</span><span id="posters-nav" data-i18n="seed_nav_posters">海报</span></div>
         <div>
           <div class="case-sec__head">
-            <h2 id="posters-title"><span data-i18n="seed_posters_title">海报与原始设计说明</span><em>KEY ART &amp; ORIGINAL DESIGN BOARD</em></h2>
-            <p class="case-sec__lead" data-i18n="seed_posters_lead">两张海报分别从「种子」与「遗言」两个切面进入故事；设计说明展板保留了完整的创作结构。</p>
+            <h2 id="posters-title"><span id="posters-title-text" data-i18n="seed_posters_title">海报与原始设计说明</span><em id="posters-title-en">KEY ART &amp; ORIGINAL DESIGN BOARD</em></h2>
+            <p class="case-sec__lead" id="posters-lead" data-i18n="seed_posters_lead">两张海报分别从「种子」与「遗言」两个切面进入故事；设计说明展板保留了完整的创作结构。</p>
           </div>
           <div class="case-posters" id="case-posters"></div>
           <figure class="case-board" id="case-board">
@@ -241,17 +241,18 @@
   <section class="case-sec" id="process" aria-labelledby="process-title">
     <div class="case-wrap">
       <div class="case-sec__grid">
-        <div class="case-sec__no case-mono"><span>06</span><span data-i18n="seed_nav_process">过程</span></div>
+        <div class="case-sec__no case-mono"><span>06</span><span id="process-nav" data-i18n="seed_nav_process">过程</span></div>
         <div>
           <div class="case-sec__head">
-            <h2 id="process-title"><span data-i18n="seed_process_title">从提示词到最后一帧</span><em>PROCESS &amp; METHOD</em></h2>
-            <p class="case-sec__lead" data-i18n="seed_process_lead">AIGC 不是一次生成，而是一套可重复的导演方法：统一规格、拆分镜头、锁定质感，再用剪辑把情绪接起来。</p>
+            <h2 id="process-title"><span id="process-title-text" data-i18n="seed_process_title">从提示词到最后一帧</span><em id="process-title-en">PROCESS &amp; METHOD</em></h2>
+            <p class="case-sec__lead" id="process-lead" data-i18n="seed_process_lead">AIGC 不是一次生成，而是一套可重复的导演方法：统一规格、拆分镜头、锁定质感，再用剪辑把情绪接起来。</p>
           </div>
           <div class="case-process" id="case-process"></div>
           <div class="case-tools" id="case-tools" aria-label="工具 / Tools"></div>
+          <div class="case-storyboard" id="case-storyboard" aria-label="分镜与过程 / Storyboard &amp; process" hidden></div>
           <div class="case-credit">
-            <p data-i18n="seed_credit_a">影片、海报、角色设定与设计说明由 HJ.FORM 创作。本页图片为成片截帧与原始设计稿的网页版本，未另行生成。</p>
-            <p data-i18n="seed_credit_b">作品信息以原始设计文档与成片为准。创作规划中的 6 × 30 秒分段仅作结构参考，页面时间码按成片校准。</p>
+            <p id="credit-a" data-i18n="seed_credit_a">影片、海报、角色设定与设计说明由 HJ.FORM 创作。本页图片为成片截帧与原始设计稿的网页版本，未另行生成。</p>
+            <p id="credit-b" data-i18n="seed_credit_b">作品信息以原始设计文档与成片为准。创作规划中的 6 × 30 秒分段仅作结构参考，页面时间码按成片校准。</p>
           </div>
         </div>
       </div>
@@ -280,7 +281,7 @@
   </div>
 </noscript>
 
-<script src="scripts/project.js?v=602"></script>
+<script src="scripts/project.js?v=603"></script>
 <script src="scripts/page-shell.js?v=601"></script>
 <script src="scripts/ambience.js?v=525"></script>
 <script src="scripts/skin.js"></script>

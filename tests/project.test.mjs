@@ -96,8 +96,8 @@ test('the film page never autoplays and defers the video download', () => {
   assert.match(html, /poster="assets\/projects\/the-last-seed\/video-poster\.webp"/);
   assert.match(html, /playsinline/);
   assert.ok(!/autoplay/i.test(html), 'no autoplay attribute anywhere on the page');
-  assert.match(html, /styles\/project\.css\?v=602/);
-  assert.match(html, /scripts\/project\.js\?v=602/);
+  assert.match(html, /styles\/project\.css\?v=603/);
+  assert.match(html, /scripts\/project\.js\?v=603/);
   assert.match(html, /data-i18n="seed_tagline"/);
 });
 
@@ -130,6 +130,44 @@ test('the case template supports a slug parameter for future works', () => {
   assert.match(js, /URLSearchParams\(location\.search\)/);
   assert.match(js, /q\.get\('slug'\)/);
   assert.match(js, /fetch\('projects\/' \+ slug \+ '\.json'/, 'the template reads data by slug');
+});
+
+test('the Qingjiang film case reuses the film template with real media', () => {
+  const data = JSON.parse(read('projects/qingjiang-tokens.json'));
+  assert.equal(data.schema, 'hj-form-project/1');
+  assert.equal(data.kind, 'film');
+  assert.equal(data.slug, 'qingjiang-tokens');
+  assert.equal(data.title.zh, '清江信物');
+  assert.equal(data.durationSeconds, 244.4);
+  assert.equal(data.video.width, 960);
+  assert.equal(data.video.height, 544);
+  assert.ok(exists(data.video.src), 'the approved 960p film resolves');
+  assert.ok(exists(data.video.poster), 'the film poster resolves');
+  assert.ok(exists(data.cover), 'the index cover resolves');
+  assert.ok(exists(data.hero.image), 'the case hero resolves');
+  assert.equal(data.chapters.length, 5, 'five acts');
+  assert.deepEqual(
+    data.chapters.map((chapter) => [chapter.start, chapter.end]),
+    [
+      ['00:00', '00:38'],
+      ['00:38', '01:06'],
+      ['01:06', '01:45'],
+      ['01:45', '02:15'],
+      ['02:15', '04:04']
+    ],
+    'act timecodes follow the cut points of the 244.4 s film'
+  );
+  assert.equal(data.characters.length, 4, 'four scripted characters');
+  assert.equal(data.storyboard.length, 7, 'seven storyboard sheets');
+  for (const chapter of data.chapters) {
+    assert.match(chapter.start, /^\d\d:\d\d$/);
+    assert.ok(chapter.title.zh && chapter.title.en, 'each chapter is bilingual');
+    assert.ok(exists(chapter.image), `${chapter.image} resolves`);
+  }
+  for (const item of data.storyboard) assert.ok(exists(item.image), `${item.image} resolves`);
+
+  const raw = read('projects/qingjiang-tokens.json') + read('projects.json');
+  assert.ok(!/崖上|土豆花|豆包AI生成/.test(raw), 'old working titles and generator marks never ship');
 });
 
 test('image-led works reuse the case template without film-only fields', () => {

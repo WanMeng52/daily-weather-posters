@@ -82,6 +82,20 @@
     return node;
   }
 
+  function setText(id, value) {
+    var node = document.getElementById(id);
+    if (!node) return;
+    node.removeAttribute('data-i18n');
+    node.textContent = value == null ? '' : pick(value);
+  }
+
+  function setImage(id, src, alt) {
+    var node = document.getElementById(id);
+    if (!node || !src) return;
+    node.src = src;
+    if (alt != null) node.alt = pick(alt);
+  }
+
   function setStatus(text) {
     if (statusEl) statusEl.textContent = text || '';
   }
@@ -136,7 +150,11 @@
       chip.style.background = swatch.hex;
       chip.setAttribute('aria-hidden', 'true');
       box.appendChild(chip);
-      box.appendChild(i18nNode('span', swatch.nameKey));
+      if (swatch.name) {
+        box.appendChild(el('span', null, pick(swatch.name)));
+      } else {
+        box.appendChild(i18nNode('span', swatch.nameKey));
+      }
       box.appendChild(el('b', null, swatch.hex));
       paletteEl.appendChild(box);
     });
@@ -168,11 +186,11 @@
       var media = el('div', 'case-chapter__media');
       var img = document.createElement('img');
       img.src = ch.image;
-      img.alt = T(ch.titleKey, ch.en || '') + ' — ' + T('seed_still_alt', '影片截帧');
+      img.alt = (ch.alt ? pick(ch.alt) : T(ch.titleKey, ch.en || '')) + ' — ' + T('seed_still_alt', '影片截帧');
       img.loading = 'lazy';
       img.decoding = 'async';
-      img.width = 1600;
-      img.height = 900;
+      img.width = ch.width || 1600;
+      img.height = ch.height || 900;
       media.appendChild(img);
 
       var body = el('div', 'case-chapter__body');
@@ -181,9 +199,9 @@
       meta.appendChild(el('span', null, ch.start + ' — ' + ch.end));
       body.appendChild(meta);
 
-      body.appendChild(i18nNode('h3', ch.titleKey));
+      body.appendChild(ch.title ? el('h3', null, pick(ch.title)) : i18nNode('h3', ch.titleKey));
       body.appendChild(el('span', 'case-chapter__en', 'CHAPTER ' + ch.no));
-      body.appendChild(i18nNode('p', ch.bodyKey));
+      body.appendChild(ch.body ? el('p', null, pick(ch.body)) : i18nNode('p', ch.bodyKey));
 
       body.appendChild(jumpButton(ch.time, ch.start, 'case-jump case-jump--inline'));
 
@@ -209,15 +227,15 @@
       var media = el('div', 'case-char__media');
       var img = document.createElement('img');
       img.src = person.image;
-      img.alt = T(person.nameKey) + ' — ' + T(person.roleKey);
+      img.alt = (person.name ? pick(person.name) : T(person.nameKey)) + ' — ' + (person.role ? pick(person.role) : T(person.roleKey));
       img.loading = 'lazy';
       img.decoding = 'async';
       media.appendChild(img);
 
       var body = el('div', 'case-char__body');
-      body.appendChild(i18nNode('h3', person.nameKey));
-      body.appendChild(i18nNode('em', person.roleKey));
-      body.appendChild(i18nNode('p', person.metaKey));
+      body.appendChild(person.name ? el('h3', null, pick(person.name)) : i18nNode('h3', person.nameKey));
+      body.appendChild(person.role ? el('em', null, pick(person.role)) : i18nNode('em', person.roleKey));
+      body.appendChild(person.meta ? el('p', null, pick(person.meta)) : i18nNode('p', person.metaKey));
       card.appendChild(media);
       card.appendChild(body);
       charGrid.appendChild(card);
@@ -232,11 +250,15 @@
       fig.className = 'case-poster';
       var img = document.createElement('img');
       img.src = poster.image;
-      img.alt = T(poster.altKey);
+      img.alt = poster.alt ? pick(poster.alt) : T(poster.altKey);
       img.loading = 'lazy';
       img.decoding = 'async';
       fig.appendChild(img);
-      fig.appendChild(i18nNode('figcaption', poster.captionKey));
+      if (poster.caption) {
+        fig.appendChild(el('figcaption', null, pick(poster.caption)));
+      } else {
+        fig.appendChild(i18nNode('figcaption', poster.captionKey));
+      }
       posterGrid.appendChild(fig);
     });
   }
@@ -247,21 +269,37 @@
     (d.process || []).forEach(function (step) {
       var box = el('div', 'case-step');
       box.appendChild(el('b', null, step.no));
-      box.appendChild(i18nNode('h3', step.titleKey));
-      box.appendChild(i18nNode('p', step.bodyKey));
+      box.appendChild(step.title ? el('h3', null, pick(step.title)) : i18nNode('h3', step.titleKey));
+      box.appendChild(step.body ? el('p', null, pick(step.body)) : i18nNode('p', step.bodyKey));
       processEl.appendChild(box);
     });
 
     if (toolsEl) {
       toolsEl.innerHTML = '';
-      ['豆包', '通义千问', 'DeepSeek', '即梦', '快乐马', '剪映'].forEach(function (tool) {
+      var tools = Array.isArray(d.tools) ? d.tools : ['豆包', '通义千问', 'DeepSeek', '即梦', '快乐马', '剪映'];
+      toolsEl.hidden = tools.length === 0;
+      tools.forEach(function (tool) {
         toolsEl.appendChild(el('span', null, tool));
       });
+    }
+
+    var storyboardEl = document.getElementById('case-storyboard');
+    if (storyboardEl) {
+      storyboardEl.innerHTML = '';
+      (d.storyboard || []).forEach(function (frame) {
+        storyboardEl.appendChild(figureFor(frame, 'case-storyboard__item'));
+      });
+      storyboardEl.hidden = !(d.storyboard && d.storyboard.length);
     }
   }
 
   function renderBoard(d) {
-    if (!d.board) return;
+    var legacyBoard = document.getElementById('case-board');
+    if (!d.board) {
+      if (legacyBoard) legacyBoard.hidden = true;
+      return;
+    }
+    if (legacyBoard) legacyBoard.hidden = false;
     var link = document.getElementById('case-board-link');
     var img = document.getElementById('case-board-img');
     if (link) link.href = d.board.full;
@@ -271,6 +309,154 @@
     }
     var open = document.querySelector('.case-board__link');
     if (open) open.href = d.board.full;
+  }
+
+  /* --------------------------------------------------------- film work */
+
+  function renderFilmHero(d) {
+    var hero = d.hero;
+    var heroSrc = typeof hero === 'string' ? hero : (hero && hero.image);
+    var heroAlt = hero && typeof hero === 'object' ? hero.alt : d.heroAlt;
+    if (heroImage && heroSrc) {
+      heroImage.src = heroSrc;
+      if (heroAlt) heroImage.alt = pick(heroAlt);
+      heroImage.style.objectPosition = (hero && hero.position) || '50% 38%';
+      if (hero && hero.width) heroImage.width = hero.width;
+      if (hero && hero.height) heroImage.height = hero.height;
+    }
+    if (d.kicker) {
+      stripI18n(heroKicker);
+      if (heroKicker) heroKicker.textContent = pick(d.kicker);
+    }
+    if (d.title) {
+      stripI18n(heroTitle);
+      if (heroTitle) heroTitle.textContent = pick(d.title);
+    }
+    if (d.heroEn) {
+      stripI18n(heroEn);
+      if (heroEn) heroEn.textContent = pick(d.heroEn);
+    }
+    if (d.lead) {
+      stripI18n(heroTagline);
+      if (heroTagline) heroTagline.textContent = pick(d.lead);
+    }
+    if (d.code) {
+      stripI18n(heroCode);
+      if (heroCode) heroCode.textContent = d.code;
+    }
+    if (d.year) {
+      stripI18n(heroYear);
+      if (heroYear) heroYear.textContent = [d.year, pick(d.format)].filter(Boolean).join(' · ');
+    }
+    if (d.status) {
+      stripI18n(heroStatus);
+      if (heroStatus) {
+        heroStatus.hidden = false;
+        heroStatus.textContent = pick(d.status);
+      }
+    }
+
+    var desc = document.querySelector('meta[name="description"]');
+    if (desc && d.lead) desc.setAttribute('content', pick(d.lead));
+    var og = document.querySelector('meta[property="og:title"]');
+    if (og && d.title) og.setAttribute('content', pick(d.title) + ' — HJ.FORM');
+    var ogImage = document.querySelector('meta[property="og:image"]');
+    if (ogImage && (d.cover || heroSrc)) ogImage.setAttribute('content', d.cover || heroSrc);
+    var ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc && d.lead) ogDesc.setAttribute('content', pick(d.lead));
+  }
+
+  function renderFilmMedia(d) {
+    if (!d.video) return;
+    if (video) {
+      if (d.video.poster) video.setAttribute('poster', d.video.poster);
+      if (d.video.width) video.setAttribute('width', String(d.video.width));
+      if (d.video.height) video.setAttribute('height', String(d.video.height));
+      var source = video.querySelector('source');
+      if (source && d.video.src) {
+        source.src = d.video.src;
+        video.load();
+      }
+      if (d.title) {
+        video.setAttribute('aria-label', pick(d.title) + ' / ' + (d.title.en || '') + ' — full film');
+      }
+    }
+    if (cover) {
+      var coverImg = cover.querySelector('img');
+      if (coverImg && d.video.poster) coverImg.src = d.video.poster;
+    }
+  }
+
+  function renderFilmCopy(d) {
+    var c = d.copy;
+    if (!c) return;
+
+    setText('screen-sub', c.screenSub);
+
+    if (c.world) {
+      setText('world-nav', c.world.nav);
+      setText('world-title-text', c.world.title);
+      var worldEn = document.getElementById('world-title-en');
+      if (worldEn && c.world.en) { worldEn.textContent = c.world.en; }
+      setText('world-lead', c.world.lead);
+      var body = c.world.body || [];
+      for (var i = 0; i < 3; i += 1) setText('world-p' + (i + 1), body[i]);
+      setText('world-quote', c.world.quote);
+      setImage('world-image', c.world.image, c.world.alt);
+      var worldImg = document.getElementById('world-image');
+      if (worldImg && c.world.width) worldImg.width = c.world.width;
+      if (worldImg && c.world.height) worldImg.height = c.world.height;
+      setText('world-fig', c.world.fig);
+      setText('world-scene', c.world.scene);
+    }
+
+    if (c.story) {
+      setText('story-nav', c.story.nav);
+      setText('story-title-text', c.story.title);
+      var storyEn = document.getElementById('story-title-en');
+      if (storyEn && c.story.en) storyEn.textContent = c.story.en;
+      setText('story-lead', c.story.lead);
+    }
+
+    if (c.characters) {
+      setText('characters-nav', c.characters.nav);
+      setText('characters-title-text', c.characters.title);
+      var charsEn = document.getElementById('characters-title-en');
+      if (charsEn && c.characters.en) charsEn.textContent = c.characters.en;
+      setText('characters-lead', c.characters.lead);
+    }
+
+    if (c.posters) {
+      setText('posters-nav', c.posters.nav);
+      setText('posters-title-text', c.posters.title);
+      var postersEn = document.getElementById('posters-title-en');
+      if (postersEn && c.posters.en) postersEn.textContent = c.posters.en;
+      setText('posters-lead', c.posters.lead);
+    }
+
+    if (c.process) {
+      setText('process-nav', c.process.nav);
+      setText('process-title-text', c.process.title);
+      var processEn = document.getElementById('process-title-en');
+      if (processEn && c.process.en) processEn.textContent = c.process.en;
+      setText('process-lead', c.process.lead);
+    }
+
+    setText('credit-a', c.creditA);
+    setText('credit-b', c.creditB);
+  }
+
+  function refreshFilm() {
+    if (!data) return;
+    renderFilmHero(data);
+    renderFilmCopy(data);
+    renderFacts(data);
+    renderPalette(data);
+    renderChapters(data);
+    renderCharacters(data);
+    renderPosters(data);
+    renderProcess(data);
+    renderBoard(data);
   }
 
   /* -------------------------------------------------------- image work */
@@ -650,7 +836,7 @@
   /* --------------------------------------------------------------- i18n */
 
   function syncTitle() {
-    var value = isImage && data ? (pick(data.title) + ' — HJ.FORM') : T('title_project', '最后一颗种子 — HJ.FORM');
+    var value = data ? (pick(data.title) + ' — HJ.FORM') : T('title_project', '最后一颗种子 — HJ.FORM');
     if (value && value !== 'title_project') document.title = value;
   }
 
@@ -661,23 +847,7 @@
       renderImage(data);
       return;
     }
-    var facts = factList ? factList.querySelectorAll('[data-fact]') : [];
-    var values = {
-      'seed_f_category': pick(data.category),
-      'seed_f_code': data.code,
-      'seed_f_duration': data.duration,
-      'seed_f_year': data.year,
-      'seed_f_format': data.format,
-      'seed_f_status': pick(data.status)
-    };
-    for (var i = 0; i < facts.length; i += 1) {
-      var key = facts[i].getAttribute('data-fact');
-      if (values[key] != null) facts[i].textContent = values[key];
-    }
-    var posters = posterGrid ? posterGrid.querySelectorAll('img') : [];
-    (data.posters || []).forEach(function (poster, index) {
-      if (posters[index]) posters[index].alt = T(poster.altKey);
-    });
+    refreshFilm();
   }
 
   function bindLang() {
@@ -706,6 +876,9 @@
       bindLang();
       return;
     }
+    renderFilmHero(d);
+    renderFilmCopy(d);
+    renderFilmMedia(d);
     renderFacts(d);
     renderPalette(d);
     renderChapters(d);
@@ -715,6 +888,7 @@
     renderBoard(d);
     applyI18n();
     bindVideo();
+    bindLightbox();
     bindReveal();
     bindLang();
   }

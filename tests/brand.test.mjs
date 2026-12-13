@@ -99,10 +99,11 @@ test('projects data keeps three disciplines and lists only real works', () => {
   for (const discipline of data.disciplines) {
     assert.equal(discipline.works.length, 0, `${discipline.id} stays an empty curated slot`);
   }
-  assert.equal(data.works.length, 6, 'the featured film plus five real design works');
+  assert.equal(data.works.length, 7, 'two film cases plus five real design works');
   const ids = data.works.map((work) => work.id);
   assert.deepEqual(ids, [
     'the-last-seed',
+    'qingjiang-tokens',
     'light-ring',
     'ring-pavilion',
     'herbal-landscape',
@@ -122,6 +123,13 @@ test('projects data keeps three disciplines and lists only real works', () => {
   assert.equal(seed.featured, true, 'the film case is marked as featured');
   assert.equal(seed.link, 'project.html?slug=the-last-seed', 'the card deep-links into the case template');
   assert.ok(exists('projects/the-last-seed.json'), 'the last seed project data resolves');
+
+  const qingjiang = data.works.find((work) => work.id === 'qingjiang-tokens');
+  assert.ok(qingjiang, 'the Qingjiang film case is listed');
+  assert.equal(qingjiang.title.zh, '清江信物');
+  assert.equal(qingjiang.link, 'project.html?slug=qingjiang-tokens');
+  assert.ok(exists('projects/qingjiang-tokens.json'), 'the Qingjiang project data resolves');
+  assert.ok(exists('assets/projects/qingjiang-tokens/cover.webp'), 'the Qingjiang cover resolves');
 
   for (const slug of ['light-ring', 'ring-pavilion', 'herbal-landscape', 'public-seating', 'autumn-interior']) {
     assert.equal(data.works.find((work) => work.id === slug).link, `project.html?slug=${slug}`);
