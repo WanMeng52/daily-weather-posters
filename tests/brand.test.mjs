@@ -99,9 +99,14 @@ test('projects data keeps the three disciplines without invented works', () => {
   for (const discipline of data.disciplines) {
     assert.equal(discipline.works.length, 0, `${discipline.id} stays an empty curated slot`);
   }
-  assert.equal(data.works.length, 2, 'only the two existing real works are listed');
+  assert.equal(data.works.length, 3, 'two archive studies plus the featured film case');
   for (const work of data.works) {
     assert.ok(work.discipline, `${work.id} is mapped to a discipline`);
     assert.ok(exists(work.image.replace(/^assets\//, 'assets/')), `${work.id} image resolves`);
   }
+  const seed = data.works.find((work) => work.id === 'the-last-seed');
+  assert.ok(seed, 'the last seed film case is listed');
+  assert.equal(seed.featured, true, 'the film case is marked as featured');
+  assert.equal(seed.link, 'project.html?slug=the-last-seed', 'the card deep-links into the case template');
+  assert.ok(exists('projects/the-last-seed.json'), 'the last seed project data resolves');
 });

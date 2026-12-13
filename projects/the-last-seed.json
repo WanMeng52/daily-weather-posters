@@ -1,0 +1,162 @@
+{
+  "schema": "hj-form-project/1",
+  "slug": "the-last-seed",
+  "featured": true,
+  "title": { "zh": "最后一颗种子", "en": "THE LAST SEED" },
+  "code": "A-73 / M0",
+  "year": "2026",
+  "duration": "02:56",
+  "durationSeconds": 176.379,
+  "category": { "zh": "影像 / AIGC 影片", "en": "MOVING IMAGE / AIGC FILM" },
+  "format": "1920 × 1080",
+  "audio": "STEREO",
+  "status": { "zh": "已完成", "en": "COMPLETED" },
+  "hero": "assets/projects/the-last-seed/hero.webp",
+  "heroAlt": "未来森林中覆满苔藓的机器人残骸 / A moss-covered robot wreck in a future forest",
+  "video": {
+    "src": "assets/projects/the-last-seed/video/the-last-seed-1080p.mp4",
+    "poster": "assets/projects/the-last-seed/video-poster.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "palette": [
+    { "nameKey": "seed_pal_1", "hex": "#263E50" },
+    { "nameKey": "seed_pal_2", "hex": "#AD8756" },
+    { "nameKey": "seed_pal_3", "hex": "#738747" },
+    { "nameKey": "seed_pal_4", "hex": "#E5E0D5" }
+  ],
+  "chapters": [
+    {
+      "no": "01",
+      "en": "AWAKENING",
+      "start": "00:00",
+      "end": "00:30",
+      "time": 0,
+      "image": "assets/projects/the-last-seed/ch1.webp",
+      "titleKey": "seed_ch1_title",
+      "bodyKey": "seed_ch1_body"
+    },
+    {
+      "no": "02",
+      "en": "DESCENT",
+      "start": "00:30",
+      "end": "01:00",
+      "time": 30,
+      "image": "assets/projects/the-last-seed/ch2.webp",
+      "titleKey": "seed_ch2_title",
+      "bodyKey": "seed_ch2_body"
+    },
+    {
+      "no": "03",
+      "en": "THE CASKET",
+      "start": "01:00",
+      "end": "01:26",
+      "time": 60,
+      "image": "assets/projects/the-last-seed/ch3.webp",
+      "titleKey": "seed_ch3_title",
+      "bodyKey": "seed_ch3_body"
+    },
+    {
+      "no": "04",
+      "en": "SOWING",
+      "start": "01:26",
+      "end": "02:04",
+      "time": 86,
+      "image": "assets/projects/the-last-seed/ch4.webp",
+      "titleKey": "seed_ch4_title",
+      "bodyKey": "seed_ch4_body"
+    },
+    {
+      "no": "05",
+      "en": "GROWTH",
+      "start": "02:04",
+      "end": "02:22",
+      "time": 124,
+      "image": "assets/projects/the-last-seed/ch5.webp",
+      "titleKey": "seed_ch5_title",
+      "bodyKey": "seed_ch5_body"
+    },
+    {
+      "no": "06",
+      "en": "INHERITANCE",
+      "start": "02:22",
+      "end": "02:56",
+      "time": 142,
+      "image": "assets/projects/the-last-seed/ch6.webp",
+      "titleKey": "seed_ch6_title",
+      "bodyKey": "seed_ch6_body"
+    }
+  ],
+  "characters": [
+    {
+      "id": "m0",
+      "image": "assets/projects/the-last-seed/char-m0.webp",
+      "nameKey": "seed_char_m0",
+      "roleKey": "seed_char_m0_role",
+      "metaKey": "seed_char_m0_meta",
+      "shape": "tall"
+    },
+    {
+      "id": "linsu",
+      "image": "assets/projects/the-last-seed/char-linsu.webp",
+      "nameKey": "seed_char_linsu",
+      "roleKey": "seed_char_linsu_role",
+      "metaKey": "seed_char_linsu_meta",
+      "shape": "wide"
+    },
+    {
+      "id": "child",
+      "image": "assets/projects/the-last-seed/char-boy.webp",
+      "nameKey": "seed_char_child",
+      "roleKey": "seed_char_child_role",
+      "metaKey": "seed_char_child_meta",
+      "shape": "wide"
+    },
+    {
+      "id": "mother",
+      "image": "assets/projects/the-last-seed/char-mother.webp",
+      "nameKey": "seed_char_mother",
+      "roleKey": "seed_char_mother_role",
+      "metaKey": "seed_char_mother_meta",
+      "shape": "wide"
+    },
+    {
+      "id": "beast",
+      "image": "assets/projects/the-last-seed/char-beast.webp",
+      "nameKey": "seed_char_beast",
+      "roleKey": "seed_char_beast_role",
+      "metaKey": "seed_char_beast_meta",
+      "shape": "wide"
+    }
+  ],
+  "posters": [
+    {
+      "image": "assets/projects/the-last-seed/poster-b.webp",
+      "captionKey": "seed_poster_a_cap",
+      "altKey": "seed_poster_a_alt"
+    },
+    {
+      "image": "assets/projects/the-last-seed/poster-a.webp",
+      "captionKey": "seed_poster_b_cap",
+      "altKey": "seed_poster_b_alt"
+    }
+  ],
+  "board": {
+    "thumb": "assets/projects/the-last-seed/board.webp",
+    "full": "assets/projects/the-last-seed/board-full.webp",
+    "captionKey": "seed_board_cap",
+    "openKey": "seed_board_open"
+  },
+  "scenes": {
+    "wreck": "assets/projects/the-last-seed/scene-wreck.webp",
+    "ship": "assets/projects/the-last-seed/scene-ship.webp",
+    "forest": "assets/projects/the-last-seed/scene-forest.webp"
+  },
+  "process": [
+    { "no": "A", "titleKey": "seed_proc_a_title", "bodyKey": "seed_proc_a_body" },
+    { "no": "B", "titleKey": "seed_proc_b_title", "bodyKey": "seed_proc_b_body" },
+    { "no": "C", "titleKey": "seed_proc_c_title", "bodyKey": "seed_proc_c_body" },
+    { "no": "D", "titleKey": "seed_proc_d_title", "bodyKey": "seed_proc_d_body" },
+    { "no": "E", "titleKey": "seed_proc_e_title", "bodyKey": "seed_proc_e_body" }
+  ]
+}

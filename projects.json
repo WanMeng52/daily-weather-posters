@@ -22,6 +22,16 @@
   ],
   "works": [
     {
+      "id": "the-last-seed",
+      "title": "THE LAST SEED / 最后一颗种子",
+      "category": "FEATURED / 影像 · AIGC FILM",
+      "discipline": "moving",
+      "featured": true,
+      "image": "assets/projects/the-last-seed/hero.webp",
+      "link": "project.html?slug=the-last-seed",
+      "desc": "公元 2437 年，最后一艘方舟断裂。生态维护机器人 M0 带着一粒种子坠向荒芜星球——把宏大的末世，压缩成一次安静的播种。"
+    },
+    {
       "id": "spatial-typography",
       "title": "SPATIAL TYPOGRAPHY / 空间排印",
       "category": "SPATIAL / 空间排版",

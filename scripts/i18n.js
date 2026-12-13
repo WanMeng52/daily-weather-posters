@@ -267,7 +267,149 @@
       zh: '今日运势',
       en: 'Daily fortune'
     },
-    luck_aria: { zh: '今日运势', en: 'Luck forecast' }
+    luck_aria: { zh: '今日运势', en: 'Luck forecast' },
+
+    /* ---------- 作品案例 / 《最后一颗种子》 ---------- */
+    title_project: { zh: '最后一颗种子 — HJ.FORM', en: 'The Last Seed — HJ.FORM' },
+    seed_kicker: { zh: '影像 / AIGC 影片', en: 'MOVING IMAGE / AIGC FILM' },
+    seed_title: { zh: '最后一颗种子', en: 'THE LAST SEED' },
+    seed_tagline: {
+      zh: '文明延续的秘密，不是征服宇宙，而是让生命继续生长。',
+      en: 'The secret to a civilisation surviving is not conquering the cosmos — it is letting life keep growing.'
+    },
+    seed_code: { zh: '项目代号', en: 'PROJECT CODE' },
+    seed_scroll: { zh: '向下观看', en: 'SCROLL' },
+    seed_screen: { zh: '放映', en: 'SCREENING' },
+    seed_screen_sub: { zh: '完整影片 · 02:56', en: 'FULL FILM · 02:56' },
+    seed_no_video: { zh: '当前浏览器无法播放该视频。', en: 'This browser cannot play the film.' },
+    seed_play: { zh: '播放影片', en: 'PLAY FILM' },
+    seed_play_sub: { zh: '建议全屏 · 主动播放后加载', en: 'BEST IN FULLSCREEN · LOADS ON PLAY' },
+    seed_f_category: { zh: '类别', en: 'CATEGORY' },
+    seed_f_code: { zh: '项目代号', en: 'CODE' },
+    seed_f_duration: { zh: '片长', en: 'DURATION' },
+    seed_f_year: { zh: '年份', en: 'YEAR' },
+    seed_f_format: { zh: '画幅', en: 'FORMAT' },
+    seed_f_status: { zh: '状态', en: 'STATUS' },
+    seed_jump_aria: { zh: '跳转到影片对应片段', en: 'Jump to this chapter' },
+    seed_still_alt: { zh: '影片截帧', en: 'Film still' },
+    seed_nav_world: { zh: '世界观', en: 'WORLD' },
+    seed_world_title: { zh: '末世的另一种解法', en: 'ANOTHER ANSWER TO THE END' },
+    seed_world_lead: { zh: '把宏大的文明危机，压缩成一次安静而具体的播种行为。', en: 'An apocalyptic crisis compressed into one quiet, physical act of sowing.' },
+    seed_world_p1: {
+      zh: '公元 2437 年，地球生态崩溃。人类启动「方舟计划」，把最后一批生态样本送入深空。最后一艘方舟 A-73 在宇宙中断裂，生态维护机器人 M0 坠落到一颗荒芜星球。',
+      en: 'In 2437, the ecology of Earth collapses. Humanity launches Project Ark, sending the last ecological samples into deep space. The final ark, A-73, breaks apart in the void — and M0, an eco-maintenance robot, crashes onto a barren planet.'
+    },
+    seed_world_p2: {
+      zh: '它只剩 7% 能源，和一具银色保险箱。箱中没有拯救文明的技术，只有一粒普通的种子。',
+      en: 'It has 7% power left, and one silver case. Inside is no technology to save civilisation — only an ordinary seed.'
+    },
+    seed_world_p3: {
+      zh: '影片把宏大的末世压缩为一次安静的播种：不依赖激烈冲突，而由机械动作、光线变化与环境声建立情感。科技在此既非救世主，也非反派，它只是把「继续生长」这件事，替人类做完。',
+      en: 'The film compresses an apocalypse into a quiet sowing. Emotion is built not from conflict, but from mechanical gestures, changing light and ambient sound. Technology here is neither saviour nor villain: it simply finishes the act of growing on our behalf.'
+    },
+    seed_world_fig: { zh: '方舟残骸 / THE WRECK', en: 'THE WRECK / 方舟残骸' },
+    seed_pal_1: { zh: '深空冷蓝', en: 'DEEP-SPACE BLUE' },
+    seed_pal_2: { zh: '废土沙金', en: 'WASTELAND SAND' },
+    seed_pal_3: { zh: '生命苔绿', en: 'LIVING MOSS' },
+    seed_pal_4: { zh: '机械骨白', en: 'MACHINE BONE' },
+    seed_nav_story: { zh: '分镜', en: 'STORY' },
+    seed_story_title: { zh: '六段故事，一次播种', en: 'SIX CHAPTERS, ONE SOWING' },
+    seed_storyboard_note: {
+      zh: '原始规划为六个 30 秒段落；下列时间码已按真实成片校准，点击可跳转至对应片段。',
+      en: 'The original plan used six 30-second blocks. The timecodes below are calibrated to the finished film — click any chapter to jump straight to it.'
+    },
+    seed_ch1_title: { zh: '苏醒', en: 'Awakening' },
+    seed_ch1_body: {
+      zh: '方舟断裂，求救信号将 M0 唤醒。它在残骸里发现银色保险箱，以及箱内极其微弱的生命信号。',
+      en: 'The ark breaks apart. A distress signal wakes M0, who finds the silver case in the wreckage — and, inside it, an extremely faint signal of life.'
+    },
+    seed_ch2_title: { zh: '坠落', en: 'Descent' },
+    seed_ch2_body: {
+      zh: '逃生舱穿越大气层，坠毁在荒芜星球。M0 身受重伤，能源降至 3%。',
+      en: 'The escape pod cuts through the atmosphere and crashes onto a barren planet. M0 is badly damaged; power falls to 3%.'
+    },
+    seed_ch3_title: { zh: '开启', en: 'The Casket' },
+    seed_ch3_body: {
+      zh: '撬开保险箱，里面只有一粒种子。林素的全息留言在风沙中响起：「带它去有泥土的地方，把春天带回来。」',
+      en: 'The case is pried open: only a seed. Lin Su speaks through a hologram in the dust — take it somewhere with soil, and bring spring back.'
+    },
+    seed_ch4_title: { zh: '播种', en: 'Sowing' },
+    seed_ch4_body: {
+      zh: 'M0 在湿润的土壤中种下最后的希望，用机械手指轻轻拍平泥土。能源耗尽，屏幕亮起最后一个「^_^」。',
+      en: 'M0 plants the last hope in wet soil and gently pats the earth with a mechanical finger. Power runs out; the screen lights up with one final ^_^.'
+    },
+    seed_ch5_title: { zh: '生长', en: 'Growth' },
+    seed_ch5_body: {
+      zh: '数百年后，种子长成遍布星球的森林。M0 的躯体成为苔藓与藤蔓的基座，小兽在它肩头跳跃。',
+      en: 'Centuries later the seed has become a forest covering the planet. M0 stands as a base for moss and vines, while a small creature leaps across its shoulder.'
+    },
+    seed_ch6_title: { zh: '传承', en: 'Inheritance' },
+    seed_ch6_body: {
+      zh: '孩子从果实中找到刻着「M0」的芯片。母亲告诉他：这是春天的种子。',
+      en: 'A child finds a chip engraved M0 inside a fruit. His mother tells him: this is the seed of spring.'
+    },
+    seed_nav_chars: { zh: '角色', en: 'CAST' },
+    seed_chars_title: { zh: '机器、人类与森林', en: 'MACHINE, HUMAN, FOREST' },
+    seed_chars_lead: {
+      zh: '角色不做情绪表演：M0 的磨损、孩子的发光发辫、小兽的警觉，承担了全部的叙事重量。',
+      en: 'No character performs emotion. The wear on M0, the child glowing braid and the wariness of the small creature carry the entire story.'
+    },
+    seed_char_m0: { zh: 'M0', en: 'M0' },
+    seed_char_m0_role: { zh: '生态维护机器人 / ECO-MAINTENANCE UNIT', en: 'ECO-MAINTENANCE UNIT / 生态维护机器人' },
+    seed_char_m0_meta: { zh: '0.5 m 双足机身 · 左臂断裂 · 左膝烧毁 · 能源 7% → 0%', en: '0.5 m biped · severed left arm · burnt left knee · power 7% to 0%' },
+    seed_char_linsu: { zh: '林素', en: 'LIN SU' },
+    seed_char_linsu_role: { zh: '方舟生态工程师 / ARK ECO-ENGINEER', en: 'ARK ECO-ENGINEER / 方舟生态工程师' },
+    seed_char_linsu_meta: { zh: '52 岁 · 全息遗言 ·「科技……没能救我们」', en: '52 · holographic last message · technology could not save us' },
+    seed_char_child: { zh: '孩子', en: 'THE CHILD' },
+    seed_char_child_role: { zh: '森林原住民 / FOREST NATIVE', en: 'FOREST NATIVE / 森林原住民' },
+    seed_char_child_meta: { zh: '9 岁 · 发光菌丝发辫 · 拾得 M0 芯片', en: '9 · glowing mycelium braid · finds the M0 chip' },
+    seed_char_mother: { zh: '母亲', en: 'THE MOTHER' },
+    seed_char_mother_role: { zh: '生态记录员 / ECO-RECORDER', en: 'ECO-RECORDER / 生态记录员' },
+    seed_char_mother_meta: { zh: '32 岁 · 菌丝皮革背心 · 旧数据板', en: '32 · mycelium-leather vest · old data pad' },
+    seed_char_beast: { zh: '小兽', en: 'THE BEAST' },
+    seed_char_beast_role: { zh: '森林原生生物 / FOREST SPECIES', en: 'FOREST SPECIES / 森林原生生物' },
+    seed_char_beast_meta: { zh: '体长 25 cm · 银灰短毛 · 三道深褐背纹 · 无外耳', en: '25 cm · silver-grey fur · three brown dorsal stripes · no outer ears' },
+    seed_nav_posters: { zh: '海报', en: 'KEY ART' },
+    seed_posters_title: { zh: '海报与原始设计说明', en: 'KEY ART & ORIGINAL DESIGN' },
+    seed_posters_lead: {
+      zh: '两张海报分别从「种子」与「遗言」两个切面进入故事；设计说明展板保留了完整的创作结构。',
+      en: 'Two posters enter the story from different sides — the seed and the last message. The design board preserves the full creative structure.'
+    },
+    seed_poster_a_cap: { zh: '主海报 / KEY POSTER', en: 'KEY POSTER / 主海报' },
+    seed_poster_a_alt: { zh: '《最后一颗种子》主海报：机器人 M0 在废土中捧起一粒种子', en: 'The Last Seed key poster: M0 holding a seed above the wasteland' },
+    seed_poster_b_cap: { zh: '概念海报 / CONCEPT POSTER', en: 'CONCEPT POSTER / 概念海报' },
+    seed_poster_b_alt: { zh: '《最后一颗种子》概念海报：废墟中生长的幼苗与机器人残骸', en: 'The Last Seed concept poster: a seedling growing among ruins and robot remains' },
+    seed_board_open: { zh: '查看高清完整展板 ↗', en: 'VIEW FULL BOARD ↗' },
+    seed_board_cap: {
+      zh: '视频创意设计说明 / 含设计理念、叙事结构、角色三视图与制作流程。点击查看高清原图。',
+      en: 'Video creative design statement — concept, narrative structure, character turnarounds and production process. Open the high-resolution board.'
+    },
+    seed_board_img_alt: { zh: '《最后一颗种子》视频创意设计说明展板', en: 'The Last Seed creative design statement board' },
+    seed_nav_process: { zh: '过程', en: 'PROCESS' },
+    seed_process_title: { zh: '从提示词到最后一帧', en: 'FROM PROMPT TO LAST FRAME' },
+    seed_process_lead: {
+      zh: 'AIGC 不是一次生成，而是一套可重复的导演方法：统一规格、拆分镜头、锁定质感，再用剪辑把情绪接起来。',
+      en: 'AIGC is not a single generation but a repeatable directing method: fix the spec, split the shots, lock the texture, then edit the emotion together.'
+    },
+    seed_proc_a_title: { zh: '主题提炼 / THEME', en: 'THEME / 主题提炼' },
+    seed_proc_a_body: { zh: '从剧本中提取「最后一粒种子、机器人牺牲、文明延续」三个核心意象，确定克制、温柔、带废土感的情绪基调。', en: 'Three core images were extracted from the script — the last seed, the robot sacrifice, the continuity of civilisation — setting a restrained, tender, wasteland tone.' },
+    seed_proc_b_title: { zh: '世界构建 / WORLD', en: 'WORLD / 世界构建' },
+    seed_proc_b_body: { zh: '建立方舟残骸、荒芜星球与未来森林三层空间，让环境本身承担叙事功能，并形成从死亡到新生的视觉转换。', en: 'Three spaces were built — ark wreck, barren planet, future forest — so the environment itself carries the narrative and turns death into new life.' },
+    seed_proc_c_title: { zh: '镜头规划 / SHOT DESIGN', en: 'SHOT DESIGN / 镜头规划' },
+    seed_proc_c_body: { zh: '优先选择特写、低机位与固定机位，通过机械手、胸口数码屏与种子入土等局部动作建立情感。', en: 'Close-ups, low angles and locked-off frames were prioritised; emotion is built through the mechanical hand, the chest display and the seed entering the soil.' },
+    seed_proc_d_title: { zh: '节奏与声音 / RHYTHM', en: 'RHYTHM / 节奏与声音' },
+    seed_proc_d_body: { zh: '前段使用低频机械声、无线电噪与警报；播种段抽掉低频、拉长停顿；森林段加入风声、雨声与细微生命声。', en: 'Low mechanical hum, radio noise and alarms open the film; the sowing section removes low frequencies and stretches the pauses; the forest adds wind, rain and tiny signs of life.' },
+    seed_proc_e_title: { zh: '后期统一 / GRADE', en: 'GRADE / 后期统一' },
+    seed_proc_e_body: { zh: '以冷蓝—灰黄—暖绿—暖紫的色彩递进统一光线与材质，同时控制转场强度，避免剪辑炫技。', en: 'A colour progression from cold blue to grey-gold to warm green and violet unifies light and material, while transitions stay quiet rather than showy.' },
+    seed_credit_a: { zh: '影片、海报、角色设定与设计说明由 HJ.FORM 创作。本页图片为成片截帧与原始设计稿的网页版本，未另行生成。', en: 'The film, posters, character design and statement are by HJ.FORM. Images on this page are web versions of film stills and original artwork — nothing was regenerated for the site.' },
+    seed_credit_b: { zh: '作品信息以原始设计文档与成片为准。创作规划中的 6 × 30 秒分段仅作结构参考，页面时间码按成片校准。', en: 'Details follow the original design documents and the finished film. The planned six 30-second blocks are structural reference only; timecodes are calibrated to the film.' },
+    seed_back: { zh: '返回作品索引', en: 'BACK TO PROJECTS' },
+    seed_footer_note: { zh: '案例 A-73 / M0', en: 'CASE A-73 / M0' },
+    seed_load_failed: { zh: '无法读取作品数据，请通过本地静态服务器预览。', en: 'Could not load the project data. Please preview through a local static server.' },
+    seed_video_blocked: { zh: '浏览器阻止了自动播放，请再次点击播放。', en: 'The browser blocked playback — please press play again.' },
+    seed_video_playing: { zh: '正在播放影片。', en: 'Playing the film.' },
+    seed_video_paused: { zh: '影片已暂停。', en: 'Film paused.' },
+    seed_video_ended: { zh: '影片播放结束。', en: 'Film ended.' }
   };
 
   var lang = 'zh';

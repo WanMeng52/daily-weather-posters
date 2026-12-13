@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="《最后一颗种子》THE LAST SEED — HJ.FORM 影像案例：一部关于文明、生命与传承的 AIGC 短片。">
+<meta name="author" content="HJ.FORM">
+<meta property="og:type" content="article">
+<meta property="og:title" content="THE LAST SEED / 最后一颗种子 — HJ.FORM">
+<meta property="og:description" content="公元 2437 年，最后一艘方舟断裂。机器人 M0 带着一粒种子坠向荒芜星球。">
+<meta property="og:image" content="assets/projects/the-last-seed/poster-b.webp">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="theme-color" content="#08090A">
+<title data-i18n="title_project">最后一颗种子 — HJ.FORM</title>
+<link rel="stylesheet" href="styles/style.css">
+<link rel="stylesheet" href="styles/skin.css">
+<link rel="stylesheet" href="styles/v4-ui.css?v=453">
+<link rel="stylesheet" href="styles/site-nav.css?v=453">
+<link rel="stylesheet" href="styles/v41.css?v=453">
+<link rel="stylesheet" href="styles/site-quickbar.css?v=453">
+<link rel="stylesheet" href="styles/brand.css?v=600">
+<link rel="stylesheet" href="styles/project.css?v=601">
+<link rel="stylesheet" href="styles/cursor.css">
+<script src="scripts/i18n.js?v=601" defer></script>
+<script src="scripts/site-nav.js?v=601" defer></script>
+<script src="scripts/site-quickbar.js?v=525" defer></script>
+<script src="scripts/cursor.js" defer></script>
+</head>
+<body class="has-site-nav has-quickbar case">
+
+<div class="site-quickbar" id="site-quickbar" role="group" aria-label="全局显示控制 / Global display controls">
+  <button class="sq-btn sq-home" id="sq-home" type="button" aria-label="返回首页封面 / Back to cover" title="返回首页封面 / Back to cover">
+    <svg class="sq-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10.4 12 4l8 6.4V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></svg>
+  </button>
+  <button class="sq-btn sq-skin" id="sq-skin" type="button" aria-label="切换皮肤 / Cycle skin" title="切换皮肤 / Skin">
+    <svg class="sq-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5a2.2 2.2 0 0 1 2.2 2.2c0 1.2-.9 2.1-2.2 2.4"/><path d="M12 8.1v2.1L3.9 15.6a1.5 1.5 0 0 0 .8 2.7h14.6a1.5 1.5 0 0 0 .8-2.7L12 10.2"/></svg>
+  </button>
+  <button class="sq-btn sq-music" id="sq-music" type="button" aria-label="播放环境音 / Play ambience" aria-pressed="false" title="环境音 / Ambience">
+    <svg class="sq-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5.4l10-2v12.2"/><circle cx="6.4" cy="18" r="2.6"/><circle cx="16.4" cy="15.6" r="2.6"/></svg>
+  </button>
+  <button class="sq-btn sq-lang" id="sq-lang" type="button" aria-label="切换语言 / Switch language">
+    <span class="sq-opt" data-lang-opt="en">EN</span><span class="sq-sep" aria-hidden="true">/</span><span class="sq-opt" data-lang-opt="zh">中</span>
+  </button>
+  <button class="sq-btn sq-theme" id="sq-theme" type="button" aria-label="切换明暗 / Toggle light and dark">
+    <span class="sq-opt" data-mode-opt="light">☀</span><span class="sq-sep" aria-hidden="true">/</span><span class="sq-opt" data-mode-opt="dark">☾</span>
+  </button>
+</div>
+
+<nav class="site-nav" aria-label="站点导航 / Site navigation">
+  <a class="site-nav__brand" href="index.html" aria-label="HJ.FORM 首页 / Home" translate="no"><i aria-hidden="true"></i>HJ<em>.</em>FORM</a>
+  <div class="site-nav__links">
+    <a class="site-nav__link" data-nav="lab" href="index.html"><span class="site-nav__en" data-i18n="nav_lab">LAB</span></a>
+    <a class="site-nav__link" data-nav="projects" href="projects.html"><span class="site-nav__en" data-i18n="nav_projects">PROJECTS</span></a>
+    <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__en" data-i18n="nav_archive">ARCHIVE</span></a>
+    <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__en" data-i18n="nav_studio">STUDIO</span></a>
+  </div>
+</nav>
+
+<main class="case" id="case-root" data-project="the-last-seed">
+
+  <!-- 01 · HERO + SCREENING ------------------------------------------------ -->
+  <header class="case-hero" id="top">
+    <div class="case-hero__media">
+      <img id="hero-image" src="assets/projects/the-last-seed/hero.webp" alt="未来森林中覆满苔藓的机器人残骸 / A moss-covered robot wreck in a future forest" width="1920" height="1080">
+    </div>
+    <div class="case-wrap">
+      <div class="case-hero__inner">
+        <div class="case-hero__main">
+          <span class="case-mono case-hero__code" data-i18n="seed_kicker">影像 / AIGC 影片</span>
+          <h1><span data-i18n="seed_title">最后一颗种子</span></h1>
+          <span class="case-hero__en" translate="no">MOVING IMAGE · 02:56</span>
+          <p class="case-hero__tagline" data-i18n="seed_tagline">文明延续的秘密，不是征服宇宙，而是让生命继续生长。</p>
+        </div>
+        <div class="case-hero__side">
+          <span class="case-mono" data-i18n="seed_code">项目代号</span>
+          <strong translate="no">A-73 / M0</strong>
+          <span class="case-mono" translate="no">2026 · 1920 × 1080</span>
+        </div>
+      </div>
+    </div>
+    <a class="case-hero__scroll case-mono" href="#screening"><i aria-hidden="true"></i><span data-i18n="seed_scroll">向下观看</span></a>
+  </header>
+
+  <section class="case-screen" id="screening" aria-labelledby="screening-title">
+    <div class="case-wrap">
+      <div class="case-screen__head">
+        <h2 id="screening-title"><span>01</span><span data-i18n="seed_screen">放映</span></h2>
+        <span class="case-mono" data-i18n="seed_screen_sub">完整影片 · 02:56</span>
+      </div>
+
+      <div class="player" id="player">
+        <video id="seed-video" preload="none" playsinline controls width="1920" height="1080"
+               poster="assets/projects/the-last-seed/video-poster.webp"
+               aria-label="《最后一颗种子》完整影片 / The Last Seed, full film">
+          <source src="assets/projects/the-last-seed/video/the-last-seed-1080p.mp4" type="video/mp4">
+          <span data-i18n="seed_no_video">当前浏览器无法播放该视频。</span>
+        </video>
+        <button class="player__cover" id="player-cover" type="button" aria-label="播放影片 / Play film">
+          <img src="assets/projects/the-last-seed/video-poster.webp" alt="" width="1600" height="900" aria-hidden="true">
+          <span class="player__play" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.2v13.6L19 12z"/></svg>
+          </span>
+          <span class="player__label"><span data-i18n="seed_play">播放影片</span><small data-i18n="seed_play_sub">建议全屏 · 主动播放后加载</small></span>
+        </button>
+      </div>
+      <p class="case-sr" id="player-status" role="status" aria-live="polite"></p>
+
+      <dl class="case-facts" id="case-facts"></dl>
+      <div class="case-jumpbar" id="case-jumpbar" role="group" aria-label="章节跳转 / Chapter jumps"></div>
+    </div>
+  </section>
+
+  <!-- 02 · WORLD ------------------------------------------------------------ -->
+  <section class="case-sec" id="world" aria-labelledby="world-title">
+    <div class="case-wrap">
+      <div class="case-sec__grid">
+        <div class="case-sec__no case-mono"><span>02</span><span data-i18n="seed_nav_world">世界观</span></div>
+        <div>
+          <div class="case-sec__head">
+            <h2 id="world-title"><span data-i18n="seed_world_title">末世的另一种解法</span><em>WORLDVIEW &amp; DESIGN CONCEPT</em></h2>
+            <p class="case-sec__lead" data-i18n="seed_world_lead">把宏大的文明危机，压缩成一次安静而具体的播种行为。</p>
+          </div>
+
+          <div class="case-world">
+            <div class="case-prose">
+              <p data-i18n="seed_world_p1">公元 2437 年，地球生态崩溃。人类启动「方舟计划」，把最后一批生态样本送入深空。最后一艘方舟 A-73 在宇宙中断裂，生态维护机器人 M0 坠落到一颗荒芜星球。</p>
+              <p data-i18n="seed_world_p2">它只剩 7% 能源，和一具银色保险箱。箱中没有拯救文明的技术，只有一粒普通的种子。</p>
+              <p data-i18n="seed_world_p3">影片把宏大的末世压缩为一次安静的播种：不依赖激烈冲突，而由机械动作、光线变化与环境声建立情感。科技在此既非救世主，也非反派，它只是把「继续生长」这件事，替人类做完。</p>
+              <blockquote class="case-quote" data-i18n="seed_tagline">文明延续的秘密，不是征服宇宙，而是让生命继续生长。</blockquote>
+            </div>
+            <div>
+              <figure class="case-figure">
+                <img id="world-image" src="assets/projects/the-last-seed/scene-wreck.webp" alt="方舟残骸中的 M0 / M0 inside the ark wreck" width="1600" height="900" loading="lazy" decoding="async">
+                <figcaption><span data-i18n="seed_world_fig">方舟残骸 / THE WRECK</span><span translate="no">SCENE 03</span></figcaption>
+              </figure>
+              <div class="case-palette" id="case-palette" aria-label="视觉基调 / Tonal palette"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · STORYBOARD ------------------------------------------------------- -->
+  <section class="case-sec" id="story" aria-labelledby="story-title">
+    <div class="case-wrap">
+      <div class="case-sec__grid">
+        <div class="case-sec__no case-mono"><span>03</span><span data-i18n="seed_nav_story">分镜</span></div>
+        <div>
+          <div class="case-sec__head">
+            <h2 id="story-title"><span data-i18n="seed_story_title">六段故事，一次播种</span><em>SIX CHAPTERS · CALIBRATED TO THE FILM</em></h2>
+            <p class="case-sec__lead" data-i18n="seed_storyboard_note">原始规划为六个 30 秒段落；下列时间码已按真实成片校准，点击可跳转至对应片段。</p>
+          </div>
+          <div class="case-chapters" id="case-chapters"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · CHARACTERS ------------------------------------------------------- -->
+  <section class="case-sec" id="characters" aria-labelledby="characters-title">
+    <div class="case-wrap">
+      <div class="case-sec__grid">
+        <div class="case-sec__no case-mono"><span>04</span><span data-i18n="seed_nav_chars">角色</span></div>
+        <div>
+          <div class="case-sec__head">
+            <h2 id="characters-title"><span data-i18n="seed_chars_title">机器、人类与森林</span><em>CHARACTER DEVELOPMENT</em></h2>
+            <p class="case-sec__lead" data-i18n="seed_chars_lead">角色不做情绪表演：M0 的磨损、孩子的发光发辫、小兽的警觉，承担了全部的叙事重量。</p>
+          </div>
+          <div class="case-chars" id="case-chars"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · POSTERS ---------------------------------------------------------- -->
+  <section class="case-sec" id="posters" aria-labelledby="posters-title">
+    <div class="case-wrap">
+      <div class="case-sec__grid">
+        <div class="case-sec__no case-mono"><span>05</span><span data-i18n="seed_nav_posters">海报</span></div>
+        <div>
+          <div class="case-sec__head">
+            <h2 id="posters-title"><span data-i18n="seed_posters_title">海报与原始设计说明</span><em>KEY ART &amp; ORIGINAL DESIGN BOARD</em></h2>
+            <p class="case-sec__lead" data-i18n="seed_posters_lead">两张海报分别从「种子」与「遗言」两个切面进入故事；设计说明展板保留了完整的创作结构。</p>
+          </div>
+          <div class="case-posters" id="case-posters"></div>
+          <figure class="case-board" id="case-board">
+            <a id="case-board-link" href="assets/projects/the-last-seed/board-full.webp" target="_blank" rel="noopener noreferrer">
+              <img id="case-board-img" src="assets/projects/the-last-seed/board.webp" alt="《最后一颗种子》视频创意设计说明展板 / Video creative design statement board" width="1000" height="1500" loading="lazy" decoding="async">
+            </a>
+            <a class="case-board__link" href="assets/projects/the-last-seed/board-full.webp" target="_blank" rel="noopener noreferrer" data-i18n="seed_board_open">查看高清完整展板 ↗</a>
+            <figcaption data-i18n="seed_board_cap">视频创意设计说明 / 含设计理念、叙事结构、角色三视图与制作流程。点击查看高清原图。</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 · PROCESS ---------------------------------------------------------- -->
+  <section class="case-sec" id="process" aria-labelledby="process-title">
+    <div class="case-wrap">
+      <div class="case-sec__grid">
+        <div class="case-sec__no case-mono"><span>06</span><span data-i18n="seed_nav_process">过程</span></div>
+        <div>
+          <div class="case-sec__head">
+            <h2 id="process-title"><span data-i18n="seed_process_title">从提示词到最后一帧</span><em>PROCESS &amp; METHOD</em></h2>
+            <p class="case-sec__lead" data-i18n="seed_process_lead">AIGC 不是一次生成，而是一套可重复的导演方法：统一规格、拆分镜头、锁定质感，再用剪辑把情绪接起来。</p>
+          </div>
+          <div class="case-process" id="case-process"></div>
+          <div class="case-tools" id="case-tools" aria-label="工具 / Tools"></div>
+          <div class="case-credit">
+            <p data-i18n="seed_credit_a">影片、海报、角色设定与设计说明由 HJ.FORM 创作。本页图片为成片截帧与原始设计稿的网页版本，未另行生成。</p>
+            <p data-i18n="seed_credit_b">作品信息以原始设计文档与成片为准。创作规划中的 6 × 30 秒分段仅作结构参考，页面时间码按成片校准。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="case-foot">
+    <div class="case-wrap">
+      <div class="case-foot__row">
+        <a class="case-back" href="projects.html"><i aria-hidden="true"></i><span data-i18n="seed_back">返回作品索引</span></a>
+        <p translate="no">HJ.FORM — FORM IN MOTION. <span data-i18n="seed_footer_note">CASE A-73 / M0</span></p>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<noscript>
+  <div class="case-wrap" style="padding:40px 0;color:#939890">
+    作品详情需要启用 JavaScript 才能载入影片、分镜与角色资料。
+  </div>
+</noscript>
+
+<script src="scripts/project.js?v=601"></script>
+<script src="scripts/page-shell.js?v=601"></script>
+<script src="scripts/ambience.js?v=525"></script>
+<script src="scripts/skin.js"></script>
+<script src="scripts/v41.js" defer></script>
+</body>
+</html>

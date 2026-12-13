@@ -1,0 +1,133 @@
+/* ==========================================================================
+   V6.0.1 作品案例回归测试
+   覆盖：案例数据、媒体文件、发行视频、双语字典、音频互斥与路由接入
+   运行：node --test tests/project.test.mjs
+   ========================================================================== */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const exists = (p) => fs.existsSync(path.join(ROOT, p));
+const size = (p) => fs.statSync(path.join(ROOT, p)).size;
+
+const DATA_PATH = 'projects/the-last-seed.json';
+const data = JSON.parse(read(DATA_PATH));
+const dict = read('scripts/i18n.js');
+const hasKey = (key) => new RegExp(`\\n {4}${key}:\\s*\\{`).test(dict);
+
+test('project data follows the reusable case schema', () => {
+  assert.equal(data.schema, 'hj-form-project/1');
+  assert.equal(data.slug, 'the-last-seed');
+  assert.equal(data.title.zh, '最后一颗种子');
+  assert.equal(data.title.en, 'THE LAST SEED');
+  assert.equal(data.duration, '02:56');
+  assert.ok(Math.abs(data.durationSeconds - 176.379) < 0.001, 'duration matches the master film');
+  assert.equal(data.chapters.length, 6, 'six chapters are defined');
+  assert.equal(data.characters.length, 5, 'five characters are defined');
+  assert.equal(data.process.length, 5, 'five production steps are defined');
+  assert.ok(data.palette.length >= 4, 'tonal palette is declared');
+});
+
+test('chapter timecodes stay ordered inside the real film length', () => {
+  let previous = -1;
+  for (const chapter of data.chapters) {
+    assert.match(chapter.start, /^\d{2}:\d{2}$/);
+    assert.ok(chapter.time > previous, `${chapter.no} starts after the previous chapter`);
+    assert.ok(chapter.time < data.durationSeconds, `${chapter.no} starts inside the film`);
+    previous = chapter.time;
+  }
+  assert.equal(data.chapters[0].time, 0);
+});
+
+test('every declared media file exists and stays web-sized', () => {
+  const paths = [data.hero, data.video.src, data.video.poster];
+  for (const chapter of data.chapters) paths.push(chapter.image);
+  for (const character of data.characters) paths.push(character.image);
+  for (const poster of data.posters) paths.push(poster.image);
+  for (const scene of Object.values(data.scenes)) paths.push(scene);
+  paths.push(data.board.thumb, data.board.full);
+
+  for (const rel of paths) {
+    assert.ok(exists(rel), `${rel} exists`);
+    assert.ok(size(rel) > 1024, `${rel} is not empty`);
+  }
+
+  for (const chapter of data.chapters) {
+    assert.ok(size(chapter.image) < 400 * 1024, `${chapter.image} stays below 400 KB`);
+  }
+});
+
+test('the release video is a faststart 1080p file under the 100 MiB limit', () => {
+  const video = data.video.src;
+  const bytes = size(video);
+  assert.ok(bytes > 20 * 1024 * 1024, 'the release film is a real encode');
+  assert.ok(bytes < 100 * 1024 * 1024, 'the release film stays under 100 MiB');
+
+  const head = fs.readFileSync(path.join(ROOT, video)).subarray(0, 4096);
+  const text = head.toString('latin1');
+  assert.ok(text.includes('ftyp'), 'MP4 container header is present');
+  const moov = text.indexOf('moov');
+  const mdat = text.indexOf('mdat');
+  assert.ok(moov > -1 && (mdat === -1 || moov < mdat), 'moov precedes mdat (faststart)');
+});
+
+test('all case copy resolves through the shared i18n dictionary', () => {
+  const keys = ['title_project', 'seed_kicker', 'seed_title', 'seed_tagline', 'seed_play'];
+  for (const chapter of data.chapters) keys.push(chapter.titleKey, chapter.bodyKey);
+  for (const character of data.characters) keys.push(character.nameKey, character.roleKey, character.metaKey);
+  for (const poster of data.posters) keys.push(poster.captionKey, poster.altKey);
+  for (const swatch of data.palette) keys.push(swatch.nameKey);
+  for (const step of data.process) keys.push(step.titleKey, step.bodyKey);
+
+  for (const key of keys) {
+    assert.ok(hasKey(key), `i18n key ${key} is defined`);
+    const entry = dict.slice(dict.indexOf(`    ${key}: {`));
+    assert.match(entry.slice(0, 900), /zh:/, `${key} has a Chinese entry`);
+    assert.match(entry.slice(0, 900), /en:/, `${key} has an English entry`);
+  }
+});
+
+test('the film page never autoplays and defers the video download', () => {
+  const html = read('project.html');
+  assert.match(html, /<video[^>]*preload="none"/);
+  assert.match(html, /poster="assets\/projects\/the-last-seed\/video-poster\.webp"/);
+  assert.match(html, /playsinline/);
+  assert.ok(!/autoplay/i.test(html), 'no autoplay attribute anywhere on the page');
+  assert.match(html, /styles\/project\.css\?v=601/);
+  assert.match(html, /scripts\/project\.js\?v=601/);
+  assert.match(html, /data-i18n="seed_tagline"/);
+});
+
+test('video and ambience are mutually exclusive and release on page hide', () => {
+  const js = read('scripts/project.js');
+  assert.match(js, /HJ_AMBIENCE\.subscribe/, 'subscribes to ambience state');
+  assert.match(js, /if \(window\.HJ_AMBIENCE && window\.HJ_AMBIENCE\.playing\)[\s\S]{0,120}pause\(\)/, 'film pauses ambience');
+  assert.match(js, /state\.playing && video && !video\.paused\) video\.pause\(\)/, 'ambience pauses the film');
+  assert.match(js, /addEventListener\('pagehide'/, 'stops on page hide');
+  assert.match(js, /visibilitychange/, 'stops when the tab is hidden');
+  assert.match(js, /hj:shell/, 'stops when hidden behind the page shell');
+});
+
+test('the case is reachable from projects and the page shell', () => {
+  const nav = read('scripts/site-nav.js');
+  assert.match(nav, /file === 'project\.html'\) return 'projects'/);
+
+  const shell = read('scripts/page-shell.js');
+  assert.match(shell, /'project\.html'/, 'the shell keeps music continuity on the case page');
+
+  const projects = JSON.parse(read('projects.json'));
+  const card = projects.works.find((work) => work.id === 'the-last-seed');
+  assert.ok(card, 'the case is listed on the projects index');
+  assert.equal(card.link, 'project.html?slug=the-last-seed');
+  assert.ok(exists(card.image), 'the index card has a real preview image');
+});
+
+test('the case template supports a slug parameter for future works', () => {
+  const js = read('scripts/project.js');
+  assert.match(js, /URLSearchParams\(location\.search\)/);
+  assert.match(js, /q\.get\('slug'\)/);
+  assert.match(js, /fetch\('projects\/' \+ slug \+ '\.json'/, 'the template reads data by slug');
+});

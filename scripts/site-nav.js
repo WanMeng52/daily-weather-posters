@@ -13,6 +13,7 @@
   }
 
   function currentPage(file) {
+    if (file === 'project.html') return 'projects';
     if (file === 'projects.html') return 'projects';
     if (file === 'archive.html' || file === 'detail.html') return 'archive';
     if (file === 'resources.html') return 'resources';

@@ -20,7 +20,7 @@
     return;
   }
 
-  var SOFT_PAGES = ['index.html', 'archive.html', 'projects.html', 'resources.html', 'detail.html'];
+  var SOFT_PAGES = ['index.html', 'archive.html', 'projects.html', 'project.html', 'resources.html', 'detail.html'];
   var EMBED_KEY = 'hj_embed=1';
   var LOAD_TIMEOUT = 8000;
 
