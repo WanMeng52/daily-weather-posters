@@ -1,11 +1,12 @@
 /* ==========================================================================
-   V4.6.5 · WEATHER FORM / HELIX
+   V4.6.6 · WEATHER FORM / LIQUID HELIX
    The sculpture must be re-sculpted by the weather, not merely recoloured.
    This module turns the live weather numbers into one continuous set of
    structural parameters, then into the three-ribbon helical shape table used
-   by the geometry builder. V4.6.5 additionally assigns each ribbon a metal
-   finish, so the particle field can inherit the shared axis and pitch.
-   Pure math, no DOM, no THREE: testable in Node.
+   by the geometry builder. V4.6.6 treats the ribbons as three currents of one
+   body of water: each carries its own sway rate, phase and breathing weight,
+   so the sheets move with and against each other instead of turning as one
+   display model. Pure math, no DOM, no THREE: testable in Node.
    ========================================================================== */
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -81,7 +82,9 @@ export function weatherForm(w) {
   /* V4.6.1: the sculpture is architecture, not weather chaos. Every field is
      damped into a narrow band so a storm deepens the piece without inflating
      it into intersecting sheets; the differences stay legible. */
-  const volume = 0.90 + tempN * 0.08 + humN * 0.05;
+  /* V4.6.6: the body reads fuller from the cover distance; still bounded so a
+     storm cannot inflate it past the framing envelope. */
+  const volume = 0.93 + tempN * 0.08 + humN * 0.05;
   const twist = 0.52 + windN * 0.62 + wetN * 0.10;
   /* V4.6.4: one shared helix, not three independent leaves. Wind opens the
      pitch; wet air tightens it slightly. 1.0–1.5 turns keeps the structure
@@ -109,35 +112,53 @@ export function weatherForm(w) {
    height. Radii are staggered so the layers read in depth; `waist` is the
    mid-height radius and `flare` opens the two ends. Widths taper at the ends
    but never close to a point, keeping the film continuous.
-   V4.6.5: `tone` is now a material selector, not a brightness multiplier —
-   0.30 black titanium, 1.00 cold silver, 0.58 smoked glass. The wide inner
-   sheet is the dark structural one, the mid sheet catches the key light, and
-   the thin outer sheet is the smoked layer. */
-const HELIX_HEIGHT = 4.06;
+   V4.6.6: wider sheets and a fuller waist close the empty centre; `tone`
+   selects the depth role the fragment shader paints — 0.30 the dark
+   underlying current, 1.00 the lit front current, 0.58 the thin outer veil. */
+const HELIX_HEIGHT = 4.10;
 const RIBBONS = [
-  { r: 1.02, width: 0.58, roll: 1.02, roll0: 0.08, scoop: 0.40, ph: 0, tone: 0.30, waist: 0.90, flare: 0.24, warp: 0.90 },
-  { r: 0.95, width: 0.44, roll: 1.22, roll0: -0.05, scoop: 0.34, ph: TAU / 3, tone: 1.00, waist: 0.92, flare: 0.27, warp: 0.84 },
-  { r: 1.06, width: 0.36, roll: 1.34, roll0: 0.13, scoop: 0.46, ph: (TAU * 2) / 3, tone: 0.58, waist: 0.88, flare: 0.21, warp: 0.80 }
+  { r: 1.02, width: 0.68, roll: 1.02, roll0: 0.08, scoop: 0.40, ph: 0, tone: 0.30, waist: 0.93, flare: 0.24, warp: 0.90 },
+  { r: 0.95, width: 0.52, roll: 1.22, roll0: -0.05, scoop: 0.34, ph: TAU / 3, tone: 1.00, waist: 0.94, flare: 0.27, warp: 0.84 },
+  { r: 1.06, width: 0.44, roll: 1.34, roll0: 0.13, scoop: 0.46, ph: (TAU * 2) / 3, tone: 0.58, waist: 0.91, flare: 0.21, warp: 0.80 }
+];
+
+/* Each current moves on its own clock: amplitude (rad), frequency (Hz), phase,
+   breathing weight and the direction its local surface pattern travels.
+   Different rates, bounded amplitudes: the sheets drift against each other but
+   never braid or collide. */
+const MOTION = [
+  { sway: 0.090, rate: 0.047, phase: 0.00, breath: 1.05, flow: 1.0 },
+  { sway: 0.062, rate: 0.068, phase: 2.10, breath: 0.82, flow: -1.0 },
+  { sway: 0.108, rate: 0.039, phase: 4.30, breath: 1.28, flow: 1.0 }
 ];
 
 /** Continuous form → the three-ribbon helix table consumed by the builder. */
 export function sculptureShape(form) {
   const f = form || weatherForm({});
-  return RIBBONS.map((L, i) => ({
-    radius: L.r * f.volume,
-    height: HELIX_HEIGHT * (0.99 + f.cloudN * 0.02 + f.wetN * 0.01),
-    /* one shared pitch: every ribbon turns by the same angle over the axis */
-    twist: TAU * f.turns,
-    width: L.width * f.width,
-    roll: L.roll * (0.72 + f.twist * 0.28),
-    roll0: L.roll0 + (f.gap - 0.5) * 0.12,
-    scoop: L.scoop * f.scoop * 1.15,
-    phase: L.ph,
-    lean: 0.70,
-    warp: L.warp * f.warp,
-    waist: L.waist + (f.gap - 0.5) * 0.04,
-    flare: L.flare * (0.92 + f.gap * 0.16),
-    seed: L.ph * 1.7 + i * 0.613,
-    tone: L.tone
-  }));
+  return RIBBONS.map((L, i) => {
+    const M = MOTION[i];
+    return {
+      radius: L.r * f.volume,
+      height: HELIX_HEIGHT * (0.99 + f.cloudN * 0.02 + f.wetN * 0.01),
+      /* one shared pitch: every ribbon turns by the same angle over the axis */
+      twist: TAU * f.turns,
+      width: L.width * f.width,
+      roll: L.roll * (0.72 + f.twist * 0.28),
+      roll0: L.roll0 + (f.gap - 0.5) * 0.12,
+      scoop: L.scoop * f.scoop * 1.15,
+      phase: L.ph,
+      lean: 0.70,
+      warp: L.warp * f.warp,
+      waist: L.waist + (f.gap - 0.5) * 0.04,
+      flare: L.flare * (0.92 + f.gap * 0.16),
+      seed: L.ph * 1.7 + i * 0.613,
+      tone: L.tone,
+      /* independent current identity, gently modulated by the live weather */
+      sway: M.sway * (0.90 + f.windN * 0.35),
+      rate: M.rate * (0.88 + f.wetN * 0.40),
+      movePhase: M.phase,
+      breath: M.breath * (0.90 + f.cloudN * 0.20),
+      flow: M.flow
+    };
+  });
 }

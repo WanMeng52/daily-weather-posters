@@ -248,6 +248,7 @@ varying float vEdge;
 varying float vLayer;
 varying float vU;
 varying float vTone;
+varying float vFlowDir;
 uniform float uTime;
 uniform float uMorph;
 uniform float uReveal;
@@ -255,6 +256,13 @@ uniform vec2 uWindDir;
 uniform float uAir;
 uniform float uTemp;
 uniform vec3 uTension;
+uniform float uFlow;
+uniform float uWet;
+uniform vec3 uSway;
+uniform vec3 uRate;
+uniform vec3 uPhase;
+uniform vec3 uBreath;
+uniform vec3 uFlowDir;
 void main() {
   // smoothstep on the blend: weather fronts ease in and settle, no linear snap
   float t = uMorph * uMorph * (3.0 - 2.0 * uMorph);
@@ -300,6 +308,28 @@ void main() {
     p.xz = vec2(p.x * ct - p.z * st, p.x * st + p.z * ct);
   }
 
+  /* One current per ribbon: each sheet sways around the shared axis on its own
+     clock and its own amplitude, so the three turn with and against each
+     other instead of rotating as a single display model. The amplitude is a
+     few degrees — a drift, not a turntable. */
+  float kSway = aLayer < 0.25 ? uSway.x : (aLayer < 0.75 ? uSway.y : uSway.z);
+  float kRate = aLayer < 0.25 ? uRate.x : (aLayer < 0.75 ? uRate.y : uRate.z);
+  float kPhase = aLayer < 0.25 ? uPhase.x : (aLayer < 0.75 ? uPhase.y : uPhase.z);
+  float kBreath = aLayer < 0.25 ? uBreath.x : (aLayer < 0.75 ? uBreath.y : uBreath.z);
+  float kDir = aLayer < 0.25 ? uFlowDir.x : (aLayer < 0.75 ? uFlowDir.y : uFlowDir.z);
+  float spin = kSway * sin(uTime * kRate * 6.2831 + kPhase);
+  float cs = cos(spin);
+  float ss = sin(spin);
+  p.xz = vec2(p.x * cs - p.z * ss, p.x * ss + p.z * cs);
+  n.xz = vec2(n.x * cs - n.z * ss, n.x * ss + n.z * cs);
+
+  /* A travelling swell runs up the sheet: two frequencies beating against each
+     other read as moving water, a single sine would read as a hanging cloth. */
+  float travel = uTime * (0.55 + 0.55 * uFlow) * kDir + kPhase;
+  float swell = sin(aU * 7.5 + travel * 1.10) * 0.60
+              + sin(aU * 15.0 - travel * 0.70 + kPhase * 1.7) * 0.26;
+  p += n * swell * (0.020 + 0.012 * uWet) * kBreath * (0.55 + 0.9 * uAir);
+
   vec4 wp = modelMatrix * vec4(p, 1.0);
   vWorldPosition = wp.xyz;
   vNormalW = normalize(mat3(modelMatrix) * n);
@@ -307,18 +337,18 @@ void main() {
   vLayer = aLayer;
   vU = aU;
   vTone = aTone;
+  vFlowDir = kDir;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
 
-/* V4.6.5 · THREE FINISHES ON ONE FILM
-   Black titanium, cold silver and smoked glass are no longer one shader with a
-   tone multiplier: each ribbon owns an alloy (vTone), with its own body
-   albedo, roughness, Fresnel tint and specular width. The analytic studio has
-   hard strips divided by true black, because a metal needs dark bands between
-   highlights to stop reading as white plastic. A second, wider lobe set
-   approximates roughness without textures. Highlights are compressed in the
-   shader, before the bloom pass, and lime stays a hairline. */
+/* V4.6.6 · LIQUID FILM
+   The sheet is water carrying light, not a painted surface. Three roles share
+   one model: the dark current underneath gives the body depth, the lit front
+   current reflects the room, and the thin outer veil transmits it. There is no
+   metal/glass switch and no hard studio panel: one soft analytic environment,
+   one fake refraction gradient, a flow-warped normal and a thin body gradient.
+   Everything is cheap: a few sine waves, one reflect, one refract. */
 export const fluidFrag = `
 precision highp float;
 varying vec3 vWorldPosition;
@@ -327,6 +357,7 @@ varying float vEdge;
 varying float vLayer;
 varying float vU;
 varying float vTone;
+varying float vFlowDir;
 uniform float uTime;
 uniform float uOpacity;
 uniform float uFlow;
@@ -339,130 +370,97 @@ uniform float uCursorAmt;
 uniform float uTemp;
 uniform float uHum;
 uniform float uHaze;
+uniform float uWet;
+uniform float uCloud;
 uniform float uFocus;
-
-vec3 strip(vec3 R, vec3 dir, float power, vec3 tint, float gain) {
-  float d = max(dot(R, normalize(dir)), 0.0);
-  return tint * pow(d, power) * gain;
-}
-
-/* Sharp studio: narrow lights, black gaps. This is the mirror a polished
-   alloy actually reflects. */
-vec3 studio(vec3 R) {
-  vec3 c = mix(vec3(0.005, 0.009, 0.014), vec3(0.028, 0.050, 0.064),
-               smoothstep(-0.55, 0.90, R.y));
-  c += vec3(0.05, 0.085, 0.11) * pow(max(R.y, 0.0), 3.2);
-
-  // one narrow skylight: the only true white in the frame
-  c += strip(R, vec3(-0.62, 0.74, -0.26), 90.0, vec3(0.92, 1.02, 1.12), 1.55);
-  c += strip(R, vec3(-0.62, 0.74, -0.26), 13.0, vec3(0.30, 0.42, 0.50), 0.55);
-  // cold verticals, one behind each shoulder
-  c += strip(R, vec3(-0.96, 0.10, -0.24), 34.0, vec3(0.30, 0.66, 0.86), 0.95);
-  c += strip(R, vec3(0.42, 0.32, -0.86), 22.0, vec3(0.20, 0.40, 0.56), 0.80);
-  // lime is a sliver far right, never a wash
-  c += strip(R, vec3(0.94, -0.16, 0.30), 120.0, vec3(0.55, 0.72, 0.02), 0.42);
-  // low bounce so the underside keeps volume
-  c += strip(R, vec3(0.10, -0.82, 0.34), 6.0, vec3(0.09, 0.20, 0.27), 0.45);
-  return c;
-}
-
-/* Wide lobes: the same room seen by a rougher surface. Two cheap lobes, no
-   extra noise, no texture fetch. */
-vec3 studioWide(vec3 R) {
-  vec3 c = mix(vec3(0.003, 0.006, 0.010), vec3(0.022, 0.040, 0.052),
-               smoothstep(-0.60, 0.90, R.y));
-  c += vec3(0.045, 0.075, 0.095) * pow(max(R.y, 0.0), 2.0);
-  c += strip(R, vec3(-0.62, 0.72, -0.30), 12.0, vec3(0.36, 0.46, 0.52), 0.60);
-  c += strip(R, vec3(-0.92, 0.14, -0.28), 8.0, vec3(0.22, 0.44, 0.58), 0.50);
-  c += strip(R, vec3(0.90, -0.18, 0.30), 16.0, vec3(0.34, 0.44, 0.02), 0.20);
-  return c;
-}
-
 void main() {
-  vec3 N = normalize(vNormalW);
+  vec3 N0 = normalize(vNormalW);
+  /* back faces are the far wall of the same current: invert, darken, less spec */
   float back = gl_FrontFacing ? 0.0 : 1.0;
-  if (back > 0.5) N = -N;
+  if (back > 0.5) N0 = -N0;
   vec3 V = normalize(cameraPosition - vWorldPosition);
-  float ndv = clamp(dot(N, V), 0.0, 1.0);
-  float graze = clamp(1.0 - ndv, 0.0, 1.0);
+  float ndv = clamp(dot(N0, V), 0.0, 1.0);
 
-  /* Alloy selector. These thresholds match the three RIBBONS in form.js:
-     0.30 black titanium · 0.58 smoked glass · 1.00 cold silver. */
+  /* Depth role, not material: 0.30 dark current, 1.00 lit current, 0.58 veil. */
   float silver = smoothstep(0.78, 0.99, vTone);
-  float smoke = smoothstep(0.40, 0.66, vTone) * (1.0 - silver);
-  float tita = clamp(1.0 - silver - smoke, 0.0, 1.0);
+  float veil = smoothstep(0.40, 0.66, vTone) * (1.0 - silver);
 
+  /* Flow-warped normal: the surface is a slow travelling ripple, so the
+     reflection moves across the sheet instead of sliding with the geometry. */
+  float dir = vFlowDir < 0.0 ? -1.0 : 1.0;
+  float ph = vU * 8.0 + vLayer * 6.2831 * dir + uTime * (0.35 + 0.55 * uFlow) * dir;
+  vec2 rip = vec2(sin(ph * 2.0 + vEdge * 3.1), sin(ph * 3.1 - vEdge * 2.2 + 1.7));
+  rip += 0.55 * vec2(sin(ph * 5.3 + 0.9), cos(ph * 4.3 + 2.4));
+  vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N0) + vec3(0.0001, 0.0, 0.0));
+  vec3 B = cross(N0, T);
+  float amp = (0.050 + 0.055 * uWet + 0.035 * uHaze) * (0.75 + 0.5 * uFlow);
+  vec3 N = normalize(N0 + (T * rip.x + B * rip.y) * amp * (1.0 + back * 0.6));
+
+  /* Soft room: a broad sky, one soft window, a low horizon band. Cloud and
+     haze widen the window and flatten the contrast. */
   vec3 R = reflect(-V, N);
-  /* Brushed micro-structure plus a slow mottle: the reflection never repeats
-     the same value across the sheet, which is what killed the plastic look. */
-  float brush = sin(vU * 320.0 + vLayer * 9.0 + vEdge * 3.0);
-  float mottle = sin(vU * 7.0 + vLayer * 5.1) * 0.5 + sin(vU * 23.0 - vLayer * 2.3) * 0.25;
-  R = normalize(R + vec3(0.0, mottle * 0.030, 0.0) + N * brush * mix(0.010, 0.030, tita));
+  vec3 sky = mix(vec3(0.012, 0.024, 0.032), vec3(0.105, 0.160, 0.200),
+                 smoothstep(-0.55, 0.85, R.y));
+  float win = pow(max(dot(R, normalize(vec3(-0.52, 0.74, -0.40))), 0.0),
+                  mix(46.0, 12.0, uCloud));
+  vec3 env = sky + vec3(0.58, 0.70, 0.82) * win * (0.85 - 0.30 * uCloud);
+  env += vec3(0.10, 0.15, 0.18) * pow(max(1.0 - abs(R.y), 0.0), 6.0);
 
-  vec3 env = studio(R);
-  vec3 wide = studioWide(R);
-  float rough = clamp(mix(0.16, 0.50, tita) + smoke * 0.12 + mottle * 0.06, 0.0, 1.0);
-  vec3 refl = mix(env, wide, rough);
+  /* Refraction, faked with one analytic gradient: the film reads as a lens
+     without a scene texture or a second pass. */
+  vec3 Tr = refract(-V, N, 0.76);
+  vec3 thru = mix(uDeep * 1.5, vec3(0.19, 0.29, 0.35), smoothstep(-0.60, 0.70, Tr.y));
+  thru += vec3(0.50, 0.64, 0.75) * win * 0.26;
 
-  // body albedo per alloy: dark titanium, bright silver, absorbed glass
-  vec3 tiBody = uDeep * (0.55 + 0.45 * ndv)
-              + vec3(0.012, 0.015, 0.019) * (0.35 + 0.65 * ndv);
-  vec3 agBody = vec3(0.30, 0.335, 0.365) * (0.20 + 0.80 * ndv);
-  vec3 sgBody = mix(uDeep, vec3(0.020, 0.040, 0.048), 0.55) * (0.30 + 0.70 * ndv);
-  vec3 body = tiBody * tita + agBody * silver + sgBody * smoke;
+  /* Body: cool white at the edges, blue-grey in the volume, charcoal down in
+     the thick interior. Thickness comes from this gradient, not from a rim. */
+  vec3 bodyDeep = mix(uDeep * 2.2, vec3(0.055, 0.105, 0.135), 0.55);
+  vec3 bodyMid = vec3(0.30, 0.38, 0.43) * (0.85 + 0.15 * silver);
+  vec3 bodyThin = mix(vec3(0.60, 0.70, 0.76), uIce, 0.30);
+  vec3 body = mix(bodyDeep, bodyMid, smoothstep(0.10, 0.55, ndv));
+  body = mix(body, bodyThin, pow(ndv, 3.2) * 0.45);
 
-  // metalness decides how much of the body survives into the reflection
-  float metal = 0.55 + 0.42 * silver + 0.18 * smoke;
-  vec3 col = body + refl * metal * mix(0.55, 1.0, graze);
-  /* A low ambient reflection keeps the dark alloy readable as a solid form
-     instead of a void: charcoal, never grey plastic. */
-  col += (uDeep * 1.2 + vec3(0.004, 0.006, 0.009)) * (0.35 + 0.65 * ndv);
+  float fres = pow(1.0 - ndv, 3.2);
+  float density = 0.22 + 0.40 * silver + 0.10 * (1.0 - veil);
+  vec3 col = env * (density + fres * 0.75)
+           + thru * (0.30 - 0.10 * silver) * (1.0 - fres)
+           + body * (0.55 + 0.10 * uHaze + 0.06 * uHum);
 
-  /* Fresnel: one narrow rim at true grazing, tinted by the alloy. The old wide
-     ice halo was the even white outline that read as plastic. */
-  float fres = pow(graze, mix(4.6, 3.2, silver));
-  vec3 fresTint = mix(uIce * 0.62, vec3(0.92, 0.97, 1.02), silver);
-  col += fresTint * fres * mix(0.42, 0.78, silver) * (1.0 - uHaze * 0.10);
-
-  // single, alloy-specific specular lobe with a brushed breakup
-  vec3 K = normalize(vec3(-0.58, 0.74, 0.36));
-  vec3 H = normalize(K + V);
+  /* Light skimming the surface: a broken glint, not a dead white patch. */
+  vec3 L = normalize(vec3(-0.52, 0.74, 0.42));
+  vec3 H = normalize(L + V);
   float nh = max(dot(N, H), 0.0);
-  float tight = mix(180.0, 520.0, silver) * (1.0 - 0.25 * smoke);
-  float spec = pow(nh, tight) * mix(0.55, 1.15, silver) * (1.0 - 0.35 * tita);
-  spec *= 0.75 + 0.25 * sin(vU * 40.0 + vLayer * 3.0);
-  vec3 specTint = mix(vec3(0.78, 0.90, 1.06), vec3(1.0, 0.96, 0.90),
+  float glint = pow(nh, mix(380.0, 90.0, uCloud));
+  glint *= 0.55 + 0.45 * (0.5 + 0.5 * rip.x);
+  float sheen = pow(nh, 10.0) * 0.22;
+  vec3 specTint = mix(vec3(0.86, 0.95, 1.06), vec3(1.0, 0.97, 0.92),
                       clamp(uTemp * 0.5 + 0.5, 0.0, 1.0));
-  float clearK = 1.0 - uHaze * 0.18;
-  col += specTint * spec * uGlow * clearK;
-  col += vec3(0.16, 0.24, 0.30) * pow(nh, 9.0) * (tita * 0.14 + smoke * 0.10);
+  col += specTint * (glint * 1.45 + sheen) * uGlow * (1.0 - back * 0.45);
 
-  /* Back faces are the underside of the film: darker and cooler. That
-     difference is the thickness cue as the sheet cups toward the camera. */
-  col *= mix(1.0, 0.55, back);
-  // thin edge absorption: smoked glass deepens, titanium pulls to teal-black
-  float thick = pow(graze, 2.4);
-  col = mix(col, col * vec3(0.36, 0.62, 0.74) + vec3(0.02, 0.05, 0.07) * fres,
-            thick * (0.55 * smoke + 0.25 * tita));
+  /* Cold air: a pale hairline in the thin parts, not an ice block. */
+  float ice = (1.0 - smoothstep(0.0, 0.45, uTemp)) * pow(1.0 - ndv, 7.0);
+  col += vec3(0.55, 0.78, 0.95) * ice * 0.22;
 
-  // lime: two lanes only, hairline, never a field of green
-  float lane = smoothstep(0.62, 0.995, vEdge);
-  float s = sin((vU * 16.0 - uTime * 0.40 * uFlow) * 6.2831 + vLayer * 9.7);
-  float filament = pow(smoothstep(0.90, 1.0, s), 4.0) * lane;
-  col += uLime * filament * 0.26 * uGlow * (1.0 - back);
-  // lit cut edge: white, thin, on the outer border only
-  float cut = pow(smoothstep(0.86, 1.0, vEdge), 12.0);
-  col += vec3(0.62, 0.78, 0.90) * cut * 0.34 * uGlow;
+  /* Cut edge: the film's boundary catches a little more light than its face. */
+  float cut = pow(smoothstep(0.88, 1.0, vEdge), 12.0);
+  col += vec3(0.60, 0.74, 0.86) * cut * 0.22;
 
-  /* Pointer: a local reflection lift, one distance per fragment, no spotlight. */
-  float halo = (1.0 - smoothstep(0.0, 1.15, distance(vWorldPosition, uCursor))) * uCursorAmt;
-  col += (fresTint * 0.30 + refl * 0.18) * halo * (0.25 + uFocus * 0.45);
-  col += vec3(0.90, 0.98, 1.05) * spec * halo * 0.35;
+  /* Pointer: a local lift in the reflection and a slow ripple, no spotlight. */
+  float halo = (1.0 - smoothstep(0.0, 1.25, distance(vWorldPosition, uCursor))) * uCursorAmt;
+  col += (env * 0.25 + vec3(0.35, 0.45, 0.55)) * halo * (0.20 + uFocus * 0.35);
 
-  // Highlight knee: compress HDR here so a bright edge cannot flood bloom.
-  col *= 1.0 - 0.12 * uHaze;
-  col = col / (1.0 + max(col, vec3(0.0)) * 0.20);
-  gl_FragColor = vec4(clamp(col, 0.0, 3.2), uOpacity);
+  /* One lime hairline, only where the surface turns: an accent, not a colour. */
+  float lane = smoothstep(0.70, 0.995, vEdge);
+  float s = sin((vU * 10.0 - uTime * 0.32 * uFlow) * 6.2831 + vLayer * 9.7);
+  col += uLime * pow(smoothstep(0.93, 1.0, s), 4.0) * lane * 0.07;
+
+  col *= 1.0 - 0.10 * uHaze;
+  /* HDR knee: highlights compress before bloom, so nothing clips to white. */
+  col = col / (1.0 + max(col, vec3(0.0)) * 0.16);
+  /* The veil is the translucent layer, the dark current the densest one. */
+  float alpha = clamp(0.62 + 0.28 * fres + 0.10 * uHaze + 0.08 * silver - 0.14 * veil,
+                      0.0, 0.96);
+  gl_FragColor = vec4(clamp(col, 0.0, 3.0), alpha * uOpacity);
 }
 `;
 
@@ -607,10 +605,11 @@ void main() {
   float helix = (u - 0.5) * uPitch;
   angle += helix + uTime * uFlow * (0.15 + 0.85 / (r + 0.70));
 
-  // the dust rides the sculpture's skin, just outside the film
-  float radius = uRadius * (uWaist * 0.92 + 0.30 * flare) + 0.20 + aSeed.x * 0.42;
+  // the mist rides the sculpture's skin, with a little spread in and out of it
+  float radius = uRadius * (uWaist * 0.92 + 0.30 * flare) + 0.20
+               + aSeed.x * 0.40 + (aSeed.w - 0.5) * 0.46;
 
-  p.xz = vec2(cos(angle), sin(angle)) * mix(r, radius, 0.86);
+  p.xz = vec2(cos(angle), sin(angle)) * mix(r, radius, 0.88);
   p.y += sin(uTime * 0.42 + seed * 8.0 + r * 1.4) * 0.07;
 
   p.xz += uWindDir * sin(uTime * 0.35 + seed * 6.283) * 0.10 * uWind;
@@ -632,19 +631,20 @@ void main() {
   vec3 dn = d / dl;
   float near = 1.0 - smoothstep(0.0, 1.45, dl);
   vec3 swirl = normalize(cross(vec3(0.0, 1.0, 0.0), dn) + vec3(0.0, 0.0001, 0.0));
-  p += swirl * near * uDisturb * (0.16 + 0.10 * seed);
-  p += dn * near * uDisturb * 0.045;
-  p.xz += uPointerVel * near * 0.05;
+  p += swirl * near * uDisturb * (0.10 + 0.045 * seed);
+  p += dn * near * uDisturb * 0.030;
+  p.xz += uPointerVel * near * 0.035;
 
-  /* Long press: particles gather into a loose ring around the pointer rather
-     than a solid clump, and release restores the original field because every
-     position is rebuilt from the base attribute each frame. */
+  /* Long press: the vapour turns into a slow vortex around the pointer, the
+     way mist curls around a hand. Nothing is stored, so release restores the
+     field instantly: every position is rebuilt from the base attribute. */
   if (uGather > 0.001) {
-    vec3 tang = normalize(cross(vec3(0.0, 1.0, 0.0), dn) + vec3(0.0, 0.25, 0.0));
-    vec3 target = uPointer
-                + tang * (0.30 + aSeed.y * 0.38)
-                + vec3(0.0, (seed - 0.5) * 0.26, 0.0);
-    p = mix(p, target, clamp(near * uGather, 0.0, 0.85));
+    vec3 rel = p - uPointer;
+    float a2 = uGather * near * (0.85 + 0.55 * aSeed.y);
+    float c2 = cos(a2);
+    float s2 = sin(a2);
+    rel = vec3(rel.x * c2 - rel.z * s2, rel.y, rel.x * s2 + rel.z * c2);
+    p = uPointer + rel + dn * near * uGather * 0.04;
   }
 
   float age = uShock.w;
@@ -660,16 +660,22 @@ void main() {
   gl_Position = projectionMatrix * mv;
 
   float depthFade = 1.0 - smoothstep(3.2, 11.0, -mv.z);
-  /* Weather-driven density: particles above the live budget are collapsed to
-     zero size rather than re-sorted, and the engine also trims drawRange. */
-  float keep = step(aSeed.z, uDensity);
-  gl_PointSize = uSize * uPixelRatio * (0.32 + aSeed.x * 0.72) * (3.0 / max(-mv.z, 0.25)) * keep;
+  /* Weather-driven density: a low-frequency cluster field breaks the mist into
+     banks and clearings instead of an even sprinkle; particles above the live
+     budget collapse to zero size, and the engine also trims drawRange. */
+  /* Cheap bank pattern (two slow waves, no second noise fetch): the mist drifts
+     in banks and clearings, not an even sprinkle. */
+  float clus = 0.55
+             + 0.30 * sin(p.y * 1.10 + angle * 1.70 + uTime * 0.03)
+             + 0.15 * sin(angle * 3.00 - p.y * 0.70 + seed * 0.9);
+  float keep = step(aSeed.z, clamp(uDensity * (0.55 + 0.55 * clus), 0.0, 1.0));
+  gl_PointSize = uSize * uPixelRatio * (0.42 + aSeed.y * 0.85) * (3.0 / max(-mv.z, 0.25)) * keep;
   gl_PointSize = clamp(gl_PointSize, 0.0, 7.5 * uPixelRatio);
 
   vColor = mix(uColorA, uColorB, smoothstep(0.1, 0.95, fract(seed * 3.77)));
   // the field leans metal near the sculpture, lime only on a minority
   vColor = mix(vColor, uColorA, 0.18);
-  vAlpha = depthFade * (0.16 + 0.62 * fract(seed * 11.3)) * keep
+  vAlpha = depthFade * (0.12 + 0.50 * fract(seed * 11.3)) * keep
          * (0.55 + 0.45 * uDensity);
 }
 `;

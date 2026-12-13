@@ -164,5 +164,27 @@ ok('ribbons stay azimuthally separated, so the sheets cannot braid', () => {
   }
 });
 
+ok('each current carries its own bounded motion identity', () => {
+  for (const w of WEATHERS) {
+    const shape = sculptureShape(weatherForm(w));
+    for (const s of shape) {
+      for (const key of ['sway', 'rate', 'movePhase', 'breath', 'flow']) {
+        assert.ok(Number.isFinite(s[key]), key + ' not finite');
+      }
+      assert.ok(s.sway > 0.02 && s.sway < 0.20, 'sway must stay a drift');
+      assert.ok(s.rate > 0.01 && s.rate < 0.15, 'rate outside a slow current');
+      assert.ok(s.breath > 0.5 && s.breath < 1.6, 'breathing weight outside bounds');
+      assert.equal(Math.abs(s.flow), 1, 'flow must be a direction');
+    }
+    // three currents, not three copies: rates, phases and sways all differ
+    const rates = shape.map((s) => s.rate);
+    const phases = shape.map((s) => s.movePhase);
+    const sways = shape.map((s) => s.sway);
+    assert.equal(new Set(rates).size, 3, 'currents share one rotation rate');
+    assert.equal(new Set(phases).size, 3, 'currents share one phase');
+    assert.equal(new Set(sways).size, 3, 'currents share one sway amplitude');
+  }
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 if (failed) process.exit(1);

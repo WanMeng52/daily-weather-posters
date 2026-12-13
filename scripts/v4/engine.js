@@ -1,19 +1,19 @@
 /* ==========================================================================
-   V4.6.5 · WEATHER ENGINE — ATMOSPHERIC SCULPTURE
+   V4.6.6 · WEATHER ENGINE — LIQUID SCULPTURE
    One controlled Three.js/WebGL2 renderer for the cover installation.
    Layers: env IBL, deep-space backdrop, weak-reflection floor,
    chrome orbital rings at distinct inclinations, a smoked-glass shell,
-   three weather-shaped helical ribbons (continuous vertex morph), fibre optics,
-   GPU particle field sharing the sculpture axis (up to 100k), drifting low
-   mist, shockwaves,
+   three weather-shaped helical currents (continuous vertex morph, independent
+   sway/phase per current), fibre optics, a vapour field sharing the sculpture
+   axis (up to 100k), drifting low mist, shockwaves,
    HDR post + controlled bloom + DOF.
    No external assets: every texture and every vertex is procedural.
    ========================================================================== */
 
-import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=465';
-import { PostPipeline } from './post.js?v=465';
-import * as SH from './shaders.js?v=465';
-import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=465';
+import { PRESETS, QualityController, effectiveDpr } from './perf.js?v=466';
+import { PostPipeline } from './post.js?v=466';
+import * as SH from './shaders.js?v=466';
+import { weatherForm, sculptureShape, hash1, vnoise } from './form.js?v=466';
 
 const THREE_SOURCES = [
   'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',
@@ -541,7 +541,11 @@ export class WeatherEngine {
       vertexShader: SH.fluidVert,
       fragmentShader: SH.fluidFrag,
       side: THREE.DoubleSide,
-      transparent: false,
+      /* Translucent film: the sheets must read through one another. Nothing
+         writes depth here, and the mesh draws before the fog/particle layers,
+         so the layered order inside the piece stays stable. */
+      transparent: true,
+      depthWrite: false,
       uniforms: {
         uTime: { value: 0 },
         uMorph: { value: this._morph },
@@ -560,7 +564,15 @@ export class WeatherEngine {
         uTemp: { value: 0 },
         uHum: { value: 0.55 },
         uHaze: { value: 0.5 },
-        uFocus: { value: 0 }
+        uFocus: { value: 0 },
+        uWet: { value: 0 },
+        uCloud: { value: 0.5 },
+        /* per-current motion: sway (rad), rate (Hz), phase, breath, direction */
+        uSway: { value: new THREE.Vector3(0.09, 0.06, 0.10) },
+        uRate: { value: new THREE.Vector3(0.047, 0.068, 0.039) },
+        uPhase: { value: new THREE.Vector3(0, 2.1, 4.3) },
+        uBreath: { value: new THREE.Vector3(1.05, 0.82, 1.28) },
+        uFlowDir: { value: new THREE.Vector3(1, -1, 1) }
       }
     });
 
@@ -1127,8 +1139,10 @@ export class WeatherEngine {
        never a fluorescent majority. */
     pu.uColorB.value.copy(accent).lerp(new THREE.Color(0x9fc4d0), 0.42);
 
-    /* The field shares the sculpture's helix: same pitch, same live radius. */
-    const body = sculptureShape(wf)[0];
+    /* One shape table per weather update, shared by the camera, the film and
+       the particle field so posture, pitch and motion never disagree. */
+    const shape = sculptureShape(wf);
+    const body = shape[0];
     pu.uPitch.value = body.twist;
     pu.uRadius.value = body.radius;
     pu.uWaist.value = body.waist;
@@ -1155,6 +1169,13 @@ export class WeatherEngine {
       fu.uTemp.value = this.tempWarm;
       fu.uHum.value = humN;
       fu.uHaze.value = this.hazeN;
+      fu.uWet.value = wf.wetN;
+      fu.uCloud.value = wf.cloudN;
+      fu.uSway.value.set(shape[0].sway, shape[1].sway, shape[2].sway);
+      fu.uRate.value.set(shape[0].rate, shape[1].rate, shape[2].rate);
+      fu.uPhase.value.set(shape[0].movePhase, shape[1].movePhase, shape[2].movePhase);
+      fu.uBreath.value.set(shape[0].breath, shape[1].breath, shape[2].breath);
+      fu.uFlowDir.value.set(shape[0].flow, shape[1].flow, shape[2].flow);
     }
     if (this.fiberMat) {
       const fb = this.fiberMat.uniforms;
@@ -1393,7 +1414,8 @@ export class WeatherEngine {
 
   _updateCamera(dt) {
     const ease = this.introEase;
-    const targetZ = 10.8 - 3.35 * ease - this.dolly - this.exitBoost * 0.9;
+    /* V4.6.6: a little closer, so the fuller body owns more of the stage. */
+    const targetZ = 10.8 - 3.10 * ease - this.dolly - this.exitBoost * 0.9;
     this._camPos.x = damp(this._camPos.x, this.pt.x * 0.55, 3.2, dt);
     this._camPos.y = damp(this._camPos.y, 0.18 + this.pt.y * 0.34, 3.2, dt);
     this._camPos.z = damp(this._camPos.z, targetZ, ease < 1 ? 2.6 : 4.2, dt);
@@ -1421,7 +1443,8 @@ export class WeatherEngine {
       s.mesh.quaternion.copy(this.camera.quaternion);
       const scale = 0.8 + k * 5.8;
       s.mesh.scale.set(scale, scale, scale);
-      s.mat.uniforms.uOpacity.value = clamp(Math.pow(1 - k, 1.55) * 0.58, 0, 1);
+      /* V4.6.6: a ripple in the air, not a game shockwave. */
+      s.mat.uniforms.uOpacity.value = clamp(Math.pow(1 - k, 1.55) * 0.30, 0, 1);
       recent = s;
     }
     this._shockRecent = recent;
