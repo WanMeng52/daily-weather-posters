@@ -2435,6 +2435,205 @@
   line-height: 1.6;
 }
 
+.spatial-field textarea,
+.spatial-field select {
+  min-height: 30px;
+  padding: 6px 8px;
+  border: 1px solid var(--studio-line);
+  border-radius: 0;
+  background: #0b0d0e;
+  color: var(--studio-ink);
+  font-family: var(--studio-font);
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  outline: none;
+  resize: vertical;
+}
+
+.spatial-field textarea:focus,
+.spatial-field select:focus {
+  border-color: var(--studio-accent);
+}
+
+.spatial-field select {
+  cursor: pointer;
+}
+
+.spatial-inspector__tabs {
+  display: flex;
+  gap: 2px;
+}
+
+.spatial-inspector__tabs button {
+  padding: 0 8px 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--studio-dim);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+.spatial-inspector__tabs button.is-active {
+  color: var(--studio-accent);
+  border-bottom-color: var(--studio-accent);
+}
+
+[data-inspector-panel][hidden] {
+  display: none !important;
+}
+
+.spatial.is-inspector-collapsed {
+  grid-template-columns: 72px minmax(0, 1fr) 0;
+}
+
+.spatial.is-inspector-collapsed .spatial-inspector {
+  display: none;
+}
+
+.spatial-bar__actions button.is-active {
+  color: var(--studio-accent);
+}
+
+.spatial-layer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.spatial-layer {
+  border: 1px solid var(--studio-line);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.spatial-layer.is-active {
+  border-color: color-mix(in srgb, var(--studio-accent) 48%, transparent);
+}
+
+.spatial-layer.is-hidden {
+  opacity: 0.58;
+}
+
+.spatial-layer__head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px 4px;
+  cursor: pointer;
+}
+
+.spatial-layer__grip {
+  flex: 0 0 auto;
+  color: var(--studio-dim);
+  font-size: 9px;
+  letter-spacing: -2px;
+  cursor: grab;
+}
+
+.spatial-layer__name {
+  flex: 1 1 40px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--studio-ink);
+  font-size: 10px;
+  outline: none;
+}
+
+.spatial-layer__name:focus {
+  border-color: var(--studio-line-strong);
+  background: #0b0d0e;
+}
+
+.spatial-layer-btn {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--studio-mute);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.spatial-layer-btn:hover {
+  color: var(--studio-accent);
+}
+
+.spatial-layer__items {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--studio-line);
+}
+
+.spatial-layer__item {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 4px 1px 18px;
+}
+
+.spatial-layer__item.is-active {
+  background: color-mix(in srgb, var(--studio-accent) 8%, transparent);
+}
+
+.spatial-layer__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px 0;
+  color: var(--studio-mute);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.spatial-layer__label:hover {
+  color: var(--studio-ink);
+}
+
+.spatial-legend-item {
+  display: grid;
+  grid-template-columns: 24px 38px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--studio-mute);
+}
+
+.spatial-legend-item input[type="color"] {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--studio-line);
+  background: transparent;
+}
+
+.spatial-legend-item input[type="text"] {
+  min-width: 0;
+  height: 26px;
+  padding: 0 5px;
+  border: 1px solid var(--studio-line);
+  background: #0b0d0e;
+  color: var(--studio-ink);
+  font-size: 10px;
+}
+
+.spatial-legend-item input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--studio-accent);
+}
+
 @media (max-width: 1180px) {
   .spatial {
     grid-template-columns: 64px minmax(0, 1fr) 264px;
@@ -2468,6 +2667,10 @@
     grid-template-columns: 56px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     min-height: 70vh;
+  }
+
+  .spatial.is-inspector-collapsed {
+    grid-template-columns: 56px minmax(0, 1fr);
   }
 
   .spatial-tools {

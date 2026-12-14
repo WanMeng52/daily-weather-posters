@@ -11,7 +11,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const STUDIO_VERSION = '611';
+const STUDIO_VERSION = '612';
 
 function read(rel) {
   return readFileSync(join(ROOT, rel), 'utf8');
@@ -37,7 +37,7 @@ test('resources-page.js 用可解析的绝对 URL 加载工作区模块，不再
   }
 });
 
-test('入口与模块的缓存版本保持一致，且已从 610 / 6.1a 升到 611', () => {
+test('入口与模块的缓存版本保持一致，且已从 611 / 6.1a 升到 612', () => {
   assert.match(html, new RegExp(`scripts/pages/resources-page\\.js\\?v=${STUDIO_VERSION}`));
   assert.match(html, new RegExp(`scripts/studio/studio\\.js\\?v=${STUDIO_VERSION}`));
   assert.match(html, new RegExp(`styles/studio\\.css\\?v=${STUDIO_VERSION}`));

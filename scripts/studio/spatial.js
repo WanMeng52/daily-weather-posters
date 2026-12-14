@@ -1,5 +1,5 @@
 /**
- * HJ-POSTER STUDIO · V6.1a · spatial diagram model (pure)
+ * HJ-POSTER STUDIO · V6.1b · spatial diagram model (pure)
  *
  * A spatial diagram is a schematic 2D drawing: one local base image, filled
  * zones (rectangle / polygon) and circulation flows (polyline + arrowheads).
@@ -13,15 +13,21 @@
  */
 
 export const SPATIAL_FORMAT = 'hj-spatial-diagram';
-export const SPATIAL_VERSION = 1;
+export const SPATIAL_VERSION = 2;
 export const SPATIAL_CANVAS = { width: 1600, height: 1000 };
 export const SPATIAL_HISTORY_LIMIT = 30;
 export const MAX_SPATIAL_CHARS = 12000000;
 export const MAX_SPATIAL_BACKGROUND_CHARS = 5000000;
 export const MAX_SPATIAL_ZONES = 200;
 export const MAX_SPATIAL_FLOWS = 200;
+export const MAX_SPATIAL_ANNOTATIONS = 160;
 export const MAX_SPATIAL_VERTICES = 256;
 export const MAX_SPATIAL_NAME = 64;
+export const MAX_SPATIAL_TEXT = 240;
+export const MAX_SPATIAL_LEGEND_TITLE = 48;
+export const MAX_SPATIAL_LEGEND_LABEL = 64;
+export const MAX_SPATIAL_FONT_SIZE = 72;
+export const MIN_SPATIAL_FONT_SIZE = 8;
 
 export const ZONE_FILLS = ['#5b8ff9', '#61c0bf', '#f6bd16', '#7262fd', '#78d3a7', '#b37feb'];
 export const FLOW_STYLES = {
@@ -34,8 +40,59 @@ export const SPATIAL_TOOLS = [
   { id: 'rect', zh: '矩形分区', en: 'ZONE · RECT', key: 'R' },
   { id: 'polygon', zh: '多边形分区', en: 'ZONE · POLY', key: 'P' },
   { id: 'path', zh: '动线', en: 'FLOW', key: 'L' },
+  { id: 'annotate', zh: '标注', en: 'ANNOTATION', key: 'T' },
   { id: 'pan', zh: '平移画布', en: 'PAN', key: 'H' }
 ];
+
+export const SPATIAL_LAYERS = [
+  { id: 'background', label: '底图', en: 'BASE' },
+  { id: 'zones', label: '分区', en: 'ZONES' },
+  { id: 'flows', label: '动线', en: 'FLOWS' },
+  { id: 'annotations', label: '标注', en: 'ANNOTATIONS' },
+  { id: 'legend', label: '图例', en: 'LEGEND' }
+];
+export const SPATIAL_LAYER_IDS = SPATIAL_LAYERS.map((layer) => layer.id);
+
+export const ANNOTATION_KINDS = {
+  text: { label: '文字', en: 'TEXT', defaultText: '文字标注', weight: 500 },
+  label: { label: '空间名称', en: 'SPACE LABEL', defaultText: '空间名称', weight: 700 },
+  leader: { label: '引线标注', en: 'CALLOUT', defaultText: '引线标注', weight: 500 }
+};
+
+export const SPATIAL_PALETTES = {
+  arch: {
+    label: '建筑分析',
+    zones: ['#7c9fbe', '#96b3a2', '#d4b16a', '#b49ac4', '#8fae9c'],
+    flows: { primary: '#c4553d', secondary: '#4e5a66' },
+    text: '#1f2a33',
+    muted: '#5f6b74'
+  },
+  muted: {
+    label: '低饱和',
+    zones: ['#a9b5b0', '#c4b8a6', '#b4bec9', '#cfc3b3', '#b9c4bb'],
+    flows: { primary: '#9c6b5d', secondary: '#6c7880' },
+    text: '#2d3336',
+    muted: '#71787b'
+  },
+  mono: {
+    label: '黑白红',
+    zones: ['#e6e6e6', '#c9c9c9', '#9d9d9d', '#f1f1f1', '#b3b3b3'],
+    flows: { primary: '#c62828', secondary: '#303030' },
+    text: '#111111',
+    muted: '#595959'
+  },
+  nature: {
+    label: '自然景观',
+    zones: ['#8db58b', '#7fa9c6', '#d8b56d', '#b08b67', '#9bbb98'],
+    flows: { primary: '#b5643a', secondary: '#5d7d55' },
+    text: '#233029',
+    muted: '#61705f'
+  }
+};
+
+const LAYER_SET = new Set(SPATIAL_LAYER_IDS);
+const ANNOTATION_SET = new Set(Object.keys(ANNOTATION_KINDS));
+const PALETTE_SET = new Set(Object.keys(SPATIAL_PALETTES));
 
 const IMAGE_DATA_RE = /^data:image\/(?:png|jpeg|jpg|svg\+xml);/i;
 const HEX_RE = /^#[0-9a-f]{6}$/i;
@@ -69,6 +126,210 @@ export function normaliseHex(value, fallback) {
 export function cleanSpatialName(value, fallback) {
   const text = String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
   return text ? text.slice(0, MAX_SPATIAL_NAME) : fallback;
+}
+
+/** Multi-line annotation text: control characters are dropped, never HTML. */
+export function cleanSpatialText(value, fallback) {
+  const text = String(value == null ? '' : value)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line, index, lines) => line || (index > 0 && index < lines.length - 1))
+    .slice(0, 8)
+    .join('\n')
+    .trim();
+  return text ? text.slice(0, MAX_SPATIAL_TEXT) : fallback;
+}
+
+function cleanLegendLabel(value, fallback) {
+  return cleanSpatialName(value, fallback).slice(0, MAX_SPATIAL_LEGEND_LABEL);
+}
+
+function normaliseLayerOrder(order) {
+  const result = [];
+  if (Array.isArray(order)) {
+    for (const id of order) {
+      if (LAYER_SET.has(id) && !result.includes(id)) result.push(id);
+    }
+  }
+  for (const id of SPATIAL_LAYER_IDS) {
+    if (!result.includes(id)) result.push(id);
+  }
+  return result;
+}
+
+export function createLayerState(source) {
+  const raw = isPlainObject(source) ? source : {};
+  const names = isPlainObject(raw.names) ? raw.names : {};
+  const visible = isPlainObject(raw.visible) ? raw.visible : {};
+  const locked = isPlainObject(raw.locked) ? raw.locked : {};
+  const out = {
+    order: normaliseLayerOrder(raw.order),
+    names: {},
+    visible: {},
+    locked: {}
+  };
+  for (const layer of SPATIAL_LAYERS) {
+    out.names[layer.id] = cleanSpatialName(names[layer.id], layer.label);
+    out.visible[layer.id] = visible[layer.id] !== false;
+    out.locked[layer.id] = locked[layer.id] === true;
+  }
+  return out;
+}
+
+/** Move a layer group in paint order: up = closer to the viewer. */
+export function moveLayerOrder(doc, layerId, direction) {
+  if (!doc || !doc.layers || !LAYER_SET.has(layerId)) return false;
+  const order = normaliseLayerOrder(doc.layers.order);
+  const index = order.indexOf(layerId);
+  const step = direction === 'up' ? 1 : direction === 'down' ? -1 : 0;
+  const next = index + step;
+  if (!step || next < 0 || next >= order.length) return false;
+  [order[index], order[next]] = [order[next], order[index]];
+  doc.layers.order = order;
+  return true;
+}
+
+/** Reorder one object inside its own layer: up = painted later. */
+export function moveElementOrder(doc, kind, id, direction) {
+  if (!doc) return false;
+  const list = kind === 'zone' ? doc.zones : kind === 'flow' ? doc.flows : kind === 'annotation' ? doc.annotations : null;
+  if (!Array.isArray(list)) return false;
+  const index = list.findIndex((item) => item.id === id);
+  const step = direction === 'up' ? 1 : direction === 'down' ? -1 : 0;
+  const next = index + step;
+  if (index < 0 || !step || next < 0 || next >= list.length) return false;
+  [list[index], list[next]] = [list[next], list[index]];
+  return true;
+}
+
+export function makeAnnotation(record, doc) {
+  if (!isPlainObject(record)) return null;
+  const rawKind = ANNOTATION_SET.has(record.kind) ? record.kind : 'text';
+  const meta = ANNOTATION_KINDS[rawKind];
+  const text = cleanSpatialText(record.text, null);
+  if (!text) return null;
+  const canvas = isPlainObject(doc && doc.canvas) ? doc.canvas : SPATIAL_CANVAS;
+  const fallbackX = canvas.width * 0.5;
+  const fallbackY = canvas.height * 0.5;
+  const x = round2(clamp(finite(record.x, fallbackX), -20000, 20000));
+  const y = round2(clamp(finite(record.y, fallbackY), -20000, 20000));
+  const fontSize = round2(clamp(finite(record.fontSize, rawKind === 'label' ? 20 : 18), MIN_SPATIAL_FONT_SIZE, MAX_SPATIAL_FONT_SIZE));
+  const align = record.align === 'center' || record.align === 'right' ? record.align : 'left';
+  const color = normaliseHex(record.color, '#20252b');
+  const used = new Set();
+  for (const note of (doc && doc.annotations) || []) used.add(note.id);
+  const sourceLeader = isPlainObject(record.leader) ? record.leader : {};
+  const leader = rawKind === 'leader'
+    ? {
+        x: round2(clamp(finite(sourceLeader.x, x - 80), -20000, 20000)),
+        y: round2(clamp(finite(sourceLeader.y, y + 56), -20000, 20000))
+      }
+    : null;
+  return {
+    id: cleanId(record.id, 'note', used),
+    type: 'annotation',
+    kind: rawKind,
+    text,
+    x,
+    y,
+    fontSize,
+    color,
+    align,
+    leader,
+    opacity: round2(clamp(finite(record.opacity, 1), 0.2, 1)),
+    visible: record.visible !== false,
+    locked: record.locked === true
+  };
+}
+
+export function createLegendState(canvas, source) {
+  const raw = isPlainObject(source) ? source : {};
+  const cw = Math.max(320, finite(canvas && canvas.width, SPATIAL_CANVAS.width));
+  const ch = Math.max(320, finite(canvas && canvas.height, SPATIAL_CANVAS.height));
+  return {
+    title: cleanSpatialName(raw.title, '图例').slice(0, MAX_SPATIAL_LEGEND_TITLE),
+    x: round2(clamp(finite(raw.x, cw - 300), 0, Math.max(0, cw - 80))),
+    y: round2(clamp(finite(raw.y, 64), 0, Math.max(0, ch - 60))),
+    items: Array.isArray(raw.items) ? raw.items.slice(0, 200).map((item) => ({
+      key: String(item && item.key || ''),
+      type: item && item.type === 'flow' ? 'flow' : 'zone',
+      label: cleanLegendLabel(item && item.label, ''),
+      color: normaliseHex(item && item.color, '#7c8490'),
+      hidden: !!(item && item.hidden),
+      custom: !!(item && item.custom)
+    })).filter((item) => item.key) : []
+  };
+}
+
+/**
+ * Rebuild the legend from actual zones and flows. Colours and default labels
+ * follow the drawing; only an explicit custom label or hidden flag survives.
+ */
+export function refreshLegend(doc) {
+  if (!doc) return [];
+  const previous = new Map(((doc.legend && doc.legend.items) || []).map((item) => [item.key, item]));
+  const derived = [];
+  const seen = new Set();
+  for (const zone of Array.isArray(doc.zones) ? doc.zones : []) {
+    // Keys stay stable across palette / colour changes so custom labels and
+    // hidden flags survive; same-name zones are intentionally merged.
+    const key = 'zone:' + zone.name;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    derived.push({
+      key,
+      type: 'zone',
+      defaultLabel: cleanLegendLabel(zone.name, '功能区'),
+      color: normaliseHex(zone.fill, ZONE_DEFAULT.fill)
+    });
+  }
+  for (const flow of Array.isArray(doc.flows) ? doc.flows : []) {
+    const style = FLOW_STYLES[flow.tier] || FLOW_STYLES.primary;
+    const key = 'flow:' + flow.tier;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    derived.push({
+      key,
+      type: 'flow',
+      defaultLabel: style.label,
+      color: normaliseHex(flow.color, style.color)
+    });
+  }
+  const items = derived.slice(0, 200).map((item) => {
+    const old = previous.get(item.key);
+    return {
+      key: item.key,
+      type: item.type,
+      label: old && old.custom ? cleanLegendLabel(old.label, item.defaultLabel) : item.defaultLabel,
+      color: item.color,
+      hidden: !!(old && old.hidden),
+      custom: !!(old && old.custom)
+    };
+  });
+  if (isPlainObject(doc.legend)) doc.legend.items = items;
+  return items;
+}
+
+export function applySpatialPalette(doc, key) {
+  if (!doc || !PALETTE_SET.has(key)) return false;
+  const palette = SPATIAL_PALETTES[key];
+  doc.palette = key;
+  doc.zones = (doc.zones || []).map((zone, index) => ({
+    ...zone,
+    fill: palette.zones[index % palette.zones.length],
+    locked: zone.locked,
+    visible: zone.visible
+  }));
+  doc.flows = (doc.flows || []).map((flow) => ({
+    ...flow,
+    color: palette.flows[flow.tier] || palette.flows.primary
+  }));
+  doc.annotations = (doc.annotations || []).map((note) => ({ ...note, color: palette.text }));
+  refreshLegend(doc);
+  return true;
 }
 
 export function isSafeBackgroundDataUrl(value) {
@@ -143,15 +404,22 @@ export function normaliseRectPoints(points) {
 }
 
 export function createSpatialDoc(name) {
-  return {
+  const doc = {
     format: SPATIAL_FORMAT,
     version: SPATIAL_VERSION,
     name: cleanSpatialName(name, 'Untitled Spatial Diagram'),
     canvas: { width: SPATIAL_CANVAS.width, height: SPATIAL_CANVAS.height },
     background: null,
     zones: [],
-    flows: []
+    flows: [],
+    annotations: [],
+    layers: createLayerState(),
+    legend: null,
+    palette: 'custom',
+    exportBackground: 'white'
   };
+  doc.legend = createLegendState(doc.canvas);
+  return doc;
 }
 
 export function nextSpatialId(prefix, doc) {
@@ -159,6 +427,7 @@ export function nextSpatialId(prefix, doc) {
   if (doc && doc.background && doc.background.id) used.add(doc.background.id);
   for (const zone of (doc && doc.zones) || []) used.add(zone.id);
   for (const flow of (doc && doc.flows) || []) used.add(flow.id);
+  for (const note of (doc && doc.annotations) || []) used.add(note.id);
   let n = 1;
   while (used.has(prefix + '-' + n)) n += 1;
   return prefix + '-' + n;
@@ -179,7 +448,8 @@ export function makeBackground(record) {
     width: round2(width),
     height: round2(height),
     opacity: round2(clamp(finite(record.opacity, 1), 0.05, 1)),
-    locked: record.locked !== false
+    locked: record.locked !== false,
+    visible: record.visible !== false
   };
 }
 
@@ -198,7 +468,9 @@ export function makeZone(record, doc) {
     name: cleanSpatialName(record.name, shape === 'rect' ? '功能区' : '多边形分区'),
     points,
     fill: normaliseHex(record.fill, ZONE_DEFAULT.fill),
-    opacity: round2(clamp(finite(record.opacity, ZONE_DEFAULT.opacity), 0.05, 0.9))
+    opacity: round2(clamp(finite(record.opacity, ZONE_DEFAULT.opacity), 0.05, 0.9)),
+    visible: record.visible !== false,
+    locked: record.locked === true
   };
 }
 
@@ -221,7 +493,9 @@ export function makeFlow(record, doc) {
     width: round2(clamp(finite(record.width, style.width), 1, 20)),
     dash: record.dash === 'solid' || record.dash === 'dashed' ? record.dash : style.dash,
     arrowEnd: record.arrowEnd !== false,
-    arrowStart: record.arrowStart === true
+    arrowStart: record.arrowStart === true,
+    visible: record.visible !== false,
+    locked: record.locked === true
   };
 }
 
@@ -295,7 +569,9 @@ export function elementAt(doc, kind, id) {
   if (!doc || !id) return null;
   if (kind === 'zone') return (doc.zones || []).find((zone) => zone.id === id) || null;
   if (kind === 'flow') return (doc.flows || []).find((flow) => flow.id === id) || null;
+  if (kind === 'annotation') return (doc.annotations || []).find((note) => note.id === id) || null;
   if (kind === 'background') return doc.background && doc.background.id === id ? doc.background : null;
+  if (kind === 'legend') return doc.legend || null;
   return null;
 }
 
@@ -314,7 +590,145 @@ export function removeElement(doc, kind, id) {
     doc.flows = doc.flows.filter((flow) => flow.id !== id);
     return doc.flows.length !== before;
   }
+  if (kind === 'annotation') {
+    if (!Array.isArray(doc.annotations)) return false;
+    const before = doc.annotations.length;
+    doc.annotations = doc.annotations.filter((note) => note.id !== id);
+    if (doc.annotations.length !== before) refreshLegend(doc);
+    return doc.annotations.length !== before;
+  }
   return false;
+}
+
+export function layerIdForKind(kind) {
+  if (kind === 'zone') return 'zones';
+  if (kind === 'flow') return 'flows';
+  if (kind === 'annotation') return 'annotations';
+  if (kind === 'background') return 'background';
+  if (kind === 'legend') return 'legend';
+  return kind || null;
+}
+
+export function isLayerVisible(doc, layerId) {
+  return !(doc && doc.layers && doc.layers.visible && doc.layers.visible[layerId] === false);
+}
+
+export function isLayerLocked(doc, layerId) {
+  return !!(doc && doc.layers && doc.layers.locked && doc.layers.locked[layerId] === true);
+}
+
+export function isElementVisible(doc, kind, item) {
+  const layerId = layerIdForKind(kind);
+  if (!isLayerVisible(doc, layerId)) return false;
+  if (kind === 'legend') return true;
+  return !item || item.visible !== false;
+}
+
+export function isElementLocked(doc, kind, item) {
+  const layerId = layerIdForKind(kind);
+  if (isLayerLocked(doc, layerId)) return true;
+  if (kind === 'legend') return false;
+  return !!(item && item.locked);
+}
+
+export function layerOrderTopDown(doc) {
+  const order = doc && doc.layers ? normaliseLayerOrder(doc.layers.order) : SPATIAL_LAYER_IDS.slice();
+  return order.slice().reverse();
+}
+
+export function annotationName(note) {
+  const line = String((note && note.text) || '').split('\n')[0].trim();
+  return line ? line.slice(0, 32) : '标注';
+}
+
+export function annotationLines(note) {
+  return String((note && note.text) || '').split('\n').slice(0, 8);
+}
+
+function textUnits(line) {
+  let units = 0;
+  for (const char of String(line || '')) {
+    units += char.codePointAt(0) > 255 ? 1 : 0.56;
+  }
+  return units;
+}
+
+/** Approximate text bounds in drawing units; used for selection and export. */
+export function annotationBounds(note) {
+  const fontSize = clamp(finite(note && note.fontSize, 18), MIN_SPATIAL_FONT_SIZE, MAX_SPATIAL_FONT_SIZE);
+  const lines = annotationLines(note);
+  const width = Math.max(12, ...lines.map((line) => textUnits(line) * fontSize));
+  const height = Math.max(fontSize, lines.length * fontSize * 1.28);
+  return {
+    x: finite(note && note.x, 0),
+    y: finite(note && note.y, 0),
+    width: round2(width),
+    height: round2(height)
+  };
+}
+
+/** Start/end of a callout leader, from the text edge to its anchor point. */
+export function leaderPoints(note) {
+  if (!note || note.kind !== 'leader' || !note.leader) return null;
+  const box = annotationBounds(note);
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const tx = finite(note.leader.x, cx);
+  const ty = finite(note.leader.y, cy);
+  const dx = tx - cx;
+  const dy = ty - cy;
+  let edge = [cx, cy + box.height / 2];
+  if (dx || dy) {
+    const sx = dx ? (box.width / 2) / Math.abs(dx) : Infinity;
+    const sy = dy ? (box.height / 2) / Math.abs(dy) : Infinity;
+    const t = Math.min(sx, sy, 1);
+    edge = [cx + dx * t, cy + dy * t];
+  }
+  return {
+    from: [round2(edge[0]), round2(edge[1])],
+    to: [round2(tx), round2(ty)]
+  };
+}
+
+export function legendItemsVisible(doc) {
+  return ((doc && doc.legend && doc.legend.items) || []).filter((item) => item && !item.hidden);
+}
+
+/** Shared legend geometry for canvas, SVG and PNG export (drawing units). */
+export function legendBox(doc) {
+  const items = legendItemsVisible(doc);
+  const title = cleanSpatialName(doc && doc.legend && doc.legend.title, '图例');
+  const longest = items.reduce((max, item) => Math.max(max, textUnits(item.label)), textUnits(title));
+  const width = clamp(round2(longest * 9.5 + 54), 150, 320);
+  const height = round2(38 + Math.max(1, items.length) * 22 + 9);
+  return {
+    x: finite(doc && doc.legend && doc.legend.x, 0),
+    y: finite(doc && doc.legend && doc.legend.y, 0),
+    width,
+    height,
+    title,
+    items
+  };
+}
+
+export function elementBounds(doc, kind, id) {
+  const item = elementAt(doc, kind, id);
+  if (!item) return null;
+  if (kind === 'background') return { x: item.x, y: item.y, width: item.width, height: item.height };
+  if (kind === 'legend') return legendBox(doc);
+  if (kind === 'annotation') {
+    const box = annotationBounds(item);
+    const leader = leaderPoints(item);
+    if (leader) {
+      const xs = [box.x, box.x + box.width, leader.to[0]];
+      const ys = [box.y, box.y + box.height, leader.to[1]];
+      const x = Math.min(...xs);
+      const y = Math.min(...ys);
+      return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+    }
+    return box;
+  }
+  return (item.points && boundsOf(item.points)) || null;
 }
 
 export function pointInRect(point, rect) {
@@ -362,18 +776,48 @@ export function distanceToPolyline(point, points) {
 export function hitTestSpatial(doc, point, tolerance) {
   const pad = Math.max(0, finite(tolerance, 8));
   if (!doc || !Array.isArray(point)) return null;
-  for (let i = (doc.flows || []).length - 1; i >= 0; i -= 1) {
-    const flow = doc.flows[i];
-    if (distanceToPolyline(point, flow.points) <= pad + flow.width / 2) {
-      return { kind: 'flow', id: flow.id };
+  for (const layerId of layerOrderTopDown(doc)) {
+    if (!isLayerVisible(doc, layerId) || isLayerLocked(doc, layerId)) continue;
+    if (layerId === 'legend') {
+      if (pointInRect(point, legendBox(doc))) return { kind: 'legend', id: 'legend' };
+      continue;
+    }
+    if (layerId === 'annotations') {
+      for (let i = (doc.annotations || []).length - 1; i >= 0; i -= 1) {
+        const note = doc.annotations[i];
+        if (note.visible === false || note.locked) continue;
+        const box = annotationBounds(note);
+        const textHit = point[0] >= box.x - pad && point[0] <= box.x + box.width + pad &&
+          point[1] >= box.y - pad && point[1] <= box.y + box.height + pad;
+        const leader = leaderPoints(note);
+        const lineHit = leader && distanceToSegment(point, leader.from, leader.to) <= pad;
+        if (textHit || lineHit) return { kind: 'annotation', id: note.id };
+      }
+      continue;
+    }
+    if (layerId === 'flows') {
+      for (let i = (doc.flows || []).length - 1; i >= 0; i -= 1) {
+        const flow = doc.flows[i];
+        if (flow.visible === false || flow.locked) continue;
+        if (distanceToPolyline(point, flow.points) <= pad + flow.width / 2) {
+          return { kind: 'flow', id: flow.id };
+        }
+      }
+      continue;
+    }
+    if (layerId === 'zones') {
+      for (let i = (doc.zones || []).length - 1; i >= 0; i -= 1) {
+        const zone = doc.zones[i];
+        if (zone.visible === false || zone.locked) continue;
+        if (pointInPolygon(point, zone.points)) return { kind: 'zone', id: zone.id };
+      }
+      continue;
+    }
+    const bg = doc.background;
+    if (layerId === 'background' && bg && bg.visible !== false && !bg.locked && pointInRect(point, bg)) {
+      return { kind: 'background', id: bg.id };
     }
   }
-  for (let i = (doc.zones || []).length - 1; i >= 0; i -= 1) {
-    const zone = doc.zones[i];
-    if (pointInPolygon(point, zone.points)) return { kind: 'zone', id: zone.id };
-  }
-  const bg = doc.background;
-  if (bg && !bg.locked && pointInRect(point, bg)) return { kind: 'background', id: bg.id };
   return null;
 }
 
@@ -494,8 +938,10 @@ function projectFromDoc(doc, savedAt) {
   const background = makeBackground(source.background ? { ...source.background, canvas } : null);
   const zones = [];
   const flows = [];
+  const annotations = [];
   const zoneUsed = new Set();
   const flowUsed = new Set();
+  const noteUsed = new Set();
   for (const raw of Array.isArray(source.zones) ? source.zones.slice(0, MAX_SPATIAL_ZONES) : []) {
     const zone = makeZone(raw, { background, zones });
     if (!zone || zoneUsed.has(zone.id)) continue;
@@ -508,7 +954,13 @@ function projectFromDoc(doc, savedAt) {
     flowUsed.add(flow.id);
     flows.push(flow);
   }
-  return {
+  for (const raw of Array.isArray(source.annotations) ? source.annotations.slice(0, MAX_SPATIAL_ANNOTATIONS) : []) {
+    const note = makeAnnotation(raw, { annotations });
+    if (!note || noteUsed.has(note.id)) continue;
+    noteUsed.add(note.id);
+    annotations.push(note);
+  }
+  const project = {
     format: SPATIAL_FORMAT,
     version: SPATIAL_VERSION,
     savedAt,
@@ -516,8 +968,15 @@ function projectFromDoc(doc, savedAt) {
     canvas,
     background,
     zones,
-    flows
+    flows,
+    annotations,
+    layers: createLayerState(source.layers),
+    legend: createLegendState(canvas, source.legend),
+    palette: PALETTE_SET.has(source.palette) ? source.palette : 'custom',
+    exportBackground: source.exportBackground === 'transparent' ? 'transparent' : 'white'
   };
+  refreshLegend(project);
+  return project;
 }
 
 export function spatialProjectFromDoc(doc, now) {
@@ -538,8 +997,8 @@ export function parseSpatialProject(source) {
   }
   if (!isPlainObject(raw)) return { ok: false, error: '空间工程结构无效' };
   if (raw.format !== SPATIAL_FORMAT) return { ok: false, error: '不是 HJ Studio 空间图解工程' };
-  if (raw.version !== SPATIAL_VERSION) {
-    return { ok: false, error: '空间工程版本不受支持（需要 v' + SPATIAL_VERSION + '）' };
+  if (raw.version !== 1 && raw.version !== SPATIAL_VERSION) {
+    return { ok: false, error: '空间工程版本不受支持（支持 v1 与 v' + SPATIAL_VERSION + '）' };
   }
   if (!isPlainObject(raw.canvas)) return { ok: false, error: '空间工程缺少画布尺寸' };
   if (raw.background != null) {
@@ -571,14 +1030,75 @@ function pointsAttr(points) {
   return points.map((p) => round2(p[0]) + ',' + round2(p[1])).join(' ');
 }
 
+function annotationToSVG(note) {
+  if (!note) return '';
+  const lines = annotationLines(note);
+  const box = annotationBounds(note);
+  const fontSize = clamp(finite(note.fontSize, 18), MIN_SPATIAL_FONT_SIZE, MAX_SPATIAL_FONT_SIZE);
+  const align = note.align === 'center' || note.align === 'right' ? note.align : 'left';
+  const anchor = align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start';
+  const anchorX = align === 'center' ? box.x + box.width / 2 : align === 'right' ? box.x + box.width : box.x;
+  const weight = note.kind === 'label' ? 700 : 500;
+  const out = [];
+  const leader = leaderPoints(note);
+  if (leader) {
+    out.push('<line x1="' + round2(leader.from[0]) + '" y1="' + round2(leader.from[1]) +
+      '" x2="' + round2(leader.to[0]) + '" y2="' + round2(leader.to[1]) +
+      '" stroke="' + note.color + '" stroke-width="1.4" opacity="' + round2(note.opacity) + '"/>');
+    out.push('<circle cx="' + round2(leader.to[0]) + '" cy="' + round2(leader.to[1]) +
+      '" r="2.8" fill="' + note.color + '" opacity="' + round2(note.opacity) + '"/>');
+  }
+  const tspans = lines.map((line, index) =>
+    '<tspan x="' + round2(anchorX) + '" y="' + round2(box.y + fontSize * 0.86 + index * fontSize * 1.28) + '">' +
+      escapeXml(line) + '</tspan>'
+  ).join('');
+  out.push('<text x="' + round2(anchorX) + '" y="' + round2(box.y + fontSize * 0.86) +
+    '" font-family="Helvetica, Arial, sans-serif" font-size="' + round2(fontSize) +
+    '" font-weight="' + weight + '" fill="' + note.color + '" text-anchor="' + anchor +
+    '" opacity="' + round2(note.opacity) + '" data-annotation="' + escapeXml(note.kind) + '">' +
+    tspans + '</text>');
+  return out.join('\n');
+}
+
+function legendToSVG(doc) {
+  const box = legendBox(doc);
+  const out = [];
+  out.push('<g data-legend="1">');
+  out.push('<rect x="' + round2(box.x) + '" y="' + round2(box.y) + '" width="' + round2(box.width) +
+    '" height="' + round2(box.height) + '" fill="#ffffff" fill-opacity="0.93" stroke="#d6dbd6" stroke-width="1"/>');
+  out.push('<text x="' + round2(box.x + 14) + '" y="' + round2(box.y + 24) +
+    '" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#20252b">' +
+    escapeXml(box.title) + '</text>');
+  box.items.forEach((item, index) => {
+    const rowY = box.y + 40 + index * 22;
+    out.push('<rect x="' + round2(box.x + 14) + '" y="' + round2(rowY - 8) + '" width="11" height="11" fill="' +
+      item.color + '" fill-opacity="' + (item.type === 'zone' ? '0.78' : '1') + '"/>');
+    if (item.type === 'flow') {
+      out.push('<line x1="' + round2(box.x + 14) + '" y1="' + round2(rowY - 2) + '" x2="' + round2(box.x + 25) +
+        '" y2="' + round2(rowY - 2) + '" stroke="#ffffff" stroke-width="1.2"/>');
+    }
+    out.push('<text x="' + round2(box.x + 32) + '" y="' + round2(rowY + 2) +
+      '" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#303840">' +
+      escapeXml(item.label) + '</text>');
+  });
+  out.push('</g>');
+  return out.join('\n');
+}
+
 /**
- * Clean export SVG. This is the shared interface future PNG/vector export and
- * legend/annotation work will call — no UI handles, no grids, no selection.
+ * Clean, self-contained export SVG. No UI handles, grid, selection boxes,
+ * editor controls or external resources — only embedded data-URL images and
+ * inline typography. Layer order/visibility and annotation/legend state are
+ * shared with the editor renderer.
  */
-export function spatialToSVG(doc) {
+export function spatialToSVG(doc, options) {
   if (!doc || !Array.isArray(doc.zones) || !Array.isArray(doc.flows)) {
     throw new Error('spatialToSVG: invalid document');
   }
+  const opts = isPlainObject(options) ? options : {};
+  const background = opts.background === 'transparent' || (opts.background == null && doc.exportBackground === 'transparent')
+    ? 'transparent'
+    : 'white';
   const canvas = doc.canvas || SPATIAL_CANVAS;
   const width = finite(canvas.width, SPATIAL_CANVAS.width);
   const height = finite(canvas.height, SPATIAL_CANVAS.height);
@@ -586,48 +1106,79 @@ export function spatialToSVG(doc) {
   out.push(
     '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ' +
       'width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height +
-      '" role="img" aria-label="' + escapeXml(doc.name || 'Spatial diagram') + '" ' +
+      '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + escapeXml(doc.name || 'Spatial diagram') + '" ' +
       'data-hj-spatial="' + SPATIAL_VERSION + '">'
   );
-  out.push('<rect width="' + width + '" height="' + height + '" fill="#f7f7f5"/>');
-
-  if (doc.background) {
-    const bg = doc.background;
-    out.push(
-      '<image href="' + escapeXml(bg.dataUrl) + '" x="' + round2(bg.x) + '" y="' + round2(bg.y) +
-        '" width="' + round2(bg.width) + '" height="' + round2(bg.height) +
-        '" preserveAspectRatio="none" opacity="' + round2(bg.opacity) + '"/>'
-    );
+  out.push('<title>' + escapeXml(doc.name || 'Spatial diagram') + '</title>');
+  out.push('<desc>Original schematic spatial analysis. Drawing units only; not real-world dimensions or scale.</desc>');
+  if (background === 'white') {
+    out.push('<rect width="' + width + '" height="' + height + '" fill="#ffffff"/>');
   }
 
-  for (const zone of doc.zones) {
-    if (!zone.points || zone.points.length < 3) continue;
-    out.push(
-      '<polygon points="' + pointsAttr(zone.points) + '" fill="' + zone.fill +
-        '" fill-opacity="' + round2(zone.opacity) + '" stroke="' + zone.fill +
-        '" stroke-opacity="' + round2(Math.min(1, zone.opacity + 0.28)) + '" stroke-width="1"/>'
-    );
-  }
-
-  for (const flow of doc.flows) {
-    if (!flow.points || flow.points.length < 2) continue;
-    const dash = dashArray(flow);
-    out.push(
-      '<polyline points="' + pointsAttr(flow.points) + '" fill="none" stroke="' + flow.color +
-        '" stroke-width="' + round2(flow.width) + '" stroke-linecap="round" stroke-linejoin="round"' +
-        (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'
-    );
-    const size = flowArrowSize(flow);
-    if (flow.arrowEnd) {
-      const head = arrowHead(flow.points, size, false);
-      if (head) out.push('<polygon points="' + pointsAttr(head.points) + '" fill="' + flow.color + '"/>');
-    }
-    if (flow.arrowStart) {
-      const head = arrowHead(flow.points, size, true);
-      if (head) out.push('<polygon points="' + pointsAttr(head.points) + '" fill="' + flow.color + '"/>');
+  const order = layerOrderTopDown(doc).reverse();
+  for (const layerId of order) {
+    if (!isLayerVisible(doc, layerId)) continue;
+    if (layerId === 'background') {
+      const bg = doc.background;
+      if (!bg || bg.visible === false) continue;
+      out.push(
+        '<image href="' + escapeXml(bg.dataUrl) + '" x="' + round2(bg.x) + '" y="' + round2(bg.y) +
+          '" width="' + round2(bg.width) + '" height="' + round2(bg.height) +
+          '" preserveAspectRatio="none" opacity="' + round2(bg.opacity) + '"/>'
+      );
+    } else if (layerId === 'zones') {
+      for (const zone of doc.zones) {
+        if (zone.visible === false || !zone.points || zone.points.length < 3) continue;
+        out.push(
+          '<polygon points="' + pointsAttr(zone.points) + '" fill="' + zone.fill +
+            '" fill-opacity="' + round2(zone.opacity) + '" stroke="' + zone.fill +
+            '" stroke-opacity="' + round2(Math.min(1, zone.opacity + 0.28)) + '" stroke-width="1"/>'
+        );
+      }
+    } else if (layerId === 'flows') {
+      for (const flow of doc.flows) {
+        if (flow.visible === false || !flow.points || flow.points.length < 2) continue;
+        const dash = dashArray(flow);
+        out.push(
+          '<polyline points="' + pointsAttr(flow.points) + '" fill="none" stroke="' + flow.color +
+            '" stroke-width="' + round2(flow.width) + '" stroke-linecap="round" stroke-linejoin="round"' +
+            (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'
+        );
+        const size = flowArrowSize(flow);
+        if (flow.arrowEnd) {
+          const head = arrowHead(flow.points, size, false);
+          if (head) out.push('<polygon points="' + pointsAttr(head.points) + '" fill="' + flow.color + '"/>');
+        }
+        if (flow.arrowStart) {
+          const head = arrowHead(flow.points, size, true);
+          if (head) out.push('<polygon points="' + pointsAttr(head.points) + '" fill="' + flow.color + '"/>');
+        }
+      }
+    } else if (layerId === 'annotations') {
+      for (const note of doc.annotations || []) {
+        if (note.visible === false) continue;
+        const markup = annotationToSVG(note);
+        if (markup) out.push(markup);
+      }
+    } else if (layerId === 'legend') {
+      out.push(legendToSVG(doc));
     }
   }
 
   out.push('</svg>');
   return out.join('\n');
+}
+
+/** Export pixel size: longest edge fixed at 3840, original aspect preserved. */
+export function spatialPngSize(canvas, longest) {
+  const target = clamp(finite(longest, 3840), 640, 8192);
+  const cw = Math.max(1, finite(canvas && canvas.width, SPATIAL_CANVAS.width));
+  const ch = Math.max(1, finite(canvas && canvas.height, SPATIAL_CANVAS.height));
+  const max = Math.max(cw, ch);
+  const scale = target / max;
+  return {
+    width: Math.max(1, Math.round(cw * scale)),
+    height: Math.max(1, Math.round(ch * scale)),
+    scale: round2(scale)
+  };
 }

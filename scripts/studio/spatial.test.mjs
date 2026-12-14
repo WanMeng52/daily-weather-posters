@@ -15,6 +15,9 @@ import { fileURLToPath } from 'node:url';
 
 import {
   FLOW_STYLES,
+  SPATIAL_LAYERS,
+  SPATIAL_LAYER_IDS,
+  SPATIAL_PALETTES,
   MAX_SPATIAL_BACKGROUND_CHARS,
   MAX_SPATIAL_CHARS,
   MAX_SPATIAL_FLOWS,
@@ -24,6 +27,7 @@ import {
   SPATIAL_FORMAT,
   SPATIAL_VERSION,
   ZONE_DEFAULT,
+  applySpatialPalette,
   arrowHead,
   backgroundContainRect,
   backgroundKind,
@@ -36,22 +40,30 @@ import {
   fitViewBox,
   flowArrowSize,
   hitTestSpatial,
+  isElementLocked,
+  isElementVisible,
   isSafeBackgroundDataUrl,
   makeBackground,
+  makeAnnotation,
   makeFlow,
   makeZone,
+  layerOrderTopDown,
   movePoints,
   nextSpatialId,
   normaliseHex,
   normaliseRectPoints,
+  moveElementOrder,
+  moveLayerOrder,
   parseSpatialProject,
   pointInPolygon,
   rectPoints,
   removeElement,
+  refreshLegend,
   serialiseSpatialProject,
   setPolygonVertex,
   setRectVertex,
   spatialCounts,
+  spatialPngSize,
   spatialProjectFromDoc,
   spatialToSVG,
   vertexHit,
@@ -339,11 +351,11 @@ test('project round-trip preserves document and caps collections', () => {
   assert.equal(capped.flows.length, MAX_SPATIAL_FLOWS);
 });
 
-test('parseSpatialProject rejects foreign, old or unsafe projects', () => {
+test('parseSpatialProject rejects foreign, future or unsafe projects', () => {
   assert.equal(parseSpatialProject('{').ok, false);
   assert.equal(parseSpatialProject(null).ok, false);
   assert.equal(parseSpatialProject({ format: 'other', version: 1, canvas: {} }).ok, false);
-  assert.equal(parseSpatialProject({ format: SPATIAL_FORMAT, version: 2, canvas: {} }).ok, false);
+  assert.equal(parseSpatialProject({ format: SPATIAL_FORMAT, version: SPATIAL_VERSION + 1, canvas: {} }).ok, false);
   assert.equal(parseSpatialProject({ format: SPATIAL_FORMAT, version: 1 }).ok, false);
   assert.equal(
     parseSpatialProject({
@@ -413,4 +425,120 @@ test('example plan is an original safe SVG with no external resources', () => {
   assert.ok(!/onload=|onclick=/i.test(source));
   assert.ok(!/https?:\/\/(?!www\.w3\.org)/i.test(source), 'no external resources');
   assert.ok(!/xlink:href/i.test(source));
+});
+
+test('V6.1b layer order, visibility and locks stay independent', () => {
+  const doc = createSpatialDoc();
+  assert.deepEqual(doc.layers.order, SPATIAL_LAYER_IDS);
+  assert.equal(moveLayerOrder(doc, 'zones', 'up'), true);
+  assert.deepEqual(doc.layers.order, ['background', 'flows', 'zones', 'annotations', 'legend']);
+  assert.equal(moveLayerOrder(doc, 'zones', 'down'), true);
+  assert.equal(moveLayerOrder(doc, 'background', 'down'), false);
+  assert.equal(layerOrderTopDown(doc)[0], 'legend');
+
+  doc.layers.locked.zones = true;
+  assert.equal(isElementLocked(doc, 'zone', { locked: false }), true);
+  assert.equal(isElementLocked(doc, 'flow', { locked: false }), false);
+  doc.layers.visible.flows = false;
+  assert.equal(isElementVisible(doc, 'flow', { visible: true }), false);
+  assert.equal(isElementVisible(doc, 'zone', { visible: true }), true);
+});
+
+test('V6.1b layers and annotations are created and ordered per collection', () => {
+  const doc = createSpatialDoc();
+  doc.zones = [
+    makeZone({ id: 'z1', name: 'A', shape: 'rect', points: rectPoints(0, 0, 10, 10) }),
+    makeZone({ id: 'z2', name: 'B', shape: 'rect', points: rectPoints(20, 0, 10, 10) })
+  ];
+  assert.equal(moveElementOrder(doc, 'zone', 'z1', 'up'), true);
+  assert.deepEqual(doc.zones.map((z) => z.id), ['z2', 'z1']);
+  assert.equal(moveElementOrder(doc, 'zone', 'missing', 'up'), false);
+
+  doc.annotations = [
+    makeAnnotation({ id: 'a1', kind: 'text', text: '入口' }, doc),
+    makeAnnotation({ id: 'a2', kind: 'leader', text: '主入口', x: 100, y: 100, leader: { x: 160, y: 150 } }, doc)
+  ];
+  assert.equal(doc.annotations.length, 2);
+  assert.equal(doc.annotations[1].kind, 'leader');
+  assert.deepEqual(doc.annotations[1].leader, { x: 160, y: 150 });
+  assert.equal(makeAnnotation({ text: '   ' }, doc), null);
+  assert.equal(makeAnnotation({ text: 'A\u0000B\nC' }, doc).text, 'AB\nC');
+  assert.equal(moveElementOrder(doc, 'annotation', 'a1', 'up'), true);
+  assert.deepEqual(doc.annotations.map((n) => n.id), ['a2', 'a1']);
+});
+
+test('V6.1b legend deduplicates, keeps edited labels across palette changes', () => {
+  const doc = createSpatialDoc();
+  doc.zones = [
+    makeZone({ shape: 'rect', name: 'Focus', points: rectPoints(0, 0, 10, 10), fill: '#5b8ff9' }),
+    makeZone({ shape: 'rect', name: 'Focus', points: rectPoints(20, 0, 10, 10), fill: '#61c0bf' })
+  ];
+  doc.flows = [
+    makeFlow({ points: [[0, 0], [10, 10]], tier: 'primary' }),
+    makeFlow({ points: [[0, 10], [10, 0]], tier: 'primary' })
+  ];
+  refreshLegend(doc);
+  assert.equal(doc.legend.items.length, 2);
+  assert.deepEqual(doc.legend.items.map((item) => item.type), ['zone', 'flow']);
+  doc.legend.items[0].label = '学习区';
+  doc.legend.items[0].custom = true;
+  doc.legend.items[0].hidden = true;
+
+  assert.equal(applySpatialPalette(doc, 'mono'), true);
+  const zoneItem = doc.legend.items[0];
+  assert.equal(zoneItem.label, '学习区');
+  assert.equal(zoneItem.hidden, true);
+  assert.equal(zoneItem.color, SPATIAL_PALETTES.mono.zones[0]);
+  assert.equal(doc.zones[0].fill, SPATIAL_PALETTES.mono.zones[0]);
+  assert.equal(doc.zones[1].fill, SPATIAL_PALETTES.mono.zones[1]);
+  assert.equal(doc.flows[0].color, SPATIAL_PALETTES.mono.flows.primary);
+});
+
+test('V6.1b project migration fills new fields and export stays self-contained', () => {
+  const doc = createSpatialDoc();
+  doc.zones = [makeZone({ id: 'z1', shape: 'rect', points: rectPoints(0, 0, 10, 10), name: 'A' })];
+  doc.annotations = [makeAnnotation({ id: 'n1', kind: 'text', text: 'A < B & C', x: 20, y: 30 }, doc)];
+  const legacy = spatialProjectFromDoc(doc);
+  legacy.version = 1;
+  delete legacy.layers;
+  delete legacy.annotations;
+  delete legacy.legend;
+  delete legacy.palette;
+  delete legacy.exportBackground;
+  const parsed = parseSpatialProject(JSON.stringify(legacy));
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.project.version, SPATIAL_VERSION);
+  assert.deepEqual(parsed.project.annotations, []);
+  assert.equal(parsed.project.layers.order.length, SPATIAL_LAYER_IDS.length);
+  assert.equal(parsed.project.legend.items.length, 1);
+  assert.equal(parsed.project.exportBackground, 'white');
+
+  parsed.project.annotations = [makeAnnotation({ id: 'n1', kind: 'text', text: 'A < B & C', x: 20, y: 30 }, parsed.project)];
+  const svg = spatialToSVG(parsed.project, { background: 'transparent' });
+  assert.ok(svg.includes('data-legend="1"'));
+  assert.ok(svg.includes('A &lt; B &amp; C'));
+  assert.ok(!svg.includes('<rect width="1600" height="1000" fill="#ffffff"/>'));
+  assert.equal(svg.match(/<script/g), null);
+});
+
+test('V6.1b hidden layers are excluded from SVG and PNG dimensions keep 4K aspect', () => {
+  const doc = createSpatialDoc();
+  doc.zones = [makeZone({ id: 'z1', shape: 'rect', points: rectPoints(0, 0, 10, 10) })];
+  doc.annotations = [makeAnnotation({ id: 'n1', kind: 'text', text: '标注' }, doc)];
+  const full = spatialToSVG(doc);
+  assert.ok(full.includes('<polygon '));
+  assert.ok(full.includes('data-annotation="text"'));
+  doc.layers.visible.zones = false;
+  doc.layers.visible.annotations = false;
+  const hidden = spatialToSVG(doc);
+  assert.equal(hidden.match(/<polygon /g), null);
+  assert.ok(!hidden.includes('data-annotation='));
+  assert.deepEqual(
+    { width: spatialPngSize({ width: 1600, height: 1000 }, 3840).width, height: spatialPngSize({ width: 1600, height: 1000 }, 3840).height },
+    { width: 3840, height: 2400 }
+  );
+  assert.deepEqual(
+    { width: spatialPngSize({ width: 1000, height: 1600 }, 3840).width, height: spatialPngSize({ width: 1000, height: 1600 }, 3840).height },
+    { width: 2400, height: 3840 }
+  );
 });

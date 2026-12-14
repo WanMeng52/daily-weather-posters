@@ -13,6 +13,9 @@ import {
   SPATIAL_CANVAS,
   SPATIAL_HISTORY_LIMIT,
   SPATIAL_TOOLS,
+  SPATIAL_LAYERS,
+  ANNOTATION_KINDS,
+  SPATIAL_PALETTES,
   ZONE_FILLS,
   ZONE_DEFAULT,
   FLOW_STYLES,
@@ -21,6 +24,9 @@ import {
   makeBackground,
   makeZone,
   makeFlow,
+  makeAnnotation,
+  refreshLegend,
+  applySpatialPalette,
   rectPoints,
   normaliseRectPoints,
   movePoints,
@@ -28,6 +34,17 @@ import {
   setPolygonVertex,
   elementAt,
   removeElement,
+  isLayerVisible,
+  isLayerLocked,
+  isElementVisible,
+  isElementLocked,
+  annotationName,
+  annotationBounds,
+  leaderPoints,
+  legendBox,
+  legendItemsVisible,
+  moveLayerOrder,
+  moveElementOrder,
   hitTestSpatial,
   vertexHit,
   arrowHead,
@@ -41,11 +58,12 @@ import {
   parseSpatialProject,
   serialiseSpatialProject,
   spatialToSVG,
+  spatialPngSize,
   cleanSpatialName,
   normaliseHex,
   isSafeBackgroundDataUrl,
   backgroundKind
-} from './spatial.js?v=6.1a';
+} from './spatial.js?v=6.1b';
 
 import { createHistory } from './history.js?v=4.8.0';
 
@@ -66,6 +84,7 @@ const TOOL_HINTS = {
   rect: '矩形分区 · 按住拖动绘制，Esc 取消',
   polygon: '多边形分区 · 单击加点，点击起点或双击/回车闭合',
   path: '动线 · 单击加点，双击/回车完成，Esc 取消',
+  annotate: '标注 · 单击画布添加文字；选中后在右侧编辑内容、字号、颜色与对齐',
   pan: '平移画布 · 拖动移动视图，滚轮缩放'
 };
 
@@ -278,7 +297,11 @@ export function mountSpatialStudio() {
     counts: root.querySelector('[data-spatial-counts]'),
     zoom: root.querySelector('[data-spatial-zoom]'),
     saved: root.querySelector('[data-spatial-saved]'),
-    inspector: root.querySelector('[data-spatial-inspector]')
+    inspector: root.querySelector('[data-spatial-inspector]'),
+    layerList: root.querySelector('[data-layer-list]'),
+    legendList: root.querySelector('[data-legend-list]'),
+    panel: root.querySelector('[data-inspector-panel="props"]'),
+    layerPanel: root.querySelector('[data-inspector-panel="layers"]')
   };
   if (!ui.svg || !ui.viewport) return null;
 
@@ -290,7 +313,9 @@ export function mountSpatialStudio() {
     empty: root.querySelector('[data-inspector="empty"]'),
     background: root.querySelector('[data-inspector="background"]'),
     zone: root.querySelector('[data-inspector="zone"]'),
-    flow: root.querySelector('[data-inspector="flow"]')
+    flow: root.querySelector('[data-inspector="flow"]'),
+    annotation: root.querySelector('[data-inspector="annotation"]'),
+    legend: root.querySelector('[data-inspector="legend"]')
   };
   const actionButtons = {
     undo: root.querySelector('[data-spatial-action="undo"]'),
@@ -331,7 +356,22 @@ export function mountSpatialStudio() {
     name: root.querySelector('[data-doc-name]'),
     meta: root.querySelector('[data-doc-meta]'),
     exportJson: root.querySelector('[data-doc-action="json"]'),
-    exportSvg: root.querySelector('[data-doc-action="svg"]')
+    exportSvg: root.querySelector('[data-doc-action="svg"]'),
+    palette: root.querySelector('[data-palette]'),
+    exportBackground: root.querySelector('[data-export-bg]')
+  };
+  const annotationFields = {
+    text: root.querySelector('[data-ann-text]'),
+    size: root.querySelector('[data-ann-size]'),
+    sizeOut: root.querySelector('[data-ann-size-out]'),
+    color: root.querySelector('[data-ann-color]'),
+    align: root.querySelector('[data-ann-align]'),
+    meta: root.querySelector('[data-ann-meta]'),
+    remove: root.querySelector('[data-ann-remove]')
+  };
+  const legendFields = {
+    title: root.querySelector('[data-legend-title]'),
+    list: ui.legendList
   };
 
   const state = {
@@ -352,6 +392,10 @@ export function mountSpatialStudio() {
     bgCounter: 0,
     fitted: false,
     mode: 'poster',
+    annotationKind: 'text',
+    panel: 'props',
+    panelCollapsed: false,
+    exportBusy: false,
     mounted: true
   };
   const history = createHistory(SPATIAL_HISTORY_LIMIT);
@@ -414,6 +458,7 @@ export function mountSpatialStudio() {
   }
 
   function markChanged({ history: record = true } = {}) {
+    refreshLegend(state.doc);
     state.dirty = true;
     if (record) queueHistory();
     scheduleSave();
@@ -461,10 +506,12 @@ export function mountSpatialStudio() {
   function syncCounts() {
     const counts = spatialCounts(state.doc);
     if (ui.counts) {
-      ui.counts.textContent = '分区 ' + counts.zones + ' · 动线 ' + counts.flows + (counts.background ? ' · 底图 1' : '');
+      const notes = (state.doc.annotations || []).length;
+      ui.counts.textContent = '分区 ' + counts.zones + ' · 动线 ' + counts.flows +
+        (notes ? ' · 标注 ' + notes : '') + (counts.background ? ' · 底图 1' : '');
     }
     if (ui.empty) {
-      ui.empty.hidden = !!(counts.zones || counts.flows || counts.background);
+      ui.empty.hidden = !!(counts.zones || counts.flows || counts.background || (state.doc.annotations || []).length);
     }
   }
 
@@ -492,11 +539,15 @@ export function mountSpatialStudio() {
     const bg = state.doc.background;
     const zone = state.selection && state.selection.kind === 'zone' ? elementAt(state.doc, 'zone', state.selection.id) : null;
     const flow = state.selection && state.selection.kind === 'flow' ? elementAt(state.doc, 'flow', state.selection.id) : null;
+    const note = state.selection && state.selection.kind === 'annotation' ? elementAt(state.doc, 'annotation', state.selection.id) : null;
+    const legendSelected = !!(state.selection && state.selection.kind === 'legend');
 
     if (sections.background) sections.background.hidden = !bg;
     if (sections.zone) sections.zone.hidden = !zone;
     if (sections.flow) sections.flow.hidden = !flow;
-    if (sections.empty) sections.empty.hidden = !!(zone || flow);
+    if (sections.annotation) sections.annotation.hidden = !note;
+    if (sections.legend) sections.legend.hidden = !legendSelected;
+    if (sections.empty) sections.empty.hidden = !!(zone || flow || note || bg || (state.doc.annotations || []).length);
 
     if (bg && bgFields.name) {
       bgFields.name.value = bg.name;
@@ -538,10 +589,253 @@ export function mountSpatialStudio() {
       }
     }
 
+    if (note) {
+      if (annotationFields.text) annotationFields.text.value = note.text;
+      if (annotationFields.size) annotationFields.size.value = String(Math.round(note.fontSize));
+      if (annotationFields.sizeOut) annotationFields.sizeOut.textContent = String(Math.round(note.fontSize));
+      if (annotationFields.color) annotationFields.color.value = note.color;
+      if (annotationFields.meta) {
+        annotationFields.meta.textContent = note.kind === 'leader'
+          ? '拖动文字移动；拖动引线末端圆点调整指向。'
+          : '拖动文字移动；右侧可编辑字体、颜色与对齐。';
+      }
+      for (const button of Array.from(root.querySelectorAll('[data-ann-kind]'))) {
+        button.classList.toggle('is-active', button.dataset.annKind === note.kind);
+      }
+      for (const button of Array.from(root.querySelectorAll('[data-ann-align-value]'))) {
+        button.classList.toggle('is-active', button.dataset.annAlignValue === note.align);
+      }
+    }
+    if (legendSelected) {
+      if (legendFields.title) legendFields.title.value = state.doc.legend.title;
+      if (legendFields.list && !state.drag) {
+        legendFields.list.replaceChildren();
+        for (const item of state.doc.legend.items || []) {
+          const row = document.createElement('label');
+          row.className = 'spatial-legend-item';
+          const fill = document.createElement('input');
+          fill.type = 'color';
+          fill.value = item.color;
+          fill.disabled = true;
+          fill.setAttribute('aria-label', '图例颜色（由图形决定）');
+          const swatch = document.createElement('span');
+          swatch.className = 'spatial-legend-item__type';
+          swatch.textContent = item.type === 'zone' ? '分区' : '动线';
+          const text = document.createElement('input');
+          text.type = 'text';
+          text.maxLength = 64;
+          text.value = item.label;
+          text.dataset.legendItemLabel = item.key;
+          text.setAttribute('aria-label', '图例标签');
+          const toggle = document.createElement('input');
+          toggle.type = 'checkbox';
+          toggle.checked = !item.hidden;
+          toggle.dataset.legendItemVisible = item.key;
+          toggle.setAttribute('aria-label', '显示此图例条目');
+          row.append(fill, text, toggle);
+          legendFields.list.append(row);
+        }
+      }
+    }
+
     if (docFields.name) docFields.name.value = state.doc.name;
     if (docFields.meta) docFields.meta.textContent = Math.round(state.doc.canvas.width) + ' × ' + Math.round(state.doc.canvas.height) + ' 绘图单位 · 示意图，无比例';
+    if (docFields.palette) docFields.palette.value = state.doc.palette || 'custom';
+    if (docFields.exportBackground) docFields.exportBackground.value = state.doc.exportBackground || 'white';
+    if (!state.drag) renderLayerList();
     syncHistoryButtons();
     syncCounts();
+  }
+
+  function layerElements(layerId) {
+    if (layerId === 'background') return state.doc.background ? [{ kind: 'background', id: state.doc.background.id, item: state.doc.background, name: state.doc.background.name || '底图' }] : [];
+    if (layerId === 'zones') return state.doc.zones.map((item) => ({ kind: 'zone', id: item.id, item, name: item.name || '功能区' }));
+    if (layerId === 'flows') return state.doc.flows.map((item) => ({ kind: 'flow', id: item.id, item, name: item.name || '动线' }));
+    if (layerId === 'annotations') return (state.doc.annotations || []).map((item) => ({ kind: 'annotation', id: item.id, item, name: annotationName(item) }));
+    return [{ kind: 'legend', id: 'legend', item: state.doc.legend, name: state.doc.legend.title || '图例' }];
+  }
+
+  function layerOfSelection() {
+    if (!state.selection) return null;
+    if (state.selection.kind === 'zone') return 'zones';
+    if (state.selection.kind === 'flow') return 'flows';
+    if (state.selection.kind === 'annotation') return 'annotations';
+    if (state.selection.kind === 'background') return 'background';
+    if (state.selection.kind === 'legend') return 'legend';
+    return null;
+  }
+
+  function layerButton(label, title, action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'spatial-layer-btn';
+    button.textContent = label;
+    button.title = title;
+    button.setAttribute('aria-label', title);
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      action(button);
+    }, { signal });
+    return button;
+  }
+
+  function renderLayerList() {
+    if (!ui.layerList) return;
+    const fragment = document.createDocumentFragment();
+    const activeLayer = layerOfSelection();
+    for (const layerId of layerOrderTopDown(state.doc)) {
+      const layer = {
+        name: state.doc.layers.names[layerId],
+        visible: state.doc.layers.visible[layerId] !== false,
+        locked: state.doc.layers.locked[layerId] === true
+      };
+      const row = document.createElement('section');
+      row.className = 'spatial-layer' + (activeLayer === layerId ? ' is-active' : '') +
+        (layer.visible === false ? ' is-hidden' : '');
+      row.dataset.layerRow = layerId;
+      const head = document.createElement('div');
+      head.className = 'spatial-layer__head';
+      head.addEventListener('click', () => selectLayer(layerId), { signal });
+      const grip = document.createElement('span');
+      grip.className = 'spatial-layer__grip';
+      grip.textContent = '⋮⋮';
+      const name = document.createElement('input');
+      name.type = 'text';
+      name.className = 'spatial-layer__name';
+      name.value = layer.name;
+      name.maxLength = 24;
+      name.dataset.layerName = layerId;
+      name.setAttribute('aria-label', '图层名称');
+      name.addEventListener('click', (event) => event.stopPropagation(), { signal });
+      name.addEventListener('change', () => {
+        state.doc.layers.names[layerId] = cleanSpatialName(name.value, layerId);
+        commitHistory();
+        markChanged({ history: false });
+      }, { signal });
+      const eye = layerButton(layer.visible === false ? '○' : '◉', layer.visible === false ? '显示图层' : '隐藏图层', () => {
+        state.doc.layers.visible[layerId] = layer.visible === false;
+        if (state.doc.layers.visible[layerId] === false && layerOfSelection() === layerId) select(null);
+        commitHistory();
+        markChanged({ history: false });
+        syncAll();
+      });
+      const lock = layerButton(layer.locked ? '▣' : '□', layer.locked ? '解锁图层' : '锁定图层', () => {
+        state.doc.layers.locked[layerId] = !layer.locked;
+        commitHistory();
+        markChanged({ history: false });
+        syncAll();
+      });
+      const up = layerButton('↑', '图层上移', () => {
+        if (moveLayerOrder(state.doc, layerId, 'up')) {
+          commitHistory();
+          markChanged({ history: false });
+          syncAll();
+        }
+      });
+      const down = layerButton('↓', '图层下移', () => {
+        if (moveLayerOrder(state.doc, layerId, 'down')) {
+          commitHistory();
+          markChanged({ history: false });
+          syncAll();
+        }
+      });
+      const focus = layerButton('⌖', '选中并定位图层', () => selectLayer(layerId, true));
+      head.append(grip, name, eye, lock, up, down, focus);
+      row.append(head);
+
+      const items = layerElements(layerId);
+      if (items.length && layerId !== 'legend') {
+        const list = document.createElement('div');
+        list.className = 'spatial-layer__items';
+        for (const entry of items) {
+          const itemRow = document.createElement('div');
+          itemRow.className = 'spatial-layer__item' +
+            (state.selection && state.selection.kind === entry.kind && state.selection.id === entry.id ? ' is-active' : '');
+          const label = document.createElement('span');
+          label.className = 'spatial-layer__label';
+          label.textContent = entry.name;
+          label.title = entry.name;
+          label.addEventListener('click', () => {
+            state.selection = { kind: entry.kind, id: entry.id, vertex: null };
+            render();
+            syncSelectionUI();
+          }, { signal });
+          const itemEye = layerButton(entry.item.visible === false ? '○' : '◉', '显示 / 隐藏对象', () => {
+            entry.item.visible = entry.item.visible === false;
+            commitHistory();
+            markChanged({ history: false });
+            syncAll();
+          });
+          const itemLock = layerButton(entry.item.locked ? '▣' : '□', '锁定 / 解锁对象', () => {
+            entry.item.locked = !entry.item.locked;
+            commitHistory();
+            markChanged({ history: false });
+            syncAll();
+          });
+          itemRow.append(label, itemEye, itemLock);
+          if (entry.kind !== 'background') {
+            itemRow.append(
+              layerButton('↑', '对象上移', () => {
+                if (moveElementOrder(state.doc, entry.kind, entry.id, 'up')) {
+                  refreshLegend(state.doc);
+                  commitHistory();
+                  markChanged({ history: false });
+                  syncAll();
+                }
+              }),
+              layerButton('↓', '对象下移', () => {
+                if (moveElementOrder(state.doc, entry.kind, entry.id, 'down')) {
+                  refreshLegend(state.doc);
+                  commitHistory();
+                  markChanged({ history: false });
+                  syncAll();
+                }
+              })
+            );
+          }
+          list.append(itemRow);
+        }
+        row.append(list);
+      }
+      fragment.append(row);
+    }
+    ui.layerList.replaceChildren(fragment);
+  }
+
+  function centerOnBounds(bounds) {
+    if (!bounds) return;
+    const cx = bounds.x + bounds.width / 2;
+    const cy = bounds.y + bounds.height / 2;
+    state.view.x = cx - state.view.w / 2;
+    state.view.y = cy - state.view.h / 2;
+    syncView();
+  }
+
+  function selectLayer(layerId, focus) {
+    const items = layerElements(layerId).filter((entry) => entry.item.visible !== false);
+    const chosen = items.find((entry) => state.selection && state.selection.kind === entry.kind && state.selection.id === entry.id) || items[items.length - 1];
+    if (!chosen) {
+      state.selection = null;
+      render();
+      syncSelectionUI();
+      return;
+    }
+    state.selection = { kind: chosen.kind, id: chosen.id, vertex: null };
+    render();
+    syncSelectionUI();
+    if (focus) {
+      if (chosen.kind === 'legend') centerOnBounds(legendBox(state.doc));
+      else {
+        const b = chosen.item;
+        if (chosen.kind === 'annotation') centerOnBounds(annotationBounds(b));
+        else if (chosen.kind === 'background') centerOnBounds({ x: b.x, y: b.y, width: b.width, height: b.height });
+        else {
+          const xs = b.points.map((p) => p[0]);
+          const ys = b.points.map((p) => p[1]);
+          centerOnBounds({ x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) });
+        }
+      }
+    }
   }
 
   function syncView() {
@@ -616,17 +910,20 @@ export function mountSpatialStudio() {
 
     const canvasRect = createElement('rect', { width: state.doc.canvas.width, height: state.doc.canvas.height, fill: '#fbfbf9' });
     const grid = createElement('rect', { width: state.doc.canvas.width, height: state.doc.canvas.height, fill: 'url(#' + gridId + ')' });
-    const groups = [
-      createElement('g', { 'data-layer': 'background' }),
-      createElement('g', { 'data-layer': 'zones' }),
-      createElement('g', { 'data-layer': 'flows' }),
-      createElement('g', { 'data-layer': 'draft' }),
-      createElement('g', { 'data-layer': 'overlay' })
-    ];
-
-    const [bgLayer, zoneLayer, flowLayer, draftLayer, overlay] = groups;
+    const layerGroups = {
+      background: createElement('g', { 'data-layer': 'background' }),
+      zones: createElement('g', { 'data-layer': 'zones' }),
+      flows: createElement('g', { 'data-layer': 'flows' }),
+      annotations: createElement('g', { 'data-layer': 'annotations' }),
+      legend: createElement('g', { 'data-layer': 'legend' })
+    };
+    const draftLayer = createElement('g', { 'data-layer': 'draft' });
+    const overlay = createElement('g', { 'data-layer': 'overlay' });
+    const bgLayer = layerGroups.background;
+    const zoneLayer = layerGroups.zones;
+    const flowLayer = layerGroups.flows;
     const bg = state.doc.background;
-    if (bg) {
+    if (bg && isLayerVisible(state.doc, 'background') && bg.visible !== false) {
       bgLayer.append(createElement('image', {
         href: bg.dataUrl,
         x: bg.x,
@@ -636,7 +933,7 @@ export function mountSpatialStudio() {
         opacity: bg.opacity,
         preserveAspectRatio: 'none'
       }));
-      if (state.selection && state.selection.kind === 'background' && !bg.locked) {
+      if (state.selection && state.selection.kind === 'background' && !bg.locked && !isLayerLocked(state.doc, 'background')) {
         bgLayer.append(createElement('rect', {
           x: bg.x,
           y: bg.y,
@@ -651,6 +948,7 @@ export function mountSpatialStudio() {
     }
 
     for (const zone of state.doc.zones) {
+      if (!isLayerVisible(state.doc, 'zones') || zone.visible === false) continue;
       const selected = state.selection && state.selection.kind === 'zone' && state.selection.id === zone.id;
       const shape = zone.shape === 'rect'
         ? createElement('rect', rectAttrs(normaliseRectPoints(zone.points)))
@@ -662,7 +960,7 @@ export function mountSpatialStudio() {
       shape.setAttribute('stroke-opacity', String(Math.min(1, zone.opacity + 0.3)));
       shape.dataset.kind = 'zone';
       shape.dataset.id = zone.id;
-      if (selected) {
+      if (selected && !zone.locked && !isLayerLocked(state.doc, 'zones')) {
         shape.setAttribute('stroke', '#20252b');
         shape.setAttribute('stroke-width', String(1.8 / state.view.scale));
         shape.setAttribute('stroke-dasharray', [7 / state.view.scale, 4 / state.view.scale].join(' '));
@@ -671,6 +969,7 @@ export function mountSpatialStudio() {
     }
 
     for (const flow of state.doc.flows) {
+      if (!isLayerVisible(state.doc, 'flows') || flow.visible === false) continue;
       const selected = state.selection && state.selection.kind === 'flow' && state.selection.id === flow.id;
       const line = createElement('polyline', {
         points: polygonPoints(flow.points),
@@ -683,7 +982,7 @@ export function mountSpatialStudio() {
       if (flow.dash === 'dashed') line.setAttribute('stroke-dasharray', dashArray(flow));
       line.dataset.kind = 'flow';
       line.dataset.id = flow.id;
-      if (selected) {
+      if (selected && !flow.locked && !isLayerLocked(state.doc, 'flows')) {
         const halo = createElement('polyline', {
           points: polygonPoints(flow.points),
           fill: 'none',
@@ -704,6 +1003,104 @@ export function mountSpatialStudio() {
       if (flow.arrowStart) {
         const head = arrowHead(flow.points, size, true);
         if (head) flowLayer.append(createElement('polygon', { points: polygonPoints(head.points), fill: flow.color }));
+      }
+    }
+
+    if (isLayerVisible(state.doc, 'annotations')) {
+      for (const note of state.doc.annotations || []) {
+        if (note.visible === false) continue;
+        const selected = state.selection && state.selection.kind === 'annotation' && state.selection.id === note.id;
+        const box = annotationBounds(note);
+        const fontSize = note.fontSize;
+        const leader = leaderPoints(note);
+        if (leader) {
+          layerGroups.annotations.append(createElement('line', {
+            x1: leader.from[0], y1: leader.from[1], x2: leader.to[0], y2: leader.to[1],
+            stroke: note.color, 'stroke-width': 1.4, opacity: note.opacity
+          }));
+          layerGroups.annotations.append(createElement('circle', {
+            cx: leader.to[0], cy: leader.to[1], r: 2.8, fill: note.color, opacity: note.opacity
+          }));
+        }
+        const text = createElement('text', {
+          x: note.align === 'center' ? box.x + box.width / 2 : note.align === 'right' ? box.x + box.width : box.x,
+          y: box.y + fontSize * 0.86,
+          'font-family': 'Helvetica, Arial, sans-serif',
+          'font-size': fontSize,
+          'font-weight': ANNOTATION_KINDS[note.kind].weight,
+          fill: note.color,
+          'text-anchor': note.align === 'center' ? 'middle' : note.align === 'right' ? 'end' : 'start',
+          opacity: note.opacity
+        });
+        text.dataset.kind = 'annotation';
+        text.dataset.id = note.id;
+        const lines = String(note.text || '').split('\n').slice(0, 8);
+        lines.forEach((line, index) => {
+          const tspan = createElement('tspan', {
+            x: note.align === 'center' ? box.x + box.width / 2 : note.align === 'right' ? box.x + box.width : box.x,
+            y: box.y + fontSize * 0.86 + index * fontSize * 1.28
+          });
+          tspan.textContent = line;
+          text.append(tspan);
+        });
+        layerGroups.annotations.append(text);
+        if (selected && !note.locked && !isLayerLocked(state.doc, 'annotations')) {
+          layerGroups.annotations.append(createElement('rect', {
+            x: box.x - 2, y: box.y - 2, width: box.width + 4, height: box.height + 4,
+            fill: 'none', stroke: '#20252b', 'stroke-width': 1.4 / state.view.scale,
+            'stroke-dasharray': [5 / state.view.scale, 3 / state.view.scale].join(' ')
+          }));
+          if (leader) {
+            overlay.append(createElement('circle', {
+              cx: leader.to[0], cy: leader.to[1], r: 5.5 / state.view.scale,
+              fill: '#ccff00', stroke: '#15181b', 'stroke-width': 1.4 / state.view.scale,
+              'data-ann-leader-handle': '1'
+            }));
+          }
+        }
+      }
+    }
+
+    if (isLayerVisible(state.doc, 'legend') && state.doc.legend.visible !== false) {
+      const box = legendBox(state.doc);
+      const legendGroup = layerGroups.legend;
+      legendGroup.dataset.kind = 'legend';
+      legendGroup.dataset.id = 'legend';
+      legendGroup.append(createElement('rect', {
+        x: box.x, y: box.y, width: box.width, height: box.height,
+        fill: '#ffffff', 'fill-opacity': 0.93, stroke: '#d6dbd6', 'stroke-width': 1
+      }));
+      const title = createElement('text', {
+        x: box.x + 14, y: box.y + 24, 'font-family': 'Helvetica, Arial, sans-serif',
+        'font-size': 14, 'font-weight': 700, fill: '#20252b'
+      });
+      title.textContent = box.title;
+      legendGroup.append(title);
+      box.items.forEach((item, index) => {
+        const rowY = box.y + 40 + index * 22;
+        legendGroup.append(createElement('rect', {
+          x: box.x + 14, y: rowY - 8, width: 11, height: 11,
+          fill: item.color, 'fill-opacity': item.type === 'zone' ? 0.78 : 1
+        }));
+        if (item.type === 'flow') {
+          legendGroup.append(createElement('line', {
+            x1: box.x + 14, y1: rowY - 2, x2: box.x + 25, y2: rowY - 2,
+            stroke: '#ffffff', 'stroke-width': 1.2
+          }));
+        }
+        const label = createElement('text', {
+          x: box.x + 32, y: rowY + 2, 'font-family': 'Helvetica, Arial, sans-serif',
+          'font-size': 12, fill: '#303840'
+        });
+        label.textContent = item.label;
+        legendGroup.append(label);
+      });
+      if (state.selection && state.selection.kind === 'legend' && !isLayerLocked(state.doc, 'legend')) {
+        legendGroup.append(createElement('rect', {
+          x: box.x - 2, y: box.y - 2, width: box.width + 4, height: box.height + 4,
+          fill: 'none', stroke: '#20262b', 'stroke-width': 1.5 / state.view.scale,
+          'stroke-dasharray': [6 / state.view.scale, 4 / state.view.scale].join(' ')
+        }));
       }
     }
 
@@ -744,7 +1141,8 @@ export function mountSpatialStudio() {
     }
 
     const selected = state.selection ? elementAt(state.doc, state.selection.kind, state.selection.id) : null;
-    if (selected && Array.isArray(selected.points) && state.tool === 'select') {
+    const selectedLocked = selected && (selected.locked || isLayerLocked(state.doc, layerOfSelection()));
+    if (selected && Array.isArray(selected.points) && state.tool === 'select' && !selectedLocked) {
       const radius = 5.5 / state.view.scale;
       selected.points.forEach((p, index) => {
         overlay.append(createElement('circle', {
@@ -754,7 +1152,8 @@ export function mountSpatialStudio() {
       });
     }
 
-    ui.svg.replaceChildren(defs, canvasRect, grid, ...groups);
+    const paintGroups = layerOrderTopDown(state.doc).reverse().map((layerId) => layerGroups[layerId]);
+    ui.svg.replaceChildren(defs, canvasRect, grid, ...paintGroups, draftLayer, overlay);
   }
 
   function rectAttrs(points) {
@@ -808,6 +1207,8 @@ export function mountSpatialStudio() {
       }, state.doc);
       if (flow) {
         state.doc.flows.push(flow);
+        state.doc.palette = 'custom';
+        refreshLegend(state.doc);
         commitHistory();
         markChanged({ history: false });
         select('flow', flow.id);
@@ -823,6 +1224,8 @@ export function mountSpatialStudio() {
         }, state.doc);
         if (zone) {
           state.doc.zones.push(zone);
+          state.doc.palette = 'custom';
+          refreshLegend(state.doc);
           commitHistory();
           markChanged({ history: false });
           select('zone', zone.id);
@@ -902,10 +1305,47 @@ export function mountSpatialStudio() {
       return;
     }
 
+    if (state.tool === 'annotate') {
+      const kind = state.annotationKind;
+      const meta = ANNOTATION_KINDS[kind] || ANNOTATION_KINDS.text;
+      const note = makeAnnotation({
+        id: nextSpatialId('ann', state.doc),
+        kind,
+        text: meta.defaultText,
+        x: point.x,
+        y: point.y,
+        fontSize: kind === 'label' ? 22 : 18,
+        color: '#20252b',
+        align: 'left',
+        leader: kind === 'leader' ? { x: point.x + 80, y: point.y + 46 } : undefined
+      }, state.doc);
+      if (!note) return;
+      state.doc.annotations = state.doc.annotations || [];
+      state.doc.annotations.push(note);
+      state.doc.palette = 'custom';
+      commitHistory();
+      markChanged({ history: false });
+      select('annotation', note.id);
+      syncAll();
+      return;
+    }
+
     // select tool
     const tolerance = 10 / state.view.scale;
     const current = state.selection ? elementAt(state.doc, state.selection.kind, state.selection.id) : null;
-    if (current && current.points) {
+    if (current && state.selection.kind === 'annotation' && current.kind === 'leader' &&
+        !current.locked && !isLayerLocked(state.doc, 'annotations')) {
+      const leader = leaderPoints(current);
+      if (leader && Math.hypot(point.x - leader.to[0], point.y - leader.to[1]) <= tolerance + 2) {
+        state.drag = {
+          type: 'ann-leader', kind: 'annotation', id: current.id,
+          start: point, orig: { x: current.leader.x, y: current.leader.y }, moved: false
+        };
+        ui.svg.setPointerCapture(event.pointerId);
+        return;
+      }
+    }
+    if (current && current.points && !current.locked && !isLayerLocked(state.doc, layerOfSelection())) {
       const index = vertexHit(current.points, [point.x, point.y], tolerance);
       if (index >= 0) {
         state.drag = {
@@ -932,6 +1372,10 @@ export function mountSpatialStudio() {
     if (!target) return;
     if (hit.kind === 'background') {
       state.drag = { type: 'move-bg', start: point, orig: { x: target.x, y: target.y }, moved: false };
+    } else if (hit.kind === 'annotation') {
+      state.drag = { type: 'move-ann', start: point, orig: { x: target.x, y: target.y }, kind: 'annotation', id: hit.id, moved: false };
+    } else if (hit.kind === 'legend') {
+      state.drag = { type: 'move-legend', start: point, orig: { x: target.x, y: target.y }, kind: 'legend', id: 'legend', moved: false };
     } else {
       state.drag = { type: 'move', kind: hit.kind, id: hit.id, start: point, orig: target.points.map((p) => [p[0], p[1]]), moved: false };
     }
@@ -975,6 +1419,35 @@ export function mountSpatialStudio() {
       return;
     }
 
+    if (state.drag.type === 'move-ann') {
+      const note = elementAt(state.doc, 'annotation', state.drag.id);
+      if (!note || note.locked) return;
+      note.x = Math.round((state.drag.orig.x + dx) * 100) / 100;
+      note.y = Math.round((state.drag.orig.y + dy) * 100) / 100;
+      render();
+      syncSelectionUI();
+      return;
+    }
+
+    if (state.drag.type === 'ann-leader') {
+      const note = elementAt(state.doc, 'annotation', state.drag.id);
+      if (!note || note.locked || note.kind !== 'leader') return;
+      note.leader = { x: point.x, y: point.y };
+      render();
+      syncSelectionUI();
+      return;
+    }
+
+    if (state.drag.type === 'move-legend') {
+      const legend = state.doc.legend;
+      const box = legendBox(state.doc);
+      legend.x = Math.max(0, Math.min(state.doc.canvas.width - box.width, Math.round((state.drag.orig.x + dx) * 100) / 100));
+      legend.y = Math.max(0, Math.min(state.doc.canvas.height - box.height, Math.round((state.drag.orig.y + dy) * 100) / 100));
+      render();
+      syncSelectionUI();
+      return;
+    }
+
     const target = elementAt(state.doc, state.drag.kind, state.drag.id);
     if (!target) return;
     if (state.drag.type === 'vertex') {
@@ -1010,6 +1483,8 @@ export function mountSpatialStudio() {
         }, state.doc);
         if (zone) {
           state.doc.zones.push(zone);
+          state.doc.palette = 'custom';
+          refreshLegend(state.doc);
           commitHistory();
           markChanged({ history: false });
           select('zone', zone.id);
@@ -1040,6 +1515,19 @@ export function mountSpatialStudio() {
       if (state.drag.type === 'move-bg' && state.doc.background) {
         state.doc.background.x = state.drag.orig.x;
         state.doc.background.y = state.drag.orig.y;
+      } else if (state.drag.type === 'move-ann' || state.drag.type === 'ann-leader') {
+        const note = elementAt(state.doc, 'annotation', state.drag.id);
+        if (note) {
+          if (state.drag.type === 'move-ann') {
+            note.x = state.drag.orig.x;
+            note.y = state.drag.orig.y;
+          } else if (state.drag.orig) {
+            note.leader = { x: state.drag.orig.x, y: state.drag.orig.y };
+          }
+        }
+      } else if (state.drag.type === 'move-legend' && state.doc.legend) {
+        state.doc.legend.x = state.drag.orig.x;
+        state.doc.legend.y = state.drag.orig.y;
       } else if (state.drag.type === 'move' || state.drag.type === 'vertex') {
         const target = elementAt(state.doc, state.drag.kind, state.drag.id);
         if (target) target.points = state.drag.orig.map((p) => [p[0], p[1]]);
@@ -1115,6 +1603,7 @@ export function mountSpatialStudio() {
     else if (key === 'r') setTool('rect');
     else if (key === 'p') setTool('polygon');
     else if (key === 'l') setTool('path');
+    else if (key === 't') setTool('annotate');
     else if (key === 'h') setTool('pan');
     else if (event.key === '0') { event.preventDefault(); fitView(); }
     else if (event.key === '+' || event.key === '=') { event.preventDefault(); zoomAt(state.view.scale * 1.2, ui.viewport.getBoundingClientRect().left + ui.viewport.clientWidth / 2, ui.viewport.getBoundingClientRect().top + ui.viewport.clientHeight / 2); }
@@ -1161,11 +1650,17 @@ export function mountSpatialStudio() {
   function removeSelection() {
     if (!state.selection) return;
     const { kind, id } = state.selection;
+    const current = elementAt(state.doc, kind, id);
+    if (current && (current.locked === true || isLayerLocked(state.doc, layerOfSelection()))) {
+      setSaved('图层或对象已锁定 · 解锁后再删除', true);
+      return;
+    }
     if (kind === 'background') {
       state.doc.background = null;
     } else if (!removeElement(state.doc, kind, id)) {
       return;
     }
+    if (kind === 'zone' || kind === 'flow') refreshLegend(state.doc);
     state.selection = null;
     commitHistory();
     markChanged({ history: false });
@@ -1258,6 +1753,17 @@ export function mountSpatialStudio() {
         const created = makeFlow({ ...flow, id: nextSpatialId('flow', doc), width: flow.tier === 'primary' ? 4 : 2, dash: flow.tier === 'primary' ? 'solid' : 'dashed' }, doc);
         if (created) doc.flows.push(created);
       }
+      doc.annotations = [
+        { kind: 'label', text: '接待与等候', x: 250, y: 205, fontSize: 20, align: 'left', color: '#1f2a33' },
+        { kind: 'label', text: '会议区', x: 775, y: 275, fontSize: 20, align: 'center', color: '#1f2a33' },
+        { kind: 'label', text: '开放工作区', x: 940, y: 640, fontSize: 20, align: 'center', color: '#1f2a33' },
+        { kind: 'leader', text: '主要到达动线\n入口 → 接待 → 会议', x: 900, y: 805, fontSize: 16, align: 'left', color: '#a3412e', leader: { x: 810, y: 700 } },
+        { kind: 'text', text: '空间分析示意 · 非真实工程图 · 无比例', x: 1120, y: 955, fontSize: 13, align: 'right', color: '#5f6b74' }
+      ].map((record) => makeAnnotation({ ...record, id: nextSpatialId('ann', doc) }, doc)).filter(Boolean);
+      doc.legend.title = '空间分析图例';
+      doc.legend.x = 1210;
+      doc.legend.y = 610;
+      refreshLegend(doc);
       state.selection = null;
       state.draft = null;
       history.reset(snapshot());
@@ -1313,11 +1819,47 @@ export function mountSpatialStudio() {
 
   function exportSvg() {
     try {
-      const svg = spatialToSVG(state.doc);
+      const svg = spatialToSVG(state.doc, { background: state.doc.exportBackground || 'white' });
       downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'hj-spatial-diagram.svg');
       setSaved('SVG 已导出', false);
     } catch (err) {
       setSaved('SVG 导出失败', true);
+    }
+  }
+
+  async function exportPng() {
+    if (state.exportBusy) return;
+    state.exportBusy = true;
+    try {
+      const svg = spatialToSVG(state.doc, { background: state.doc.exportBackground || 'white' });
+      const size = spatialPngSize(state.doc.canvas, 3840);
+      const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+      try {
+        const image = new Image();
+        image.decoding = 'async';
+        await new Promise((resolve, reject) => {
+          image.onload = () => resolve();
+          image.onerror = () => reject(new Error('PNG 渲染失败'));
+          image.src = url;
+        });
+        const canvas = document.createElement('canvas');
+        canvas.width = size.width;
+        canvas.height = size.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('无法创建导出画布');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('PNG 编码失败');
+        downloadBlob(blob, 'hj-spatial-diagram-4k.png');
+        setSaved('PNG 4K 已导出 · ' + size.width + '×' + size.height, false);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      setSaved(err && err.message ? err.message : 'PNG 导出失败', true);
+    } finally {
+      state.exportBusy = false;
     }
   }
 
@@ -1378,6 +1920,7 @@ export function mountSpatialStudio() {
           case 'open': files.project && files.project.click(); break;
           case 'save': persistNow(); break;
           case 'svg': exportSvg(); break;
+          case 'png': exportPng(); break;
           case 'json': exportProject(); break;
           case 'bg': files.background && files.background.click(); break;
           default: break;
@@ -1388,6 +1931,30 @@ export function mountSpatialStudio() {
     if (files.project) files.project.addEventListener('change', () => openProject(files.project.files && files.project.files[0]), { signal });
     if (zoneFields.remove) zoneFields.remove.addEventListener('click', removeSelection, { signal });
     if (flowFields.remove) flowFields.remove.addEventListener('click', removeSelection, { signal });
+    if (annotationFields.remove) annotationFields.remove.addEventListener('click', removeSelection, { signal });
+
+    for (const button of Array.from(root.querySelectorAll('[data-inspector-tab]'))) {
+      button.addEventListener('click', () => {
+        state.panel = button.dataset.inspectorTab === 'layers' ? 'layers' : 'props';
+        for (const tab of Array.from(root.querySelectorAll('[data-inspector-tab]'))) {
+          const active = tab.dataset.inspectorTab === state.panel;
+          tab.classList.toggle('is-active', active);
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+        if (ui.panel) ui.panel.hidden = state.panel !== 'props';
+        if (ui.layerPanel) ui.layerPanel.hidden = state.panel !== 'layers';
+      }, { signal });
+    }
+    const panelButton = root.querySelector('[data-panel-action="inspector"]');
+    if (panelButton) {
+      panelButton.addEventListener('click', () => {
+        state.panelCollapsed = !state.panelCollapsed;
+        const host = root.querySelector('.spatial');
+        if (host) host.classList.toggle('is-inspector-collapsed', state.panelCollapsed);
+        panelButton.classList.toggle('is-active', state.panelCollapsed);
+        panelButton.setAttribute('aria-pressed', state.panelCollapsed ? 'true' : 'false');
+      }, { signal });
+    }
 
     ui.svg.addEventListener('pointerdown', onPointerDown, { signal });
     ui.svg.addEventListener('pointermove', onPointerMove, { signal });
@@ -1429,6 +1996,10 @@ export function mountSpatialStudio() {
     if (bgFields.remove) {
       bgFields.remove.addEventListener('click', () => {
         if (!state.doc.background) return;
+        if (state.doc.background.locked || isLayerLocked(state.doc, 'background')) {
+          setSaved('底图已锁定 · 解锁后再删除', true);
+          return;
+        }
         state.doc.background = null;
         state.selection = null;
         commitHistory();
@@ -1451,6 +2022,7 @@ export function mountSpatialStudio() {
           const zone = elementAt(state.doc, 'zone', state.selection && state.selection.id);
           if (!zone) return;
           zone.fill = normaliseHex(swatch.dataset.zoneSwatch, zone.fill);
+          state.doc.palette = 'custom';
           commitHistory();
           markChanged({ history: false });
           render();
@@ -1463,6 +2035,7 @@ export function mountSpatialStudio() {
         const zone = elementAt(state.doc, 'zone', state.selection && state.selection.id);
         if (!zone) return;
         zone.fill = normaliseHex(zoneFields.color.value, zone.fill);
+        state.doc.palette = 'custom';
         mutate(() => {}, { history: false });
       }, { signal });
       zoneFields.color.addEventListener('change', () => {
@@ -1495,6 +2068,7 @@ export function mountSpatialStudio() {
         const flow = elementAt(state.doc, 'flow', state.selection && state.selection.id);
         if (!flow) return;
         flow.color = normaliseHex(flowFields.color.value, flow.color);
+        state.doc.palette = 'custom';
         mutate(() => {}, { history: false });
       }, { signal });
       flowFields.color.addEventListener('change', () => {
@@ -1522,6 +2096,7 @@ export function mountSpatialStudio() {
         flow.color = style.color;
         flow.width = style.width;
         flow.dash = style.dash;
+        state.doc.palette = 'custom';
         commitHistory();
         markChanged({ history: false });
         render();
@@ -1553,6 +2128,133 @@ export function mountSpatialStudio() {
         const flow = elementAt(state.doc, 'flow', state.selection && state.selection.id);
         if (!flow) return;
         mutate(() => { flow.arrowEnd = !!flowFields.arrowEnd.checked; });
+      }, { signal });
+    }
+
+    for (const button of Array.from(root.querySelectorAll('[data-ann-kind]'))) {
+      button.addEventListener('click', () => {
+        const kind = button.dataset.annKind;
+        if (!ANNOTATION_KINDS[kind]) return;
+        state.annotationKind = kind;
+        const note = elementAt(state.doc, 'annotation', state.selection && state.selection.id);
+        if (!note) return;
+        note.kind = kind;
+        if (kind === 'leader' && !note.leader) {
+          note.leader = { x: note.x + 80, y: note.y + 46 };
+        }
+        commitHistory();
+        markChanged({ history: false });
+        syncAll();
+      }, { signal });
+    }
+    if (annotationFields.text) {
+      annotationFields.text.addEventListener('input', () => {
+        const note = elementAt(state.doc, 'annotation', state.selection && state.selection.id);
+        if (!note) return;
+        note.text = annotationFields.text.value.slice(0, 240);
+        markChanged();
+        render();
+        renderLayerList();
+      }, { signal });
+      annotationFields.text.addEventListener('change', () => {
+        const note = elementAt(state.doc, 'annotation', state.selection && state.selection.id);
+        if (!note) return;
+        if (!note.text.trim()) note.text = '标注';
+        commitHistory();
+        syncSelectionUI();
+      }, { signal });
+    }
+    if (annotationFields.size) {
+      annotationFields.size.addEventListener('input', () => {
+        const note = elementAt(state.doc, 'annotation', state.selection && state.selection.id);
+        if (!note) return;
+        note.fontSize = Math.min(72, Math.max(8, Number(annotationFields.size.value) || 18));
+        if (annotationFields.sizeOut) annotationFields.sizeOut.textContent = String(Math.round(note.fontSize));
+        markChanged();
+        render();
+      }, { signal });
+      annotationFields.size.addEventListener('change', () => {
+        commitHistory();
+      }, { signal });
+    }
+    if (annotationFields.color) {
+      annotationFields.color.addEventListener('input', () => {
+        const note = elementAt(state.doc, 'annotation', state.selection && state.selection.id);
+        if (!note) return;
+        note.color = normaliseHex(annotationFields.color.value, note.color);
+        state.doc.palette = 'custom';
+        markChanged();
+        render();
+      }, { signal });
+      annotationFields.color.addEventListener('change', () => commitHistory(), { signal });
+    }
+    for (const button of Array.from(root.querySelectorAll('[data-ann-align-value]'))) {
+      button.addEventListener('click', () => {
+        const note = elementAt(state.doc, 'annotation', state.selection && state.selection.id);
+        if (!note) return;
+        note.align = button.dataset.annAlignValue === 'center' || button.dataset.annAlignValue === 'right'
+          ? button.dataset.annAlignValue : 'left';
+        commitHistory();
+        markChanged({ history: false });
+        syncAll();
+      }, { signal });
+    }
+    if (legendFields.title) {
+      legendFields.title.addEventListener('input', () => {
+        state.doc.legend.title = cleanSpatialName(legendFields.title.value, '图例').slice(0, 48);
+        markChanged();
+        render();
+      }, { signal });
+      legendFields.title.addEventListener('change', () => commitHistory(), { signal });
+    }
+    if (legendFields.list) {
+      legendFields.list.addEventListener('input', (event) => {
+        const labelInput = event.target.closest('[data-legend-item-label]');
+        if (!labelInput) return;
+        const item = state.doc.legend.items.find((entry) => entry.key === labelInput.dataset.legendItemLabel);
+        if (!item) return;
+        item.label = labelInput.value.slice(0, 64);
+        item.custom = true;
+        markChanged();
+        render();
+      }, { signal });
+      legendFields.list.addEventListener('change', (event) => {
+        const toggle = event.target.closest('[data-legend-item-visible]');
+        if (toggle) {
+          const item = state.doc.legend.items.find((entry) => entry.key === toggle.dataset.legendItemVisible);
+          if (item) {
+            item.hidden = !toggle.checked;
+            commitHistory();
+            markChanged({ history: false });
+            render();
+            syncSelectionUI();
+          }
+          return;
+        }
+        if (event.target.closest('[data-legend-item-label]')) commitHistory();
+      }, { signal });
+    }
+    if (docFields.palette) {
+      docFields.palette.addEventListener('change', () => {
+        const key = docFields.palette.value;
+        if (key === 'custom') {
+          state.doc.palette = 'custom';
+          commitHistory();
+          markChanged({ history: false });
+          return;
+        }
+        if (!SPATIAL_PALETTES[key]) return;
+        applySpatialPalette(state.doc, key);
+        commitHistory();
+        markChanged({ history: false });
+        syncAll();
+      }, { signal });
+    }
+    if (docFields.exportBackground) {
+      docFields.exportBackground.addEventListener('change', () => {
+        state.doc.exportBackground = docFields.exportBackground.value === 'transparent' ? 'transparent' : 'white';
+        commitHistory();
+        markChanged({ history: false });
       }, { signal });
     }
     if (docFields.name) {
