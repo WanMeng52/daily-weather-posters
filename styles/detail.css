@@ -1,6 +1,6 @@
 /* ============================================================
    DETAIL · 海报详情页（左右分栏 + 返回 + 缩放 + 设计说明）
-   单一点缀色：荧光绿 #CCFF00 · 分类仅以明度区分（#CCFF00 / #ACE600 / #779E00）
+   单一点缀色：荧光绿 var(--accent-color, #CCFF00) · 分类仅以明度区分（var(--accent-color, #CCFF00) / #ACE600 / #779E00）
    ============================================================ */
 
 :root {
@@ -9,7 +9,7 @@
   --mute: #A5A5A5;
   --line: rgba(245, 245, 245, .14);
   --panel: #111315;
-  --accent: #CCFF00;
+  --accent: var(--accent-color, #CCFF00);
   --mono: "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
   --sans: "Inter", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Noto Sans SC", sans-serif;
 }
@@ -54,7 +54,7 @@ a.back svg {
 }
 a.back:hover {
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px rgba(204,255,0,.16), 0 0 18px -4px rgba(204,255,0,.55);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-color, #CCFF00) 16%, transparent), 0 0 18px -4px color-mix(in srgb, var(--accent-color, #CCFF00) 55%, transparent);
   transform: translateY(-1px);
 }
 
@@ -211,7 +211,7 @@ a.back:hover {
 /* ---------- 风格档案 STYLE PROFILE ---------- */
 .profile{display:flex;flex-direction:column;gap:8px;padding:18px 0 0;border-top:1px solid var(--line)}
 .profile[hidden]{display:none}
-.sp-name{font-size:17px;font-weight:600;letter-spacing:.01em;color:#CCFF00;line-height:1.2}
+.sp-name{font-size:17px;font-weight:600;letter-spacing:.01em;color:var(--accent-color, #CCFF00);line-height:1.2}
 .sp-name i{font-style:normal;font-family:var(--mono);font-size: 12px;letter-spacing:.2em;
            color:var(--mute);margin-left:8px}
 .sp-desc{margin:0;font-size:14px;line-height:1.72;color:#C9CDCB}
@@ -280,7 +280,7 @@ a.back:hover {
   display:flex;flex-direction:column;gap:10px;
   padding:14px 16px;
   border:1px dashed var(--accent);
-  background:rgba(204,255,0,.02);
+  background:color-mix(in srgb, var(--accent-color, #CCFF00) 2%, transparent);
 }
 .luck-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .luck-title{font-family:var(--mono);font-size: 12px;font-weight:700;letter-spacing:.2em;
@@ -315,13 +315,13 @@ button.cta-btn.is-busy{transform:none}
 .cta-btn b{font-size:15px;font-weight:600;letter-spacing:.01em}
 .cta-btn em{font-style:normal;font-family:var(--mono);font-size: 13px;letter-spacing:.2em;color:var(--mute);opacity:.75}
 .cta-btn:hover{transform:translateX(3px)}
-.cta-free:hover{border-bottom-color:#CCFF00}
-.cta-free b{color:#CCFF00}
+.cta-free:hover{border-bottom-color:var(--accent-color, #CCFF00)}
+.cta-free b{color:var(--accent-color, #CCFF00)}
 .cta-pro:hover{border-bottom-color:#779E00}
 .cta-pro b{color:#ACE600}
 .cta-note{font-style:normal;font-family:var(--mono);font-size: 13px;line-height:1.5;letter-spacing:.03em;
   color:var(--mute);opacity:.85}
-.cta-note-hot{color:#CCFF00;opacity:.92;text-shadow:0 0 8px rgba(204,255,0,.35)}
+.cta-note-hot{color:var(--accent-color, #CCFF00);opacity:.92;text-shadow:0 0 8px color-mix(in srgb, var(--accent-color, #CCFF00) 35%, transparent)}
 .kbd-hint{margin-top:10px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--mute)}
 /* 分享 + 点赞 + 提示 */
 .note-actions { margin-top: 4px; }
@@ -355,10 +355,10 @@ button.cta-btn.is-busy{transform:none}
 .likebar:hover {
   transform: translateY(-1px);
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px rgba(204,255,0,.16), 0 0 18px -4px rgba(204,255,0,.55);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-color, #CCFF00) 16%, transparent), 0 0 18px -4px color-mix(in srgb, var(--accent-color, #CCFF00) 55%, transparent);
 }
 .likebar.on { border-color: var(--accent); box-shadow: 0 0 18px -6px var(--accent); }
-.likebar.on .like-shape { fill: #CCFF00; filter: drop-shadow(0 0 4px rgba(204,255,0,.55)); }
+.likebar.on .like-shape { fill: var(--accent-color, #CCFF00); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent-color, #CCFF00) 55%, transparent)); }
 
 .toast {
   position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); z-index: 300;

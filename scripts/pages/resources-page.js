@@ -21,7 +21,7 @@
   var listeners = [];
   var studioModule = null;
   var spatialModule = null;
-  var STUDIO_VERSION = '612';
+  var STUDIO_VERSION = '613';
   var loadErrors = { studio: null, spatial: null };
   var pendingSpatial = false;
 

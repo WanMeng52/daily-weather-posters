@@ -64,6 +64,19 @@ export class ParticleEngine {
       : (typeof window !== 'undefined' &&
          (window.matchMedia('(max-width: 760px)').matches ||
           window.matchMedia('(pointer: coarse)').matches));
+    /* Framing never changes the V4.6.8 body: it only moves/scales the camera
+       and the point sprite. The particle lab keeps the neutral defaults. */
+    const framing = this.options.framing || {};
+    const clampNum = (v, a, b, fallback) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : fallback;
+    };
+    this.framing = {
+      zoom: clampNum(framing.zoom, 0.8, 1.3, 1),
+      targetX: clampNum(framing.targetX, -0.4, 0.4, 0),
+      targetY: clampNum(framing.targetY, -0.4, 0.4, 0.03),
+      pointScale: clampNum(framing.pointScale, 0.8, 1.4, 1)
+    };
 
     this.THREE = null;
     this.renderer = null;
@@ -333,7 +346,7 @@ export class ParticleEngine {
     this.uniforms.uTurbulence.value = visual.turbulence;
     this.uniforms.uDrift.value = visual.drift;
     this.uniforms.uFall.value = visual.fall;
-    this.uniforms.uSize.value = visual.pointSize;
+    this.uniforms.uSize.value = visual.pointSize * this.framing.pointScale;
     this.uniforms.uOpacity.value = visual.opacity * this._opacityScale;
     this.uniforms.uAccent.value = visual.accent;
     this.uniforms.uWarm.value = visual.warm;
@@ -679,7 +692,16 @@ export class ParticleEngine {
     const fov = (this.camera.fov * Math.PI) / 180;
     const fitH = 4.8 / (2 * Math.tan(fov / 2));
     const fitW = 4.0 / (2 * Math.tan(fov / 2) * Math.max(0.46, this.camera.aspect));
-    this.fitDistance = Math.max(fitH, fitW) * 1.08;
+    /* Visual framing: desktop gets the full +20% close-up; compact/mobile
+       stages and narrow aspect ratios ease back so the sculpture never
+       crops against the stage edges or the title block. */
+    const aspectGuard = clamp(this.camera.aspect / 1.05, 0.84, 1);
+    const compact = h < 360 || w < 520;
+    const requestedZoom = 1 + (this.framing.zoom - 1) * aspectGuard;
+    const zoom = compact ? Math.min(requestedZoom, 1.08) : requestedZoom;
+    this._framingCompact = compact;
+    this._framingZoom = zoom;
+    this.fitDistance = Math.max(fitH, fitW) * 1.08 / zoom;
 
     if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
   }
@@ -700,12 +722,14 @@ export class ParticleEngine {
     }
     const dist = this.fitDistance * (0.988 + Math.sin(this.time * 0.17) * 0.012);
     const cp = Math.cos(this.pitch);
+    const tx = this._framingCompact ? 0 : this.framing.targetX;
+    const ty = this.framing.targetY;
     this.camera.position.set(
-      Math.sin(this.yaw) * cp * dist,
-      Math.sin(this.pitch) * dist + 0.04,
+      tx + Math.sin(this.yaw) * cp * dist,
+      ty + Math.sin(this.pitch) * dist,
       Math.cos(this.yaw) * cp * dist
     );
-    this.camera.lookAt(0, 0.03, 0);
+    this.camera.lookAt(tx, ty, 0);
   }
 
   _renderFrame(dt) {

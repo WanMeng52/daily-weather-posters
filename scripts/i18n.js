@@ -436,7 +436,42 @@
     work_board_open: { zh: '查看高清完整展板 ↗', en: 'OPEN FULL-RESOLUTION BOARD ↗' },
     work_board_cap: { zh: '原始设计展板（网页发行版）。点击查看高清原图。', en: 'Original design board, web edition. Click for the full-resolution image.' },
     work_board_img_alt: { zh: '原始设计展板', en: 'Original design board' },
-    work_zoom: { zh: '点击放大', en: 'CLICK TO ZOOM' }
+    work_zoom: { zh: '点击放大', en: 'CLICK TO ZOOM' },
+
+    /* ---------- Archive / 归档画廊 ---------- */
+    archive_meta: { zh: '长沙 · 每日海报档案', en: 'CHANGSHA · DAILY POSTER ARCHIVE' },
+    archive_title: { zh: 'Gallery<em>/ 每日海报</em>', en: 'Gallery<em>/ DAILY POSTERS</em>' },
+    archive_lede: {
+      zh: '长沙每天生成 3 张海报，全部档案按年份、月份与流派归档；点击任意作品进入沉浸观展。',
+      en: 'Three posters are generated in Changsha every day. The full archive is organised by year, month and genre — select any work to enter the immersive viewer.'
+    },
+    archive_lab_k: { zh: '实验作品', en: 'EXPERIMENTAL' },
+    archive_lab_tags: { zh: '素材实验 · 模拟天气 · 不计入归档', en: 'MATERIAL STUDIES · SIMULATED WEATHER · NOT ARCHIVED' },
+    archive_lab_note: {
+      zh: '独立实验目录 <code>lab/</code>，天气为模拟数据，不计入作品总数。',
+      en: 'A separate <code>lab/</code> directory for experiments; weather is simulated and excluded from the work count.'
+    },
+    archive_filter: { zh: '筛选', en: 'FILTER' },
+    archive_year: { zh: '年份', en: 'YEAR' },
+    archive_month: { zh: '月份', en: 'MONTH' },
+    archive_genre: { zh: '流派', en: 'GENRE' },
+    archive_range: { zh: '时间', en: 'TIME' },
+    archive_search: { zh: '搜索', en: 'SEARCH' },
+    archive_search_ph: { zh: '风格 / 中文 / 日期', en: 'STYLE / CHINESE / DATE' },
+    archive_search_aria: { zh: '搜索作品', en: 'Search works' },
+    archive_works_unit: { zh: '件作品', en: 'WORKS' },
+    archive_all: { zh: '全部', en: 'ALL' },
+    archive_empty_title: { zh: '这一范围内没有作品', en: 'NO WORKS IN THIS RANGE' },
+    archive_empty_hint: { zh: '调整年份、月份或流派后再试。', en: 'Adjust the year, month or genre and try again.' },
+    archive_back_home: { zh: '← 返回首页', en: '← BACK HOME' },
+    archive_meta_date: { zh: '日期', en: 'DATE' },
+    archive_meta_weather: { zh: '天气', en: 'WEATHER' },
+    archive_meta_genre: { zh: '流派', en: 'GENRE' },
+    archive_meta_module: { zh: '模块', en: 'MODULE' },
+    archive_meta_index: { zh: '编号', en: 'NO.' },
+    archive_viewer_switch: { zh: '切换', en: 'SWITCH' },
+    archive_viewer_close: { zh: '关闭', en: 'CLOSE' },
+    archive_ambience: { zh: '环境音', en: 'AMBIENCE' }
   };
 
   var lang = 'zh';

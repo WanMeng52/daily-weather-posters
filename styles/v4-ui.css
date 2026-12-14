@@ -20,9 +20,10 @@
   --v4-mute: #B3B7B8;
   --v4-dim: #83898D;
   --v4-faint: #484D51;
-  --v4-lime: #CCFF00;
-  --v4-lime-soft: #E2FF70;
-  --v4-lime-deep: #7F9E00;
+  /* 品牌令牌跟随站点主题 --accent-color；缺省回落到品牌柠檬绿。 */
+  --v4-lime: var(--accent-color, #CCFF00);
+  --v4-lime-soft: color-mix(in srgb, var(--v4-lime) 78%, #FFFFFF);
+  --v4-lime-deep: color-mix(in srgb, var(--v4-lime) 58%, #000000);
   --v4-line: rgba(245, 245, 245, .14);
   --v4-line-soft: rgba(245, 245, 245, .07);
   --v4-panel-glass: rgba(17, 19, 21, .76);

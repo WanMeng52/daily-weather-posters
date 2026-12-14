@@ -683,7 +683,7 @@ body.gal-page h1.gal-title em {
   font-size: 8px;
   letter-spacing: .16em;
 }
-.g-card--lab .g-card__media { outline: 1px dashed rgba(204, 255, 0, .28); outline-offset: -1px; }
+.g-card--lab .g-card__media { outline: 1px dashed color-mix(in srgb, var(--accent-color, #CCFF00) 28%, transparent); outline-offset: -1px; }
 
 @media (max-width: 900px) {
   .gal-lab__tags { display: none; }

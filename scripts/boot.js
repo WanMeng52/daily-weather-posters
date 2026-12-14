@@ -535,7 +535,7 @@
     /* V4.6.8 remains a one-query fallback for comparison and rollback:
        ?engine=v468 loads the original liquid installation untouched. */
     var legacy = /(?:[?&])engine=v468(?:[&#]|$)/.test(window.location.search);
-    var modulePath = legacy ? 'scripts/v4/engine.js?v=469' : 'scripts/particle-lab/cover.js?v=604';
+    var modulePath = legacy ? 'scripts/v4/engine.js?v=469' : 'scripts/particle-lab/cover.js?v=605';
     import(new URL(modulePath, document.baseURI).href).then(function (mod) {
       var Engine = mod.WeatherEngine || mod.default;
       if (typeof Engine !== 'function') throw new Error('ENGINE_EXPORT_MISSING');

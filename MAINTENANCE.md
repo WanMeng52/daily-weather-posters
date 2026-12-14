@@ -1,0 +1,59 @@
+# HJ.FORM 维护规范
+
+本文件记录站点进入长期运营后的架构、日更、部署、回退与故障处理。原则：先核查再修改；不新增大型功能、付费 API 与重型依赖；不改写 Git 历史，不删除历史作品资源。
+
+## 架构概览
+
+- 纯静态站点（GitHub Pages，`main` 分支，`.nojekyll`），无构建步骤。
+- 页面：
+  - `index.html`：首页封面、粒子雕塑、主题/皮肤、七日预报入口、昨日/今日作品入口与今日塔罗。
+  - `archive.html`：作品画廊（筛选、搜索、分页、沉浸观展），读取 `archive/manifest.json`。
+  - `detail.html`：单件作品详情。
+  - `resources.html`：Studio（含空间图解工作区），模块按版本参数动态加载。
+  - `projects.html` / `project.html` / `about.html`：作品集、项目详情与关于。
+- 关键脚本与样式：
+  - 首页粒子雕塑：`scripts/boot.js` 动态加载 `scripts/particle-lab/cover.js` → `engine.js`；V4.6.8 旧引擎保留在 `scripts/v4/engine.js`，以 `?engine=v468` 单次回退（不改粒子形态算法）。
+  - 主题与品牌令牌：`styles/skin.css` 定义主题 `--accent-color`；`styles/v4-ui.css`、`styles/brand.css` 以 `var(--accent-color, #CCFF00)` 跟随主题，不再硬编码荧光绿。
+  - 国际化：`scripts/i18n.js`（`data-i18n*` 属性 + `zh`/`en` 字典），页面文案修改时同步补齐双语键。
+  - 缓存版本：静态资源的 `?v=编号` 用于刷新浏览器缓存；修改 `styles/*.css` 或 `scripts/*.js` 后同步提升引用版本，并检查测试中的版本断言。
+- 归档数据：`archive/manifest.json` + `archive/*.html` + `archive/assets`（历史不可变）；`products/` 为生成的自包含副本与 `products/all_posters_bundle.zip`；`lab/` 为不计入正式归档的实验目录。
+
+## 日更机制
+
+- 工作流：`.github/workflows/daily.yml`，北京时间 08:17 主任务、12:37 备用任务，也支持手动 `workflow_dispatch`；`TZ=Asia/Shanghai`。
+- 运行环境：纯 Node 22，无 Chrome/puppeteer，不截图、不做无头浏览器质检；由 `scripts/generate_daily.mjs` 联网读取 Open-Meteo 真实长沙天气。
+- 幂等性：若当日已完整归档则跳过提交，不重复生成；历史海报与 manifest 历史条目受保护。
+- 暂存白名单：`scripts/daily_stage_guard.mjs --date=当日 --stage` 仅精确暂存当日白名单（当日新增海报、manifest、`products/` 当日副本与 bundle、首页生成区）；禁止 `git add -A`。提交前与 `--verify-clean` 校验无范围外残留。
+- 提交与发布：生成 → 白名单暂存 → `--verify-clean` → `git commit` → `git fetch`/必要时 `git rebase origin/main` → `git push origin HEAD:main`（最多重试 3 次，失败即中止，不强推）。
+- 工程约束测试：`scripts/publish_guard_test.mjs` 覆盖白名单、历史保护、污染拒绝、`daily.yml` 守卫接入等；`tests/eol_policy.test.mjs` 覆盖换行策略；`scripts/version_guard_test.mjs` 覆盖版本与内容校验。
+
+## 部署
+
+- 入口：GitHub 仓库 `WanMeng52/daily-weather-posters` 的 `main` 分支，由 GitHub Pages 自动发布静态文件；无需额外 Secrets（日更直接访问 Open-Meteo）。
+- 发布前检查：本地 `git status` 应只包含本次变更；运行相关静态测试；确认页面资源版本号已同步提升。
+- 本次治理后遵循：显式暂存相关文件，提交信息 `chore(final): stabilize HJ.FORM for long-term operation`，不推送直到人工确认。
+
+## 回退
+
+- 首页粒子雕塑回退：访问 `index.html?engine=v468` 可临时加载原 V4.6.8 引擎对比；无需删除 V4.9 代码。
+- 代码回退：使用 `git revert <commit>` 生成反向提交，保留历史；禁止强推、重写历史或删除历史归档。
+- 日更故障：若某日生成失败，修复后重跑工作流；已有当日作品会被识别并跳过。若需回滚日更提交，同样使用 `git revert`，不要删除海报目录历史。
+- 空间图解导出：PNG 导出在 `finally` 中释放 4K 画布与对象 URL；SVG 导出失败会附带错误信息。异常时先查看浏览器控制台与下载结果，不要把静态测试通过当作浏览器验收。
+
+## 故障处理
+
+1. 先核对实际 `HEAD`、远端与工作区（`git status`、`git log -1`），确认不是旧缓存或未提交改动。
+2. 页面样式/脚本未生效：检查对应 HTML 的 `?v=` 版本是否提升，以及是否被旧缓存或 Service Worker/软导航复用。
+3. 日更工作流失败：
+   - `Assert clean checkout` 失败：检查 `.gitattributes` 与存量文件换行（`tests/eol_policy.test.mjs`），不要用整树暂存绕过。
+   - 与 `origin/main` 分叉：流程会拒绝非快进并中止；人工按 `git revert` 或合并解决后再触发。
+   - 天气接口异常：生成器会校验真实天气来源并拒绝 simulated 数据，先确认 Open-Meteo 可达后重试。
+4. Studio/图解导出异常：确认无头环境不参与验收；在真实浏览器检查导出前后画布尺寸、SVG 自包含性与下载文件，并用 `scripts/studio/spatial.test.mjs`、`tests/lifecycle.test.mjs` 做静态回归。
+5. 静态测试发现失败：按测试文件逐项运行（`node <file>` 或 `node --test` 如环境允许）；区分静态测试与浏览器人工验收，不伪造性能、视觉或导出结果。
+
+## 容量与运营建议（只报告，不删历史）
+
+- 仓库约 234.1 MB，其中 `.git` 约 120.1 MB、`assets/` 约 95.7 MB（176 个文件）、`archive/` 约 3.7 MB、`products/` 约 3.7 MB；`references/` 约 6.8 MB。
+- 每日 ZIP：目前为重建式 `products/all_posters_bundle.zip`（约 1.85 MB），随作品数增长而变大；未发现按日堆叠多个独立 ZIP 的情况，暂无需改动。
+- 重复资源：按内容哈希统计，`assets/` 等目录存在 19 个重复文件，额外占用约 1.3 MB（主要是跨日期复用的海报底图与 `archive/` 到 `products/` 的自包含副本）；占比很小，建议保持现状，未来若继续增长再引入内容寻址/哈希去重。
+- 归档规模：manifest 当前 63 条、14 天、3 个流派/日量级（含每日多槽位）；保持“每日 3 张 + 历史不可变”策略，容量增长可控。

@@ -42,7 +42,7 @@ test('favicon is linked and the old registered-mark glyph is gone', () => {
   for (const page of ['index.html', 'archive.html', 'resources.html', 'detail.html', 'projects.html', 'about.html']) {
     const html = read(page);
     assert.match(html, /rel="icon"[^>]*href="favicon\.svg"/, `${page} links favicon.svg`);
-    assert.match(html, /styles\/brand\.css\?v=600/, `${page} loads the brand layer`);
+    assert.match(html, /styles\/brand\.css\?v=601/, `${page} loads the brand layer`);
     assert.ok(!/®/.test(html), `${page} carries no ® glyph`);
   }
 });

@@ -520,7 +520,7 @@
     width:min(94vw, 1280px);
     height:min(88vh, 900px);
     background:#08090A;
-    border:1px solid rgba(204,255,0,.28);
+    border:1px solid color-mix(in srgb, var(--accent-color, #CCFF00) 28%, transparent);
     box-shadow:0 40px 120px -40px rgba(0,0,0,.92);
     overflow:hidden;
     cursor:default;
@@ -534,7 +534,7 @@
     justify-content:center;
     padding:clamp(8px,2.2vh,26px) clamp(8px,1.6vw,22px);
     background:
-      radial-gradient(circle at 50% 42%, rgba(204,255,0,.07), transparent 64%),
+      radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent-color, #CCFF00) 7%, transparent), transparent 64%),
       #08080A;
     cursor:zoom-out;
   }
@@ -544,7 +544,7 @@
     flex:0 0 auto;
     background:#fff;
     overflow:hidden;
-    box-shadow:0 24px 70px -28px rgba(0,0,0,.9), 0 0 0 1px rgba(204,255,0,.18);
+    box-shadow:0 24px 70px -28px rgba(0,0,0,.9), 0 0 0 1px color-mix(in srgb, var(--accent-color, #CCFF00) 18%, transparent);
   }
   .lightbox-media iframe,
   .lightbox-media img{
@@ -573,7 +573,7 @@
     flex-direction:column;
     gap:14px;
     padding:62px 22px 20px;
-    border-left:1px solid rgba(204,255,0,.18);
+    border-left:1px solid color-mix(in srgb, var(--accent-color, #CCFF00) 18%, transparent);
     background:linear-gradient(180deg,#101012,#08090A 62%);
     overflow:auto;
     cursor:default;
@@ -581,7 +581,7 @@
     color:#F5F5F5;
     text-align:left;
   }
-  .lightbox-kicker{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:#CCFF00;opacity:.85}
+  .lightbox-kicker{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--accent-color, #CCFF00);opacity:.85}
   .lightbox-title{
     margin:0;
     font-family:"Arial Black","Inter",sans-serif;
@@ -596,8 +596,8 @@
   .lightbox-tag{
     display:inline-block;
     padding:3px 7px;
-    border:1px solid rgba(204,255,0,.45);
-    color:#CCFF00;
+    border:1px solid color-mix(in srgb, var(--accent-color, #CCFF00) 45%, transparent);
+    color:var(--accent-color, #CCFF00);
     font-size:10px;
     letter-spacing:.16em;
     text-transform:uppercase;
@@ -624,8 +624,8 @@
     flex-direction:column;
     gap:4px;
     padding:14px 16px;
-    border:1px solid #CCFF00;
-    background:#CCFF00;
+    border:1px solid var(--accent-color, #CCFF00);
+    background:var(--accent-color, #CCFF00);
     color:#08090A;
     text-decoration:none;
     font-size:12px;
@@ -656,9 +656,9 @@
     right:12px;
     z-index:3;
     padding:8px 12px;
-    border:1px solid rgba(204,255,0,.55);
+    border:1px solid color-mix(in srgb, var(--accent-color, #CCFF00) 55%, transparent);
     background:rgba(11,11,12,.85);
-    color:#CCFF00;
+    color:var(--accent-color, #CCFF00);
     font:700 12px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     letter-spacing:.18em;
     text-transform:uppercase;
@@ -667,13 +667,13 @@
   }
   .lightbox-close b{font-size:15px;vertical-align:-1px;margin-left:6px}
   .lightbox-close:hover,
-  .lightbox-close:focus-visible{background:#CCFF00;border-color:#CCFF00;color:#08090A;outline:none}
+  .lightbox-close:focus-visible{background:var(--accent-color, #CCFF00);border-color:var(--accent-color, #CCFF00);color:#08090A;outline:none}
   @keyframes lightboxIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
   @media(max-width:880px){
     .custom-lightbox{padding:10px}
     .lightbox-shell{width:100%;height:min(94vh,100%);flex-direction:column}
     .lightbox-main{flex:1 1 auto;min-height:0;padding:12px 10px 8px}
-    .lightbox-panel{flex:0 0 auto;max-width:none;width:100%;max-height:42%;padding:14px;border-left:0;border-top:1px solid rgba(204,255,0,.18);gap:10px}
+    .lightbox-panel{flex:0 0 auto;max-width:none;width:100%;max-height:42%;padding:14px;border-left:0;border-top:1px solid color-mix(in srgb, var(--accent-color, #CCFF00) 18%, transparent);gap:10px}
     .lightbox-title{font-size:18px}
     .lightbox-meta{padding:10px 0;gap:6px 12px}
     .lightbox-cta{margin-top:6px;padding:12px 14px}
@@ -694,8 +694,8 @@
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/day-archive.css">
-<link rel="stylesheet" href="styles/brand.css?v=600">
-<script src="scripts/i18n.js?v=604" defer></script>
+<link rel="stylesheet" href="styles/brand.css?v=601">
+<script src="scripts/i18n.js?v=605" defer></script>
 <script src="scripts/gallery-core.js?v=522" defer></script>
 <script src="scripts/weather-location.js?v=604" defer></script>
 <script src="scripts/city-picker.js?v=525" defer></script>
@@ -709,11 +709,11 @@
 <link rel="stylesheet" href="styles/site-nav.css?v=453">
 <!-- COVER · 封面层：实时三维气象装置 / 电影级排版 / 系统索引 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="styles/v4-ui.css?v=453">
-<link rel="stylesheet" href="styles/v41.css?v=453">
+<link rel="stylesheet" href="styles/v4-ui.css?v=454">
+<link rel="stylesheet" href="styles/v41.css?v=454">
 <!-- GALLERY · 作品画廊入口样式（仅用于首页入口链接） -->
-<link rel="stylesheet" href="styles/gallery.css?v=454">
-<link rel="stylesheet" href="styles/cover.css?v=604">
+<link rel="stylesheet" href="styles/gallery.css?v=455">
+<link rel="stylesheet" href="styles/cover.css?v=605">
 <!-- QUICK BAR · 全局固定悬浮控制栏（语言 / 明暗） -->
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
 <script src="scripts/site-nav.js?v=601" defer></script>
@@ -794,6 +794,7 @@
         <div class="v4-fallback__ring r2"></div>
         <div class="v4-fallback__ring r3"></div>
       </div>
+      <span class="v4-stage__field" translate="no">ATMOSPHERIC FIELD</span>
       <div class="v4-stage__status" id="v4-stage-status" role="status">
         <span class="v4-dot" aria-hidden="true"></span>
         <span id="v4-stage-note">正在生成三维气象</span>
@@ -2992,7 +2993,7 @@
 </script>
 
 <!-- BOOT · 独立首屏：粒子场与上滑退场逻辑见 scripts/boot.js -->
-<script src="scripts/boot.js?v=604"></script>
+<script src="scripts/boot.js?v=605"></script>
 
 <!-- ==================================================================
      画廊沉浸式全屏阅览（Lightbox）—— 原生 JS，无第三方依赖

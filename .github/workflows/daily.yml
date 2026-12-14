@@ -36,7 +36,7 @@ jobs:
 
       # 全新 checkout 必须是干净的：历史上因 .gitattributes 与存量 CRLF blob 冲突，
       # 每个 checkout 都会立刻出现一批「假修改」，让后面的 pull --rebase 直接失败。
-      # 这里先断言干净，并把真实残留逐个打印出来（绝不 git add -A / reset --hard）。
+      # 这里先断言干净，并把真实残留逐个打印出来（绝不整树暂存 / 强制重置）。
       - name: Assert clean checkout
         run: node scripts/daily_stage_guard.mjs --verify-clean
 

@@ -14,16 +14,16 @@
 <link rel="stylesheet" href="styles/skin.css">
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/ui-kit.css">
-<link rel="stylesheet" href="styles/v4-ui.css?v=453">
+<link rel="stylesheet" href="styles/v4-ui.css?v=454">
 <link rel="stylesheet" href="styles/site-nav.css?v=453">
-<link rel="stylesheet" href="styles/v41.css?v=453">
-<link rel="stylesheet" href="styles/gallery.css?v=454">
+<link rel="stylesheet" href="styles/v41.css?v=454">
+<link rel="stylesheet" href="styles/gallery.css?v=455">
 <link rel="stylesheet" href="styles/studio.css?v=453">
 <link rel="stylesheet" href="styles/seamless.css?v=453">
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
-<link rel="stylesheet" href="styles/brand.css?v=600">
+<link rel="stylesheet" href="styles/brand.css?v=601">
 <script src="vendor/swup/Swup.umd.js" defer></script>
-<script src="scripts/i18n.js?v=603" defer></script>
+<script src="scripts/i18n.js?v=605" defer></script>
 <script src="scripts/site-nav.js?v=601" defer></script>
 <script src="scripts/site-quickbar.js?v=525" defer></script>
 <link rel="stylesheet" href="styles/cursor.css">
@@ -61,69 +61,69 @@
 <div class="wrap">
   <header class="gal-head">
     <div class="gal-meta">
-      <span>长沙 · 每日海报档案</span>
+      <span data-i18n="archive_meta">长沙 · 每日海报档案</span>
       <span id="gal-span">—</span>
     </div>
-    <h1 class="gal-title">Gallery<em>/ 每日海报</em></h1>
-    <p class="gal-lede">长沙每天生成 3 张海报，全部档案按年份、月份与流派归档；点击任意作品进入沉浸观展。</p>
+    <h1 class="gal-title" data-i18n="archive_title" data-i18n-html>Gallery<em>/ 每日海报</em></h1>
+    <p class="gal-lede" data-i18n="archive_lede">长沙每天生成 3 张海报，全部档案按年份、月份与流派归档；点击任意作品进入沉浸观展。</p>
 
     <!-- PREVIEW / 实验作品：独立目录 lab/ + 独立索引，不计入正式归档 -->
     <section class="gal-lab" id="gal-lab" aria-label="实验作品 / Experimental previews" hidden>
       <button class="gal-lab__head" id="gal-lab-toggle" type="button" aria-expanded="false" aria-controls="gal-lab-body">
-        <span class="gal-lab__k">实验作品</span>
+        <span class="gal-lab__k" data-i18n="archive_lab_k">实验作品</span>
         <span class="gal-lab__n" id="gal-lab-count">—</span>
-        <span class="gal-lab__tags">素材实验 · 模拟天气 · 不计入归档</span>
+        <span class="gal-lab__tags" data-i18n="archive_lab_tags">素材实验 · 模拟天气 · 不计入归档</span>
         <svg class="gal-lab__chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
       </button>
       <div class="gal-lab__body" id="gal-lab-body" hidden>
         <div class="gal-grid gal-lab__grid" id="gal-lab-grid"></div>
-        <p class="gal-lab__note">独立实验目录 <code>lab/</code>，天气为模拟数据，不计入作品总数。</p>
+        <p class="gal-lab__note" data-i18n="archive_lab_note" data-i18n-html>独立实验目录 <code>lab/</code>，天气为模拟数据，不计入作品总数。</p>
       </div>
     </section>
 
     <button class="gal-filter-toggle" id="gal-filter-toggle" type="button" aria-expanded="false" aria-controls="gal-index">
-      <span>筛选</span><b id="gal-filter-count">—</b>
+      <span data-i18n="archive_filter">筛选</span><b id="gal-filter-count">—</b>
     </button>
 
     <section class="gal-index" id="gal-index" aria-label="筛选与检索 / Filters and search">
       <div class="gal-row">
-        <span class="gal-row__k" id="k-year">年份</span>
+        <span class="gal-row__k" id="k-year" data-i18n="archive_year">年份</span>
         <div class="gal-chips" id="gal-years" role="group" aria-labelledby="k-year"></div>
       </div>
       <div class="gal-row">
-        <span class="gal-row__k" id="k-month">月份</span>
+        <span class="gal-row__k" id="k-month" data-i18n="archive_month">月份</span>
         <div class="gal-chips gal-chips--scroll" id="gal-months" role="group" aria-labelledby="k-month"></div>
       </div>
       <div class="gal-row">
-        <span class="gal-row__k" id="k-genre">流派</span>
+        <span class="gal-row__k" id="k-genre" data-i18n="archive_genre">流派</span>
         <div class="gal-chips gal-chips--scroll" id="gal-genres" role="group" aria-labelledby="k-genre"></div>
       </div>
       <div class="gal-row">
-        <span class="gal-row__k" id="k-range">时间</span>
+        <span class="gal-row__k" id="k-range" data-i18n="archive_range">时间</span>
         <div class="gal-row__flex">
           <div class="gal-chips" id="gal-range" role="group" aria-labelledby="k-range"></div>
-          <label class="gal-search" for="gal-q"><span>搜索</span>
-            <input id="gal-q" type="search" autocomplete="off" spellcheck="false" placeholder="风格 / 中文 / 日期" aria-label="搜索作品 / Search works">
+          <label class="gal-search" for="gal-q"><span data-i18n="archive_search">搜索</span>
+            <input id="gal-q" type="search" autocomplete="off" spellcheck="false" placeholder="风格 / 中文 / 日期" data-i18n-placeholder="archive_search_ph" aria-label="搜索作品 / Search works" data-i18n-aria="archive_search_aria">
           </label>
         </div>
       </div>
     </section>
 
     <div class="gal-count" id="gal-count">
-      <span><b id="gal-count-works">—</b> 件作品 · <span id="gal-count-scope">全部</span></span>
+      <span><b id="gal-count-works">—</b> <span data-i18n="archive_works_unit">件作品</span> · <span id="gal-count-scope" data-i18n="archive_all">全部</span></span>
       <span id="gal-count-days">—</span>
     </div>
   </header>
 
   <div class="gal-grid" id="gal-grid" aria-live="polite"></div>
 
-  <div class="gal-empty" id="gal-empty" hidden><b>这一范围内没有作品</b>调整年份、月份或流派后再试。</div>
+  <div class="gal-empty" id="gal-empty" hidden><b data-i18n="archive_empty_title">这一范围内没有作品</b><span data-i18n="archive_empty_hint">调整年份、月份或流派后再试。</span></div>
 
   <nav class="gal-pager" id="gal-pager" aria-label="分页 / Pagination"></nav>
 
   <footer class="gal-foot">
     <span id="gal-summary">—</span>
-    <a href="index.html">← 返回首页</a>
+    <a href="index.html" data-i18n="archive_back_home">← 返回首页</a>
   </footer>
 </div>
 
@@ -152,11 +152,11 @@
       <h2 class="gv-title" id="gv-title">—</h2>
       <p class="gv-zh" id="gv-zh"></p>
       <dl class="gv-meta">
-        <div><dt>日期</dt><dd id="gv-date">—</dd></div>
-        <div><dt>天气</dt><dd id="gv-weather">—</dd></div>
-        <div><dt>流派</dt><dd id="gv-genre">—</dd></div>
-        <div><dt>模块</dt><dd id="gv-module">—</dd></div>
-        <div><dt>编号</dt><dd id="gv-index">—</dd></div>
+        <div><dt data-i18n="archive_meta_date">日期</dt><dd id="gv-date">—</dd></div>
+        <div><dt data-i18n="archive_meta_weather">天气</dt><dd id="gv-weather">—</dd></div>
+        <div><dt data-i18n="archive_meta_genre">流派</dt><dd id="gv-genre">—</dd></div>
+        <div><dt data-i18n="archive_meta_module">模块</dt><dd id="gv-module">—</dd></div>
+        <div><dt data-i18n="archive_meta_index">编号</dt><dd id="gv-index">—</dd></div>
       </dl>
       <p class="gv-desc" id="gv-desc"></p>
       <p class="gv-source" id="gv-source"></p>
@@ -164,7 +164,7 @@
     </div>
     <div class="gv-foot">
       <span id="gv-foot-pos">—</span>
-      <span class="gv-foot__keys"><kbd>←</kbd> <kbd>→</kbd> 切换 · <kbd>Esc</kbd> 关闭</span>
+      <span class="gv-foot__keys"><kbd>←</kbd> <kbd>→</kbd> <span data-i18n="archive_viewer_switch">切换</span> · <kbd>Esc</kbd> <span data-i18n="archive_viewer_close">关闭</span></span>
     </div>
   </aside>
 </div>
@@ -177,7 +177,7 @@
       <svg class="ico ico-pause" viewBox="0 0 24 24" focusable="false"><path d="M9 6v12M15 6v12"/></svg>
     </span>
     <span class="amb-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="amb-state" id="amb-state" aria-live="polite">环境音</span>
+    <span class="amb-state" id="amb-state" aria-live="polite" data-i18n="archive_ambience">环境音</span>
   </div>
   <audio id="amb-audio" loop preload="none"></audio>
 </div>

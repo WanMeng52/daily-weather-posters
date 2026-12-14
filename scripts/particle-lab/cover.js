@@ -6,7 +6,7 @@
    renderer without sharing a second Three.js context.
    ============================================================ */
 
-import { ParticleEngine, PARTICLE_TIERS } from './engine.js?v=604';
+import { ParticleEngine, PARTICLE_TIERS } from './engine.js?v=605';
 
 function tierFor(count) {
   var hit = PARTICLE_TIERS[0];
@@ -29,6 +29,7 @@ export class WeatherEngine {
     this.options = options || {};
     this._engine = new ParticleEngine(canvas, {
       reduced: !!this.options.reduced,
+      framing: { zoom: 1.2, targetX: -0.14, targetY: 0.02, pointScale: 1.08 },
       onStatus: (status) => this._status(status),
       onTier: (tier) => this._tier(tier),
       onStats: (stats) => this._stats(stats),

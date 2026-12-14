@@ -1823,7 +1823,7 @@ export function mountSpatialStudio() {
       downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'hj-spatial-diagram.svg');
       setSaved('SVG 已导出', false);
     } catch (err) {
-      setSaved('SVG 导出失败', true);
+      setSaved('SVG 导出失败' + (err && err.message ? '：' + err.message : ''), true);
     }
   }
 
@@ -1834,6 +1834,7 @@ export function mountSpatialStudio() {
       const svg = spatialToSVG(state.doc, { background: state.doc.exportBackground || 'white' });
       const size = spatialPngSize(state.doc.canvas, 3840);
       const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+      const canvas = document.createElement('canvas');
       try {
         const image = new Image();
         image.decoding = 'async';
@@ -1842,18 +1843,21 @@ export function mountSpatialStudio() {
           image.onerror = () => reject(new Error('PNG 渲染失败'));
           image.src = url;
         });
-        const canvas = document.createElement('canvas');
         canvas.width = size.width;
         canvas.height = size.height;
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('无法创建导出画布');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        image.src = '';
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
         if (!blob) throw new Error('PNG 编码失败');
         downloadBlob(blob, 'hj-spatial-diagram-4k.png');
         setSaved('PNG 4K 已导出 · ' + size.width + '×' + size.height, false);
       } finally {
+        /* 4K 画布是单块大分配，用完后立即归还而不是等待 GC。 */
+        canvas.width = 0;
+        canvas.height = 0;
         URL.revokeObjectURL(url);
       }
     } catch (err) {

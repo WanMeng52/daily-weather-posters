@@ -193,7 +193,7 @@ html[data-night="1"] #bg-environment .l4 { opacity: 1; }
   text-transform: uppercase;
   color: var(--hud-fg);
   background: rgba(10, 10, 10, .82);
-  border: 1px solid rgba(204, 255, 0, .45);
+  border: 1px solid color-mix(in srgb, var(--accent-color, #CCFF00) 45%, transparent);
   -webkit-backdrop-filter: blur(11px) saturate(145%);
   backdrop-filter: blur(11px) saturate(145%);
   box-shadow: 0 18px 46px -24px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .06);
@@ -208,8 +208,8 @@ html[data-night="1"] #bg-environment .l4 { opacity: 1; }
   inset: 0;
   pointer-events: none;
   background:
-    repeating-linear-gradient(0deg, rgba(204, 255, 0, .045) 0 1px, transparent 1px 4px),
-    linear-gradient(90deg, rgba(204, 255, 0, .16), transparent 26%);
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--accent-color, #CCFF00) 4.5%, transparent) 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent-color, #CCFF00) 16%, transparent), transparent 26%);
   opacity: .55;
 }
 #syslog .sys-head {
@@ -221,7 +221,7 @@ html[data-night="1"] #bg-environment .l4 { opacity: 1; }
   gap: 10px;
   padding-bottom: 7px;
   margin-bottom: 6px;
-  border-bottom: 1px solid rgba(204, 255, 0, .22);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-color, #CCFF00) 22%, transparent);
   color: var(--hud-ok);
   letter-spacing: .2em;
 }
@@ -367,7 +367,7 @@ html[data-night="1"] #bg-environment .l4 { opacity: 1; }
   stroke: var(--hud-ok);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 4px rgba(204, 255, 0, .45));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent-color, #CCFF00) 45%, transparent));
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;

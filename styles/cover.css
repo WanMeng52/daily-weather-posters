@@ -45,7 +45,7 @@ html.has-cursor #boot-screen * { cursor: none !important; }
   pointer-events: none;
   background:
     radial-gradient(900px 620px at 78% 46%, rgba(143, 220, 255, .05), transparent 64%),
-    radial-gradient(680px 520px at 22% 64%, rgba(204, 255, 0, .025), transparent 70%),
+    radial-gradient(680px 520px at 22% 64%, color-mix(in srgb, var(--v4-lime) 2.5%, transparent), transparent 70%),
     linear-gradient(180deg, #050607 0%, #040506 52%, #030404 100%);
 }
 
@@ -226,7 +226,7 @@ html[data-mode="light"] .v4-nav {
 .v4-nav__links a:hover i,
 .v4-nav__links a.is-active i { color: var(--v4-lime); }
 html[data-mode="light"] .v4-nav__links a:hover i,
-html[data-mode="light"] .v4-nav__links a.is-active i { color: #4c6400; }
+html[data-mode="light"] .v4-nav__links a.is-active i { color: color-mix(in srgb, var(--v4-lime) 62%, #000000); }
 
 .v4-nav__meta {
   display: flex;
@@ -266,7 +266,7 @@ html[data-mode="light"] .v4-nav__links a.is-active i { color: #4c6400; }
 }
 #boot-screen[data-live="1"] .v4-live__dot {
   background: var(--v4-lime);
-  box-shadow: 0 0 10px rgba(204, 255, 0, .8);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--v4-lime) 80%, transparent);
 }
 #boot-screen[data-live="1"] .v4-live { color: var(--v4-ink); border-color: var(--v4-line); }
 
@@ -484,7 +484,7 @@ html[data-mode="light"] .v4-lede { color: #3d423c; }
   -webkit-touch-callout: none;
   background:
     radial-gradient(72% 58% at 52% 48%, rgba(143, 220, 255, .035), transparent 72%),
-    radial-gradient(52% 40% at 50% 56%, rgba(204, 255, 0, .02), transparent 74%),
+    radial-gradient(52% 40% at 50% 56%, color-mix(in srgb, var(--v4-lime) 2%, transparent), transparent 74%),
     #030405;
   --v4-ink: #f2f4f1;
   --v4-mute: #8b9298;
@@ -562,7 +562,7 @@ html[data-mode="light"] .v4-lede { color: #3d423c; }
   transform: rotateX(66deg) rotateZ(-18deg);
 }
 .v4-fallback__ring.r1 { width: min(34vw, 430px); border-color: rgba(242, 244, 241, .2); }
-.v4-fallback__ring.r2 { width: min(44vw, 560px); border-color: rgba(204, 255, 0, .18); transform: rotateX(72deg) rotateZ(24deg); }
+.v4-fallback__ring.r2 { width: min(44vw, 560px); border-color: color-mix(in srgb, var(--v4-lime) 18%, transparent); transform: rotateX(72deg) rotateZ(24deg); }
 .v4-fallback__ring.r3 { width: min(51vw, 650px); border-color: rgba(143, 220, 255, .1); transform: rotateX(78deg) rotateZ(-48deg); }
 
 .v4-stage__meta {
@@ -622,9 +622,24 @@ html[data-mode="light"] .v4-lede { color: #3d423c; }
   border-radius: 50%;
   background: var(--v4-dim);
 }
+.v4-stage__field {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  z-index: 5;
+  color: var(--v4-mute);
+  font-family: var(--v4-mono);
+  font-size: 8px;
+  letter-spacing: .2em;
+  line-height: 1;
+  text-transform: uppercase;
+  opacity: .55;
+  pointer-events: none;
+  user-select: none;
+}
 #boot-screen[data-engine="live"] .v4-stage__status .v4-dot {
   background: var(--v4-lime);
-  box-shadow: 0 0 9px rgba(204, 255, 0, .9);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--v4-lime) 90%, transparent);
 }
 #boot-screen[data-engine="pending"] .v4-stage__status .v4-dot { animation: v4-pulse 1.6s ease-in-out infinite; }
 /* V4.6.5: once the installation is live the label has done its job — the nav
@@ -734,7 +749,7 @@ html[data-mode="light"] .v4-index { background: rgba(236, 235, 228, .78); }
 }
 .v4-forecast__restore {
   padding: 4px 7px;
-  border: 1px solid rgba(204, 255, 0, .5);
+  border: 1px solid color-mix(in srgb, var(--v4-lime) 50%, transparent);
   border-radius: 2px;
   background: transparent;
   color: var(--v4-lime);
@@ -783,7 +798,7 @@ html[data-mode="light"] .v4-index { background: rgba(236, 235, 228, .78); }
 }
 .v4-forecast__day.is-on {
   border-color: var(--v4-lime);
-  background: rgba(204, 255, 0, .08);
+  background: color-mix(in srgb, var(--v4-lime) 8%, transparent);
   color: var(--v4-ink);
 }
 .v4-forecast__day span {
@@ -814,31 +829,48 @@ html[data-mode="light"] .v4-index { background: rgba(236, 235, 228, .78); }
 }
 .v4-forecast-open {
   align-self: flex-start;
-  margin-top: 1px;
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid rgba(204, 255, 0, .45);
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--v4-lime) 48%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--v4-lime) 7%, transparent);
   color: var(--v4-lime);
   font-family: var(--v4-mono);
-  font-size: 7.5px;
-  letter-spacing: .12em;
+  font-size: 8.5px;
+  letter-spacing: .14em;
   line-height: 1.5;
+  transition: color .25s var(--v4-ease), border-color .25s var(--v4-ease), background-color .25s var(--v4-ease);
 }
-.v4-forecast-open:hover { color: var(--v4-ink); border-bottom-color: var(--v4-ink); }
+.v4-forecast-open::after {
+  content: "▾";
+  font-size: 8px;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+.v4-forecast-open:hover,
+.v4-forecast-open:focus-visible {
+  color: #070804;
+  border-color: var(--v4-lime);
+  background: var(--v4-lime);
+  outline: none;
+}
 .v4-forecast-open:disabled {
   color: var(--v4-dim);
-  border-bottom-color: transparent;
+  border-color: var(--v4-line-soft);
+  background: transparent;
   cursor: default;
 }
-#boot-screen.is-forecast .v4-live__dot { background: var(--v4-lime); box-shadow: 0 0 10px rgba(204, 255, 0, .55); }
-#boot-screen.is-forecast .v4-index__cell:first-child { background: rgba(204, 255, 0, .035); }
+#boot-screen.is-forecast .v4-live__dot { background: var(--v4-lime); box-shadow: 0 0 10px color-mix(in srgb, var(--v4-lime) 55%, transparent); }
+#boot-screen.is-forecast .v4-index__cell:first-child { background: color-mix(in srgb, var(--v4-lime) 3.5%, transparent); }
 html[data-mode="light"] .v4-forecast {
   background: rgba(242, 241, 234, .96);
   box-shadow: 0 18px 50px rgba(20, 24, 18, .16);
 }
 html[data-mode="light"] .v4-forecast__day { background: rgba(255, 255, 255, .35); }
-html[data-mode="light"] .v4-forecast__restore { color: #4c6400; border-color: rgba(76, 100, 0, .5); }
+html[data-mode="light"] .v4-forecast__restore { color: color-mix(in srgb, var(--v4-lime) 62%, #000000); border-color: color-mix(in srgb, var(--v4-lime) 50%, transparent); }
 .v4-index__cell b {
   display: block;
   overflow: hidden;
@@ -1070,6 +1102,7 @@ html[data-mode="light"] .v4-forecast__restore { color: #4c6400; border-color: rg
   .v4-actions .v4-btn { height: 48px; padding: 0 16px; font-size: 10px; }
   .v4-actions .v4-btn--ghost .v4-btn__count { display: none; }
   .v4-perf { right: 12px; left: 12px; width: auto; bottom: calc(var(--v4-index-h) + 14px); }
+  .v4-stage__field { top: 12px; right: 14px; font-size: 7px; letter-spacing: .16em; }
   .v4-forecast {
     left: 12px;
     right: 12px;
