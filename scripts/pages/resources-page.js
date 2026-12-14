@@ -21,6 +21,23 @@
   var listeners = [];
   var studioModule = null;
   var spatialModule = null;
+  var STUDIO_VERSION = '611';
+  var loadErrors = { studio: null, spatial: null };
+  var pendingSpatial = false;
+
+  /* 动态 import 的说明符必须是可解析的 URL：裸路径（如 'scripts/a.js'）
+     在浏览器里会抛 Failed to resolve module specifier，导致挂载静默失败。 */
+  function moduleUrl(path) {
+    try {
+      return new URL(path, document.baseURI).href;
+    } catch (err) {
+      return path;
+    }
+  }
+
+  function versioned(path) {
+    return moduleUrl(path) + '?v=' + STUDIO_VERSION;
+  }
 
   function on(target, type, fn) {
     target.addEventListener(type, fn);
@@ -137,6 +154,29 @@
       return;
     }
 
+    var retry = event.target && event.target.closest ? event.target.closest('[data-studio-retry]') : null;
+    if (retry && root.contains(retry)) {
+      var pending = [];
+      if (!studioModule) pending.push(mountStudio(token));
+      if (!spatialModule) pending.push(mountSpatial(token));
+      if (!pending.length) showToast('工作区已就绪 · 如仍无响应请刷新页面');
+      return;
+    }
+
+    var modeBtn = event.target && event.target.closest ? event.target.closest('[data-workspace-mode]') : null;
+    if (modeBtn && root.contains(modeBtn)) {
+      var wanted = modeBtn.getAttribute('data-workspace-mode');
+      if (wanted === 'spatial' && loadErrors.spatial) {
+        showLoadError('spatial', loadErrors.spatial);
+        return;
+      }
+      if (wanted === 'spatial' && !spatialModule) {
+        pendingSpatial = true;
+        showToast('空间图解加载中…');
+        return;
+      }
+    }
+
     var btn = event.target && event.target.closest ? event.target.closest('.rs-copy[data-copy-svg]') : null;
     if (!btn || !root.contains(btn)) return;
     var svg = root.querySelector('#' + btn.getAttribute('data-copy-svg'));
@@ -151,24 +191,86 @@
 
   /* ------------------------------- studio -------------------------------- */
 
+  function loadErrorBox() {
+    var panel = document.querySelector('#panel-studio');
+    if (!panel) return null;
+    var box = panel.querySelector('#studio-load-error');
+    if (box) return box;
+    var chrome = panel.querySelector('.studio-chrome');
+    if (!chrome || !chrome.parentNode) return null;
+    box = document.createElement('div');
+    box.id = 'studio-load-error';
+    box.className = 'studio-load-error';
+    box.setAttribute('role', 'alert');
+    box.hidden = true;
+    box.innerHTML =
+      '<strong>Studio 工作区加载失败</strong>' +
+      '<p data-load-error-text></p>' +
+      '<div class="studio-load-error__actions">' +
+      '<button type="button" data-studio-retry>重新加载工作区</button>' +
+      '</div>';
+    chrome.parentNode.insertBefore(box, chrome);
+    return box;
+  }
+
+  function showLoadError(kind, err) {
+    loadErrors[kind] = err || new Error('模块加载失败');
+    var box = loadErrorBox();
+    var label = kind === 'spatial' ? '空间图解' : '视觉海报';
+    var detail = '';
+    try {
+      detail = err && (err.message || String(err));
+    } catch (ignore) {
+      detail = '';
+    }
+    if (!box) {
+      showToast(label + '加载失败');
+      return;
+    }
+    box.querySelector('[data-load-error-text]').textContent =
+      label + '模块未能加载' + (detail ? '（' + detail + '）' : '') +
+      '。海报生成不受影响；可点击下方按钮重试，或刷新页面。';
+    box.hidden = false;
+    showToast(label + '加载失败 · 请重试');
+  }
+
+  function clearLoadError(kind) {
+    loadErrors[kind] = null;
+    var box = document.querySelector('#panel-studio #studio-load-error');
+    if (box) box.hidden = true;
+  }
+
   function mountStudio(t) {
-    return import('scripts/studio/studio.js?v=610').then(function (mod) {
+    /* 与页面上的 module 标签共用同一绝对地址，命中同一份模块实例，避免重复初始化 */
+    return import(versioned('scripts/studio/studio.js')).then(function (mod) {
       studioModule = mod;
       if (t !== token || !mounted) return;
+      clearLoadError('studio');
       if (mod && mod.mountStudio) mod.mountStudio();
     }).catch(function (err) {
       console.error('[ STUDIO ] module load failed', err);
+      if (t !== token || !mounted) return;
+      showLoadError('studio', err);
     });
   }
 
   /* 空间图解是同页独立工作区：与海报引擎并行加载，不改变现有生成逻辑 */
   function mountSpatial(t) {
-    return import('scripts/studio/spatial-ui.js?v=6.1a').then(function (mod) {
+    return import(versioned('scripts/studio/spatial-ui.js')).then(function (mod) {
       spatialModule = mod;
       if (t !== token || !mounted) return;
+      clearLoadError('spatial');
       if (mod && mod.mountSpatialStudio) mod.mountSpatialStudio();
+      if (pendingSpatial) {
+        pendingSpatial = false;
+        var btn = document.querySelector('#panel-studio [data-workspace-mode="spatial"]');
+        if (btn) btn.click();
+      }
     }).catch(function (err) {
       console.error('[ SPATIAL ] module load failed', err);
+      pendingSpatial = false;
+      if (t !== token || !mounted) return;
+      showLoadError('spatial', err);
     });
   }
 
@@ -191,6 +293,9 @@
     mounted = true;
     token += 1;
     var t = token;
+    loadErrors.studio = null;
+    loadErrors.spatial = null;
+    pendingSpatial = false;
 
     root = document.querySelector('.wrap') || document.body;
     toast = document.getElementById('rs-toast');
