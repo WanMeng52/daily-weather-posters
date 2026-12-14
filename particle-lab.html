@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-ready="loading" data-hud="on">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04070a">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="HJ.FORM V4.9a ATMOSPHERIC FIELD：以 V4.6.8 时变流体为母体的 GPU 粒子气象雕塑原型。">
+  <title>ATMOSPHERIC FIELD · HJ.FORM V4.9a</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+  <link rel="stylesheet" href="styles/particle-lab.css?v=49a">
+</head>
+<body>
+  <div class="pl-shell">
+    <div class="pl-backdrop" aria-hidden="true"></div>
+    <canvas id="field-canvas" class="pl-canvas" aria-label="气象粒子雕塑：三股时变流体沿呼吸中心线流动"></canvas>
+    <div class="pl-grid" aria-hidden="true"></div>
+    <div class="pl-vignette" aria-hidden="true"></div>
+
+    <header class="pl-head">
+      <a class="pl-brand" href="index.html" aria-label="返回 HJ.FORM 首页">HJ<span>.</span>FORM</a>
+      <p class="pl-kicker">V4.9a · ATMOSPHERIC FIELD <span>/</span> PARTICLE SCULPTURE</p>
+      <div class="pl-head-actions">
+        <button id="hud-toggle" class="pl-ghost" type="button" aria-pressed="true" aria-label="切换遥测面板">
+          <span id="hud-label">HUD ON</span>
+        </button>
+        <a class="pl-ghost" href="index.html">INDEX</a>
+      </div>
+    </header>
+
+    <main class="pl-main">
+      <section class="pl-intro" aria-labelledby="field-title">
+        <p class="pl-eyebrow"><span>V4.6.8 BODY</span><span>GPU VERTEX FIELD</span><span>OPEN-METEO</span></p>
+        <h1 id="field-title" class="pl-title">
+          <span>ATMOSPHERIC</span>
+          <span class="pl-title-outline">FIELD</span>
+        </h1>
+        <p class="pl-lede">
+          三股时变流体被拆成数万枚光点。它们沿原有呼吸中心线漂移，
+          在变截面里聚散，再被实时天气重新拧紧、拉长或压低。
+        </p>
+        <ul class="pl-hints" aria-label="交互说明">
+          <li><b>MOVE</b> 局部扰动</li>
+          <li><b>DRAG</b> 旋转观察</li>
+          <li><b>HOLD</b> 解构扩散</li>
+          <li><b>RELEASE</b> 平滑重聚</li>
+        </ul>
+      </section>
+
+      <aside class="pl-telemetry" aria-label="实时遥测">
+        <div class="pl-panel-head">
+          <span>LIVE TELEMETRY</span>
+          <span class="pl-signal" aria-hidden="true"></span>
+        </div>
+
+        <dl class="pl-weather">
+          <div class="pl-weather-main">
+            <dt>WEATHER</dt>
+            <dd id="wx-name">阴 / OVERCAST</dd>
+          </div>
+          <div><dt>TEMP</dt><dd id="wx-temp">—</dd></div>
+          <div><dt>HUMIDITY</dt><dd id="wx-hum">—</dd></div>
+          <div><dt>WIND</dt><dd id="wx-wind">—</dd></div>
+        </dl>
+        <p class="pl-source">
+          <span id="wx-city">长沙</span>
+          <span id="wx-source">PREVIEW · 连续过渡</span>
+          <span id="wx-time">—</span>
+        </p>
+
+        <div class="pl-rule" role="presentation"></div>
+
+        <div class="pl-metrics">
+          <div><span>FPS</span><b id="fps">—</b><i>measured</i></div>
+          <div><span>FRAME</span><b id="frame">—</b><i>ms</i></div>
+          <div class="pl-metric-wide"><span>PARTICLES</span><b id="particles">—</b><i>active / built</i></div>
+          <div><span>DPR</span><b id="dpr">—</b><i>device</i></div>
+        </div>
+
+        <div class="pl-state-row">
+          <span class="pl-state" id="state">FLOW · 自然流动</span>
+          <span class="pl-morph" id="morph">STABLE</span>
+        </div>
+        <div class="pl-panel-foot">
+          <span id="gov">AUTO</span>
+          <span id="res">—</span>
+        </div>
+        <div class="pl-panel-foot pl-panel-foot-dim">
+          <span id="three-version">THREE 0.160.1 · MIT</span>
+          <span id="tier-note">TIER · 80K</span>
+        </div>
+        <p class="pl-panel-note">目标 4060 60FPS，未在本机实测，不宣称达标。</p>
+      </aside>
+    </main>
+
+    <footer class="pl-deck">
+      <div class="pl-deck-row">
+        <div class="pl-deck-block">
+          <span class="pl-label">WEATHER FRONT</span>
+          <div class="pl-seg" role="group" aria-label="天气预览">
+            <button type="button" data-weather="clear" data-needs-engine aria-pressed="false" disabled>晴 <span>CLEAR</span></button>
+            <button type="button" data-weather="clouds" class="is-active" data-needs-engine aria-pressed="true" disabled>阴 <span>CLOUD</span></button>
+            <button type="button" data-weather="rain" data-needs-engine aria-pressed="false" disabled>雨 <span>RAIN</span></button>
+            <button type="button" data-weather="live" data-needs-engine aria-pressed="false" disabled>实时 <span>LIVE</span></button>
+          </div>
+        </div>
+
+        <div class="pl-deck-block">
+          <span class="pl-label">PARTICLE TIER</span>
+          <div class="pl-seg pl-seg-count" role="group" aria-label="粒子数量">
+            <button type="button" data-count="30000" data-needs-engine aria-pressed="false" disabled>30K</button>
+            <button type="button" data-count="80000" class="is-active" data-needs-engine aria-pressed="true" disabled>80K</button>
+            <button type="button" data-count="150000" data-needs-engine aria-pressed="false" disabled>150K</button>
+          </div>
+        </div>
+
+        <button id="hold-btn" class="pl-hold" type="button" data-needs-engine disabled>
+          <span class="pl-hold-main">长按解构</span>
+          <span class="pl-hold-sub">HOLD / RELEASE</span>
+        </button>
+
+        <div class="pl-deck-foot">
+          <span><b id="fps-mini">—</b> FPS · LOCAL</span>
+          <span>ONE DRAW CALL · NO POST</span>
+        </div>
+      </div>
+    </footer>
+
+    <div id="pl-loader" class="pl-loader" role="status" aria-live="polite">
+      <div class="pl-loader-mark">HJ<span>.</span>FORM</div>
+      <div class="pl-loader-line" aria-hidden="true"><i></i></div>
+      <p>BUILDING ATMOSPHERIC FIELD</p>
+      <small>V4.6.8 BODY · V4.9a PARTICLES</small>
+    </div>
+
+    <div id="pl-fallback" class="pl-fallback" hidden>
+      <div class="pl-fallback-field" aria-hidden="true"></div>
+      <div class="pl-fallback-copy">
+        <p class="pl-eyebrow">FIELD OFFLINE</p>
+        <h2>无法建立粒子场</h2>
+        <p id="fallback-msg">当前设备无法建立 WebGL2 粒子场。</p>
+        <p class="pl-fallback-small">原 V4.6.8 液态雕塑与首页不受影响。</p>
+        <a class="pl-fallback-link" href="index.html">返回首页</a>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="pl-noscript">此原型需要 JavaScript 与 WebGL2。请启用后刷新。</div>
+    </noscript>
+  </div>
+
+  <script type="module" src="scripts/particle-lab/page.js?v=49a"></script>
+</body>
+</html>

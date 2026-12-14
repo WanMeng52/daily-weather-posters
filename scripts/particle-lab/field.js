@@ -1,0 +1,390 @@
+/* ==========================================================================
+   HJ.FORM V4.9a · ATMOSPHERIC FIELD — particle field law
+   --------------------------------------------------------------------------
+   The V4.6.8 fluid sculpture is not replaced. Its weather mapping
+   (weatherForm), three current bodies (fluidBody), breathing centreline and
+   variable elliptical section stay the single source of truth; this module
+   turns those surfaces into particle sampling domains:
+
+   · 54% on the skin of the three currents,
+   · 22% distributed through their volume,
+   · 14% woven between adjacent currents so the three sheets braid into one,
+   · 10% in a thin atmospheric fringe that lets the field breathe.
+
+   Everything here is pure math and deterministic: no DOM, no THREE, no
+   unseeded randomness. The node test suite samples this module directly.
+   ========================================================================== */
+
+import {
+  weatherForm,
+  fluidBody,
+  MOTION_CYCLE,
+  hash1
+} from '../v4/form.js';
+
+export { MOTION_CYCLE };
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+export function clamp01(v) {
+  return clamp(Number.isFinite(v) ? v : 0, 0, 1);
+}
+
+/* ------------------------------------------------------------------ weather */
+
+/* Preview fronts are ordinary weather payloads, so the preview and the live
+   Open-Meteo feed go through exactly the same V4.6.8 mapping. */
+export const WEATHER_PRESETS = Object.freeze({
+  clear: Object.freeze({
+    key: 'clear', wx: 'clear', temp: 26, hum: 32, wind: 2, dir: 210,
+    cloud: 4, precip: 0, city: '长沙', source: 'preview'
+  }),
+  clouds: Object.freeze({
+    key: 'clouds', wx: 'clouds', temp: 15, hum: 86, wind: 9, dir: 250,
+    cloud: 92, precip: 0.1, city: '长沙', source: 'preview'
+  }),
+  rain: Object.freeze({
+    key: 'rain', wx: 'rain', temp: 11, hum: 96, wind: 22, dir: 165,
+    cloud: 100, precip: 4.8, city: '长沙', source: 'preview'
+  })
+});
+
+export function presetWeather(name) {
+  const p = WEATHER_PRESETS[name] || WEATHER_PRESETS.clouds;
+  return { ...p };
+}
+
+export function normalizeWeather(env) {
+  const e = env || {};
+  const num = (v) => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const raw = String(e.wx || '').toLowerCase();
+  const wx = raw === 'cloudy' ? 'clouds' : raw;
+  const known = ['clear', 'clouds', 'rain', 'snow', 'storm', 'fog'];
+  return {
+    temp: num(e.temp),
+    hum: num(e.hum),
+    wind: num(e.wind),
+    dir: num(e.dir),
+    cloud: num(e.cloud),
+    precip: num(e.precip),
+    wx: known.indexOf(wx) >= 0 ? wx : 'clouds',
+    code: e.code != null ? e.code : null,
+    city: e.city || '',
+    source: e.source || '',
+    hasData: num(e.temp) !== null
+  };
+}
+
+/** WMO weather code → the six conditions understood by V4.6.8. */
+export function wxOf(code) {
+  const c = Number(code);
+  if (!Number.isFinite(c)) return 'clouds';
+  if (c === 0) return 'clear';
+  if (c <= 3) return 'clouds';
+  if (c === 45 || c === 48) return 'fog';
+  if (c >= 51 && c <= 67) return 'rain';
+  if (c >= 71 && c <= 77) return 'snow';
+  if (c >= 80 && c <= 82) return 'rain';
+  if (c >= 85 && c <= 86) return 'snow';
+  if (c >= 95) return 'storm';
+  return 'clouds';
+}
+
+/* ------------------------------------------------------------- field state */
+
+/**
+ * Weather → the exact V4.6.8 sculpting vector, plus the particle-only
+ * modulation that the old liquid material never needed. The body itself is
+ * untouched: it is still three currents on one shared breathing centreline.
+ */
+export function deriveVisual(form, weather) {
+  const f = form || weatherForm({});
+  const w = weather || {};
+  const temp = w.temp == null ? 18 : Number(w.temp);
+  return {
+    /* only the particle layer breathes with cloud / humidity / rain */
+    density: clamp(0.62 + f.cloudN * 0.22 + f.humN * 0.12 + f.wetN * 0.06, 0.55, 1),
+    turbulence: clamp(0.10 + f.windN * 0.24 + f.cloudN * 0.10 + f.wetN * 0.18, 0.08, 0.58),
+    drift: clamp(0.016 + f.windN * 0.020 + f.wetN * 0.010, 0.012, 0.052),
+    pointSize: clamp(0.92 + f.cloudN * 0.26 - f.wetN * 0.16, 0.72, 1.25),
+    accent: clamp(0.30 + f.wetN * 0.45 + (1 - f.cloudN) * 0.15, 0.2, 0.95),
+    opacity: clamp(0.50 + f.cloudN * 0.08, 0.45, 0.62),
+    fall: clamp(f.wetN * 0.06, 0, 0.06),
+    warm: clamp((temp - 4) / 30, 0, 1)
+  };
+}
+
+/** One complete target state. `body` is the unmodified fluidBody table. */
+export function buildFieldState(env) {
+  const weather = normalizeWeather(env);
+  const form = weatherForm(weather);
+  const body = fluidBody(form);
+  return {
+    weather,
+    form,
+    body,
+    visual: deriveVisual(form, weather)
+  };
+}
+
+function lerpNumber(a, b, k) {
+  return a + (b - a) * k;
+}
+
+function easeRecord(a, b, k) {
+  const out = {};
+  const keys = Object.keys(b);
+  for (let i = 0; i < keys.length; i += 1) {
+    const key = keys[i];
+    const target = b[key];
+    out[key] = typeof target === 'number' ? lerpNumber(a && Number.isFinite(a[key]) ? a[key] : target, target, k) : target;
+  }
+  return out;
+}
+
+/**
+ * Continuous weather transition. Exponential ease with a clamped dt, so a
+ * stalled tab can never teleport the sculpture; no overshoot is possible.
+ */
+export function easeState(current, target, dt, lambda) {
+  if (!current) return target;
+  if (!target) return current;
+  const step = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.12);
+  const k = 1 - Math.exp(-clamp(lambda || 1.6, 0.2, 12) * step);
+  return {
+    weather: target.weather,
+    form: easeRecord(current.form, target.form, k),
+    body: target.body.map((b, i) => easeRecord(current.body[i] || b, b, k)),
+    visual: easeRecord(current.visual, target.visual, k)
+  };
+}
+
+/** Largest structural delta, used only to label "morphing" in the HUD. */
+export function stateDelta(a, b) {
+  if (!a || !b) return 1;
+  let max = 0;
+  for (let i = 0; i < b.body.length; i += 1) {
+    const x = a.body[i] || {};
+    const y = b.body[i];
+    const keys = Object.keys(y);
+    for (let j = 0; j < keys.length; j += 1) {
+      const key = keys[j];
+      if (typeof y[key] !== 'number') continue;
+      max = Math.max(max, Math.abs(y[key] - (Number.isFinite(x[key]) ? x[key] : y[key])));
+    }
+  }
+  const vKeys = Object.keys(b.visual);
+  for (let i = 0; i < vKeys.length; i += 1) {
+    const key = vKeys[i];
+    const av = a.visual && Number.isFinite(a.visual[key]) ? a.visual[key] : b.visual[key];
+    max = Math.max(max, Math.abs(b.visual[key] - av));
+  }
+  return max;
+}
+
+/* --------------------------------------------------------------- sampling */
+
+/** Van der Corput radical inverse, deterministic and dependency free. */
+export function halton(index, base) {
+  let i = Math.max(0, Math.floor(index));
+  let f = 1;
+  let r = 0;
+  while (i > 0) {
+    f /= base;
+    r += f * (i % base);
+    i = Math.floor(i / base);
+  }
+  return r;
+}
+
+/**
+ * Particle attributes shared by the vertex shader.
+ * aU      0..1   height parameter along a current
+ * aTheta  0..TAU angle around the elliptical section
+ * aRad    0..~1.8 radial fraction: skin, interior, atmospheric fringe
+ * aCurrent 0..2 which V4.6.8 current supplies the primary surface
+ * aCurrentB 0..2 secondary current for weave particles
+ * aBlend  0..1   how far a weave particle sits between the two currents
+ * aSeed   0..1   stable per-particle identity (size, colour, speed)
+ * aSize   0.55..1.6
+ *
+ * 54 / 22 / 14 / 10 strata: skin, interior volume, woven bridges between
+ * adjacent currents, atmospheric fringe. The weave is what turns the three
+ * V4.6.8 currents into one continuous braided sculpture instead of three
+ * separate ribbons; every bridge still rides the original body maths.
+ */
+export function buildParticleData(count, seed) {
+  const n = Math.max(1, Math.floor(count));
+  const salt = Number.isFinite(seed) ? seed : 0;
+  const aU = new Float32Array(n);
+  const aTheta = new Float32Array(n);
+  const aRad = new Float32Array(n);
+  const aCurrent = new Float32Array(n);
+  const aCurrentB = new Float32Array(n);
+  const aBlend = new Float32Array(n);
+  const aSeed = new Float32Array(n);
+  const aSize = new Float32Array(n);
+
+  for (let i = 0; i < n; i += 1) {
+    const idx = i + 1;
+    const current = i % 3;
+    const stratum = halton(idx, 5);
+    const radialRoll = halton(idx, 7);
+    const sizeRoll = halton(idx, 11);
+    const uJitter = (hash1(i * 1.37 + salt) - 0.5) * 0.0022;
+    const u = (halton(idx, 2) + uJitter + 1) % 1;
+    const theta = halton(idx, 3) * TAU;
+
+    let rad;
+    let currentB = current;
+    let blend = 0;
+    if (stratum < 0.54) {
+      /* skin: a hair of thickness so the surface catches light */
+      rad = 1 + (radialRoll - 0.5) * 0.018;
+    } else if (stratum < 0.76) {
+      /* interior: biased outward so the body still reads as a volume */
+      rad = 0.16 + 0.80 * Math.pow(radialRoll, 0.62);
+    } else if (stratum < 0.90) {
+      /* weave: bridge the gap between two neighbouring currents, using
+         their own twist/phase/width as the parametric surface */
+      currentB = (current + 1) % 3;
+      blend = 0.22 + 0.56 * radialRoll;
+      rad = 0.94 + (halton(idx, 13) - 0.5) * 0.16;
+    } else {
+      /* fringe: beyond the skin, thins out with distance */
+      rad = 1.03 + radialRoll * 0.78;
+    }
+
+    aU[i] = u;
+    aTheta[i] = theta;
+    aRad[i] = rad;
+    aCurrent[i] = current;
+    aCurrentB[i] = currentB;
+    aBlend[i] = blend;
+    aSeed[i] = hash1(i * 1.6180339 + 13.37 + salt);
+    aSize[i] = 0.55 + 1.05 * sizeRoll * sizeRoll;
+  }
+
+  return { count: n, aU, aTheta, aRad, aCurrent, aCurrentB, aBlend, aSeed, aSize };
+}
+
+/* ---------------------------------------------------------------- quality */
+
+export const PARTICLE_TIERS = Object.freeze([
+  Object.freeze({ count: 30000, label: '30K' }),
+  Object.freeze({ count: 80000, label: '80K' }),
+  Object.freeze({ count: 150000, label: '150K' })
+]);
+
+export function pickInitialCount(opts) {
+  const o = opts || {};
+  return o.mobile ? 30000 : 80000;
+}
+
+export function createQualityState(count, opts) {
+  const o = opts || {};
+  return {
+    count: Math.max(1, Math.floor(count)),
+    maxDpr: o.mobile ? 1.75 : 2,
+    dprScale: 1,
+    activeFraction: 1,
+    ema: 16.7,
+    elapsed: 0,
+    acc: 0,
+    slow: 0,
+    fast: 0,
+    changed: false,
+    reason: 'init'
+  };
+}
+
+function round2(v) {
+  return Math.round(v * 100) / 100;
+}
+
+/**
+ * AUTO governor. One evaluation per second after a 3 s warm-up:
+ * two slow windows step DPR down first (sharpness is cheaper than geometry
+ * here), then the active particle fraction; four fast windows restore.
+ * Pure: the engine only applies `changed` states.
+ */
+export function stepQuality(state, frameMs, dt) {
+  const q = state;
+  const ema = q.ema + (clamp(Number.isFinite(frameMs) ? frameMs : 16.7, 0, 120) - q.ema) * 0.08;
+  const acc = q.acc + clamp(Number.isFinite(dt) ? dt : 0, 0, 0.25);
+  if (acc < 1) {
+    return { ...q, ema, acc, changed: false, reason: 'sample' };
+  }
+
+  const elapsed = q.elapsed + acc;
+  let dprScale = q.dprScale;
+  let activeFraction = q.activeFraction;
+  let slow = q.slow;
+  let fast = q.fast;
+  let changed = false;
+  let reason = 'hold';
+
+  if (elapsed >= 3) {
+    if (ema > 20) {
+      slow += 1;
+      fast = 0;
+      reason = 'slow';
+      if (slow >= 2) {
+        slow = 0;
+        if (dprScale > 0.72) {
+          dprScale = Math.max(0.7, round2(dprScale - 0.1));
+          changed = true;
+          reason = 'dpr-down';
+        } else if (activeFraction > 0.56) {
+          activeFraction = Math.max(0.55, round2(activeFraction - 0.15));
+          changed = true;
+          reason = 'budget-down';
+        }
+      }
+    } else if (ema < 13.5) {
+      fast += 1;
+      slow = 0;
+      reason = 'fast';
+      if (fast >= 4) {
+        fast = 0;
+        if (activeFraction < 0.995) {
+          activeFraction = Math.min(1, round2(activeFraction + 0.15));
+          changed = true;
+          reason = 'budget-up';
+        } else if (dprScale < 0.995) {
+          dprScale = Math.min(1, round2(dprScale + 0.1));
+          changed = true;
+          reason = 'dpr-up';
+        }
+      }
+    } else {
+      slow = 0;
+      fast = 0;
+    }
+  }
+
+  return {
+    ...q,
+    ema,
+    acc: 0,
+    elapsed,
+    dprScale,
+    activeFraction,
+    slow,
+    fast,
+    changed,
+    reason
+  };
+}
+
+export function qualityLabel(state) {
+  if (!state) return 'AUTO';
+  const dpr = Math.round(state.dprScale * 100);
+  const budget = Math.round(state.activeFraction * 100);
+  return 'AUTO · DPR ' + dpr + '% · ' + budget + '%';
+}
