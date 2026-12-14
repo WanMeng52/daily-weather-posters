@@ -34,6 +34,31 @@ jobs:
         with:
           node-version: '22'
 
+      # 全新 checkout 必须是干净的：历史上因 .gitattributes 与存量 CRLF blob 冲突，
+      # 每个 checkout 都会立刻出现一批「假修改」，让后面的 pull --rebase 直接失败。
+      # 这里先断言干净，并把真实残留逐个打印出来（绝不 git add -A / reset --hard）。
+      - name: Assert clean checkout
+        run: node scripts/daily_stage_guard.mjs --verify-clean
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # 生成前先同步远端：避免「生成完成后才发现落后于 origin/main」而被迫在脏工作区里 rebase。
+      - name: Sync with origin before generating
+        run: |
+          git fetch origin main
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+            echo "already up to date with origin/main"
+          elif git merge-base --is-ancestor HEAD origin/main; then
+            # 仅落后于远端：工作区干净，可以安全快进
+            git merge --ff-only origin/main
+          else
+            echo "::error::本地 HEAD 与 origin/main 已分叉，拒绝在非快进状态下生成"
+            exit 1
+          fi
+
       - name: Generate today's poster (Beijing date)
         run: node scripts/generate_daily.mjs
 
@@ -44,14 +69,34 @@ jobs:
           # 精确暂存当日白名单，并校验暂存范围；任何越界（历史海报、源码、临时文件）立即失败
           node scripts/daily_stage_guard.mjs --date="$TARGET_DATE" --stage
 
+      # 提交前再确认没有白名单之外的残留，避免把脏工作区带进 rebase/push。
+      - name: Verify no residual changes before commit
+        run: node scripts/daily_stage_guard.mjs --date="$TARGET_DATE" --verify-clean
+
       - name: Commit and push
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git diff --cached --quiet; then
-            echo "no changes"
-          else
-            git commit -m "poster: ${TARGET_DATE} daily update"
-            git pull --rebase origin main
-            git push
+            echo "no changes · ${TARGET_DATE} 已完整归档，跳过提交（不重复生成）"
+            exit 0
           fi
+          git commit -m "poster: ${TARGET_DATE} daily update"
+          # 提交后工作区必须完全干净，rebase 才能安全进行。
+          node scripts/daily_stage_guard.mjs --date="$TARGET_DATE" --verify-clean
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git merge-base --is-ancestor origin/main HEAD; then
+              if ! git rebase origin/main; then
+                git rebase --abort
+                echo "::error::无法把日更提交快进到 origin/main，已中止（未强推）"
+                exit 1
+              fi
+            fi
+            if git push origin HEAD:main; then
+              echo "pushed"
+              exit 0
+            fi
+            echo "push 被拒绝，第 ${attempt} 次重试前重新同步远端"
+            sleep 5
+          done
+          echo "::error::推送失败，请人工处理"
+          exit 1

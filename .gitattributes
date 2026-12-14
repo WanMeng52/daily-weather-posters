@@ -9,3 +9,104 @@
 *.yaml  text eol=lf
 *.md    text eol=lf
 *.sh    text eol=lf
+
+# 存量按原始字节保存的文件（历史海报 + 历史产品页 + 站点公共样式/脚本）。
+#
+# 这些文件的 index blob 是 CRLF 或混合换行，与上面的 `text eol=lf` 冲突：
+# git 会把工作区内容按属性归一化后与 blob 比较，于是每个全新 checkout 立刻
+# 出现一批「假修改」，Actions 里的 `git pull --rebase` 因此报
+# `cannot pull with rebase: You have unstaged changes.`（2026-12-14 日更失败根因）。
+#
+# 历史海报/产品页按 RULES.md 只读，禁止重写字节；公共样式/脚本也不该为了换行
+# 去改动内容。因此这里声明 `-text`：只按原始字节存取，不做 EOL 归一化。
+# 新增文件（生成器写出的是纯 LF）仍然走上面对应的 `text eol=lf` 规则。
+# 清单由 `git ls-files --eol` 生成（88 个）；tests/eol_policy.test.mjs
+# 会用全新 checkout 校验：只要这里漏一个，该测试就会失败。
+_eol_probe.mjs -text
+archive/poster_20261201-2.html -text
+archive/poster_20261201-3.html -text
+archive/poster_20261201-4.html -text
+archive/poster_20261201-5.html -text
+archive/poster_20261201-6.html -text
+archive/poster_20261202-2.html -text
+archive/poster_20261202-3.html -text
+archive/poster_20261202-4.html -text
+archive/poster_20261202-5.html -text
+archive/poster_20261202-6.html -text
+archive/poster_20261203-2.html -text
+archive/poster_20261203-3.html -text
+archive/poster_20261203-4.html -text
+archive/poster_20261203-5.html -text
+archive/poster_20261203-6.html -text
+archive/poster_20261204-2.html -text
+archive/poster_20261204-3.html -text
+archive/poster_20261204-4.html -text
+archive/poster_20261204-5.html -text
+archive/poster_20261204-6.html -text
+archive/poster_20261205-2.html -text
+archive/poster_20261205-3.html -text
+archive/poster_20261205-4.html -text
+archive/poster_20261205-5.html -text
+archive/poster_20261205-6.html -text
+archive/poster_20261206-spatial.html -text
+archive/poster_20261206-typo.html -text
+archive/poster_20261206.html -text
+archive/poster_20261207-2.html -text
+archive/poster_20261207-3.html -text
+archive/poster_20261207-4.html -text
+archive/poster_20261207-5.html -text
+archive/poster_20261207-6.html -text
+archive/poster_20261208.html -text
+archive/poster_20261209-2.html -text
+archive/poster_20261209-3.html -text
+archive/poster_20261209.html -text
+archive/poster_20261210-2.html -text
+archive/poster_20261210-3.html -text
+archive/poster_20261210.html -text
+archive/poster_history_20261107.html -text
+archive/poster_history_20261108.html -text
+archive/poster_history_20261109.html -text
+archive/poster_history_20261110.html -text
+archive/poster_history_20261111.html -text
+archive/poster_history_20261112.html -text
+archive/poster_history_20261113.html -text
+archive/poster_history_20261114.html -text
+archive/poster_history_20261115.html -text
+archive/poster_history_20261116.html -text
+archive/poster_history_20261117.html -text
+archive/poster_history_20261118.html -text
+archive/poster_history_20261119.html -text
+archive/poster_history_20261120.html -text
+archive/poster_history_20261121.html -text
+archive/poster_history_20261122.html -text
+archive/poster_history_20261123.html -text
+archive/poster_history_20261124.html -text
+archive/poster_history_20261125.html -text
+archive/poster_history_20261126.html -text
+archive/poster_history_20261127.html -text
+archive/poster_history_20261128.html -text
+archive/poster_history_20261129.html -text
+archive/poster_history_20261130.html -text
+archive/poster_history_20261201.html -text
+archive/poster_history_20261202.html -text
+archive/poster_history_20261203.html -text
+archive/poster_history_20261204.html -text
+archive/poster_history_20261205.html -text
+archive/poster_history_20261206.html -text
+products/2026-12-06/poster-spatial.html -text
+products/2026-12-06/poster-ui.html -text
+products/2026-12-06/poster-weather.html -text
+products/2026-12-07/poster.html -text
+products/2026-12-08/poster.html -text
+products/2026-12-09/poster-2.html -text
+products/2026-12-09/poster-3.html -text
+products/2026-12-09/poster.html -text
+products/2026-12-10/poster-2.html -text
+products/2026-12-10/poster-3.html -text
+products/2026-12-10/poster.html -text
+scripts/skin.js -text
+styles/day-archive.css -text
+styles/gacha.css -text
+styles/hud.css -text
+styles/skin.css -text
+styles/ui-kit.css -text

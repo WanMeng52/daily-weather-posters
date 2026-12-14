@@ -9,9 +9,13 @@
  * 用法:
  *   node scripts/daily_stage_guard.mjs --date=YYYY-MM-DD --stage
  *   node scripts/daily_stage_guard.mjs --date=YYYY-MM-DD --check
+ *   node scripts/daily_stage_guard.mjs [--date=YYYY-MM-DD] --verify-clean
  *
  * --stage: 按白名单精确 git add，再校验暂存区（GitHub Actions 使用）。
  * --check: 只校验当前暂存区，不改动 index。
+ * --verify-clean: 校验工作区是否还有残留修改（未暂存改动 / 未纳入白名单的新文件），
+ *                 可丢弃的临时输出（含当日未被任何页面引用的孤立素材）就地清理。
+ *                 提交前与提交后各执行一次，避免 `git pull --rebase` 因脏工作区失败。
  *
  * 纯离线：不联网、不截图、不读凭据。
  */
@@ -103,6 +107,64 @@ export function assetsForDate(entries, date) {
   return out;
 }
 
+/** 当日命名的素材（生成器产物），如 assets/poster-photo-…-2026-12-14-….webp */
+export function isDatedAsset(path, date) {
+  const p = String(path || '').replace(/\\/g, '/');
+  if (!isIsoDate(date) || !p.startsWith('assets/')) return false;
+  if (!/\.(webp|jpe?g|png|svg|gif)$/i.test(p)) return false;
+  return p.includes(date);
+}
+
+/** 从一段 HTML 中收集它真正引用到的 assets/ 文件。 */
+export function collectAssetRefs(html) {
+  const out = new Set();
+  const re = /assets\/[A-Za-z0-9._@+-]+\.(?:webp|jpe?g|png|svg|gif)/gi;
+  let m;
+  while ((m = re.exec(String(html == null ? '' : html)))) out.add(m[0]);
+  return out;
+}
+
+/**
+ * 当日允许进入提交的素材 = manifest 引用的素材 ∪ 当日页面实际引用的素材。
+ * 纯函数：referenced 由调用方读文件后传入，便于测试。
+ */
+export function allowedAssetsForDate(entries, date, referenced = []) {
+  const out = new Set(assetsForDate(entries, date));
+  for (const ref of referenced || []) {
+    const p = String(ref || '').replace(/\\/g, '/');
+    if (safeRelPath(p)) out.add(p);
+  }
+  return out;
+}
+
+/**
+ * 提交前/后的残留分类（纯函数，不做任何写操作）。
+ *
+ * - tracked（未暂存的改动，含删除）：一律阻断 —— 说明还有变更没进白名单；
+ * - untracked：
+ *   - 临时路径 → 可丢弃，运行时清理；
+ *   - 当日命名但未被任何页面/manifest 引用的素材 → 生成器孤立的下载残留，可丢弃；
+ *   - 其余 → 阻断并逐个打印，绝不 `git add -A` 掩盖。
+ */
+export function classifyResidual({ tracked = [], untracked = [], date = '', assets = [] } = {}) {
+  const unique = (list) => [...new Set((list || []).filter(Boolean))].sort();
+  const allowed = new Set((assets || []).map((p) => String(p).replace(/\\/g, '/')));
+  const blockingTracked = unique(tracked);
+  const removable = [];
+  const blockingUntracked = [];
+  for (const path of unique(untracked)) {
+    if (isTempPath(path)) removable.push(path);
+    else if (isDatedAsset(path, date) && !allowed.has(path)) removable.push(path);
+    else blockingUntracked.push(path);
+  }
+  return {
+    blockingTracked,
+    blockingUntracked,
+    removable,
+    ok: blockingTracked.length === 0 && blockingUntracked.length === 0,
+  };
+}
+
 /** 去掉首页两个生成区后的内容，用于确认生成区外一字未改。 */
 export function stripGeneratedRegions(html) {
   let out = String(html == null ? '' : html).replace(/\r\n/g, '\n');
@@ -188,10 +250,9 @@ export function validateStaged(changes, ctx) {
   const list = Array.isArray(changes) ? changes : [];
   if (!list.length) return [];
 
-  const allowedAssets = assetsForDate(
-    (ctx.nextManifest && ctx.nextManifest.entries) || [],
-    date,
-  );
+  const allowedAssets = Array.isArray(ctx.allowedAssets)
+    ? new Set(ctx.allowedAssets.map((p) => String(p).replace(/\\/g, '/')))
+    : assetsForDate((ctx.nextManifest && ctx.nextManifest.entries) || [], date);
   const productsPrefix = `products/${date}/`;
   const seen = new Set();
   let posterAdds = 0;
@@ -349,14 +410,103 @@ function readText(path) {
   }
 }
 
-function stagedChanges() {
-  const raw = runGit(['diff', '--cached', '--name-status', '--no-renames', '-z']);
+function parseNameStatus(raw) {
   const parts = raw.split('\0').filter(Boolean);
   const out = [];
   for (let i = 0; i + 1 < parts.length; i += 2) {
     out.push({ status: parts[i].slice(0, 1).toUpperCase(), path: parts[i + 1] });
   }
   return out;
+}
+
+function stagedChanges() {
+  return parseNameStatus(runGit(['diff', '--cached', '--name-status', '--no-renames', '-z']));
+}
+
+function unstagedChanges() {
+  return parseNameStatus(runGit(['diff', '--name-status', '--no-renames', '-z']));
+}
+
+function untrackedFiles() {
+  return runGit(['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean);
+}
+
+/** 当日页面（归档 + 产品副本）真正引用到的素材。 */
+function referencedAssetsForDate(date) {
+  const compact = compactDate(date);
+  const files = [];
+  const archiveDir = join(ROOT, 'archive');
+  if (existsSync(archiveDir)) {
+    const re = new RegExp(`^poster_${compact}(-\\d+)?\\.html$`);
+    for (const name of readdirSync(archiveDir)) {
+      if (re.test(name)) files.push(join(archiveDir, name));
+    }
+  }
+  const productDir = join(ROOT, 'products', date);
+  if (existsSync(productDir)) {
+    for (const name of readdirSync(productDir)) {
+      if (/\.html$/i.test(name)) files.push(join(productDir, name));
+    }
+  }
+  const refs = new Set();
+  for (const file of files) {
+    let html = '';
+    try {
+      html = readFileSync(file, 'utf8');
+    } catch {
+      continue;
+    }
+    for (const ref of collectAssetRefs(html)) {
+      if (existsSync(join(ROOT, ref))) refs.add(ref);
+    }
+  }
+  return [...refs];
+}
+
+/**
+ * 校验并清理工作区残留。返回 true 表示可以安全提交 / 同步远端。
+ * 任何无法判定为可丢弃的残留都会逐个打印并返回 false（安全失败）。
+ */
+function residualReport(date) {
+  let tracked = [];
+  let untracked = [];
+  try {
+    tracked = unstagedChanges().map((c) => c.path);
+    untracked = untrackedFiles();
+  } catch (e) {
+    console.error('[guard] git 状态读取失败 · ' + e.message);
+    return false;
+  }
+
+  const manifest = readJson('archive/manifest.json');
+  const assets = allowedAssetsForDate(
+    manifest && manifest.entries,
+    date,
+    referencedAssetsForDate(date),
+  );
+  const result = classifyResidual({ tracked, untracked, date, assets: [...assets] });
+
+  for (const path of result.removable) {
+    try {
+      rmSync(join(ROOT, path), { force: true });
+      console.log(`[guard] 已清理可丢弃输出 ${path}`);
+    } catch (e) {
+      console.error(`[guard] ✖ 无法清理 ${path} · ${e.message}`);
+      return false;
+    }
+  }
+  if (result.ok) {
+    console.log('[guard] ✔ 工作区无残留修改');
+    return true;
+  }
+  for (const path of result.blockingTracked) {
+    console.error(`[guard] ✖ 未暂存的改动不在白名单内 ${path}`);
+  }
+  for (const path of result.blockingUntracked) {
+    console.error(`[guard] ✖ 新文件未被白名单覆盖 ${path}`);
+  }
+  console.error('[guard] ✖ 工作区残留未经确认，已安全中止（不会 git add -A / 不会强推）');
+  return false;
 }
 
 function walkFiles(dir, acc = []) {
@@ -384,8 +534,8 @@ function stageWhitelist(date) {
     if (existsSync(join(ROOT, file))) paths.push(file);
   }
   const manifest = readJson('archive/manifest.json');
-  for (const photo of assetsForDate(manifest && manifest.entries, date)) {
-    if (existsSync(join(ROOT, photo))) paths.push(photo);
+  for (const asset of allowedAssetsForDate(manifest && manifest.entries, date, referencedAssetsForDate(date))) {
+    if (existsSync(join(ROOT, asset))) paths.push(asset);
   }
   for (const file of walkFiles(join(ROOT, 'products', date))) {
     if (/\.(html|svg)$/i.test(file)) paths.push(file);
@@ -402,14 +552,20 @@ function stageWhitelist(date) {
 function main() {
   const date = argValue('date') || beijingToday();
   const mode = process.argv.includes('--stage') ? 'stage'
-    : process.argv.includes('--check') ? 'check' : '';
+    : process.argv.includes('--check') ? 'check'
+      : process.argv.includes('--verify-clean') ? 'clean' : '';
   if (!mode) {
-    console.error('[guard] 需要 --stage 或 --check');
+    console.error('[guard] 需要 --stage / --check / --verify-clean');
     process.exit(2);
   }
   if (!isIsoDate(date)) {
     console.error(`[guard] 非法日期 ${date}`);
     process.exit(2);
+  }
+
+  if (mode === 'clean') {
+    if (!residualReport(date)) process.exit(1);
+    return;
   }
 
   let staged = [];
@@ -422,6 +578,7 @@ function main() {
   }
 
   if (!staged.length) {
+    if (!residualReport(date)) process.exit(1);
     console.log('[guard] 没有待提交的日更文件（重复运行或已发布），安全跳过');
     return;
   }
@@ -430,13 +587,27 @@ function main() {
   const nextManifest = readJson('manifest.json');
   const baseIndex = gitShow('HEAD:index.html');
   const nextIndex = readText('index.html');
-  const errors = validateStaged(staged, { date, baseManifest, nextManifest, baseIndex, nextIndex });
+  const allowedAssets = allowedAssetsForDate(
+    (nextManifest && nextManifest.entries) || [],
+    date,
+    referencedAssetsForDate(date),
+  );
+  const errors = validateStaged(staged, {
+    date,
+    baseManifest,
+    nextManifest,
+    baseIndex,
+    nextIndex,
+    allowedAssets: [...allowedAssets],
+  });
 
   if (errors.length) {
     for (const err of errors) console.error('[guard] ✖ ' + err);
     console.error(`[guard] 日更提交已中止 · ${staged.length} 个暂存文件不符合白名单`);
     process.exit(1);
   }
+
+  if (!residualReport(date)) process.exit(1);
   console.log(`[guard] ✔ 日更暂存范围通过 · ${date} · ${staged.length} 个文件`);
 }
 
