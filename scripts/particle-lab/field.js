@@ -140,34 +140,34 @@ export function deriveVisual(form, weather) {
    weather fields below modulate it, and `easeState` converges every value. */
 const MORPH_BASE = Object.freeze({
   clear: Object.freeze({
-    open: 0.96, gather: 0.10, descend: 0.04, vortex: 0.06, diffuse: 0.16,
-    suspend: 0.28, branch: 0.68, fold: 0.30, cavity: 0.48, converge: 0.28,
-    asym: 0.22, sparkle: 0.30, brightness: 1.24, coreGain: 0.40, contrast: 0.32
+    open: 1.00, gather: 0.04, descend: 0.03, vortex: 0.05, diffuse: 0.14,
+    suspend: 0.28, branch: 0.82, fold: 0.24, cavity: 0.56, converge: 0.26,
+    asym: 0.26, sparkle: 0.36, brightness: 1.30, coreGain: 0.42, contrast: 0.34
   }),
   clouds: Object.freeze({
-    open: 0.26, gather: 0.88, descend: 0.14, vortex: 0.16, diffuse: 0.32,
-    suspend: 0.16, branch: 0.26, fold: 0.58, cavity: 0.58, converge: 0.52,
-    asym: 0.18, sparkle: 0.12, brightness: 1.02, coreGain: 0.24, contrast: 0.26
+    open: 0.20, gather: 0.94, descend: 0.12, vortex: 0.14, diffuse: 0.30,
+    suspend: 0.14, branch: 0.24, fold: 0.76, cavity: 0.66, converge: 0.64,
+    asym: 0.18, sparkle: 0.12, brightness: 1.08, coreGain: 0.26, contrast: 0.30
   }),
   rain: Object.freeze({
-    open: 0.40, gather: 0.40, descend: 0.98, vortex: 0.30, diffuse: 0.26,
-    suspend: 0.02, branch: 0.36, fold: 0.38, cavity: 0.32, converge: 0.38,
-    asym: 0.44, sparkle: 0.08, brightness: 1.06, coreGain: 0.22, contrast: 0.34
+    open: 0.34, gather: 0.44, descend: 1.00, vortex: 0.28, diffuse: 0.24,
+    suspend: 0.01, branch: 0.34, fold: 0.44, cavity: 0.30, converge: 0.42,
+    asym: 0.56, sparkle: 0.08, brightness: 1.10, coreGain: 0.22, contrast: 0.38
   }),
   snow: Object.freeze({
-    open: 0.58, gather: 0.46, descend: 0.10, vortex: 0.10, diffuse: 0.44,
-    suspend: 0.98, branch: 0.52, fold: 0.34, cavity: 0.50, converge: 0.36,
-    asym: 0.24, sparkle: 0.98, brightness: 1.18, coreGain: 0.38, contrast: 0.40
+    open: 0.64, gather: 0.42, descend: 0.08, vortex: 0.08, diffuse: 0.44,
+    suspend: 1.00, branch: 0.62, fold: 0.32, cavity: 0.58, converge: 0.34,
+    asym: 0.26, sparkle: 1.00, brightness: 1.22, coreGain: 0.40, contrast: 0.44
   }),
   storm: Object.freeze({
-    open: 0.52, gather: 0.26, descend: 0.55, vortex: 0.98, diffuse: 0.20,
-    suspend: 0.04, branch: 0.82, fold: 0.82, cavity: 0.44, converge: 0.62,
-    asym: 0.92, sparkle: 0.16, brightness: 1.14, coreGain: 0.44, contrast: 0.52
+    open: 0.48, gather: 0.24, descend: 0.52, vortex: 1.00, diffuse: 0.18,
+    suspend: 0.03, branch: 0.92, fold: 0.92, cavity: 0.48, converge: 0.68,
+    asym: 1.00, sparkle: 0.16, brightness: 1.18, coreGain: 0.46, contrast: 0.56
   }),
   fog: Object.freeze({
-    open: 0.80, gather: 0.30, descend: 0.06, vortex: 0.04, diffuse: 0.98,
-    suspend: 0.34, branch: 0.18, fold: 0.18, cavity: 0.22, converge: 0.12,
-    asym: 0.08, sparkle: 0.04, brightness: 0.86, coreGain: 0.10, contrast: 0.10
+    open: 0.52, gather: 0.22, descend: 0.04, vortex: 0.04, diffuse: 1.00,
+    suspend: 0.36, branch: 0.14, fold: 0.16, cavity: 0.24, converge: 0.10,
+    asym: 0.06, sparkle: 0.04, brightness: 0.96, coreGain: 0.10, contrast: 0.10
   })
 });
 

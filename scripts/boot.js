@@ -18,6 +18,12 @@
   var perfToggle = document.getElementById('v4-perf-toggle');
   var perfClose = document.getElementById('v4-perf-close');
   var perfNote = document.getElementById('v4-perf-note');
+  var forecast = document.getElementById('v4-forecast');
+  var forecastToggle = document.getElementById('v4-forecast-toggle');
+  var forecastClose = document.getElementById('v4-forecast-close');
+  var forecastDaysEl = document.getElementById('v4-forecast-days');
+  var forecastRestore = document.getElementById('v4-restore-live');
+  var forecastScope = document.getElementById('v4-forecast-scope');
 
   var el = {
     clock: document.getElementById('v4-clock'),
@@ -52,7 +58,8 @@
     pDpr: document.getElementById('v4-p-dpr'),
     pMode: document.getElementById('v4-p-mode'),
     pGov: document.getElementById('v4-p-gov'),
-    pTier: document.getElementById('v4-perf-tier')
+    pTier: document.getElementById('v4-perf-tier'),
+    indexLive: document.getElementById('v4-index-live')
   };
 
   var reducedMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -62,6 +69,9 @@
   var clockTimer = 0;
   var desiredMode = null;
   var envState = null;
+  var liveEnv = null;
+  var forecastDays = [];
+  var previewIndex = -1;
   var activeTier = null;
   var statsState = null;
   var statusState = 'loading';
@@ -151,16 +161,45 @@
     return !!env && (num(env.temp) != null || num(env.hum) != null || num(env.wind) != null);
   }
 
+  function weatherLabelKey(scope) {
+    if (scope === 'forecast') return 'v4_label_forecast';
+    if (scope === 'archive') return 'v4_label_archive';
+    return 'v4_live_live';
+  }
+
+  function scopeOf(env) {
+    if (!env) return 'default';
+    if (env.scope === 'forecast' || env.scope === 'archive' || env.scope === 'live') return env.scope;
+    return hasWeather(env) ? 'live' : 'default';
+  }
+
   /* ---------------- weather readout ---------------- */
 
   function renderWeather(env) {
-    envState = env || null;
+    var next = env || null;
+    var nextScope = scopeOf(next);
+
+    /* A live update arriving while a forecast is pinned must refresh the
+       forecast strip, not silently replace the chosen day. */
+    if (next && nextScope !== 'forecast') {
+      liveEnv = next;
+      forecastDays = nextScope === 'live' && Array.isArray(next.forecast)
+        ? next.forecast.slice(0, 7)
+        : [];
+      if (previewIndex >= 0 && nextScope === 'live') {
+        renderForecast();
+        return;
+      }
+    }
+
+    envState = next;
     var data = envState || {};
+    var scope = nextScope;
     var temp = num(data.temp);
     var hum = num(data.hum);
     var wind = num(data.wind);
     var dir = num(data.dir);
-    var live = hasWeather(envState);
+    var live = scope === 'live';
     var city = data.city ? String(data.city).toUpperCase() : DEFAULT_CITY;
     var coords = coordText(envState);
     var label = sceneLabel(envState);
@@ -198,11 +237,17 @@
       if (el.humNote) el.humNote.setAttribute('data-i18n', 'v4_fog');
     }
 
-    var liveKey = live ? 'v4_live_live' : 'v4_live_default';
+    var liveKey = scope === 'default' ? 'v4_live_default' : weatherLabelKey(scope);
     boot.setAttribute('data-live', live ? '1' : '0');
+    boot.setAttribute('data-scope', scope);
+    boot.classList.toggle('is-forecast', scope === 'forecast');
     if (el.liveLabel) {
       el.liveLabel.setAttribute('data-i18n', liveKey);
       setText(el.liveLabel, t(liveKey));
+    }
+    if (el.indexLive) {
+      el.indexLive.setAttribute('data-i18n', liveKey);
+      setText(el.indexLive, t(liveKey));
     }
 
     var bits = [city];
@@ -218,13 +263,110 @@
     setText(el.ticker, half + half);
 
     if (engine) engine.setWeather(envState);
+    renderForecast();
+  }
+
+  /* ---------------- seven-day preview ---------------- */
+
+  function shortScene(wx) {
+    var key = SCENES[String(wx || '').toLowerCase()] ? String(wx).toLowerCase() : 'clouds';
+    return t('v4_wx_' + key);
+  }
+
+  function dayLabel(index, date) {
+    if (index === 0) return t('v4_today');
+    var d = new Date(String(date || '') + 'T12:00:00');
+    if (!isFinite(d.getTime())) return String(date || '').slice(5);
+    try {
+      return new Intl.DateTimeFormat(lang() === 'en' ? 'en-GB' : 'zh-CN',
+        { weekday: 'short' }).format(d);
+    } catch (e) {
+      return String(date || '').slice(5);
+    }
+  }
+
+  function degree(value) {
+    return value == null || !isFinite(Number(value)) ? '—' : Math.round(Number(value)) + '°';
+  }
+
+  function renderForecast() {
+    if (!forecastDaysEl) return;
+    forecastDaysEl.textContent = '';
+
+    forecastDays.forEach(function (day, index) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'v4-forecast__day' + (index === previewIndex ? ' is-on' : '');
+      btn.setAttribute('aria-pressed', index === previewIndex ? 'true' : 'false');
+      btn.setAttribute('aria-label', dayLabel(index, day.date) + ' · ' +
+        shortScene(day.wx) + ' · ' + degree(day.hi) + ' / ' + degree(day.lo));
+
+      var name = document.createElement('span');
+      name.textContent = dayLabel(index, day.date);
+      var temp = document.createElement('b');
+      temp.textContent = degree(day.hi);
+      var meta = document.createElement('small');
+      meta.textContent = shortScene(day.wx) + ' · ' + degree(day.lo);
+      btn.appendChild(name);
+      btn.appendChild(temp);
+      btn.appendChild(meta);
+      btn.addEventListener('click', function () { selectForecast(index); });
+      forecastDaysEl.appendChild(btn);
+    });
+
+    if (forecastToggle) {
+      forecastToggle.disabled = forecastDays.length === 0;
+      forecastToggle.setAttribute('aria-expanded', forecast && !forecast.hidden ? 'true' : 'false');
+    }
+    if (forecastRestore) forecastRestore.hidden = previewIndex < 0;
+    if (forecastScope) {
+      setText(forecastScope, previewIndex >= 0 && forecastDays[previewIndex]
+        ? t('v4_label_forecast') + ' · ' + forecastDays[previewIndex].date
+        : t('v4_forecast_scope'));
+      forecastScope.removeAttribute('data-i18n');
+    }
+  }
+
+  function setForecastOpen(open) {
+    if (!forecast) return;
+    if (open && !forecastDays.length) return;
+    forecast.hidden = !open;
+    if (forecastToggle) forecastToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function selectForecast(index) {
+    var day = forecastDays[index];
+    if (!day) return;
+    previewIndex = index;
+    var base = liveEnv || envState || {};
+    var env = Object.assign({}, base, {
+      temp: day.hi != null ? day.hi : base.temp,
+      hi: day.hi,
+      lo: day.lo,
+      code: day.code,
+      wx: day.wx,
+      cond: shortScene(day.wx),
+      precip: day.precip,
+      wind: day.wind != null ? day.wind : base.wind,
+      forecastDate: day.date,
+      scope: 'forecast'
+    });
+    renderWeather(env);
+    setForecastOpen(true);
+  }
+
+  function restoreLive() {
+    if (!liveEnv) return;
+    previewIndex = -1;
+    renderWeather(liveEnv);
+    setForecastOpen(false);
   }
 
   /* ---------------- engine / quality status ---------------- */
 
   function engineLabel() {
     if (statusState === 'live') {
-      var n = activeTier && activeTier.particles;
+      var n = activeTier && (activeTier.count || activeTier.particles);
       if (!n && statsState) n = statsState.particles;
       return 'WEBGL2' + (n ? ' · ' + formatK(n) : ' · LIVE');
     }
@@ -390,7 +532,11 @@
       return;
     }
 
-    import(new URL('scripts/v4/engine.js?v=469', document.baseURI).href).then(function (mod) {
+    /* V4.6.8 remains a one-query fallback for comparison and rollback:
+       ?engine=v468 loads the original liquid installation untouched. */
+    var legacy = /(?:[?&])engine=v468(?:[&#]|$)/.test(window.location.search);
+    var modulePath = legacy ? 'scripts/v4/engine.js?v=469' : 'scripts/particle-lab/cover.js?v=604';
+    import(new URL(modulePath, document.baseURI).href).then(function (mod) {
       var Engine = mod.WeatherEngine || mod.default;
       if (typeof Engine !== 'function') throw new Error('ENGINE_EXPORT_MISSING');
 
@@ -530,12 +676,28 @@
 
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape') return;
+      if (forecast && !forecast.hidden) {
+        setForecastOpen(false);
+        return;
+      }
       if (perf && !perf.hidden) {
         setPerf(false);
         return;
       }
       if (visible) enterSite();
     });
+
+    if (forecastToggle) {
+      forecastToggle.addEventListener('click', function () {
+        setForecastOpen(!!(forecast && forecast.hidden));
+      });
+    }
+    if (forecastClose) {
+      forecastClose.addEventListener('click', function () { setForecastOpen(false); });
+    }
+    if (forecastRestore) {
+      forecastRestore.addEventListener('click', restoreLive);
+    }
 
     if (perfToggle) {
       perfToggle.addEventListener('click', function () {
@@ -594,6 +756,9 @@
     window.addEventListener('pagehide', function () {
       if (engine) engine.stop();
     });
+    window.addEventListener('pageshow', function (ev) {
+      if (ev.persisted && engine && visible && !document.hidden) engine.setActive(true);
+    });
 
     if (reducedMQ.addEventListener) {
       reducedMQ.addEventListener('change', function (ev) {
@@ -647,8 +812,8 @@
     if (!engine || !engineReady) return;
     if (hidden) {
       engine.setActive(false);
-    } else if (!visible) {
-      engine.setActive(true);
+    } else if (!document.hidden) {
+      engine.setActive(visible);
     }
   });
 

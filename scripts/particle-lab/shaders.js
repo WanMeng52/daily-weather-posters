@@ -218,7 +218,7 @@ void main() {
 
   /* Folded sheet: a two-lobe crease reads as an intersecting surface. */
   float foldWave = sin(2.0 * th + TAU * u * 1.7 + cw * flow * 0.5);
-  surf += rdir * foldWave * uFold * 0.14;
+  surf += rdir * foldWave * uFold * 0.19;
 
   /* Organic branches: three arms that grow, drift and retract with height. */
   float armPhase = 3.0 * th + TAU * u * 1.15 + cw * 0.22 * flow;
@@ -233,42 +233,49 @@ void main() {
   surf -= rdir * uConverge * ridge * 0.085;
 
   /* Clear opens the field, cloud gathers it, fog lets it diffuse. */
-  surf.xz *= 1.0 + 0.24 * uOpen - 0.18 * uGather + 0.10 * uDiffuse;
-  surf.y *= 1.0 + 0.08 * uOpen - 0.10 * uGather;
+  surf.xz *= 1.0 + 0.34 * uOpen - 0.30 * uGather + 0.26 * uDiffuse;
+  surf.y *= 1.0 + 0.28 * uOpen - 0.26 * uGather - 0.20 * uDiffuse
+          - 0.12 * uSuspend + 0.06 * uDescend;
+  /* Clear lifts the upper crown into an open, asymmetrical arch. */
+  surf.y += uOpen * 0.22 * smoothstep(0.42, 1.0, u) * (0.65 + 0.35 * sin(cw * 1.3 + 0.6));
 
   /* Rain: the lower half splits into two falling, downward-stretched streams. */
   float lower = 1.0 - smoothstep(0.0, 0.68, u);
-  surf += rdir * uDescend * lower * (0.08 + 0.14 * cos(2.0 * th + 0.8));
-  surf.y -= uDescend * (0.16 + 0.24 * lower)
+  surf += rdir * uDescend * lower * (0.14 + 0.34 * cos(2.0 * th + 0.8));
+  surf.y -= uDescend * (0.26 + 0.44 * lower + 0.18 * u)
           * (0.55 + 0.45 * sin(uTime * 0.8 + aSeed * 13.0));
 
   /* Wind vortex: a directional spin plus lateral shear, not a colour shift. */
   vec2 windDir = normalize(uSwirlDir + vec2(0.0001));
-  float spin = uVortex * (0.30 + 0.85 * u)
+  float spin = uVortex * (0.38 + 1.00 * u)
              * (0.85 + 0.15 * sin(uTime * 0.27));
   float ca = cos(spin);
   float sa = sin(spin);
   surf.xz = mat2(ca, -sa, sa, ca) * surf.xz;
-  surf.xz += windDir * uVortex * 0.16 * sin(TAU * u + uTime * 0.35);
+  surf.xz += windDir * uVortex * 0.36 * sin(TAU * u + uTime * 0.35);
+  /* Storm leans the axis sideways instead of only spinning a vertical column. */
+  surf.x += windDir.x * uVortex * 0.52 * (u - 0.5);
+  surf.z += windDir.y * uVortex * 0.52 * (u - 0.5);
+  surf.y += uVortex * 0.24 * cos(TAU * u * 1.15 + cw * 0.3);
 
   /* Snow suspends the field; fog adds a slow volumetric drift. */
-  surf.y += uSuspend * 0.14 * sin(uTime * 0.55 + aSeed * 17.0 + u * 5.0);
+  surf.y += uSuspend * 0.18 * sin(uTime * 0.55 + aSeed * 17.0 + u * 5.0);
   /* Sixfold crystal facets: only snow's high suspend term makes them read. */
   float facets = pow(max(0.0, cos(6.0 * th + TAU * u * 5.0 + cw * 0.2)), 24.0);
-  surf += rdir * uSuspend * facets * 0.07;
+  surf += rdir * uSuspend * facets * 0.26;
+  surf.y += uSuspend * 0.12 * sin(TAU * u * 4.0 + cw * 0.8) * (0.4 + 0.6 * facets);
   surf += fieldNoise(surf * 0.62 + vec3(0.0, uTime * 0.09, 0.0))
-        * uDiffuse * 0.18 * (0.4 + 0.6 * aSeed);
-  surf.y *= 1.0 - 0.12 * uDiffuse;
+        * uDiffuse * 0.32 * (0.4 + 0.6 * aSeed);
 
   /* Storm asymmetry: one flank pushes wider than the other. */
-  surf.x += uAsym * 0.12 * sin(TAU * u * 1.35 + cw * 0.5 + 0.8);
-  surf.z += uAsym * 0.08 * cos(TAU * u * 0.95 - cw * 0.4);
+  surf.x += uAsym * 0.16 * sin(TAU * u * 1.35 + cw * 0.5 + 0.8);
+  surf.z += uAsym * 0.11 * cos(TAU * u * 0.95 - cw * 0.4);
 
   /* The whole axis drifts, so the silhouette is an S-curve rather than a
      straight column. Clear weather keeps this almost imperceptible. */
   float axisBend = uAsym * sin(TAU * u * 0.9 + cw * 0.35 + 0.6);
-  surf.x += axisBend * 0.24;
-  surf.z += uAsym * 0.16 * cos(TAU * u * 0.72 + 1.1);
+  surf.x += axisBend * 0.30;
+  surf.z += uAsym * 0.20 * cos(TAU * u * 0.72 + 1.1);
 
   vec3 tq = surf * 1.05 + vec3(0.0, uTime * 0.22, 0.0) + curMix * vec3(5.1, 2.3, 7.7);
   vec3 turb = fieldNoise(tq);

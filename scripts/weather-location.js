@@ -184,7 +184,61 @@
       + '?latitude=' + c.lat + '&longitude=' + c.lon
       + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,'
       + 'wind_speed_10m,wind_direction_10m,cloud_cover,precipitation,weather_code'
-      + '&hourly=temperature_2m&forecast_days=2&timezone=auto';
+      + '&hourly=temperature_2m'
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,'
+      + 'precipitation_probability_max,wind_speed_10m_max'
+      + '&forecast_days=7&timezone=auto';
+  }
+
+  /* WMO 天气代码 → V4.6.8 / 粒子场共用的六种天气。 */
+  function wxOf(code) {
+    if (code == null || code === '') return 'clouds';
+    var c = Number(code);
+    if (!isFinite(c)) return 'clouds';
+    if (c === 0) return 'clear';
+    if (c <= 3) return 'clouds';
+    if (c === 45 || c === 48) return 'fog';
+    if (c >= 51 && c <= 67) return 'rain';
+    if (c >= 71 && c <= 77) return 'snow';
+    if (c >= 80 && c <= 82) return 'rain';
+    if (c >= 85 && c <= 86) return 'snow';
+    if (c >= 95) return 'storm';
+    return 'clouds';
+  }
+
+  /* Open-Meteo daily → 与 current 同构的七日预览（访客实时坐标）。 */
+  function finiteOrNull(value) {
+    if (value == null || value === '') return null;
+    var n = Number(value);
+    return isFinite(n) ? n : null;
+  }
+
+  function mapDailyForecast(json) {
+    var d = (json && json.daily) || {};
+    var dates = d.time || [];
+    var codes = d.weather_code || [];
+    var highs = d.temperature_2m_max || [];
+    var lows = d.temperature_2m_min || [];
+    var pops = d.precipitation_probability_max || [];
+    var winds = d.wind_speed_10m_max || [];
+    var out = [];
+    for (var i = 0; i < dates.length && i < 7; i++) {
+      if (!dates[i]) continue;
+      var code = finiteOrNull(codes[i]);
+      var hi = finiteOrNull(highs[i]);
+      var lo = finiteOrNull(lows[i]);
+      out.push({
+        date: String(dates[i]),
+        code: code,
+        wx: wxOf(code),
+        hi: hi,
+        lo: lo,
+        temp: hi,
+        precip: finiteOrNull(pops[i]),
+        wind: finiteOrNull(winds[i])
+      });
+    }
+    return out;
   }
 
   function searchUrl(query) {
@@ -251,6 +305,8 @@
     displayName: displayName,
     tabName: tabName,
     weatherUrl: weatherUrl,
+    wxOf: wxOf,
+    mapDailyForecast: mapDailyForecast,
     searchUrl: searchUrl,
     reverseUrl: reverseUrl,
     mapSearch: mapSearch,

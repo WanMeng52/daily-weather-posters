@@ -40,11 +40,19 @@
   }
 
   function wxOf(code) {
-    if (code == null) return 'clear';
-    if (code >= 95) return 'storm';
-    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';
-    if (code === 0 || code === 1) return 'clear';
-    return 'cloudy';
+    var W = window.HJ_WEATHER;
+    if (W && typeof W.wxOf === 'function') return W.wxOf(code);
+    var c = Number(code);
+    if (!isFinite(c)) return 'clouds';
+    if (c === 0) return 'clear';
+    if (c <= 3) return 'clouds';
+    if (c === 45 || c === 48) return 'fog';
+    if (c >= 51 && c <= 67) return 'rain';
+    if (c >= 71 && c <= 77) return 'snow';
+    if (c >= 80 && c <= 82) return 'rain';
+    if (c >= 85 && c <= 86) return 'snow';
+    if (c >= 95) return 'storm';
+    return 'clouds';
   }
 
   function condOf(code) {
@@ -207,7 +215,11 @@
     if (!t) t = setInterval(tick, 1000);
     fetch(new URL('environment.json', root).href, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (env) { if (!window.HJ_VISITOR) applyEnvironment(env); })
+      .then(function (env) {
+        if (window.HJ_VISITOR || !env) return;
+        env.scope = 'archive';
+        applyEnvironment(env);
+      })
       .catch(function () { if (!window.HJ_VISITOR) fallbackEnvironment(); });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden && t) { clearInterval(t); t = null; }
@@ -446,7 +458,9 @@
     return 'https://api.open-meteo.com/v1/forecast?latitude=' + city.lat +
       '&longitude=' + city.lon +
       '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation,weather_code' +
-      '&hourly=temperature_2m&forecast_days=2&timezone=auto';
+      '&hourly=temperature_2m' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max' +
+      '&forecast_days=7&timezone=auto';
   }
 
   function refreshCityWeather(city) {
@@ -467,6 +481,10 @@
             return Math.round(v * 10) / 10;
           });
         }
+        var daily = [];
+        if (W && typeof W.mapDailyForecast === 'function') {
+          try { daily = W.mapDailyForecast(w); } catch (e) { daily = []; }
+        }
         return {
           wx: wxOf(cur.weather_code),
           code: cur.weather_code,
@@ -484,6 +502,8 @@
           lon: c.lon,
           timezone: (w && w.timezone) || c.tz || 'Asia/Shanghai',
           hourly: hourly,
+          forecast: daily,
+          scope: 'live',
           source: 'open-meteo'
         };
       })

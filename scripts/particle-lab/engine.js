@@ -502,7 +502,14 @@ export class ParticleEngine {
       }
     };
     this._bind(document, 'visibilitychange', this._onVisibility);
-    this._bind(window, 'pagehide', () => this.dispose());
+    this._bind(window, 'pagehide', (event) => {
+      /* Entering the back/forward cache must not destroy the GPU context. */
+      if (event && event.persisted) {
+        this._stop();
+        return;
+      }
+      this.dispose();
+    });
 
     if (typeof window !== 'undefined' && window.matchMedia) {
       this._motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
