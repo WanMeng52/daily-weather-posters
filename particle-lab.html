@@ -5,22 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#04070a">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="HJ.FORM V4.9a ATMOSPHERIC FIELD：以 V4.6.8 时变流体为母体的 GPU 粒子气象雕塑原型。">
-  <title>ATMOSPHERIC FIELD · HJ.FORM V4.9a</title>
+  <meta name="description" content="HJ.FORM V4.9b ATMOSPHERIC FIELD：以 V4.6.8 时变流体为母体的多形态 GPU 粒子气象雕塑原型。">
+  <title>ATMOSPHERIC FIELD · HJ.FORM V4.9b</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
-  <link rel="stylesheet" href="styles/particle-lab.css?v=49a">
+  <link rel="stylesheet" href="styles/particle-lab.css?v=49b">
 </head>
 <body>
   <div class="pl-shell">
     <div class="pl-backdrop" aria-hidden="true"></div>
-    <canvas id="field-canvas" class="pl-canvas" aria-label="气象粒子雕塑：三股时变流体沿呼吸中心线流动"></canvas>
+    <canvas id="field-canvas" class="pl-canvas" aria-label="气象粒子雕塑：多形态连续变形，三股时变流体沿呼吸中心线流动"></canvas>
     <div class="pl-grid" aria-hidden="true"></div>
     <div class="pl-vignette" aria-hidden="true"></div>
 
     <header class="pl-head">
       <a class="pl-brand" href="index.html" aria-label="返回 HJ.FORM 首页">HJ<span>.</span>FORM</a>
-      <p class="pl-kicker">V4.9a · ATMOSPHERIC FIELD <span>/</span> PARTICLE SCULPTURE</p>
+      <p class="pl-kicker">V4.9b · ATMOSPHERIC FIELD <span>/</span> PARTICLE SCULPTURE</p>
       <div class="pl-head-actions">
         <button id="hud-toggle" class="pl-ghost" type="button" aria-pressed="true" aria-label="切换遥测面板">
           <span id="hud-label">HUD ON</span>
@@ -37,8 +37,8 @@
           <span class="pl-title-outline">FIELD</span>
         </h1>
         <p class="pl-lede">
-          三股时变流体被拆成数万枚光点。它们沿原有呼吸中心线漂移，
-          在变截面里聚散，再被实时天气重新拧紧、拉长或压低。
+          三股时变流体被拆成数万枚光点，再沿同一采样域连续变形。
+          晴日舒展，阴云聚合，雨下沉分流，风与雾改变空间结构，雪悬浮成晶体。
         </p>
         <ul class="pl-hints" aria-label="交互说明">
           <li><b>MOVE</b> 局部扰动</li>
@@ -98,10 +98,13 @@
       <div class="pl-deck-row">
         <div class="pl-deck-block">
           <span class="pl-label">WEATHER FRONT</span>
-          <div class="pl-seg" role="group" aria-label="天气预览">
+          <div class="pl-seg pl-weather-seg" role="group" aria-label="天气预览">
             <button type="button" data-weather="clear" data-needs-engine aria-pressed="false" disabled>晴 <span>CLEAR</span></button>
             <button type="button" data-weather="clouds" class="is-active" data-needs-engine aria-pressed="true" disabled>阴 <span>CLOUD</span></button>
             <button type="button" data-weather="rain" data-needs-engine aria-pressed="false" disabled>雨 <span>RAIN</span></button>
+            <button type="button" data-weather="snow" data-needs-engine aria-pressed="false" disabled>雪 <span>SNOW</span></button>
+            <button type="button" data-weather="storm" data-needs-engine aria-pressed="false" disabled>暴风 <span>STORM</span></button>
+            <button type="button" data-weather="fog" data-needs-engine aria-pressed="false" disabled>雾 <span>FOG</span></button>
             <button type="button" data-weather="live" data-needs-engine aria-pressed="false" disabled>实时 <span>LIVE</span></button>
           </div>
         </div>
@@ -131,7 +134,7 @@
       <div class="pl-loader-mark">HJ<span>.</span>FORM</div>
       <div class="pl-loader-line" aria-hidden="true"><i></i></div>
       <p>BUILDING ATMOSPHERIC FIELD</p>
-      <small>V4.6.8 BODY · V4.9a PARTICLES</small>
+      <small>V4.6.8 BODY · V4.9b MORPH FIELD</small>
     </div>
 
     <div id="pl-fallback" class="pl-fallback" hidden>
@@ -150,6 +153,6 @@
     </noscript>
   </div>
 
-  <script type="module" src="scripts/particle-lab/page.js?v=49a"></script>
+  <script type="module" src="scripts/particle-lab/page.js?v=49b"></script>
 </body>
 </html>

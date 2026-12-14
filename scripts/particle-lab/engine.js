@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HJ.FORM V4.9a · ATMOSPHERIC FIELD — engine
+   HJ.FORM V4.9b · ATMOSPHERIC FIELD — engine
    --------------------------------------------------------------------------
    One THREE.Points, one additive draw call, one GPU vertex program. There is
    no per-frame CPU loop over particles: the V4.6.8 body is evaluated in the
@@ -184,6 +184,23 @@ export class ParticleEngine {
       uHeave: { value: new THREE.Vector3() },
       uFlowDir: { value: new THREE.Vector3() },
 
+      uOpen: { value: 0 },
+      uGather: { value: 0 },
+      uDescend: { value: 0 },
+      uVortex: { value: 0 },
+      uDiffuse: { value: 0 },
+      uSuspend: { value: 0 },
+      uBranch: { value: 0 },
+      uFold: { value: 0 },
+      uCavity: { value: 0 },
+      uConverge: { value: 0 },
+      uAsym: { value: 0 },
+      uSparkle: { value: 0 },
+      uBrightness: { value: 1 },
+      uCoreGain: { value: 0 },
+      uContrast: { value: 0 },
+      uSwirlDir: { value: new THREE.Vector2(0, -1) },
+
       uPixelRatio: { value: 1 },
       uDensity: { value: this.currentState.visual.density },
       uTurbulence: { value: this.currentState.visual.turbulence },
@@ -227,6 +244,7 @@ export class ParticleEngine {
 
     this._applyBodyUniforms(this.currentState);
     this._applyVisualUniforms(this.currentState.visual);
+    this._applyMorphUniforms(this.currentState);
     this._bindEvents();
     this._resize();
     this._applyQuality();
@@ -321,6 +339,27 @@ export class ParticleEngine {
     this.uniforms.uWarm.value = visual.warm;
   }
 
+  _applyMorphUniforms(state) {
+    if (!state || !state.morph || !this.uniforms) return;
+    const m = state.morph;
+    this.uniforms.uOpen.value = m.open;
+    this.uniforms.uGather.value = m.gather;
+    this.uniforms.uDescend.value = m.descend;
+    this.uniforms.uVortex.value = m.vortex;
+    this.uniforms.uDiffuse.value = m.diffuse;
+    this.uniforms.uSuspend.value = m.suspend;
+    this.uniforms.uBranch.value = m.branch;
+    this.uniforms.uFold.value = m.fold;
+    this.uniforms.uCavity.value = m.cavity;
+    this.uniforms.uConverge.value = m.converge;
+    this.uniforms.uAsym.value = m.asym;
+    this.uniforms.uSparkle.value = m.sparkle;
+    this.uniforms.uBrightness.value = m.brightness;
+    this.uniforms.uCoreGain.value = m.coreGain;
+    this.uniforms.uContrast.value = m.contrast;
+    this.uniforms.uSwirlDir.value.set(m.swirlX, m.swirlZ);
+  }
+
   /* ---------------------------------------------------------------- public */
 
   setWeather(env) {
@@ -332,6 +371,7 @@ export class ParticleEngine {
     }
     this._applyBodyUniforms(this.currentState);
     this._applyVisualUniforms(this.currentState.visual);
+    this._applyMorphUniforms(this.currentState);
     this.options.onWeather && this.options.onWeather(target);
     this._requestRender();
   }
@@ -677,6 +717,7 @@ export class ParticleEngine {
 
     this._applyBodyUniforms(this.currentState);
     this._applyVisualUniforms(this.currentState.visual);
+    this._applyMorphUniforms(this.currentState);
 
     const dk = 1 - Math.exp(-7 * step);
     this.deconstruct += (this._deconstructTarget - this.deconstruct) * dk;

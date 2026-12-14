@@ -1,11 +1,16 @@
 /* ==========================================================================
-   HJ.FORM V4.9a · ATMOSPHERIC FIELD — GLSL
+   HJ.FORM V4.9b · ATMOSPHERIC FIELD — GLSL
    --------------------------------------------------------------------------
    The vertex shader below is a particle rendering of the V4.6.8 fluid body.
    `centerPath` and the elliptical section are a direct GLSL port of
    scripts/v4/form.js (fluidCentreline / fluidSection) and
    scripts/v4/shaders.js (fluidVert); the V4.6.8 implementation stays the
    source of truth and is never modified by this lab.
+
+   V4.9b adds a second, uniform-driven morphology layer on top of that body:
+   open / gather / descend / vortex / diffuse / suspend / branch / fold /
+   cavity / converge / asymmetry. Every weather front deforms the same
+   sampled domain; no particle system is rebuilt.
 
    The particle layer adds only what a point cloud needs:
    · u drift along the existing surface (with per-particle speed),
@@ -46,6 +51,23 @@ uniform vec3 uCycPhase;
 uniform vec3 uBreath;
 uniform vec3 uHeave;
 uniform vec3 uFlowDir;
+
+uniform float uOpen;
+uniform float uGather;
+uniform float uDescend;
+uniform float uVortex;
+uniform float uDiffuse;
+uniform float uSuspend;
+uniform float uBranch;
+uniform float uFold;
+uniform float uCavity;
+uniform float uConverge;
+uniform float uAsym;
+uniform float uSparkle;
+uniform float uBrightness;
+uniform float uCoreGain;
+uniform float uContrast;
+uniform vec2 uSwirlDir;
 
 uniform float uPixelRatio;
 uniform float uDensity;
@@ -182,6 +204,72 @@ void main() {
   /* aRad = 1 is the skin; <1 fills the volume; >1 is the atmospheric fringe. */
   vec3 surf = p0 + Nv * (rx * ct * aRad) + Bv * (rsec * st * aRad);
 
+  /* ---------------------------------------------------------------
+     V4.9b · ONE CONTINUOUS MORPH FIELD
+     The V4.6.8 body above is the mother surface. Every line below is a
+     uniform-driven deformation of that same sampled domain, so a weather
+     change bends the sculpture instead of swapping particle systems.
+     --------------------------------------------------------------- */
+  vec3 rdir = normalize(vec3(surf.x, 0.0, surf.z) + vec3(0.0001));
+  float inner = 1.0 - smoothstep(0.10, 0.62, aRad);
+
+  /* Hollow the core: interior samples move outward, leaving a real cavity. */
+  surf += rdir * inner * uCavity * 0.28;
+
+  /* Folded sheet: a two-lobe crease reads as an intersecting surface. */
+  float foldWave = sin(2.0 * th + TAU * u * 1.7 + cw * flow * 0.5);
+  surf += rdir * foldWave * uFold * 0.14;
+
+  /* Organic branches: three arms that grow, drift and retract with height. */
+  float armPhase = 3.0 * th + TAU * u * 1.15 + cw * 0.22 * flow;
+  float arm = pow(max(0.0, cos(armPhase)), 6.0);
+  float armEnv = smoothstep(0.08, 0.30, u) * (1.0 - smoothstep(0.62, 0.92, u))
+               * max(0.0, 0.30 + 0.70 * sin(TAU * u * 2.4 + 1.1));
+  surf += rdir * uBranch * arm * armEnv * 0.58;
+  surf.y += uBranch * arm * armEnv * 0.11 * sin(TAU * u * 3.0 + cw * 0.3);
+
+  /* Local convergence: three travelling ridges pull nearby particles in. */
+  float ridge = pow(max(0.0, cos(3.0 * th + TAU * u * 2.0 + cw * 0.35)), 10.0);
+  surf -= rdir * uConverge * ridge * 0.085;
+
+  /* Clear opens the field, cloud gathers it, fog lets it diffuse. */
+  surf.xz *= 1.0 + 0.24 * uOpen - 0.18 * uGather + 0.10 * uDiffuse;
+  surf.y *= 1.0 + 0.08 * uOpen - 0.10 * uGather;
+
+  /* Rain: the lower half splits into two falling, downward-stretched streams. */
+  float lower = 1.0 - smoothstep(0.0, 0.68, u);
+  surf += rdir * uDescend * lower * (0.08 + 0.14 * cos(2.0 * th + 0.8));
+  surf.y -= uDescend * (0.16 + 0.24 * lower)
+          * (0.55 + 0.45 * sin(uTime * 0.8 + aSeed * 13.0));
+
+  /* Wind vortex: a directional spin plus lateral shear, not a colour shift. */
+  vec2 windDir = normalize(uSwirlDir + vec2(0.0001));
+  float spin = uVortex * (0.30 + 0.85 * u)
+             * (0.85 + 0.15 * sin(uTime * 0.27));
+  float ca = cos(spin);
+  float sa = sin(spin);
+  surf.xz = mat2(ca, -sa, sa, ca) * surf.xz;
+  surf.xz += windDir * uVortex * 0.16 * sin(TAU * u + uTime * 0.35);
+
+  /* Snow suspends the field; fog adds a slow volumetric drift. */
+  surf.y += uSuspend * 0.14 * sin(uTime * 0.55 + aSeed * 17.0 + u * 5.0);
+  /* Sixfold crystal facets: only snow's high suspend term makes them read. */
+  float facets = pow(max(0.0, cos(6.0 * th + TAU * u * 5.0 + cw * 0.2)), 24.0);
+  surf += rdir * uSuspend * facets * 0.07;
+  surf += fieldNoise(surf * 0.62 + vec3(0.0, uTime * 0.09, 0.0))
+        * uDiffuse * 0.18 * (0.4 + 0.6 * aSeed);
+  surf.y *= 1.0 - 0.12 * uDiffuse;
+
+  /* Storm asymmetry: one flank pushes wider than the other. */
+  surf.x += uAsym * 0.12 * sin(TAU * u * 1.35 + cw * 0.5 + 0.8);
+  surf.z += uAsym * 0.08 * cos(TAU * u * 0.95 - cw * 0.4);
+
+  /* The whole axis drifts, so the silhouette is an S-curve rather than a
+     straight column. Clear weather keeps this almost imperceptible. */
+  float axisBend = uAsym * sin(TAU * u * 0.9 + cw * 0.35 + 0.6);
+  surf.x += axisBend * 0.24;
+  surf.z += uAsym * 0.16 * cos(TAU * u * 0.72 + 1.1);
+
   vec3 tq = surf * 1.05 + vec3(0.0, uTime * 0.22, 0.0) + curMix * vec3(5.1, 2.3, 7.7);
   vec3 turb = fieldNoise(tq);
   float noiseAmp = uTurbulence * (0.09 + 0.17 * aSeed);
@@ -219,27 +307,36 @@ void main() {
   float fringe = mix(1.0, 0.52, smoothstep(1.0, 1.78, aRad));
 
   float size = uSize * aSize * (0.62 + 0.52 * aSeed) * edgeFade * keep;
+  size *= 1.0 + 0.10 * uOpen + 0.18 * uDiffuse + 0.10 * uSuspend - 0.06 * uGather;
   size *= 1.0 - 0.18 * uDeconstruct;
-  gl_PointSize = clamp(size * uPixelRatio * (18.0 / max(2.0, depth)), 0.0, 9.0);
+  gl_PointSize = clamp(size * uPixelRatio * (18.0 / max(2.0, depth)), 0.0, 10.0);
   gl_Position = projectionMatrix * mv;
 
   float near = 1.0 - smoothstep(5.5, 11.0, depth);
   float depthFade = mix(0.55, 1.0, near);
+  float layer = mix(0.78, 1.10, smoothstep(0.10, 1.0, aRad));
+  layer = mix(1.0, layer, 0.70 + 0.30 * uContrast);
+  float ridgeGlow = 1.0 + 0.35 * uConverge * ridge;
 
   vAlpha = uOpacity * keep * edgeFade * fringe
-         * (0.34 + 0.56 * aSeed) * (1.0 - 0.30 * uDeconstruct);
+         * (0.34 + 0.56 * aSeed) * layer * ridgeGlow
+         * (1.0 - 0.30 * uDeconstruct);
 
   vec3 base = mix(uColorEdge, uColorCore, pow(aSeed, 1.45));
   base = mix(base, uColorWarm, uWarm * 0.10);
   float glint = 0.82 + 0.18 * sin(uTime * 0.55 + aSeed * 43.0);
-  vec3 col = base * glint;
+  float crystal = pow(max(0.0, sin(uTime * 1.6 + aSeed * 97.0 + aU * 23.0)), 16.0);
+  vec3 col = base * glint * uBrightness;
+  col += uColorCore * crystal * uSparkle * 0.45;
 
   float accentRoll = fract(aSeed * 71.13 + 0.11);
   float accentMask = step(0.984, accentRoll) * uAccent;
   col = mix(col, uColorAccent, accentMask * 0.70);
 
   /* A little more light at the heart of a current, never a global glow. */
-  col *= 1.0 + 0.16 * (1.0 - smoothstep(0.0, 1.0, aRad));
+  col *= 1.0 + 0.16 * (1.0 - smoothstep(0.0, 1.0, aRad))
+       + uCoreGain * 0.22 * (1.0 - smoothstep(0.0, 0.85, aRad));
+  col *= mix(1.0, 0.86 + 0.20 * uContrast, smoothstep(6.0, 12.0, depth));
 
   vColor = col * depthFade;
   vDepth = depth;

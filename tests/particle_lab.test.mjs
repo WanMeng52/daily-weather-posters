@@ -10,6 +10,7 @@ import {
   normalizeWeather,
   wxOf,
   buildFieldState,
+  deriveMorph,
   easeState,
   stateDelta,
   buildParticleData,
@@ -66,6 +67,48 @@ test('weather presets map through the V4.6.8 structural vector', () => {
   assert.ok(rain.visual.turbulence > clouds.visual.turbulence, 'rain must disturb more than cloud');
   assert.ok(clouds.visual.turbulence > clear.visual.turbulence, 'cloud must disturb more than clear');
   assert.ok(rain.visual.density >= clouds.visual.density, 'rain must carry at least cloud density');
+});
+
+test('V4.9b maps six weather types to distinct continuous morphologies', () => {
+  const keys = ['clear', 'clouds', 'rain', 'snow', 'storm', 'fog'];
+  const states = {};
+  for (const key of keys) states[key] = buildFieldState(presetWeather(key));
+
+  for (const key of keys) {
+    const m = states[key].morph;
+    assert.ok(m, key + ' must publish a morph target');
+    for (const field of ['open', 'gather', 'descend', 'vortex', 'diffuse', 'suspend', 'branch', 'fold', 'cavity', 'converge', 'asym', 'sparkle']) {
+      assert.ok(Number.isFinite(m[field]), key + '.' + field + ' must be finite');
+      assert.ok(m[field] >= 0 && m[field] <= 1, key + '.' + field + ' must stay normalized');
+    }
+    assert.ok(Number.isFinite(m.brightness) && m.brightness >= 0.75 && m.brightness <= 1.32);
+    assert.ok(Number.isFinite(m.swirlX) && Number.isFinite(m.swirlZ));
+  }
+
+  assert.ok(states.clear.morph.open > states.clouds.morph.open, 'clear must open the field');
+  assert.ok(states.clouds.morph.gather > states.clear.morph.gather, 'cloud must gather the field');
+  assert.ok(states.rain.morph.descend > states.clouds.morph.descend, 'rain must descend');
+  assert.ok(states.rain.morph.descend > 0.9, 'rain must strongly stretch downward');
+  assert.ok(states.storm.morph.vortex > states.rain.morph.vortex, 'storm must add directional vortex');
+  assert.ok(states.storm.morph.vortex > 0.9, 'storm vortex must be dominant');
+  assert.ok(states.fog.morph.diffuse > states.clouds.morph.diffuse, 'fog must diffuse');
+  assert.ok(states.fog.morph.diffuse > 0.9, 'fog diffusion must be dominant');
+  assert.ok(states.snow.morph.suspend > states.rain.morph.suspend, 'snow must suspend');
+  assert.ok(states.snow.morph.suspend > 0.9, 'snow suspension must be dominant');
+  assert.ok(Math.hypot(states.storm.morph.swirlX, states.storm.morph.swirlZ) > 0.5, 'storm must carry a wind direction');
+
+  const direct = deriveMorph(states.clear.form, states.clear.weather);
+  assert.deepEqual(direct, states.clear.morph, 'deriveMorph must be pure and deterministic');
+});
+
+test('morph target eases in the same continuous transition as the body', () => {
+  const clear = buildFieldState(presetWeather('clear'));
+  const storm = buildFieldState(presetWeather('storm'));
+  const mid = easeState(clear, storm, 1 / 30, 1.7);
+  assert.ok(mid.morph, 'transition must carry a morph state');
+  assert.ok(mid.morph.vortex > clear.morph.vortex && mid.morph.vortex < storm.morph.vortex);
+  assert.ok(mid.morph.open < clear.morph.open && mid.morph.open > storm.morph.open);
+  assert.ok(stateDelta(mid, storm) < stateDelta(clear, storm));
 });
 
 test('weather → form is continuous for a tiny weather change', () => {
@@ -247,6 +290,15 @@ test('shader source keeps one additive point program and the V4 centreline', () 
   assert.match(PARTICLE_VERT, /vec3 centerPath\(/);
   assert.match(PARTICLE_VERT, /uniform float uDrift;/);
   assert.match(PARTICLE_VERT, /uDeconstruct/);
+  assert.match(PARTICLE_VERT, /uniform float uOpen;/);
+  assert.match(PARTICLE_VERT, /uniform float uVortex;/);
+  assert.match(PARTICLE_VERT, /uniform float uSuspend;/);
+  assert.match(PARTICLE_VERT, /uniform vec2 uSwirlDir;/);
+  assert.match(PARTICLE_VERT, /float ridge =/);
+  assert.match(PARTICLE_VERT, /uBrightness/);
+  assert.match(PARTICLE_VERT, /uSparkle/);
+  assert.match(PARTICLE_VERT, /axisBend/);
+  assert.match(PARTICLE_VERT, /facets/);
   assert.match(PARTICLE_VERT, /gl_PointSize/);
   assert.match(PARTICLE_FRAG, /gl_PointCoord/);
   assert.doesNotMatch(PARTICLE_VERT, /texture2D|sampler2D/);
@@ -257,6 +309,8 @@ test('engine keeps the rendering contract: one draw call, GPU-only motion, dispo
   const engine = readFileSync(resolve(ROOT, 'scripts/particle-lab/engine.js'), 'utf8');
   assert.match(engine, /const THREE_VERSION = '0\.160\.1'/);
   assert.match(engine, /new THREE\.Points\(/);
+  assert.match(engine, /_applyMorphUniforms/);
+  assert.match(engine, /uSwirlDir\.value\.set/);
   assert.match(engine, /setAttribute\('aBlend'/);
   assert.match(engine, /setDrawRange/);
   assert.match(engine, /visibilitychange/);
@@ -275,6 +329,10 @@ test('page exposes the lab without replacing the homepage', () => {
   assert.match(html, /data-weather="clear"/);
   assert.match(html, /data-weather="clouds"/);
   assert.match(html, /data-weather="rain"/);
+  assert.match(html, /data-weather="snow"/);
+  assert.match(html, /data-weather="storm"/);
+  assert.match(html, /data-weather="fog"/);
+  assert.match(html, /V4\.9b/);
   assert.match(html, /data-count="30000"/);
   assert.match(html, /data-count="80000"/);
   assert.match(html, /data-count="150000"/);

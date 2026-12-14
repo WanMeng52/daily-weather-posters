@@ -1,10 +1,12 @@
 /* ==========================================================================
-   HJ.FORM V4.9a · ATMOSPHERIC FIELD — particle field law
+   HJ.FORM V4.9b · ATMOSPHERIC FIELD — particle field law
    --------------------------------------------------------------------------
    The V4.6.8 fluid sculpture is not replaced. Its weather mapping
    (weatherForm), three current bodies (fluidBody), breathing centreline and
    variable elliptical section stay the single source of truth; this module
-   turns those surfaces into particle sampling domains:
+   turns those surfaces into particle sampling domains, then adds a
+   weather-driven morphology target that the vertex shader applies to the
+   same domain:
 
    · 54% on the skin of the three currents,
    · 22% distributed through their volume,
@@ -47,6 +49,18 @@ export const WEATHER_PRESETS = Object.freeze({
   rain: Object.freeze({
     key: 'rain', wx: 'rain', temp: 11, hum: 96, wind: 22, dir: 165,
     cloud: 100, precip: 4.8, city: '长沙', source: 'preview'
+  }),
+  snow: Object.freeze({
+    key: 'snow', wx: 'snow', temp: -4, hum: 78, wind: 7, dir: 300,
+    cloud: 80, precip: 0.8, city: '长沙', source: 'preview'
+  }),
+  storm: Object.freeze({
+    key: 'storm', wx: 'storm', temp: 9, hum: 92, wind: 42, dir: 120,
+    cloud: 100, precip: 7.5, city: '长沙', source: 'preview'
+  }),
+  fog: Object.freeze({
+    key: 'fog', wx: 'fog', temp: 8, hum: 99, wind: 2, dir: 180,
+    cloud: 95, precip: 0, city: '长沙', source: 'preview'
   })
 });
 
@@ -106,16 +120,87 @@ export function deriveVisual(form, weather) {
   const f = form || weatherForm({});
   const w = weather || {};
   const temp = w.temp == null ? 18 : Number(w.temp);
+  const snowing = String(w.wx || '').toLowerCase() === 'snow' ? 1 : 0;
   return {
     /* only the particle layer breathes with cloud / humidity / rain */
-    density: clamp(0.62 + f.cloudN * 0.22 + f.humN * 0.12 + f.wetN * 0.06, 0.55, 1),
+    density: clamp(0.72 + f.cloudN * 0.20 + f.humN * 0.10 + f.wetN * 0.04, 0.60, 1),
     turbulence: clamp(0.10 + f.windN * 0.24 + f.cloudN * 0.10 + f.wetN * 0.18, 0.08, 0.58),
     drift: clamp(0.016 + f.windN * 0.020 + f.wetN * 0.010, 0.012, 0.052),
-    pointSize: clamp(0.92 + f.cloudN * 0.26 - f.wetN * 0.16, 0.72, 1.25),
+    pointSize: clamp(1.02 + f.cloudN * 0.18 - f.wetN * 0.12 + snowing * 0.06, 0.84, 1.28),
     accent: clamp(0.30 + f.wetN * 0.45 + (1 - f.cloudN) * 0.15, 0.2, 0.95),
-    opacity: clamp(0.50 + f.cloudN * 0.08, 0.45, 0.62),
-    fall: clamp(f.wetN * 0.06, 0, 0.06),
+    opacity: clamp(0.60 + f.cloudN * 0.08 + snowing * 0.02, 0.56, 0.72),
+    fall: clamp(f.wetN * 0.06 + snowing * 0.018, 0, 0.08),
     warm: clamp((temp - 4) / 30, 0, 1)
+  };
+}
+
+/* V4.9b · morphology priors.
+   These are not colours: they are the coefficients of the vertex-shader
+   deformation. `wx` only supplies the starting silhouette; the numeric
+   weather fields below modulate it, and `easeState` converges every value. */
+const MORPH_BASE = Object.freeze({
+  clear: Object.freeze({
+    open: 0.96, gather: 0.10, descend: 0.04, vortex: 0.06, diffuse: 0.16,
+    suspend: 0.28, branch: 0.68, fold: 0.30, cavity: 0.48, converge: 0.28,
+    asym: 0.22, sparkle: 0.30, brightness: 1.24, coreGain: 0.40, contrast: 0.32
+  }),
+  clouds: Object.freeze({
+    open: 0.26, gather: 0.88, descend: 0.14, vortex: 0.16, diffuse: 0.32,
+    suspend: 0.16, branch: 0.26, fold: 0.58, cavity: 0.58, converge: 0.52,
+    asym: 0.18, sparkle: 0.12, brightness: 1.02, coreGain: 0.24, contrast: 0.26
+  }),
+  rain: Object.freeze({
+    open: 0.40, gather: 0.40, descend: 0.98, vortex: 0.30, diffuse: 0.26,
+    suspend: 0.02, branch: 0.36, fold: 0.38, cavity: 0.32, converge: 0.38,
+    asym: 0.44, sparkle: 0.08, brightness: 1.06, coreGain: 0.22, contrast: 0.34
+  }),
+  snow: Object.freeze({
+    open: 0.58, gather: 0.46, descend: 0.10, vortex: 0.10, diffuse: 0.44,
+    suspend: 0.98, branch: 0.52, fold: 0.34, cavity: 0.50, converge: 0.36,
+    asym: 0.24, sparkle: 0.98, brightness: 1.18, coreGain: 0.38, contrast: 0.40
+  }),
+  storm: Object.freeze({
+    open: 0.52, gather: 0.26, descend: 0.55, vortex: 0.98, diffuse: 0.20,
+    suspend: 0.04, branch: 0.82, fold: 0.82, cavity: 0.44, converge: 0.62,
+    asym: 0.92, sparkle: 0.16, brightness: 1.14, coreGain: 0.44, contrast: 0.52
+  }),
+  fog: Object.freeze({
+    open: 0.80, gather: 0.30, descend: 0.06, vortex: 0.04, diffuse: 0.98,
+    suspend: 0.34, branch: 0.18, fold: 0.18, cavity: 0.22, converge: 0.12,
+    asym: 0.08, sparkle: 0.04, brightness: 0.86, coreGain: 0.10, contrast: 0.10
+  })
+});
+
+/**
+ * Continuous morphology target. The shader consumes these as uniforms; no
+ * particle is re-created and no second Points object exists. `swirlX/Z` give
+ * the vortex a wind direction, so "windy" changes the spatial structure.
+ */
+export function deriveMorph(form, weather) {
+  const f = form || weatherForm({});
+  const w = weather || {};
+  const wx = String(w.wx || 'clouds').toLowerCase();
+  const base = MORPH_BASE[wx] || MORPH_BASE.clouds;
+  const dirRad = ((Number.isFinite(Number(w.dir)) ? Number(w.dir) : 240) * Math.PI) / 180;
+  const swirl = 0.40 + f.windN * 0.60;
+  return {
+    open: clamp(base.open + (1 - f.cloudN) * 0.05 - f.wetN * 0.02, 0, 1),
+    gather: clamp(base.gather + f.cloudN * 0.05 - f.windN * 0.03, 0, 1),
+    descend: clamp(base.descend + f.wetN * 0.08, 0, 1),
+    vortex: clamp(base.vortex + f.windN * 0.12, 0, 1),
+    diffuse: clamp(base.diffuse + f.humN * 0.05 - f.windN * 0.02, 0, 1),
+    suspend: clamp(base.suspend - f.wetN * 0.05, 0, 1),
+    branch: clamp(base.branch + f.windN * 0.06, 0, 1),
+    fold: clamp(base.fold + f.windN * 0.04, 0, 1),
+    cavity: clamp(base.cavity, 0, 1),
+    converge: clamp(base.converge + f.cloudN * 0.04, 0, 1),
+    asym: clamp(base.asym + f.windN * 0.05, 0, 1),
+    sparkle: clamp(base.sparkle, 0, 1),
+    brightness: clamp(base.brightness, 0.75, 1.32),
+    coreGain: clamp(base.coreGain, 0, 1),
+    contrast: clamp(base.contrast, 0, 1),
+    swirlX: Math.sin(dirRad) * swirl,
+    swirlZ: -Math.cos(dirRad) * swirl
   };
 }
 
@@ -128,7 +213,8 @@ export function buildFieldState(env) {
     weather,
     form,
     body,
-    visual: deriveVisual(form, weather)
+    visual: deriveVisual(form, weather),
+    morph: deriveMorph(form, weather)
   };
 }
 
@@ -160,7 +246,8 @@ export function easeState(current, target, dt, lambda) {
     weather: target.weather,
     form: easeRecord(current.form, target.form, k),
     body: target.body.map((b, i) => easeRecord(current.body[i] || b, b, k)),
-    visual: easeRecord(current.visual, target.visual, k)
+    visual: easeRecord(current.visual, target.visual, k),
+    morph: easeRecord(current.morph, target.morph, k)
   };
 }
 
@@ -183,6 +270,12 @@ export function stateDelta(a, b) {
     const key = vKeys[i];
     const av = a.visual && Number.isFinite(a.visual[key]) ? a.visual[key] : b.visual[key];
     max = Math.max(max, Math.abs(b.visual[key] - av));
+  }
+  const mKeys = Object.keys(b.morph || {});
+  for (let i = 0; i < mKeys.length; i += 1) {
+    const key = mKeys[i];
+    const am = a.morph && Number.isFinite(a.morph[key]) ? a.morph[key] : b.morph[key];
+    max = Math.max(max, Math.abs(b.morph[key] - am));
   }
   return max;
 }

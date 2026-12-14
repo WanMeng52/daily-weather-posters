@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HJ.FORM V4.9a · page controller
+   HJ.FORM V4.9b · page controller
    Owns the DOM, the live weather request and the human-readable telemetry.
    The sculpture itself lives in engine.js; the field law in field.js.
    ========================================================================== */
@@ -278,6 +278,9 @@ function bindControls() {
     if (e.code === 'Digit1') setPreset('clear', true);
     else if (e.code === 'Digit2') setPreset('clouds', true);
     else if (e.code === 'Digit3') setPreset('rain', true);
+    else if (e.code === 'Digit4') setPreset('snow', true);
+    else if (e.code === 'Digit5') setPreset('storm', true);
+    else if (e.code === 'Digit6') setPreset('fog', true);
     else if (e.code === 'KeyL') loadLive(true);
     else if (e.code === 'KeyD') {
       const root = document.documentElement;
@@ -335,7 +338,7 @@ async function boot() {
     });
     await app.engine.init();
     window.__particleLab = {
-      version: '4.9a',
+      version: '4.9b',
       engine: app.engine,
       setWeather: (env) => app.engine.setWeather(env),
       setPreset: (key) => setPreset(key, true),
