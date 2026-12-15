@@ -175,7 +175,7 @@ vec3 currentArc(float id, out float intensity) {
   v = curlArc(v,normalize(vec3(0.86,0.12,-0.57)),6.9+0.42*sin(0.37*uTime));
   v = curlArc(v,normalize(vec3(-0.58,0.41,0.72)),-5.7);
   intensity = smoothstep(0.0,0.28,u)*(1.0-smoothstep(0.84,1.0,u))
-            *(0.71+0.26*cos(8.0*u-0.73*uTime+band));
+            *(0.71+0.26*cos(8.0*u-0.73*uTime+band+0.34*sin(0.3*uTime+band)));
   return v*(1.014+0.012*sin(3.0*lon+band)+0.012*uWake);
 }
 
@@ -347,6 +347,7 @@ void main() {
   float earthAssemble = 0.0;
   float earthFacing = 1.0;
   float arcLight = 0.0;
+  float regionPulse = 0.0;
   bool arc = gl_VertexID % 6 == 0;
   float earthToRegion = 0.0;
   float regionToTerrain = 1.0;
@@ -393,7 +394,17 @@ void main() {
         rp.y += uDeconstruct * (0.06 + 0.20 * aSeed);
         rp += fieldNoise(rp * 1.2 + vec3(0.0, uTime * 0.20, 0.0)) * uDeconstruct * 0.16;
       }
-      rp.y += 0.006 * sin(uTime * 0.8 + aSeed * 19.0);
+      // A bounded travelling wave follows the tangent of a curved phase field.
+      // Only interior points participate. No displacement of outline or markers.
+      if (aRegionKind > 0.5 && aRegionKind < 1.5) {
+        float bend = 2.6*aRegion.x + 0.35*sin(uTime*0.31);
+        float stream = 8.0*aRegion.z + 2.3*sin(bend) + 2.0*aRegion.y;
+        float phaseR = stream - 1.12*uTime;
+        vec2 tangent = normalize(vec2(8.0, -5.98*cos(bend)));
+        regionPulse = pow(0.5+0.5*cos(phaseR), 5.0);
+        rp.xz += tangent * (0.022*sin(phaseR) + 0.009*sin(2.0*phaseR));
+        rp.y += 0.019*sin(phaseR) + 0.012*regionPulse;
+      }
       vec3 e2r = mix(earthPos, rp, earthToRegion);
       e2r += (e + vec3(0.0, 0.25, 0.0)) * sin(earthToRegion * 3.14159265) * (0.26 + 0.32 * aSeed);
       p = mix(e2r, p, regionToTerrain);
@@ -515,11 +526,13 @@ void main() {
   // Use baked normal lighting and the existing contour arc order.
   float basin = 1.0 - smoothstep(0.12,0.68,aElev);
   float relief = smoothstep(0.28,0.94,aShade);
-  float run = pow(0.5+0.5*cos(37.699112*aParam.y-1.45*uTime+8.0*aElev),12.0)
-            * isContour * basin;
+  // Integer cycles in arc length keep both ends of each closed isoline joined.
+  float travel = 37.699112*aParam.y - 1.45*uTime + 8.0*aElev;
+  float run = pow(0.5+0.5*cos(travel+0.45*sin(0.19*uTime+5.0*aElev)),12.0)
+            * isContour * (0.38+0.62*basin);
   col = mix(col,uColorEdge,0.32*basin*(1.0-0.48*relief));
   col = mix(col,vec3(0.94,0.97,1.0),crest*relief*0.39);
-  col = mix(col,uColorAccent,run*0.67);
+  col = mix(col,uColorAccent,run*0.67) + uColorCore*(0.09*run);
   alpha *= 1.04 + isContour*(0.14*relief+0.26*run+0.08*crest);
   col = min(col, vec3(1.08));
   col *= mix(1.0, 0.92, smoothstep(8.0, 14.0, depth));
@@ -581,6 +594,8 @@ void main() {
       rCol = mix(rCol, uColorEdge * 0.62, rHalo);
       rCol = mix(rCol, uColorAccent * 0.94, rMarker);
       rCol *= mix(0.84, 1.0, smoothstep(6.0, 13.0, depth));
+      rCol = mix(rCol, uColorAccent, 0.44*regionPulse);
+      rAlpha *= 1.0 + 0.34*regionPulse;
       rCol = min(rCol, vec3(1.06));
 
       gl_PointSize = mix(mix(sizeE, rSize, earthToRegion), terrSize, regionToTerrain);

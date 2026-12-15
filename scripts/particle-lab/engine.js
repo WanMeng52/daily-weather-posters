@@ -25,7 +25,7 @@ import {
   clamp01
 } from './field.js?v=8300';
 import { applyPalette } from './palette.js?v=8300';
-import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8300';
+import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8302';
 import {
   buildTerrainState,
   easeTerrainState,
@@ -33,7 +33,7 @@ import {
   sampleTerrainParticles,
   terrainVariantFor
 } from './terrain.js?v=8300';
-import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8300';
+import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8302';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -1673,14 +1673,15 @@ export class ParticleEngine {
         if (!transitioning) {
           const scene = this._spatial.scene;
           this._sceneCams[scene] = { yaw: this.yaw, pitch: this.pitch, zoom: this.zoomFactor };
-          if (scene === SCENES.EARTH && !this.reduced && !this._down && !this._dragging &&
-              this.time - this._lastInteract > 3.4) {
-            this.yaw += dt * 0.045;
-            this._sceneCams.EARTH.yaw = this.yaw;
-          } else if (scene === SCENES.REGION && !this.reduced && !this._down && !this._dragging &&
-              this.time - this._lastInteract > 3.2) {
-            this.yaw += dt * 0.034;
-            this._sceneCams.REGION.yaw = this.yaw;
+          // Let the globe orbit continuously. Survey the relief with a shallow,
+          // reversing camera drift that never takes ownership during a drag.
+          const idle = this.time - this._lastInteract;
+          if (!this.reduced && !this._down && !this._dragging && idle > 3.4) {
+            const speed = scene === SCENES.EARTH ? 0.045
+              : scene === SCENES.REGION ? 0.017 * Math.cos(this.time * 0.13)
+              : 0.012 * Math.cos(this.time * 0.10);
+            this.yaw += dt * speed * Math.min(1, idle - 3.4);
+            this._sceneCams[scene].yaw = this.yaw;
           }
         }
         const scene = this._spatial.scene;
@@ -1732,7 +1733,7 @@ export class ParticleEngine {
         return;
       }
       if (!this.reduced && !this._down && !this._dragging && this.time - this._lastInteract > 3.2) {
-        this.yaw += dt * 0.028;
+        this.yaw += dt * 0.012 * Math.cos(this.time * 0.10) * Math.min(1, this.time - this._lastInteract - 3.2);
       }
       this._sceneCams.TERRAIN = { yaw: this.yaw, pitch: this.pitch, zoom: this.zoomFactor };
       const dist = this.fitDistance * (0.988 + Math.sin(this.time * 0.17) * 0.012) / zoom;

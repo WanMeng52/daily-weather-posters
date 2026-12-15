@@ -168,10 +168,10 @@ void fluidSurface() {
   float skin = clamp(aRad, 0.0, 1.04);
   float lane = aCurrent * TAU / 3.0;
   // Every third Halton sample occupies one third of the base-3 circle.
-  float phi = 3.0*aTheta + t * 0.46;
+  float phi = 3.0*aTheta + t*0.46 + 0.28*sin(4.0*h-0.81*t+lane);
   float envelope = sqrt(max(0.0, 1.0 - h*h));
   float wave = sin(5.1*h - t);
-  float pitch = 4.5 + 1.15*uVortex + 0.55*uGather;
+  float pitch = 4.5 + 1.15*uVortex + 0.55*uGather + 0.24*sin(0.58*t);
   float az = lane + pitch*h + 0.65*wave + t*0.57;
   float width = envelope * (0.44 + 0.20*cos(4.2*h + lane - t*0.6));
   float radius = envelope * (0.91 + 0.26*uOpen - 0.22*uGather + 0.19*wave);
@@ -194,6 +194,17 @@ void fluidSurface() {
                  + 0.065*sin(3.8*n.z-0.7*t+2.0*n.y) + dent;
   float filament = pow(0.5+0.5*cos(86.0*h+6.0*n.x+5.0*n.z-t), 6.0);
   vec3 drop = n*(1.83 + pressure + 0.027*filament)*(0.58+0.42*skin);
+  // Reuse a small fraction of the inner stratum for rising bubble rims.
+  // Fade the ring at both ends so the vertical wrap is invisible.
+  if (k > 0.0 && aRad < 0.44) {
+    float groupId = floor(aSeed*7.0);
+    float lift = fract(0.618*groupId + t*(0.045+0.004*groupId));
+    float fade = smoothstep(0.0,0.13,lift)*(1.0-smoothstep(0.86,1.0,lift));
+    float angle = groupId*2.4 + 0.24*sin(t+groupId);
+    vec3 center = vec3(0.77*cos(angle),2.46*lift-1.23,0.77*sin(angle));
+    drop = mix(drop,center + n*(0.058+0.012*groupId),fade);
+    skin = mix(skin,fade,k);
+  }
   vec3 p = mix(helix, drop, k) * (0.36 + 0.64*uAssembly);
   p += 0.34*sin(PI*k)*vec3(-p.z,0.24*sin(phi),p.x);
   vec3 diff = p-uMouse;
@@ -214,6 +225,7 @@ void fluidSurface() {
   light = mix(light,uColorAccent,0.68*thread);
   vColor = light*(0.92+0.22*thread+0.19*rim*k)*uBrightness;
   vAlpha = uOpacity*visibility*(0.32+0.36*aSeed+0.24*thread)*(0.42+0.58*skin);
+  if (aRad < 0.44) vAlpha *= mix(1.0,skin*rim,k);
   vAlpha *= (0.7+0.3*uDensity)*(0.3+0.7*uAssembly);
   vDepth = depth;
   gl_PointSize = clamp(uSize*aSize*uPixelRatio*(17.0/depth)*(0.78+0.3*thread),1.0,7.0);
