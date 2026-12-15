@@ -1,7 +1,7 @@
 /* ==========================================================================
    SITE NAV · 当前页高亮
-   ABOUT 入口已并入 projects.html 底部，导航只负责 LAB / PROJECTS / ARCHIVE /
-   STUDIO 四个入口的当前页标记。
+   ABOUT 入口已并入 projects.html 底部，导航负责 POSTERS / LAB / PROJECTS /
+   ARCHIVE / STUDIO 五个入口的当前页标记。
    ========================================================================== */
 (function () {
   'use strict';
@@ -13,6 +13,8 @@
   }
 
   function currentPage(file) {
+    if (file === 'index.html') return 'posters';
+    if (file === 'particle-lab.html') return 'lab';
     if (file === 'project.html') return 'projects';
     if (file === 'projects.html') return 'projects';
     if (file === 'archive.html' || file === 'detail.html') return 'archive';

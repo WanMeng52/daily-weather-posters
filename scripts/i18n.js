@@ -213,7 +213,8 @@
     v4_perf: { zh: '画质', en: 'QUALITY' },
     v4_gov_note: { zh: '根据实际帧率自动调节', en: 'Adjusted automatically from measured frame time' },
     /* ---------- 站点导航 ---------- */
-    nav_lab: { zh: '实验室', en: 'LAB' },
+    nav_posters: { zh: '每日海报', en: 'DAILY POSTERS' },
+    nav_lab: { zh: '粒子实验室', en: 'PARTICLE LAB' },
     nav_projects: { zh: '作品集', en: 'PROJECTS' },
     nav_archive: { zh: '归档', en: 'ARCHIVE' },
     nav_studio: { zh: '工作室', en: 'STUDIO' },
