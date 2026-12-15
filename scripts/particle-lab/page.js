@@ -6,7 +6,7 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8302';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8303';
 import { EarthIntro } from './earth-transition.js?v=8300';
 import { GestureController } from './gesture-controller.js?v=8300';
 import {
@@ -52,14 +52,14 @@ const MODE_TEXT = {
 
 const MODE_COPY = {
   terrain: {
-    docTitle: 'TERRAIN FIELD · HJ.FORM V8.3.2',
+    docTitle: 'TERRAIN FIELD · HJ.FORM V8.3.3',
     eyebrow: ['EARTH → TERRAIN', '85% CONTOUR · 10% BODY · 5% FLOW', 'OPEN-METEO'],
     title: ['TERRAIN', 'FIELD'],
     lede: '等高线粒子层叠成山脊、谷地与高差。张开手掌，地形解构为流；握紧双拳，它回到原来的形状。',
     note: '原创抽象地形 · 非测绘数据 · 非标准地图 · 城市仅改变艺术化地形参数 · 低档位向等高线倾斜'
   },
   atmosphere: {
-    docTitle: 'ATMOSPHERIC FIELD · HJ.FORM V8.3.2',
+    docTitle: 'ATMOSPHERIC FIELD · HJ.FORM V8.3.3',
     eyebrow: ['ATMOSPHERE', 'GPU VERTEX FIELD', 'OPEN-METEO'],
     title: ['ATMOSPHERIC', 'FIELD'],
     lede: '三股时变流体被拆成数万枚光点，再沿同一采样域连续变形。晴日舒展，阴云聚合，雨下沉分流，风与雾改变空间结构，雪悬浮成晶体。',
@@ -813,7 +813,7 @@ function disposeGesture() {
   renderGestureUi(gestureIdleInfo());
 }
 
-/* ------------------------------------------------------------- voice (V8.3.2) */
+/* ------------------------------------------------------------- voice (V8.3.3) */
 
 function voiceErrorMessage(code, mode) {
   switch (String(code || '')) {
@@ -1193,7 +1193,7 @@ function handleVoiceTranscript(text) {
 function createApi() {
   const get = () => app.engine;
   return {
-    version: '8.3.2',
+    version: '8.3.3',
     /* live getters: switching model or city swaps / mutates app state, so the
        API must never pin a disposed engine or a stale city snapshot. */
     get mode() { return app.mode; },

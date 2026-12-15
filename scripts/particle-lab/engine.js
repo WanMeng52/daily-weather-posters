@@ -33,7 +33,7 @@ import {
   sampleTerrainParticles,
   terrainVariantFor
 } from './terrain.js?v=8300';
-import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8302';
+import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8303';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL

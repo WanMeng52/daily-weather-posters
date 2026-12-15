@@ -548,7 +548,9 @@ void main() {
     float earthFace = smoothstep(-0.32, 0.16, earthFacing);
     float face = mix(0.10, 1.0, earthFace);
     float earthSize = uSize * mix(EARTH_SIZE_OCEAN, EARTH_SIZE_LAND, land) * (0.72 + 0.42 * aSeed);
-    earthSize *= 1.0 + 0.08 * (1.0 - earthAssemble);
+    // Raise midtone coverage on the neutral shell; keep high-density land legible.
+    float midShell = 1.0 - abs(2.0 * land - 1.0);
+    earthSize *= (1.04 + 0.13 * midShell) * (1.0 + 0.08 * (1.0 - earthAssemble));
     float sizeE = clamp(earthSize * uPixelRatio * (18.0 / max(2.0, depth)), 0.0, EARTH_SIZE_CAP);
     /* Limb/rim light: strongest at the silhouette, absent at the disc centre,
        giving the sphere depth without a bloom pass. */
@@ -562,11 +564,11 @@ void main() {
     // Increase sea/land separation while keeping the neutral public shell unchanged.
     earthCol *= 1.0 + (land - 0.52) * 0.14;
     earthCol += mix(uColorEdge, uColorCore, 0.55) * rim * (0.16 + 0.14 * land);
-    earthAlpha = min(EARTH_ALPHA_CAP, earthAlpha*(1.26-0.11*land+0.18*rim));
+    earthAlpha = min(EARTH_ALPHA_CAP, earthAlpha*(1.35-0.16*land+0.36*midShell+0.21*rim));
     earthCol = mix(earthCol, vec3(0.94,0.97,1.0), rim*0.31);
     if (arc) {
       earthCol = mix(uColorEdge,uColorAccent,0.42+0.55*arcLight);
-      earthAlpha = arcLight*earthFace*earthAssemble*(0.68+0.23*uWake);
+      earthAlpha = arcLight*earthFace*earthAssemble*(0.78+0.18*uWake);
       sizeE = min(EARTH_SIZE_CAP, uSize*uPixelRatio*15.0/max(2.0,depth));
     }
     earthCol = min(earthCol, vec3(1.12));

@@ -9,12 +9,12 @@
  */
 import { localVoice } from './scene-source.js?v=8300';
 export { researchButton } from './scene-source.js?v=8300';
-import { ParticleEngine, PARTICLE_TIERS } from './engine.js?v=8302';
+import { ParticleEngine, PARTICLE_TIERS } from './engine.js?v=8303';
 import { GestureController } from './gesture-controller.js?v=8300';
 import { GestureFeedback, resolveGestureAction } from './gesture-feedback.js?v=8300';
 import { VoiceController, parseVoiceCommand } from './voice-controller.js?v=8300';
 
-export const COVER_ART_VERSION = '8.3.2';
+export const COVER_ART_VERSION = '8.3.3';
 
 function sceneStateOf(engine) {
   const s = engine && engine.sceneState;
@@ -59,7 +59,7 @@ export class WeatherEngine {
       city: this._city,
       weatherLayer: false,
       adaptive: true,
-      /* V8.3.2: reuse the laboratory's camera framing so the Earth has the
+      /* V8.3.3: reuse the laboratory's camera framing so the Earth has the
          same scale and breathing room as the works page. */
       framing: { zoom: 1, targetX: 0, targetY: 0.03, pointScale: 1, terrainZoom: 1 },
       onExitProgress: o.onExitProgress,

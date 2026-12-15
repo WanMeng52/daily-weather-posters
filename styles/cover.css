@@ -2281,9 +2281,10 @@ html:not([data-mode="light"]) #boot-screen::before {
 #boot-screen::after,
 .v4-corners { display: none; }
 
-#boot-screen[data-scene="EARTH"] .v4-stage::before {
+#boot-screen:is([data-scene="EARTH"],[data-scene="TERRAIN"]) .v4-stage::before {
+  opacity: 1;
   background: radial-gradient(circle 44vmin at 50% 48%,
-    rgba(188, 212, 226, .075) 0%,
+    rgba(188, 212, 226, .045) 0%,
     rgba(142, 170, 186, .028) 56%,
     transparent 100%);
 }
