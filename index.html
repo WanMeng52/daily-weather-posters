@@ -713,7 +713,7 @@
 <link rel="stylesheet" href="styles/v41.css?v=454">
 <!-- GALLERY · 作品画廊入口样式（仅用于首页入口链接） -->
 <link rel="stylesheet" href="styles/gallery.css?v=455">
-<link rel="stylesheet" href="styles/cover.css?v=8304">
+<link rel="stylesheet" href="styles/cover.css?v=8306">
 <link rel="stylesheet" href="styles/form-field.css?v=8304">
 <!-- QUICK BAR · 全局固定悬浮控制栏（语言 / 明暗） -->
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
@@ -727,210 +727,8 @@
      封面不再是动态注入的遮罩层，而是 DOM 中固定的第一屏 Section。
      画廊 .wrap 位于其下方；[ ENTER LAB ] 触发首屏 translateY(-100%) 上滑。
      ========================================================================== -->
-<section id="boot-screen" class="boot-screen" data-engine="pending" data-scene="EARTH" aria-label="DAILY WEATHER LAB / 每日气象实验室">
-  <div class="v4-grain" aria-hidden="true"></div>
-  <div class="v4-vignette" aria-hidden="true"></div>
-  <div class="v4-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-
-  <header class="v4-nav">
-    <a class="v4-brand" href="index.html" aria-label="HJ.FORM — 计算艺术与空间设计 / Computational Art &amp; Spatial Design" translate="no">
-      <span class="v4-brand__mark" aria-hidden="true"><svg class="v4-brand__svg" viewBox="0 0 48 48" focusable="false"><path d="M12 7 H18 V20 H30 V7 H36 V31 L26 41 H21 V35 H24 L30 29 V26 H18 V41 H12 Z" fill="currentColor"/></svg></span>
-      <span class="v4-brand__txt">HJ<i class="v4-brand__dot" aria-hidden="true">.</i>FORM</span>
-      <span class="v4-brand__sub" data-i18n="brand_sub">COMPUTATIONAL ART</span>
-    </a>
-    <nav class="v4-nav__links" aria-label="首屏导航 / Primary">
-      <a href="index.html" data-nav="lab" class="is-active"><span data-i18n="nav_lab">实验室</span></a>
-      <a href="projects.html" data-nav="projects"><span data-i18n="nav_projects">作品集</span></a>
-      <a href="archive.html" data-nav="archive"><span data-i18n="nav_archive">归档</span></a>
-      <a href="resources.html" data-nav="studio"><span data-i18n="nav_studio">工作室</span></a>
-    </nav>
-    <div class="v4-nav__meta">
-      <span class="v4-clock" id="v4-clock" aria-label="本地时间 / Local time">--:--:--</span>
-      <span class="v4-live" id="v4-live" role="status">
-        <i class="v4-live__dot" aria-hidden="true"></i>
-        <span id="v4-live-label" data-i18n="v4_live_default">默认天气</span>
-      </span>
-      <span class="v4-nav__ctrls">
-        <button class="v4-nav__ctrl" id="v4-lang-toggle" type="button" aria-label="切换语言 / Switch language"><span id="v4-lang-label">EN</span></button>
-        <button class="v4-nav__ctrl" id="v4-theme-toggle" type="button" aria-label="切换明暗 / Toggle theme"><span id="v4-theme-glyph">☾</span></button>
-      </span>
-    </div>
-  </header>
-
-  <div class="v4-main">
-    <div class="v4-copy">
-      <h1 class="v4-title" aria-label="FORM IN MOTION." translate="no">
-        <span class="v4-title__line l1"><b>FORM</b></span>
-        <span class="v4-title__line l2"><b>IN</b></span>
-        <span class="v4-title__line l3"><b>MOTION<em>.</em></b></span>
-      </h1>
-
-      <div class="v4-rule" aria-hidden="true">
-        <span></span>
-      </div>
-
-      <p class="v4-lede">
-        <span data-i18n="v4_lede_a">关于空间设计、计算艺术与影像创作的个人实践。</span>
-        <span data-i18n="v4_lede_b">每日天气是持续进行的形态研究之一。</span>
-      </p>
-
-      <div class="v4-art">
-        <span class="form-plate" aria-hidden="true">FORM IN MOTION.</span>
-        <span class="v4-art__title" translate="no" aria-label="EARTH FIELD">
-          <span class="v4-art__line" id="v4-art-line-a">EARTH</span>
-          <span class="v4-art__line form-subtitle" id="v4-art-line-b">FIELD</span>
-        </span>
-      </div>
-
-      <div class="v4-actions">
-        <button type="button" class="v4-btn v4-btn--primary v4-magnetic" id="force-enter-btn">
-          <span class="v4-btn__dot" aria-hidden="true"></span>
-          <span class="v4-btn__label" data-i18n="cover_enter">ENTER / 进入网站</span>
-          <svg class="v4-btn__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
-        </button>
-        <a href="archive.html" class="v4-btn v4-btn--ghost v4-magnetic">
-          <span class="v4-btn__label" data-i18n="cover_archive">归档</span>
-          <span class="v4-btn__count" id="v4-archive-count">/ —</span>
-        </a>
-      </div>
-    </div>
-
-    <div class="v4-stage" id="v4-stage" aria-label="气象粒子雕塑 / Weather-driven particle sculpture">
-      <canvas id="wx3d-canvas" class="v4-canvas" aria-hidden="true"></canvas>
-      <div class="v4-fallback" aria-hidden="true">
-        <div class="v4-fallback__terrain">
-          <svg viewBox="0 0 460 420" role="presentation" focusable="false">
-            <g fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke">
-              <path d="M230 22C312 20 390 66 415 152c25 88-20 172-92 213-76 43-177 30-237-31C23 267 16 170 63 100 101 43 158 24 230 22Z"/>
-              <path d="M231 48c68-1 136 38 159 110 22 70-15 145-75 181-63 37-151 26-203-25-47-47-54-126-13-184 36-51 83-81 132-82Z"/>
-              <path d="M231 74c57-1 108 31 128 87 19 54-8 115-56 145-51 32-122 22-164-18-39-37-41-99-10-144 27-39 61-69 102-70Z"/>
-              <path d="M233 100c42-1 82 25 97 67 14 39-4 84-37 107-39 26-93 17-124-12-29-27-30-74-7-108 19-27 44-53 71-54Z"/>
-              <path d="M235 127c28-1 55 18 66 46 9 25-2 53-20 68-25 18-61 11-81-6-19-17-19-48-5-69 12-17 25-37 40-39Z"/>
-              <path d="M237 154c15 0 28 11 34 25 4 13-2 26-10 34-13 9-31 6-41-3-9-8-9-24-2-34 6-9 10-18 19-22Z"/>
-            </g>
-          </svg>
-        </div>
-        <span class="v4-fallback__note" translate="no">STATIC TERRAIN FIELD / 静态地形回退</span>
-      </div>
-      <span class="v4-stage__field" translate="no">TERRAIN FIELD</span>
-      <span class="v4-stage__context" id="v4-stage-context" translate="no">FROM EARTH TO HERE</span>
-      <div class="v4-stage__status" id="v4-stage-status" role="status">
-        <span class="v4-dot" aria-hidden="true"></span>
-        <span id="v4-stage-note">正在生成三维气象</span>
-      </div>
-
-      <aside class="v4-weather-column" aria-label="所选城市天气与次要交互">
-      <div class="v4-index" id="v4-index" role="group" aria-label="所选城市实时天气">
-        <div class="v4-index__cell">
-          <span class="v4-k" id="v4-index-live" data-i18n="v4_live_default">实时天气</span>
-          <b id="v4-city">—</b>
-          <small><span id="v4-scene">—</span></small>
-          <button class="v4-forecast-open" id="v4-forecast-toggle" type="button"
-                  aria-expanded="false" aria-controls="v4-forecast" disabled>
-            <span data-i18n="v4_forecast_open">七日预报</span>
-          </button>
-        </div>
-        <div class="v4-index__cell">
-          <span class="v4-k" data-i18n="v4_i_temp">温度</span>
-          <b><span id="v4-temp">—</span><em>°C</em></b>
-          <small id="v4-temp-note" data-i18n="v4_await">等待数据</small>
-        </div>
-        <div class="v4-index__cell">
-          <span class="v4-k" data-i18n="v4_i_wind">风</span>
-          <b><span id="v4-wind">—</span><em>km/h</em></b>
-          <small id="v4-wind-dir" data-i18n="v4_dir_na">方向 —</small>
-        </div>
-        <div class="v4-index__cell">
-          <span class="v4-k" data-i18n="v4_i_hum">湿度</span>
-          <b><span id="v4-hum">—</span><em>%</em></b>
-          <small id="v4-hum-note" data-i18n="v4_fog">雾化密度</small>
-        </div>
-      </div>
-
-      <div class="v4-cover-tools" role="group" aria-label="空间交互">
-        <button class="v4-cover-tool" id="v4-gesture-toggle" type="button" aria-expanded="false" aria-controls="v4-gesture-panel">
-          <span class="v4-cover-tool__dot" aria-hidden="true"></span>
-          <span data-i18n="field_gesture">手势</span>
-          <small>GESTURE</small>
-        </button>
-        <button class="v4-cover-tool" id="v4-voice-toggle" type="button" aria-expanded="false" aria-controls="v4-voice-panel">
-          <span class="v4-cover-tool__dot" aria-hidden="true"></span>
-          <span data-i18n="field_voice">语音</span>
-          <small>VOICE</small>
-        </button>
-      </div>
-
-      <div class="v4-cover-panel v4-cover-panel--gesture" id="v4-gesture-panel" hidden>
-        <header class="v4-cover-panel__head">
-          <span data-i18n="field_gest_title">GESTURE FIELD · 本地识别</span>
-          <button class="v4-cover-panel__close" id="v4-gesture-close" type="button" aria-label="关闭手势 / Disable gesture">×</button>
-        </header>
-        <div class="v4-gesture-window">
-          <video id="v4-gesture-video" playsinline muted aria-label="手势摄像头预览"></video>
-          <canvas id="v4-gesture-canvas" aria-hidden="true"></canvas>
-        </div>
-        <div class="v4-cover-panel__foot">
-          <span id="v4-gesture-action" data-i18n="field_wait">等待识别</span>
-          <span id="v4-gesture-status" data-i18n="field_camera">摄像头未启用 · 仅本地处理，不上传画面</span>
-        </div>
-      </div>
-
-      <div class="v4-cover-panel v4-cover-panel--voice" id="v4-voice-panel" hidden>
-        <header class="v4-cover-panel__head">
-          <span data-i18n="field_voice_title">VOICE · 中文空间指令</span>
-          <button class="v4-cover-panel__close" id="v4-voice-close" type="button" aria-label="关闭语音 / Close voice">×</button>
-        </header>
-        <p class="v4-voice-note" id="v4-voice-status" data-i18n="field_mic">麦克风默认关闭 · 不保存录音与语音历史</p>
-        <div class="v4-voice-actions">
-          <button class="v4-cover-btn" id="v4-voice-local" type="button" data-i18n="field_local">设备端识别</button>
-          <button class="v4-cover-btn" id="v4-voice-install" type="button" hidden data-i18n="field_install">下载中文语音包</button>
-          <button class="v4-cover-btn" id="v4-voice-online" type="button" data-i18n="field_online">在线识别</button>
-          <button class="v4-cover-btn v4-cover-btn--stop" id="v4-voice-stop" type="button" hidden data-i18n="field_stop">停止语音</button>
-        </div>
-        <div class="v4-voice-consent" id="v4-voice-consent" hidden>
-          <p data-i18n="field_disclose">在线识别会把音频发送至浏览器的在线语音服务（非本地）。是否同意本次使用？</p>
-          <div class="v4-voice-actions">
-            <button class="v4-cover-btn v4-cover-btn--stop" id="v4-voice-consent-ok" type="button" data-i18n="field_confirm">同意并开始</button>
-            <button class="v4-cover-btn" id="v4-voice-consent-cancel" type="button" data-i18n="field_cancel">取消</button>
-          </div>
-        </div>
-        <div class="v4-voice-examples" aria-label="示例指令">
-          <span>查看地形</span><span>放大</span><span>缩小</span><span>解构粒子</span><span>重聚粒子</span><span>查看天气</span>
-        </div>
-      </div>
-      </aside>
-    </div>
-
-    <div class="v4-stage__scenes" role="group" aria-label="场景切换 / Scene">
-      <button class="v4-scene-btn is-on" type="button" data-scene="EARTH" aria-pressed="true">
-        <span>EARTH</span><small>地球</small>
-      </button>
-      <button class="v4-scene-btn" type="button" data-scene="TERRAIN" aria-pressed="false">
-        <span>TERRAIN</span><small>地形</small>
-      </button>
-    </div>
-  </div>
-
-  <div class="v4-week" role="group" aria-label="七日天气预报">
-    <div class="v4-week__head">
-      <span>7-DAY FORECAST</span>
-      <span id="v4-week-city">长沙</span>
-    </div>
-    <div class="v4-week__days" id="v4-week-days"></div>
-  </div>
-
-  <div class="v4-forecast" id="v4-forecast" hidden aria-label="七日预报 / Seven-day forecast">
-    <header class="v4-forecast__head">
-      <span data-i18n="v4_forecast">七日预报</span>
-      <span class="v4-forecast__scope" id="v4-forecast-scope" data-i18n="v4_forecast_scope">预报天气 · 点击日期驱动形态</span>
-      <button class="v4-forecast__restore" id="v4-restore-live" type="button"
-              data-i18n="v4_restore_live" hidden>恢复实时天气</button>
-      <button class="v4-forecast__close" id="v4-forecast-close" type="button"
-              aria-label="关闭七日预报 / Close forecast">×</button>
-    </header>
-    <div class="v4-forecast__days" id="v4-forecast-days" role="list"></div>
-    <p class="v4-forecast__note" data-i18n="v4_forecast_note">正式封面固定展示长沙预报；不是归档天气。</p>
-  </div>
+<section id="boot-screen" class="boot-screen" aria-label="DAILY WEATHER LAB / 每日气象实验室">
+  <iframe id="cover-frame" class="cover-frame" src="particle-lab.html?cover=1" title="HJ.FORM — EARTH FIELD / 粒子互动实验室封面" loading="eager" allow="fullscreen"></iframe>
 </section>
 
 <noscript><style>body.is-booting{overflow:auto}#boot-screen{display:none}body.boot-open .site-quickbar{opacity:1;visibility:visible;pointer-events:auto}</style></noscript>
@@ -3091,7 +2889,7 @@
 </script>
 
 <!-- BOOT · 独立首屏：粒子场与上滑退场逻辑见 scripts/boot.js -->
-<script src="scripts/boot.js?v=8305"></script>
+<script src="scripts/boot.js?v=8306"></script>
 
 <!-- ==================================================================
      画廊沉浸式全屏阅览（Lightbox）—— 原生 JS，无第三方依赖

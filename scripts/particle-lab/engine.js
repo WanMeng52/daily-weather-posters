@@ -164,6 +164,10 @@ export class ParticleEngine {
        capability but is disabled for the formal cover by default. The
        cold-white contour terrain keeps its weather-driven morphing. */
     this._weatherLayerEnabled = this.options.weatherLayer === true;
+    /* The cover can be switched to the light paper theme. Additive cold-white
+       points vanish on a light sheet, so day mode uses normal alpha blending
+       and a graphite/blue palette while keeping the same geometry and motion. */
+    this._dayMode = !!this.options.dayMode;
     this.quality = null;
     this.gestureActive = false;
 
@@ -1025,6 +1029,31 @@ export class ParticleEngine {
     this._requestRender();
   }
 
+  /* V8.3.6 — day/light cover tuning. No new geometry, camera or shader: only
+     the existing material blend mode and the existing colour uniforms. */
+  setDayMode(on) {
+    const next = !!on;
+    if (this._dayMode === next) return;
+    this._dayMode = next;
+    if (this.material && this.THREE) {
+      this.material.blending = next ? this.THREE.NormalBlending : this.THREE.AdditiveBlending;
+      this.material.needsUpdate = true;
+    }
+    this._applyDayPalette();
+  }
+
+  _applyDayPalette() {
+    if (!this._dayMode || !this.uniforms) return;
+    const set = (name, r, g, b) => {
+      const u = this.uniforms[name];
+      if (u && u.value && typeof u.value.setRGB === 'function') u.value.setRGB(r, g, b);
+    };
+    set('uColorCore', 0.07, 0.12, 0.19);
+    set('uColorEdge', 0.24, 0.34, 0.45);
+    set('uColorAccent', 0.06, 0.27, 0.62);
+    set('uColorMist', 0.19, 0.36, 0.56);
+  }
+
   setPreset(name) {
     const env = presetWeather(name);
     this.setWeather(env);
@@ -1843,6 +1872,7 @@ export class ParticleEngine {
     }
 
     applyPalette(this.uniforms, this.targetState?.weather?.wx, step, this.reduced || !this._paletteReady);
+    this._applyDayPalette();
     this._paletteReady = true;
     this.uniforms.uTime.value = this.time;
     this.uniforms.uDeconstruct.value = this.deconstruct;

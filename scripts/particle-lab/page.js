@@ -1,12 +1,12 @@
 /* ==========================================================================
-   HJ.FORM V4.9d.3 · page controller
+   HJ.FORM V8.3.6 · page controller
    Terrain mode is the default; the original V4.9b atmospheric field stays
    selectable in the same page (and on the homepage via cover.js).
    Owns the DOM, city-aware artistic terrain variant, live weather + 7-day
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8304';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8306';
 import { EarthIntro } from './earth-transition.js?v=8300';
 import { GestureController } from './gesture-controller.js?v=8300';
 import {
@@ -93,6 +93,8 @@ function initialMode() {
 
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 const previewWx = ['clear','clouds','rain','snow','storm','fog'].find(key => key === query.get('weather'));
+/* V8.3.6: the official cover embeds this exact lab (single WebGL engine). */
+const COVER = query.get('cover') === '1';
 const app = {
   form: ['liquid','legacy'].includes(query.get('form')) ? query.get('form') : 'helix',
   engine: null,
@@ -111,7 +113,10 @@ const app = {
   feedback: null,
   gestureView: 'particles',
   gestureZoomDirection: '',
-  scene: 'TERRAIN',
+  scene: COVER ? 'EARTH' : 'TERRAIN',
+  cover: COVER,
+  dayMode: false,
+  entering: false,
   sceneTransitioning: false,
   gesturePausedByScene: false,
   gestureSceneLabel: '',
@@ -296,7 +301,6 @@ function onStats(s) {
 
 function onMode(mode) {
   setText('state', MODE_TEXT[mode] || mode);
-  document.documentElement.setAttribute('data-mode', mode.toLowerCase());
 }
 
 function onWeather(target) {
@@ -492,6 +496,7 @@ function engineOptions() {
     reduced: reduceMotion,
     form: app.form,
     mode: app.mode,
+    scene: app.scene,
     city: app.city || currentCity(),
     weather: app.lastEnv || {source:'pending'},
     onStatus: (s) => {
@@ -1193,7 +1198,7 @@ function handleVoiceTranscript(text) {
 function createApi() {
   const get = () => app.engine;
   return {
-    version: '8.3.4',
+    version: '8.3.6',
     /* live getters: switching model or city swaps / mutates app state, so the
        API must never pin a disposed engine or a stale city snapshot. */
     get mode() { return app.mode; },
@@ -1245,6 +1250,8 @@ function createApi() {
     replayIntro: () => playIntro(true),
     skipIntro: () => skipIntro(),
     introState: () => (app.intro ? app.intro.state : { playing: false, progress: 0, reason: '', seen: false }),
+    enterCover: () => enterCover(),
+    theme: () => currentSkinMode(),
     dispose: () => { if (get()) get().dispose(); }
   };
 }
@@ -1267,6 +1274,75 @@ function setHudOpen(open) {
     toggle.setAttribute('aria-label', on ? '关闭遥测与设置' : '打开遥测与设置');
   }
   setText('hud-label', on ? 'HUD ON' : 'HUD');
+}
+
+/* ------------------------------------------ light/dark cover (V8.3.6) */
+
+function currentSkinMode() {
+  const body = document.body;
+  if (body && body.getAttribute('data-mode') === 'light') return 'light';
+  if (window.HJ_SKIN && window.HJ_SKIN.mode === 'light') return 'light';
+  return 'dark';
+}
+
+function syncSkinMode() {
+  const mode = currentSkinMode();
+  app.dayMode = mode === 'light';
+  document.documentElement.setAttribute('data-lab-skin', mode);
+  const glyph = $('lab-theme-glyph');
+  if (glyph) glyph.textContent = mode === 'light' ? '☀' : '☾';
+  const btn = $('lab-theme-toggle');
+  if (btn) btn.setAttribute('aria-pressed', mode === 'light' ? 'true' : 'false');
+  if (app.engine && typeof app.engine.setDayMode === 'function') app.engine.setDayMode(app.dayMode);
+}
+
+function toggleLabTheme() {
+  const next = currentSkinMode() === 'light' ? 'default' : 'light';
+  if (window.HJ_SKIN && typeof window.HJ_SKIN.set === 'function') {
+    window.HJ_SKIN.set(next);
+  } else {
+    document.body.setAttribute('data-mode', next === 'light' ? 'light' : 'dark');
+    document.documentElement.setAttribute('data-mode', next === 'light' ? 'light' : 'dark');
+  }
+  syncSkinMode();
+}
+
+/* ------------------------------------------ official cover (V8.3.6) */
+
+async function enterCover() {
+  if (!app.cover || app.entering) return false;
+  app.entering = true;
+  try {
+    if (window.parent !== window && typeof window.parent.__hjCoverEnterStart === 'function') {
+      window.parent.__hjCoverEnterStart();
+    }
+  } catch (err) { /* ambience is optional */ }
+  const btn = $('cover-enter');
+  if (btn) {
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+  }
+  const leave = () => {
+    document.documentElement.classList.add('is-exiting');
+    if (window.parent === window) {
+      window.location.href = 'index.html';
+      return;
+    }
+    try { window.parent.postMessage({ type: 'hj-cover-enter' }, location.origin); } catch (err) {
+      window.location.href = 'index.html';
+    }
+  };
+  try {
+    if (app.engine && !reduceMotion && typeof app.engine.startExitTransition === 'function') {
+      const result = await app.engine.startExitTransition({ durationMs: 1500 });
+      if (result && result.ok) {
+        leave();
+        return;
+      }
+    }
+  } catch (err) { /* fall through to a direct hand-off */ }
+  leave();
+  return true;
 }
 
 async function switchMode(mode, updateUrl) {
@@ -1349,6 +1425,7 @@ async function startEngine(count, canvas) {
   app.engine = engine;
   try {
     await engine.init();
+    if (typeof engine.setDayMode === 'function') engine.setDayMode(app.dayMode);
     if (count && engine.state.count !== count) engine.setCount(count);
     app.lastCount = engine.state.count;
     window.__particleLab = createApi();
@@ -1485,6 +1562,42 @@ function bindControls() {
   if (voiceBtn) voiceBtn.addEventListener('click', () => { onVoiceButton(); });
   if (voiceConsentOk) voiceConsentOk.addEventListener('click', () => { confirmVoiceConsent(); });
   if (voiceConsentCancel) voiceConsentCancel.addEventListener('click', cancelVoiceConsent);
+  const themeBtn = $('lab-theme-toggle');
+  if (themeBtn) themeBtn.addEventListener('click', toggleLabTheme);
+  const coverEnter = $('cover-enter');
+  if (coverEnter) coverEnter.addEventListener('click', () => { enterCover(); });
+  if (app.cover) {
+    document.querySelectorAll('.pl-brand, .pl-nav a').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        const href = link.getAttribute('href') || '';
+        let url;
+        try { url = new URL(href, location.href); } catch (err) { return; }
+        if (url.origin !== location.origin) return;
+        if (/(^|\/)index\.html$/i.test(url.pathname) || /\/$/.test(url.pathname)) {
+          event.preventDefault();
+          return;
+        }
+        try {
+          if (window.parent !== window && window.parent.HJ_SHELL &&
+              typeof window.parent.HJ_SHELL.open === 'function') {
+            event.preventDefault();
+            window.parent.HJ_SHELL.open(url.pathname + url.search + url.hash);
+          }
+        } catch (err) { /* fall back to target="_top" */ }
+      });
+    });
+  }
+  document.addEventListener('hj:skinchange', syncSkinMode);
+  window.addEventListener('message', (event) => {
+    if (event.source !== window.parent || event.origin !== location.origin || !event.data) return;
+    if (event.data.type === 'hj-shell') {
+      if (event.data.hidden) {
+        if (app.engine && typeof app.engine.pause === 'function') app.engine.pause();
+      } else if (app.engine && typeof app.engine.resume === 'function') {
+        app.engine.resume();
+      }
+    }
+  });
   renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
   renderVoiceUi();
 
@@ -1571,7 +1684,12 @@ function bindControls() {
 async function boot() {
   const canvas = $('field-canvas');
   const initial = {};
+  document.documentElement.setAttribute('data-cover', app.cover ? '1' : '0');
+  const coverEnter = $('cover-enter');
+  if (coverEnter) coverEnter.hidden = !app.cover;
   app.city = currentCity();
+  syncSkinMode();
+  document.addEventListener('hj:skinchange', syncSkinMode);
   applyModeCopy(app.mode);
   setModeButtons();
   paintWeather(initial, 'SYNC · Open-Meteo');
@@ -1602,7 +1720,8 @@ async function boot() {
     await startEngine(null);
     bindControls();
     renderSceneUi();
-    if (app.mode === 'terrain' && !reduceMotion) {
+    syncSkinMode();
+    if (app.mode === 'terrain' && !reduceMotion && !app.cover) {
       /* Let the loader fade first so the first act is not hidden behind it. */
       const owner = app.engine;
       setTimeout(() => {

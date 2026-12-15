@@ -2230,6 +2230,294 @@ button {
   .pl-intro { max-width: min(28vw, 390px); }
   .pl-gesture-head { flex-wrap: wrap; }
 }
+
+/* ==========================================================================
+   V8.3.6 · HJ.FORM brand header / official cover embed / light skin
+   ========================================================================== */
+
+.pl-head { justify-content: space-between; gap: 18px; }
+
+.pl-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.pl-brand .pl-brand-mark {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  color: var(--lime);
+  background: rgba(4, 7, 10, 0.28);
+}
+
+.pl-brand-mark svg { display: block; width: 17px; height: 17px; }
+
+.pl-brand .pl-brand-txt {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.pl-brand .pl-brand-txt span { color: var(--lime); }
+
+.pl-brand .pl-brand-sub {
+  margin-left: 4px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+}
+
+.pl-brand span { color: var(--lime); }
+.pl-brand .pl-brand-txt, .pl-brand .pl-brand-sub { color: var(--ink); }
+.pl-brand .pl-brand-sub { color: var(--muted); }
+.pl-brand .pl-brand-txt span { color: var(--lime); }
+
+.pl-nav {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  pointer-events: auto;
+}
+
+.pl-nav a {
+  position: relative;
+  padding: 11px 0;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: color 0.2s var(--ease);
+}
+
+.pl-nav a:hover, .pl-nav a:focus-visible { color: var(--ink); }
+
+.pl-nav a.is-active { color: var(--lime); }
+
+.pl-nav a.is-active::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  background: var(--lime);
+  transform: translateY(-50%);
+}
+
+.pl-nav a.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  height: 1px;
+  background: var(--lime);
+  opacity: 0.8;
+}
+
+.pl-head-actions { gap: 8px; }
+
+.pl-head-actions .pl-ghost {
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+.pl-head-actions .pl-ghost:hover,
+.pl-head-actions .pl-ghost:focus-visible { color: var(--ink); border-color: var(--line); }
+
+#lab-theme-toggle {
+  width: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.pl-intro .pl-kicker {
+  margin: 0 0 12px;
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+}
+
+.pl-intro .pl-kicker span { margin: 0 0.6em; color: var(--dim); }
+
+.pl-cover-enter {
+  position: fixed;
+  left: 50%;
+  bottom: 34px;
+  z-index: 40;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 10px 22px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: border-color 0.25s var(--ease), opacity 0.25s var(--ease);
+}
+
+.pl-cover-enter:hover, .pl-cover-enter:focus-visible { border-color: var(--lime); }
+.pl-cover-enter:disabled { opacity: 0.5; cursor: default; }
+.pl-cover-enter-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--lime); }
+.pl-cover-enter-arrow { color: var(--lime); font-size: 14px; line-height: 1; }
+
+html:not([data-cover="1"]) #cover-enter { display: none !important; }
+
+html[data-cover="1"] .pl-head-actions #intro-skip,
+html[data-cover="1"] .pl-head-actions #intro-replay,
+html[data-cover="1"] .pl-head-actions #hud-toggle,
+html[data-cover="1"] .pl-head-actions #loc-switch,
+html[data-cover="1"] .pl-head-actions .pl-back,
+html[data-cover="1"] .pl-forms,
+html[data-cover="1"] .pl-gesture,
+html[data-cover="1"] .pl-deck,
+html[data-cover="1"] .pl-loader,
+html[data-cover="1"] .pl-outro {
+  display: none !important;
+}
+
+html[data-cover="1"] .pl-main { padding-bottom: 120px; }
+
+/* Light skin: explicit palette only; the particle palette is switched in JS. */
+html[data-lab-skin="light"] {
+  color-scheme: light;
+  --ink: #101820;
+  --ink-soft: rgba(16, 24, 32, 0.78);
+  --muted: rgba(16, 24, 32, 0.56);
+  --dim: rgba(16, 24, 32, 0.36);
+  --faint: rgba(16, 24, 32, 0.14);
+  --line: rgba(16, 24, 32, 0.18);
+  --line-soft: rgba(16, 24, 32, 0.07);
+  --lime: #557f00;
+  --lime-soft: rgba(85, 127, 0, 0.72);
+  --bg: #eef2f4;
+}
+
+html[data-lab-skin="light"] body { background: var(--bg); }
+
+html[data-lab-skin="light"] .pl-backdrop {
+  background:
+    radial-gradient(ellipse 62% 54% at 58% 48%, rgba(150, 180, 200, 0.32), transparent 68%),
+    radial-gradient(ellipse 90% 70% at 50% 105%, rgba(190, 205, 215, 0.55), transparent 72%),
+    linear-gradient(180deg, #f5f7f8 0%, #edf1f3 58%, #e4eaee 100%);
+}
+
+html[data-lab-skin="light"] .pl-vignette {
+  background:
+    radial-gradient(ellipse 66% 62% at 55% 46%, transparent 46%, rgba(226, 233, 238, 0.55) 100%),
+    linear-gradient(180deg, rgba(247, 249, 250, 0.55) 0%, transparent 24%, transparent 76%, rgba(225, 232, 237, 0.5) 100%);
+}
+
+html[data-lab-skin="light"] .pl-grid {
+  background-image:
+    linear-gradient(to right, rgba(16, 24, 32, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 24, 32, 0.035) 1px, transparent 1px);
+}
+
+html[data-lab-skin="light"] .pl-head {
+  background: linear-gradient(180deg, rgba(245, 247, 248, 0.9), rgba(245, 247, 248, 0.55) 70%, transparent);
+}
+
+html[data-lab-skin="light"] .pl-brand .pl-brand-mark {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(16, 24, 32, 0.18);
+}
+
+html[data-lab-skin="light"] .pl-side,
+html[data-lab-skin="light"] .pl-hud,
+html[data-lab-skin="light"] .pl-deck,
+html[data-lab-skin="light"] .pl-gesture,
+html[data-lab-skin="light"] .pl-scene {
+  color: var(--ink);
+}
+
+html[data-lab-skin="light"] .pl-scene-btn,
+html[data-lab-skin="light"] .pl-ghost,
+html[data-lab-skin="light"] .pl-form,
+html[data-lab-skin="light"] .pl-form-btn {
+  background: rgba(255, 255, 255, 0.5);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-lab-skin="light"] .pl-scene-btn.is-active,
+html[data-lab-skin="light"] .pl-form.is-active {
+  color: #283b00;
+}
+
+html[data-lab-skin="light"] .pl-cover-enter {
+  background: rgba(245, 247, 248, 0.72);
+  border: 1px solid var(--line);
+}
+
+html[data-lab-skin="light"] .pl-cover-enter:hover,
+html[data-lab-skin="light"] .pl-cover-enter:focus-visible { border-color: var(--lime); }
+
+html[data-lab-skin="light"] .pl-loader { color: var(--ink); }
+
+@media (max-width: 1100px) {
+  .pl-brand .pl-brand-sub { display: none; }
+  .pl-nav { gap: 18px; }
+}
+
+@media (max-width: 940px) {
+  .pl-head { justify-content: space-between; padding: 10px 14px; gap: 8px; background: rgba(4, 7, 10, 0.94); }
+  html[data-lab-skin="light"] .pl-head { background: rgba(245, 247, 248, 0.94); }
+  .pl-nav {
+    position: static;
+    order: 4;
+    flex-basis: 100%;
+    transform: none;
+    justify-content: flex-start;
+    gap: 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    pointer-events: auto;
+  }
+  .pl-nav a { font-size: 11px; padding: 6px 0; white-space: nowrap; }
+  .pl-nav a.is-active::before { left: -8px; }
+  .pl-main { padding-top: calc(142px + var(--field-height)); }
+  .pl-cover-enter { bottom: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-cover-enter, .pl-nav a, .pl-head-actions .pl-ghost { transition: none; }
+}
 @media (max-width: 940px) {
   .pl-shell { --field-height: clamp(210px, 46svh, 440px); }
   .pl-head { padding: 10px 14px; flex-wrap: wrap; gap: 6px; background: #05090cf2; }

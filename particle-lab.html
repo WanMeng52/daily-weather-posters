@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-ready="loading" data-hud="off" data-mode="terrain" data-intro="off">
+<html lang="zh-CN" data-ready="loading" data-hud="off" data-mode="dark" data-lab-mode="terrain" data-lab-skin="dark" data-cover="0" data-intro="off">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,7 +9,8 @@
   <title>TERRAIN FIELD · HJ.FORM V8.3.4</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
-  <link rel="stylesheet" href="styles/particle-lab.css?v=8300">
+  <link rel="stylesheet" href="styles/skin.css?v=602">
+  <link rel="stylesheet" href="styles/particle-lab.css?v=8306">
   <link rel="stylesheet" href="styles/form-field.css?v=8304">
 </head>
 <body>
@@ -20,9 +21,19 @@
     <div class="pl-vignette" aria-hidden="true"></div>
 
     <header class="pl-head">
-      <a class="pl-brand" href="index.html" aria-label="返回 HJ.FORM 首页">HJ<span>.</span>FORM</a>
-      <p class="pl-kicker" id="eyebrow-a">OPEN-METEO</p>
+      <a class="pl-brand" href="index.html" target="_top" aria-label="返回 HJ.FORM 首页">
+        <span class="pl-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M12 7 H18 V20 H30 V7 H36 V31 L26 41 H21 V35 H24 L30 29 V26 H18 V41 H12 Z" fill="currentColor"/></svg></span>
+        <span class="pl-brand-txt">HJ<span>.</span>FORM</span>
+        <span class="pl-brand-sub">COMPUTATIONAL ART</span>
+      </a>
+      <nav class="pl-nav" aria-label="主导航 / Primary">
+        <a href="index.html" target="_top" class="is-active" aria-current="page" data-i18n="nav_lab">实验室</a>
+        <a href="projects.html" target="_top" data-i18n="nav_projects">作品集</a>
+        <a href="archive.html" target="_top" data-i18n="nav_archive">归档</a>
+        <a href="resources.html" target="_top" data-i18n="nav_studio">工作室</a>
+      </nav>
       <div class="pl-head-actions">
+        <button id="lab-theme-toggle" class="pl-ghost" type="button" aria-label="切换明暗 / Toggle light and dark" aria-pressed="false"><span id="lab-theme-glyph">☾</span></button>
         <button class="pl-ghost lang-toggle" type="button"><span data-lang-opt="zh">中</span> / <span data-lang-opt="en">EN</span></button>
         <button id="intro-skip" class="pl-ghost pl-intro-btn" type="button" hidden data-i18n="field_skip">跳过动画</button>
         <button id="intro-replay" class="pl-ghost pl-intro-btn" type="button" hidden data-i18n="field_play">重播序幕</button>
@@ -30,13 +41,14 @@
           <span id="hud-label">HUD</span>
         </button>
         <button id="loc-switch" class="pl-ghost loc-switch" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="city-panel" title="切换实时天气城市" data-i18n="field_city">切换城市</button>
-        <a class="pl-ghost" href="index.html" aria-label="返回 HJ.FORM 主站" data-i18n="field_back">← 返回主站</a>
+        <a class="pl-ghost pl-back" href="index.html" target="_top" aria-label="返回 HJ.FORM 主站" data-i18n="field_back">← 返回主站</a>
       </div>
     </header>
 
     <main class="pl-main">
       <section class="pl-intro" aria-labelledby="field-title">
         <p class="form-plate" aria-hidden="true">FORM IN MOTION.</p>
+        <p class="pl-kicker" id="eyebrow-a">OPEN-METEO</p>
         <div id="scene-switch" class="pl-scene" role="group" aria-label="空间场景切换" data-scene="TERRAIN" data-pending="off">
           <button class="pl-scene-btn" type="button" data-scene-target="EARTH" aria-pressed="false" data-i18n="field_earth">EARTH / 地球</button>
           <span class="pl-scene-link" aria-hidden="true">↔</span>
@@ -117,6 +129,12 @@
         </section>
       </aside>
     </main>
+
+    <button id="cover-enter" class="pl-cover-enter" type="button" hidden aria-label="进入网站 / Enter site">
+      <span class="pl-cover-enter-dot" aria-hidden="true"></span>
+      <span class="pl-cover-enter-label">ENTER / 进入网站</span>
+      <span class="pl-cover-enter-arrow" aria-hidden="true">→</span>
+    </button>
 
     <aside id="pl-hud" class="pl-hud" aria-label="遥测与设置面板" hidden>
       <div class="pl-hud-head">
@@ -222,8 +240,9 @@
   </div>
 
   <script src="scripts/i18n.js?v=608"></script>
+  <script src="scripts/skin.js?v=602"></script>
   <script src="scripts/weather-location.js?v=8301"></script>
   <script src="scripts/city-picker.js?v=525"></script>
-  <script type="module" src="scripts/particle-lab/page.js?v=8304"></script>
+  <script type="module" src="scripts/particle-lab/page.js?v=8306"></script>
 </body>
 </html>
