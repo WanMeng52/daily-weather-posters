@@ -515,6 +515,10 @@
   }
 
   window.__hjOpenCover = function () { setVisible(true); };
+  window.__hjEnterSite = function () {
+    if (visible || entering) { enterSite(); return; }
+    try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (err) { window.scrollTo(0, 0); }
+  };
 
   function markStatic(reason) {
     statusState = 'static';

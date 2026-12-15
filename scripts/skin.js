@@ -304,10 +304,28 @@
     }, { passive: true });
   }
 
+  /* 宿主与 iframe / 多标签页共用 localStorage：storage 事件在“其他”文档触发，
+     收到外部主题变更后只同步应用，不重复写回，避免循环。 */
+  function syncFromStorage() {
+    var id = storedTheme();
+    if (!id || id === state) return;
+    apply(id, false);
+  }
+
+  function bindStorage() {
+    window.addEventListener('storage', function (e) {
+      if (!e || e.key === STORE_KEY || e.key === null) syncFromStorage();
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) syncFromStorage();
+    });
+  }
+
   /* ---------------- 4. 启动 ---------------- */
   function init() {
     bootTheme();
     bindSwitch();
+    bindStorage();
     window.addEventListener('load', function () {
       styleName = detectStyle();
       if (styleName) body.setAttribute('data-style', styleName);

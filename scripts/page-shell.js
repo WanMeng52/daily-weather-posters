@@ -239,15 +239,28 @@
       return;
     }
 
-    event.preventDefault();
-    event.stopImmediatePropagation();
-
     if (soft.name === hostPath) {
+      /* 首页封面的「实验室」是当前页入口：交给封面控制器收起封面、进入实验内容。
+         未加载封面控制器时放行原生导航，不能把点击静默吞成无响应。 */
+      if (!inFrame && hostPath === 'index.html') {
+        if (typeof window.__hjEnterSite === 'function') {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          clearLoadTimer();
+          window.__hjEnterSite();
+        }
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
       hideFrame();
       clearLoadTimer();
       history.pushState({ hjShell: true, url: absolute(url) }, '', absolute(url));
       return;
     }
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
     openInFrame(url, {});
   }
 

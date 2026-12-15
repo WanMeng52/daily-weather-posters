@@ -25,6 +25,8 @@ body.is-booting { overflow: hidden; }
 
 #boot-screen.is-leaving { transform: translateY(-100%); }
 #boot-screen.is-hidden { visibility: hidden; pointer-events: none; }
+/* 软导航 iframe 打开时，宿主封面不能盖在 iframe（z-index 2147483000）上 */
+html.hj-frame-open #boot-screen { visibility: hidden; pointer-events: none; }
 #boot-screen:focus { outline: none; }
 
 /* custom cursor: hide native only while the custom cursor is active */
