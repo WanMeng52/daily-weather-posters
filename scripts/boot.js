@@ -96,7 +96,7 @@
   var envState = null;
   var liveEnv = null;
   var coverWeatherSeq = 0;
-  var coverWeatherTimer = 0;
+
   var forecastDays = [];
   var previewIndex = -1;
   var activeTier = null;
@@ -231,22 +231,6 @@
     return 'clouds';
   }
 
-  function coverWeatherUrl(city) {
-    var W = window.HJ_WEATHER;
-    if (W && typeof W.weatherUrl === 'function') {
-      try { return W.weatherUrl(city); } catch (e) { /* use fixed URL below */ }
-    }
-    return 'https://api.open-meteo.com/v1/forecast'
-      + '?latitude=' + city.lat + '&longitude=' + city.lon
-      + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,'
-      + 'wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,'
-      + 'snowfall,visibility,weather_code'
-      + '&hourly=temperature_2m'
-      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,'
-      + 'precipitation_probability_max,wind_speed_10m_max,snowfall_sum,wind_gusts_10m_max'
-      + '&forecast_days=7&timezone=auto';
-  }
-
   function coverDaily(json) {
     var W = window.HJ_WEATHER;
     if (W && typeof W.mapDailyForecast === 'function') {
@@ -283,9 +267,9 @@
     var wx = coverWxOf(cur.weather_code);
     return {
       wx: wx, code: cur.weather_code,
-      temp: cur.temperature_2m != null ? Math.round(cur.temperature_2m * 10) / 10 : null,
+      temp: cur.temperature_2m != null ? Number(cur.temperature_2m) : null,
       hum: cur.relative_humidity_2m != null ? Math.round(cur.relative_humidity_2m) : null,
-      wind: cur.wind_speed_10m != null ? Math.round(cur.wind_speed_10m) : null,
+      wind: cur.wind_speed_10m != null ? Number(cur.wind_speed_10m) : null,
       dir: cur.wind_direction_10m != null ? Math.round(cur.wind_direction_10m) : null,
       cloud: cur.cloud_cover != null ? Math.round(cur.cloud_cover) : null,
       precip: cur.precipitation != null ? Math.round(cur.precipitation * 10) / 10 : null,
@@ -294,7 +278,7 @@
       gust: cur.wind_gusts_10m != null ? Math.round(cur.wind_gusts_10m) : null,
       vis: cur.visibility != null ? Math.round(cur.visibility) : null,
       cond: SCENES[wx] ? SCENES[wx].zh.split(' / ')[0] : 'N/A',
-      city: 'CHANGSHA', cityRaw: COVER_CITY.zh, cityId: COVER_CITY.id,
+      city: COVER_CITY.en || COVER_CITY.zh, cityRaw: COVER_CITY.zh, cityId: COVER_CITY.id,
       lat: COVER_CITY.lat, lon: COVER_CITY.lon,
       timezone: (json && json.timezone) || COVER_CITY.tz,
       forecast: coverDaily(json),
@@ -305,50 +289,27 @@
   function coverUnavailableEnv() {
     return {
       wx: '', temp: null, hum: null, wind: null, dir: null,
-      city: 'CHANGSHA', cityRaw: COVER_CITY.zh, cityId: COVER_CITY.id,
+      city: COVER_CITY.en || COVER_CITY.zh, cityRaw: COVER_CITY.zh, cityId: COVER_CITY.id,
       lat: COVER_CITY.lat, lon: COVER_CITY.lon,
       forecast: [], scope: 'unavailable', source: 'unavailable'
     };
   }
 
   function loadCoverWeather() {
-    coverWeatherSeq += 1;
-    var seq = coverWeatherSeq;
-    if (coverWeatherTimer) clearTimeout(coverWeatherTimer);
-    function unavailable() {
-      if (seq !== coverWeatherSeq) return;
-      if (coverWeatherTimer) clearTimeout(coverWeatherTimer);
-      coverWeatherTimer = 0;
+    var seq = ++coverWeatherSeq;
+    var W = window.HJ_WEATHER;
+    if (!W || !W.snapshot) { renderWeather(coverUnavailableEnv()); return; }
+    var city = W.resolveCity();
+    if (city.id !== COVER_CITY.id || city.lat !== COVER_CITY.lat || city.lon !== COVER_CITY.lon) {
+      previewIndex = -1;
+      COVER_CITY = city;
       renderWeather(coverUnavailableEnv());
     }
-    if (typeof window.fetch !== 'function') {
-      unavailable();
-      return;
-    }
-    var ctrl = typeof window.AbortController === 'function' ? new window.AbortController() : null;
-    if (ctrl) {
-      coverWeatherTimer = setTimeout(function () {
-        try { ctrl.abort(); } catch (e) { /* ignore */ }
-        unavailable();
-      }, 8000);
-    }
-    window.fetch(coverWeatherUrl(COVER_CITY), {
-      cache: 'no-store',
-      signal: ctrl ? ctrl.signal : undefined
-    }).then(function (r) {
-      return r && r.ok ? r.json() : null;
-    }).then(function (json) {
-      if (seq !== coverWeatherSeq) return;
-      if (coverWeatherTimer) clearTimeout(coverWeatherTimer);
-      coverWeatherTimer = 0;
-      var cur = json && json.current;
-      if (!cur || cur.temperature_2m == null) {
-        renderWeather(coverUnavailableEnv());
-        return;
-      }
-      renderWeather(coverWeatherEnv(json));
+    COVER_CITY = city;
+    W.snapshot(city).then(function (value) {
+      if (seq === coverWeatherSeq) renderWeather(coverWeatherEnv(value.json));
     }).catch(function () {
-      unavailable();
+      if (seq === coverWeatherSeq) renderWeather(coverUnavailableEnv());
     });
   }
 
@@ -377,15 +338,15 @@
     var wind = num(data.wind);
     var dir = num(data.dir);
     var live = scope === 'live';
-    var city = data.city ? String(data.city).toUpperCase() : DEFAULT_CITY;
+    var city = lang() === 'zh' ? COVER_CITY.zh : String(COVER_CITY.en || COVER_CITY.zh || DEFAULT_CITY).toUpperCase();
     var coords = coordText(envState);
     var label = sceneLabel(envState);
 
     setText(el.city, city);
     setText(el.coords, coords);
     setText(el.coord, coords);
-    setText(el.temp, temp == null ? '—' : String(Math.round(temp)));
-    setText(el.wind, wind == null ? '—' : String(Math.round(wind)));
+    setText(el.temp, temp == null ? '—' : temp.toFixed(1));
+    setText(el.wind, wind == null ? '—' : wind.toFixed(1));
     setText(el.hum, hum == null ? '—' : String(Math.round(hum)));
     setText(el.scene, label);
     setText(el.stageScene, label);
@@ -428,7 +389,7 @@
     }
 
     var bits = [city];
-    if (temp != null) bits.push(String(Math.round(temp)) + '°C');
+    if (temp != null) bits.push(temp.toFixed(1) + '°C');
     if (data.cond && data.cond !== 'N/A') bits.push(String(data.cond));
     if (wind != null) bits.push('WIND ' + Math.round(wind) + ' KM/H');
     if (hum != null) bits.push('RH ' + Math.round(hum) + '%');
@@ -442,7 +403,7 @@
     if (engine) {
       engine.setWeather(envState);
       if (typeof engine.setCity === 'function' && (data.cityId || data.city)) {
-        engine.setCity(data.cityId || data.city);
+        engine.setCity(COVER_CITY);
       }
     }
     renderForecast();
@@ -468,7 +429,7 @@
   }
 
   function degree(value) {
-    return value == null || !isFinite(Number(value)) ? '—' : Math.round(Number(value)) + '°';
+    return value == null || !isFinite(Number(value)) ? '—' : Number(value).toFixed(1) + '°';
   }
 
   function renderForecast() {
@@ -783,7 +744,7 @@
     body.classList.add('is-booting');
     body.classList.add('boot-open');
     lockMain(true);
-    /* Returning to the cover always restores its fixed Changsha reading. */
+    /* Resolve the current selection again after navigation. */
     loadCoverWeather();
     if (engine) engine.setActive(true);
     else if (!engineReady) {
@@ -855,7 +816,7 @@
     /* V4.6.8 remains a one-query fallback for comparison and rollback:
        ?engine=v468 loads the original liquid installation untouched. */
     var legacy = /(?:[?&])engine=v468(?:[&#]|$)/.test(window.location.search);
-    var modulePath = legacy ? 'scripts/v4/engine.js?v=469' : 'scripts/particle-lab/cover.js?v=8300';
+    var modulePath = legacy ? 'scripts/v4/engine.js?v=469' : 'scripts/particle-lab/cover.js?v=8301';
     import(new URL(modulePath, document.baseURI).href).then(function (mod) {
       if (settled || generation !== bootGeneration) return;
       if (mod.researchButton && sceneButtons.length === 2) {
@@ -874,7 +835,7 @@
         reduced: reduce,
         autoIntro: false,
         weather: envState,
-        city: 'changsha',
+        city: COVER_CITY,
         onWeatherRequest: loadCoverWeather,
         gestureVideo: gestureVideo,
         gestureCanvas: gestureCanvas,
@@ -1354,10 +1315,9 @@
       setPerf(false);
     });
 
-    document.addEventListener('hj:environment', function (ev) {
-      /* The formal cover is fixed to Changsha. The main site's visitor city
-         must never replace the cover weather (and vice versa). */
-      if (!ev || !visible) return;
+    document.addEventListener('hj:citychange', function () { if (visible) loadCoverWeather(); });
+    window.addEventListener('storage', function (event) {
+      if (visible && (event.key === window.HJ_WEATHER?.STORE_KEY || event.key === window.HJ_WEATHER?.snapshotKey)) loadCoverWeather();
     });
 
     window.addEventListener('hj:langchange', function () {
@@ -1414,7 +1374,7 @@
   function init() {
     lockMain(true);
     body.classList.add('boot-open');
-    /* Fixed Changsha cover: don't inherit a visitor-selected city. */
+    COVER_CITY = window.HJ_WEATHER?.resolveCity() || COVER_CITY;
     renderWeather(null);
     loadCoverWeather();
     renderStatus();

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#04070a">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="HJ.FORM · EARTH FIELD / TERRAIN FIELD">
-  <title>TERRAIN FIELD · HJ.FORM V8.3.0</title>
+  <title>TERRAIN FIELD · HJ.FORM V8.3.1</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
   <link rel="stylesheet" href="styles/particle-lab.css?v=8300">
@@ -87,18 +87,18 @@
       <aside class="pl-side" aria-label="天气与手势反馈">
         <section class="pl-weather-panel" aria-label="实时天气">
           <div class="pl-weather-top">
-            <span id="wx-city" class="pl-weather-city">长沙</span>
+            <span id="wx-city" class="pl-weather-city">—</span>
             <span id="wx-time" class="pl-weather-time">—</span>
           </div>
           <div class="pl-weather-hero">
             <span id="wx-temp" class="pl-weather-temp">—</span>
-            <span id="wx-name" class="pl-weather-name">阴 / OVERCAST</span>
+            <span id="wx-name" class="pl-weather-name">—</span>
           </div>
           <dl class="pl-weather-detail">
             <div><dt data-i18n="field_humidity">湿度</dt><dd id="wx-hum">—</dd></div>
             <div><dt data-i18n="field_wind">风速</dt><dd id="wx-wind">—</dd></div>
           </dl>
-          <p class="pl-source"><span id="wx-source">PREVIEW · 连续过渡</span></p>
+          <p class="pl-source"><span id="wx-source">SYNC · Open-Meteo</span></p>
         </section>
 
         <section id="gesture-preview" class="pl-gesture-preview" data-view="particles" hidden aria-label="GESTURE FIELD 动作捕捉窗口">
@@ -222,8 +222,8 @@
   </div>
 
   <script src="scripts/i18n.js?v=608"></script>
-  <script src="scripts/weather-location.js?v=604"></script>
+  <script src="scripts/weather-location.js?v=8301"></script>
   <script src="scripts/city-picker.js?v=525"></script>
-  <script type="module" src="scripts/particle-lab/page.js?v=8300"></script>
+  <script type="module" src="scripts/particle-lab/page.js?v=8301"></script>
 </body>
 </html>

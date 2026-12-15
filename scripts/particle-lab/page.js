@@ -17,7 +17,6 @@ import {
   viewLabel
 } from './gesture-feedback.js?v=8300';
 import {
-  presetWeather,
   normalizeWeather,
   wxOf,
   qualityLabel
@@ -53,14 +52,14 @@ const MODE_TEXT = {
 
 const MODE_COPY = {
   terrain: {
-    docTitle: 'TERRAIN FIELD · HJ.FORM V8.3.0',
+    docTitle: 'TERRAIN FIELD · HJ.FORM V8.3.1',
     eyebrow: ['EARTH → TERRAIN', '85% CONTOUR · 10% BODY · 5% FLOW', 'OPEN-METEO'],
     title: ['TERRAIN', 'FIELD'],
     lede: '等高线粒子层叠成山脊、谷地与高差。张开手掌，地形解构为流；握紧双拳，它回到原来的形状。',
     note: '原创抽象地形 · 非测绘数据 · 非标准地图 · 城市仅改变艺术化地形参数 · 低档位向等高线倾斜'
   },
   atmosphere: {
-    docTitle: 'ATMOSPHERIC FIELD · HJ.FORM V8.3.0',
+    docTitle: 'ATMOSPHERIC FIELD · HJ.FORM V8.3.1',
     eyebrow: ['ATMOSPHERE', 'GPU VERTEX FIELD', 'OPEN-METEO'],
     title: ['ATMOSPHERIC', 'FIELD'],
     lede: '三股时变流体被拆成数万枚光点，再沿同一采样域连续变形。晴日舒展，阴云聚合，雨下沉分流，风与雾改变空间结构，雪悬浮成晶体。',
@@ -84,14 +83,6 @@ function sceneTransitionLabel(state) {
 
 const SCENE_ORDER = ['EARTH', 'REGION', 'TERRAIN'];
 
-const FALLBACK_LIVE_URL = 'https://api.open-meteo.com/v1/forecast'
-  + '?latitude=28.1941&longitude=112.9823'
-  + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,'
-  + 'wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,snowfall,visibility,weather_code'
-  + '&hourly=temperature_2m'
-  + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,snowfall_sum,wind_gusts_10m_max'
-  + '&forecast_days=7&timezone=auto';
-
 function initialMode() {
   try {
     const mode = new URLSearchParams(window.location.search).get('mode');
@@ -105,7 +96,7 @@ const previewWx = ['clear','clouds','rain','snow','storm','fog'].find(key => key
 const app = {
   form: ['liquid','legacy'].includes(query.get('form')) ? query.get('form') : 'helix',
   engine: null,
-  active: 'clouds',
+  active: 'live',
   live: false,
   ready: false,
   liveSeq: 0,
@@ -173,6 +164,9 @@ function onCityChange(event) {
   app.city = city;
   app.forecastDay = -1;
   app.lastLiveEnv = null;
+  app.live = false;
+  app.lastEnv = null;
+  paintWeather({}, 'SYNC · Open-Meteo');
   setText('forecast-place', cityLabel(city));
   if (app.engine && typeof app.engine.setCity === 'function') {
     app.engine.setCity(city);
@@ -246,11 +240,11 @@ function setActiveWeather(key) {
 
 function paintWeather(env, sourceLabel) {
   const w = normalizeWeather(env);
-  setText('wx-name', (WEATHER_TEXT[w.wx] || '阴 / OVERCAST').split(' / ')[english() ? 1 : 0]);
+  setText('wx-name', w.temp == null ? '—' : (WEATHER_TEXT[w.wx] || '阴 / OVERCAST').split(' / ')[english() ? 1 : 0]);
   setText('wx-temp', w.temp == null ? '—' : fmt(w.temp, 1) + '°');
   setText('wx-hum', w.hum == null ? '—' : fmt(w.hum, 0) + '%');
   setText('wx-wind', w.wind == null ? '—' : fmt(w.wind, 1) + ' km/h');
-  setText('wx-city', english() ? cityLabel(app.city || currentCity()) : w.city || '长沙');
+  setText('wx-city', cityLabel(app.city || currentCity()));
   setText('wx-source', english() ? sourceLabel.split(' · ')[0] : sourceLabel);
 }
 
@@ -308,6 +302,10 @@ function onMode(mode) {
 function onWeather(target) {
   const w = target.weather;
   app.lastEnv = w;
+  if (w.temp == null) {
+    paintWeather({}, w.source === 'offline' ? 'OFFLINE · 实时数据不可用' : 'SYNC · Open-Meteo');
+    return;
+  }
   const isLive = w.source === 'Open-Meteo';
   const isForecast = w.source === 'Open-Meteo-forecast';
   paintWeather(w, isLive
@@ -369,7 +367,7 @@ function renderForecast(days) {
     btn.setAttribute('data-forecast-index', String(i));
     btn.setAttribute('data-forecast-wx', d.wx || 'clouds');
     btn.setAttribute('aria-pressed', 'false');
-    btn.title = d.date + ' · ' + (WEATHER_TEXT[d.wx] || '') + ' · ' + fmt(d.lo, 0) + '°~' + fmt(d.hi, 0) + '°';
+    btn.title = d.date + ' · ' + (WEATHER_TEXT[d.wx] || '') + ' · ' + fmt(d.lo, 1) + '°~' + fmt(d.hi, 1) + '°';
     const day = document.createElement('span');
     day.className = 'pl-fc-day';
     day.textContent = weekdayLabel(d.date, i);
@@ -378,7 +376,7 @@ function renderForecast(days) {
     wx.textContent = WX_GLYPH[d.wx] || '阴';
     const temp = document.createElement('span');
     temp.className = 'pl-fc-temp';
-    temp.textContent = fmt(d.hi, 0) + '° / ' + fmt(d.lo, 0) + '°';
+    temp.textContent = fmt(d.hi, 1) + '° / ' + fmt(d.lo, 1) + '°';
     btn.appendChild(day);
     btn.appendChild(wx);
     btn.appendChild(temp);
@@ -430,28 +428,18 @@ function selectForecastDay(index) {
 }
 
 async function loadLive(userInitiated) {
-  if (!app.engine) return;
   const seq = ++app.liveSeq;
-  const previous = app.active;
+
   if (userInitiated) {
     setActiveWeather('live');
-    setText('wx-source', 'SYNC · OPEN-METEO');
+    paintWeather({}, 'SYNC · Open-Meteo');
+    setText('wx-time', '—');
   }
   const loc = window.HJ_WEATHER;
-  const city = currentCity();
-  const url = loc && typeof loc.weatherUrl === 'function' ? loc.weatherUrl(city) : FALLBACK_LIVE_URL;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7000);
+  const city = app.city || currentCity();
   try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      cache: 'no-store',
-      headers: { Accept: 'application/json' }
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const json = await res.json();
-    const c = json && json.current;
-    if (!c || !Number.isFinite(Number(c.temperature_2m))) throw new Error('NO_CURRENT_WEATHER');
+    const {json, time} = await loc.snapshot(city);
+    const c = json.current;
     if (seq !== app.liveSeq) return;
 
     const days = loc && typeof loc.mapDailyForecast === 'function'
@@ -459,10 +447,10 @@ async function loadLive(userInitiated) {
       : [];
     const env = {
       temp: Number(c.temperature_2m),
-      hum: Number(c.relative_humidity_2m),
-      wind: Number(c.wind_speed_10m),
-      dir: Number(c.wind_direction_10m),
-      cloud: Number(c.cloud_cover),
+      hum: c.relative_humidity_2m ?? null,
+      wind: c.wind_speed_10m ?? null,
+      dir: c.wind_direction_10m ?? null,
+      cloud: c.cloud_cover ?? null,
       precip: Number(c.precipitation == null ? 0 : c.precipitation),
       snow: c.snowfall == null ? null : Number(c.snowfall),
       gust: c.wind_gusts_10m == null ? null : Number(c.wind_gusts_10m),
@@ -473,27 +461,29 @@ async function loadLive(userInitiated) {
       source: 'Open-Meteo'
     };
     app.lastLiveEnv = env;
+    app.lastEnv = env;
     app.forecastDay = -1;
-    app.engine.setWeather(env);
+    app.engine?.setWeather(env);
     app.live = true;
     paintWeather(env, 'LIVE · 当前实时 · Open-Meteo');
     setActiveWeather('live');
     renderForecast(days);
     setText('forecast-place', cityLabel(city));
-    setText('wx-time', 'UPDATED ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }));
+    setText('wx-time', 'UPDATED ' + new Date(time).toLocaleTimeString('zh-CN', { hour12: false }));
   } catch (err) {
     if (seq !== app.liveSeq) return;
     app.live = false;
-    setText('wx-source', 'OFFLINE · 保持预览天气');
-    if (userInitiated) {
-      if (previous === 'live') setPreset('clouds', false);
-      else setActiveWeather(previous || 'clouds');
-    }
+    app.lastEnv = null;
+    app.lastLiveEnv = null;
+    app.forecastDay = -1;
+    renderForecast([]);
+    setActiveWeather('live');
+    app.engine?.setWeather({source:'offline'});
+    paintWeather({}, 'OFFLINE · 实时数据不可用');
+    setText('wx-time', '—');
     if (window.console && console.warn) {
       console.warn('[particle-lab] live weather unavailable:', err && err.message);
     }
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -503,7 +493,7 @@ function engineOptions() {
     form: app.form,
     mode: app.mode,
     city: app.city || currentCity(),
-    weather: app.lastEnv || presetWeather(previewWx || 'clouds'),
+    weather: app.lastEnv || {source:'pending'},
     onStatus: (s) => {
       if (s.state === 'ready') onReady(s);
       if (s.state === 'lost') {
@@ -823,7 +813,7 @@ function disposeGesture() {
   renderGestureUi(gestureIdleInfo());
 }
 
-/* ------------------------------------------------------------- voice (V8.3.0) */
+/* ------------------------------------------------------------- voice (V8.3.1) */
 
 function voiceErrorMessage(code, mode) {
   switch (String(code || '')) {
@@ -1203,7 +1193,7 @@ function handleVoiceTranscript(text) {
 function createApi() {
   const get = () => app.engine;
   return {
-    version: '8.3.0',
+    version: '8.3.1',
     /* live getters: switching model or city swaps / mutates app state, so the
        API must never pin a disposed engine or a stale city snapshot. */
     get mode() { return app.mode; },
@@ -1318,6 +1308,7 @@ async function switchMode(mode, updateUrl) {
     setModeButtons();
     await startEngine(count, fresh);
     next = app.engine;
+    if (app.lastLiveEnv && app.live) next?.setWeather(app.lastLiveEnv);
     if (!next) throw new Error('ENGINE_NOT_READY');
     mount.commit();
     mount = null;
@@ -1579,14 +1570,18 @@ function bindControls() {
 
 async function boot() {
   const canvas = $('field-canvas');
-  const initial = presetWeather('clouds');
+  const initial = {};
   app.city = currentCity();
   applyModeCopy(app.mode);
   setModeButtons();
-  paintWeather(initial, 'SIMULATED · 用户选择的模拟天气');
-  setActiveWeather('clouds');
+  paintWeather(initial, 'SYNC · Open-Meteo');
+  setActiveWeather('live');
   setText('forecast-place', cityLabel(app.city));
   document.addEventListener('hj:citychange', onCityChange);
+  window.addEventListener('storage', e => {
+    if (e.key === window.HJ_WEATHER?.STORE_KEY) onCityChange();
+    else if (e.key === window.HJ_WEATHER?.snapshotKey && app.active === 'live') loadLive(false);
+  });
   window.addEventListener('hj:langchange', () => {
     applyModeCopy(app.mode);
     paintWeather(app.lastEnv || initial, $('wx-source').textContent);

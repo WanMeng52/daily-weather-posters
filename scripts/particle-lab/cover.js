@@ -3,7 +3,7 @@
  * 封面不再使用 V4.68 的单天气立方体。这里把计算艺术地球、TERRAIN FIELD
  * 地形母体与局部天气封装成封面生命周期：
  *   - 一个长期存活的 ParticleEngine，不与实验页共享实例；
- *   - 默认完整 EARTH，可切到次级 TERRAIN 探索；固定长沙，不加载地图数据；
+ *   - 默认完整 EARTH，可切到次级 TERRAIN 探索；跟随已选城市；
  *   - 手势和语音是可选媒体层，关闭/离开首页立即释放摄像头与麦克风；
  *   - 所有显示回调由 boot.js 接管，适配器不直接触碰页面 DOM。
  */
@@ -14,7 +14,7 @@ import { GestureController } from './gesture-controller.js?v=8300';
 import { GestureFeedback, resolveGestureAction } from './gesture-feedback.js?v=8300';
 import { VoiceController, parseVoiceCommand } from './voice-controller.js?v=8300';
 
-export const COVER_ART_VERSION = '8.3.0';
+export const COVER_ART_VERSION = '8.3.1';
 
 function sceneStateOf(engine) {
   const s = engine && engine.sceneState;
@@ -36,9 +36,7 @@ export class WeatherEngine {
     this.tier = 'balanced';
     this.disposed = false;
     this.ready = false;
-    /* The formal cover is a Changsha art study. Never follow a visitor's
-       saved city or geolocation, even if one is handed in by the shell. */
-    this._city = 'changsha';
+    this._city = o.city || 'changsha';
     this._scene = 'EARTH';
     this._intro = null;
     this._voice = null;
@@ -61,7 +59,7 @@ export class WeatherEngine {
       city: this._city,
       weatherLayer: false,
       adaptive: true,
-      /* V8.3.0: reuse the laboratory's camera framing so the Earth has the
+      /* V8.3.1: reuse the laboratory's camera framing so the Earth has the
          same scale and breathing room as the works page. */
       framing: { zoom: 1, targetX: 0, targetY: 0.03, pointScale: 1, terrainZoom: 1 },
       onExitProgress: o.onExitProgress,
@@ -203,10 +201,8 @@ export class WeatherEngine {
 
   setCity(city) {
     if (this.disposed || !city) return false;
-    const name = String(city).toLowerCase();
-    if (name !== 'changsha' && name !== '长沙' && name !== 'changsha市') return false;
-    this._city = 'changsha';
-    if (this.engine && typeof this.engine.setCity === 'function') this.engine.setCity('changsha');
+    this._city = city;
+    if (this.engine && typeof this.engine.setCity === 'function') this.engine.setCity(city);
     this._emitScene();
     return true;
   }
@@ -386,15 +382,15 @@ export class WeatherEngine {
         message('result', '正在重聚粒子');
         return true;
       case 'switchCity': {
-        message('error', '正式封面固定为长沙，暂不支持切换城市');
+        message('error', '请在实验室选择城市，封面将同步更新');
         return false;
       }
       case 'viewWeather': {
         if (typeof this.options.onWeatherRequest === 'function') {
           this.options.onWeatherRequest();
-          message('result', '正在刷新长沙实时天气');
+          message('result', '正在刷新所选城市实时天气');
         } else {
-          message('result', '长沙天气数据由封面顶部自动加载');
+          message('result', '所选城市天气由封面自动加载');
         }
         return true;
       }

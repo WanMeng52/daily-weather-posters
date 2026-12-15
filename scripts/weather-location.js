@@ -8,10 +8,10 @@
    纯 Vanilla，无密钥、无后端。Node 下只导出纯函数用于回归测试。
    ========================================================================== */
 (function (root, factory) {
-  var api = factory();
+  var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.HJ_WEATHER = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
   'use strict';
 
   var STORE_KEY = 'hj-weather-city';
@@ -178,6 +178,38 @@
     return String(c.en || c.zh).toUpperCase();
   }
 
+  // Only verified Open-Meteo responses enter this cache. Never cache a UI preset.
+  const pending = new Map();
+  const snapshotKey = 'hj-weather-live-v1';
+  function valid(json) {
+    return Number.isFinite(json?.current?.temperature_2m);
+  }
+  function snapshot(city) {
+    const url = weatherUrl(city);
+    if (pending.has(url)) return pending.get(url);
+    const store = getStorage();
+    try {
+      const saved = JSON.parse(store.getItem(snapshotKey));
+      const age = Date.now() - saved.time;
+      if (saved.url === url && age >= 0 && age < 300000 && valid(saved.json)) return Promise.resolve(saved);
+    } catch (_) { /* Storage may be unavailable. */ }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    const request = Promise.resolve().then(() => root.fetch(url, {
+      cache: 'no-store', signal: controller.signal
+    })).then(r => {
+      if (!r.ok) throw Error('HTTP ' + r.status);
+      return r.json();
+    }).then(json => {
+      if (!valid(json)) throw Error('Missing current temperature');
+      const value = { url, json, time: Date.now() };
+      try { if (weatherUrl(resolveCity()) === url) store.setItem(snapshotKey, JSON.stringify(value)); } catch (_) {}
+      return value;
+    }).finally(() => { clearTimeout(timer); pending.delete(url); });
+    pending.set(url, request);
+    return request;
+  }
+
   function weatherUrl(city) {
     var c = normalizeCity(city) || defaultCity();
     return 'https://api.open-meteo.com/v1/forecast'
@@ -311,6 +343,8 @@
     displayName: displayName,
     tabName: tabName,
     weatherUrl: weatherUrl,
+    snapshot: snapshot,
+    snapshotKey: snapshotKey,
     wxOf: wxOf,
     mapDailyForecast: mapDailyForecast,
     searchUrl: searchUrl,
