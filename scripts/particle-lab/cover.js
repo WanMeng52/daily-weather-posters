@@ -14,7 +14,7 @@ import { GestureController } from './gesture-controller.js?v=8300';
 import { GestureFeedback, resolveGestureAction } from './gesture-feedback.js?v=8300';
 import { VoiceController, parseVoiceCommand } from './voice-controller.js?v=8300';
 
-export const COVER_ART_VERSION = '8.3.4';
+export const COVER_ART_VERSION = '8.3.5';
 
 function sceneStateOf(engine) {
   const s = engine && engine.sceneState;
@@ -76,6 +76,34 @@ export class WeatherEngine {
       onWeather: (weather) => this._emitWeather(weather),
       onSceneChange: (state) => this._sceneChange(state)
     });
+    this._liftEarth();
+  }
+
+  /* V8.3.5 — keep the laboratory engine/material/camera untouched; only lift
+     the cover's dark-end response so the Earth reads with more volume. */
+  _liftEarth() {
+    const e = this.engine;
+    if (!e) return;
+    const seen = new Set();
+    for (const state of [e.currentState, e.targetState]) {
+      const t = state && state.terrain;
+      if (!t || seen.has(t) || t.__coverLifted) continue;
+      seen.add(t);
+      t.brightness = (t.brightness || 1) * 1.12;
+      t.opacity = Math.min(1, (t.opacity == null ? 0.82 : t.opacity) * 1.08);
+      t.pointSize = (t.pointSize || 1) * 1.06;
+      t.contrast = (t.contrast == null ? 0.8 : t.contrast) * 0.96;
+      t.__coverLifted = true;
+    }
+    const u = e.uniforms;
+    if (u) {
+      if (u.uColorCore) u.uColorCore.value.set(0.92, 0.97, 1.0);
+      if (u.uColorEdge) u.uColorEdge.value.set(0.56, 0.63, 0.70);
+    }
+    if (e.currentState && e.currentState.terrain) {
+      e._applyTerrainUniforms(e.currentState.terrain, e.currentState.weather && e.currentState.weather.wx);
+    }
+    if (typeof e._requestRender === 'function') e._requestRender();
   }
 
   _countForTier(tier) {
@@ -89,6 +117,7 @@ export class WeatherEngine {
     return this._initPromise ||= Promise.resolve(this.engine.init()).then(() => {
       if (this.disposed) return false;
       this.ready = true;
+      this._liftEarth();
       /* WeatherEngine owns setActive(). Calling ParticleEngine.setActive here
          threw on init (ParticleEngine exposes pause/resume), which made the
          cover fail before its first frame. */
@@ -158,6 +187,7 @@ export class WeatherEngine {
   setWeather(env) {
     if (this.disposed || !this.engine) return;
     if (typeof this.engine.setWeather === 'function') this.engine.setWeather(env);
+    this._liftEarth();
   }
 
   _emitStats(stats) {
@@ -203,6 +233,7 @@ export class WeatherEngine {
     if (this.disposed || !city) return false;
     this._city = city;
     if (this.engine && typeof this.engine.setCity === 'function') this.engine.setCity(city);
+    this._liftEarth();
     this._emitScene();
     return true;
   }

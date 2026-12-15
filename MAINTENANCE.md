@@ -44,6 +44,16 @@
 - 保护项：未提交的 `marketing/daily_post.txt`、`scripts/ai_team_pipeline.mjs` 未纳入提交；每日海报生成、归档、Studio 与 GitHub Actions 未改。未执行浏览器截图或视觉验收，发布后由用户在线上检阅。
 - 发布：本地自动取远端/推送因 Windows 凭据管理器 `SEC_E_NO_CREDENTIALS (0x8009030e)` 失败；发布需人工用 PowerShell 执行“拉取最新 main → 确认快进 → push origin release/v8.3.4:main”命令，仍不强推、不改写历史。未包含未确认授权的中国大陆轮廓素材，公开树继续使用抽象地球。
 
+## V8.3.5 最终发布修复记录（2026-12-15）
+
+- 基线：公开 `main` 当前 HEAD `391140f`（V8.3.4 发布提交）。本轮未重写历史、未强推，继续保护未提交的 `marketing/daily_post.txt` 与 `scripts/ai_team_pipeline.mjs`；未纳入 `research/` 等本地未跟踪研究目录。
+- 主页实验室入口卡片：`index.html` 的 `#particle-lab` 改为“左侧 `.lab-entry__copy`（kicker / TERRAIN FIELD / 说明）+ 右侧独立 `.lab-entry__cta` 按钮”的显式结构；`styles/style.css` 由容易受冲突影响的 grid 改为显式行向 flex，重置子元素定位/边距，说明文字改用有效令牌 `--mute`，窄屏（≤700px）自动改为纵向排列、按钮左对齐，避免标题、说明与按钮重叠。
+- 导航栏可见性：`styles/site-nav.css` 末尾为 `body.has-site-nav:not(.gal-viewing) > .site-nav` 增加高优先级兜底，确保退出封面后导航以 fixed 顶部布局、`z-index:1000`、可见并可交互；保留画廊查看态隐藏导航的既有规则。全站 7 个页面同步升级 `site-nav.css?v=4531`，首页 `style.css?v=8305`、`boot.js?v=8305`、封面模块 `cover.js?v=8305` 刷新缓存。
+- 封面统一与地球体积：封面继续复用实验室 `ParticleEngine`、材质与相机参数（`cover.js` 的 54-64 行构造及 `framing` 未改）；`cover.js` 新增 `_liftEarth()`，仅对封面粒子状态做小幅暗部提升（brightness ×1.12、opacity ×1.08、pointSize ×1.06、contrast ×0.96，核心色 0.92/0.97/1.00、边缘色 0.56/0.63/0.70），并在初始化、天气更新与城市切换后重新应用；不修改粒子引擎、不新增模型、不冻结动画、不触碰 TERRAIN 路径与液态水球。
+- 保留项：EARTH 默认与 TERRAIN 次级场景、地球推进式 ENTER 动画（`button` 仍只进入主页）、A+C 原创字体与暗场、冷白粒子、荧光黄绿强调色、主页气象动态背景、海报/作品集/归档/Studio/音乐/主题及手势/语音/鼠标/触屏交互均未删除或重构；未恢复未经授权的大陆轮廓素材。
+- 校验：`node --check scripts/particle-lab/cover.js` 与 `node --check scripts/boot.js` 通过。按用户要求未执行自动截图、浏览器视觉验收或额外回归巡检，最终以线上页面人工检阅为准。
+- 发布：已在 `release/v8.3.4` 分支基于 `391140f` 提交本轮稳定成果（当前 HEAD）；推送 `main` 时本地 Windows 凭据管理器仍报 `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS (0x8009030e)`，故正式站点尚未更新。人工恢复 GitHub 凭据后可在当前 PowerShell 执行“fetch → 快进校验 → push origin release/v8.3.4:main”，禁止强推与历史改写。未安排 AI 回归测试、自动截图与浏览器视觉验收。
+
 ## 回退
 
 - 首页粒子雕塑回退：访问 `index.html?engine=v468` 可临时加载原 V4.6.8 引擎对比；无需删除 V4.9 代码。

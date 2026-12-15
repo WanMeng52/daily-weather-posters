@@ -816,7 +816,7 @@
     /* V4.6.8 remains a one-query fallback for comparison and rollback:
        ?engine=v468 loads the original liquid installation untouched. */
     var legacy = /(?:[?&])engine=v468(?:[&#]|$)/.test(window.location.search);
-    var modulePath = legacy ? 'scripts/v4/engine.js?v=469' : 'scripts/particle-lab/cover.js?v=8304';
+    var modulePath = legacy ? 'scripts/v4/engine.js?v=469' : 'scripts/particle-lab/cover.js?v=8305';
     import(new URL(modulePath, document.baseURI).href).then(function (mod) {
       if (settled || generation !== bootGeneration) return;
       if (mod.researchButton && sceneButtons.length === 2) {

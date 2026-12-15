@@ -224,3 +224,19 @@ body.detail-page.has-site-nav .skin-switch {
     top: calc(var(--site-nav-h) + 8px);
   }
 }
+
+/* V8.3.5 — 封面退出后站点导航必须始终可见，避免被其它层级覆盖 */
+body.has-site-nav:not(.gal-viewing) > .site-nav {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 1000 !important;
+  transform: none !important;
+  clip-path: none !important;
+  pointer-events: auto !important;
+  color: var(--site-nav-ink, #F5F5F5);
+}
