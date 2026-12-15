@@ -8,10 +8,12 @@
   'use strict';
 
   var W = window.HJ_WEATHER;
-  var btn = document.getElementById('loc-switch');
-  if (!W || !btn) return;
-
   var doc = document;
+  /* V8.3.8 SINGLE FIELD: 首页顶层封面与主页各有一个城市触发器。
+     两者共用同一个面板与状态；进入主页后实验室 DOM 移除，主页触发器仍可独立工作。 */
+  var btns = Array.prototype.slice.call(doc.querySelectorAll('.loc-switch'));
+  if (!W || !btns.length) return;
+  var activeBtn = null;
   var body = doc.body;
   var panel = null;
   var input = null;
@@ -67,14 +69,29 @@
 
   function currentCity() { return W.resolveCity(); }
 
+  function liveTrigger() {
+    for (var i = 0; i < btns.length; i += 1) {
+      if (btns[i].isConnected && btns[i].getClientRects().length) return btns[i];
+    }
+    return btns[0];
+  }
+
   function syncLabel(city) {
-    var en = doc.querySelector('.loc .en');
-    var cn = doc.querySelector('.loc .cn');
     var c = city || currentCity();
-    if (en) en.textContent = isEn() ? W.tabName(c) : W.displayName(c);
-    if (cn) cn.textContent = isEn() ? 'LIVE WEATHER /' : '实时天气 /';
-    btn.setAttribute('aria-label',
-      T('切换实时天气城市，当前 ' + W.displayName(c), 'Change live-weather city, current ' + W.tabName(c)));
+    var ens = doc.querySelectorAll('.loc .en');
+    var cns = doc.querySelectorAll('.loc .cn');
+    var i;
+    for (i = 0; i < ens.length; i += 1) {
+      ens[i].textContent = isEn() ? W.tabName(c) : W.displayName(c);
+    }
+    for (i = 0; i < cns.length; i += 1) {
+      cns[i].textContent = isEn() ? 'LIVE WEATHER /' : '实时天气 /';
+    }
+    var label = T('切换实时天气城市，当前 ' + W.displayName(c),
+      'Change live-weather city, current ' + W.tabName(c));
+    for (i = 0; i < btns.length; i += 1) {
+      btns[i].setAttribute('aria-label', label);
+    }
   }
 
   function setNote(text, isErr) {
@@ -133,7 +150,7 @@
     syncLabel(n);
     if (panel) {
       panel.hidden = false;
-      btn.setAttribute('aria-expanded', 'true');
+      if (activeBtn) activeBtn.setAttribute('aria-expanded', 'true');
     }
     setNote(T('定位失败，已回到长沙。', 'Location unavailable — back to Changsha.'), true);
     dispatchCity(n, 'fallback');
@@ -209,7 +226,9 @@
       '<ul class="city-panel__list" id="city-list" aria-label="城市列表"></ul>',
       '<p class="city-panel__note" id="city-note" role="status" aria-live="polite"></p>'
     ].join('');
-    body.appendChild(panel);
+    /* V8.3.8: 顶层封面的 .pl-shell 是高层级堆叠上下文；
+       面板放进同一容器才能盖在实验室 header 之上，并在首屏销毁时一并清理。 */
+    (doc.querySelector('.pl-shell') || body).appendChild(panel);
     input = panel.querySelector('#city-q');
     list = panel.querySelector('#city-list');
     note = panel.querySelector('#city-note');
@@ -229,23 +248,36 @@
     });
     doc.addEventListener('click', function (ev) {
       if (!panel || panel.hidden) return;
-      if (panel.contains(ev.target) || btn.contains(ev.target)) return;
+      if (panel.contains(ev.target)) return;
+      for (var i = 0; i < btns.length; i += 1) {
+        if (btns[i].contains(ev.target)) return;
+      }
       close();
     });
   }
 
   function positionPanel() {
     if (!panel) return;
-    var r = btn.getBoundingClientRect();
+    var anchor = activeBtn && activeBtn.isConnected ? activeBtn : liveTrigger();
+    var r = anchor.getBoundingClientRect();
     var top = Math.round(r.bottom + 10);
     panel.style.setProperty('--city-top', top + 'px');
   }
 
-  function open() {
+  function open(trigger) {
+    activeBtn = trigger || (activeBtn && activeBtn.isConnected ? activeBtn : liveTrigger());
+    if (panel && !panel.isConnected) {
+      panel = null;
+      input = null;
+      list = null;
+      note = null;
+    }
     buildPanel();
     positionPanel();
     panel.hidden = false;
-    btn.setAttribute('aria-expanded', 'true');
+    for (var i = 0; i < btns.length; i += 1) {
+      btns[i].setAttribute('aria-expanded', btns[i] === activeBtn ? 'true' : 'false');
+    }
     renderList(W.CITIES.slice(0, 12));
     setNote(T('默认长沙。切换只影响三维装置的实时天气，每日海报始终取景长沙。', 'Default: Changsha. Switching affects the live installation only; the daily posters always use Changsha.'), false);
     input.value = '';
@@ -255,11 +287,15 @@
   function close() {
     if (!panel) return;
     panel.hidden = true;
-    btn.setAttribute('aria-expanded', 'false');
+    for (var i = 0; i < btns.length; i += 1) {
+      btns[i].setAttribute('aria-expanded', 'false');
+    }
   }
 
-  btn.addEventListener('click', function () {
-    if (!panel || panel.hidden) open(); else close();
+  btns.forEach(function (trigger) {
+    trigger.addEventListener('click', function () {
+      if (!panel || panel.hidden) open(trigger); else close();
+    });
   });
   window.addEventListener('resize', positionPanel);
 

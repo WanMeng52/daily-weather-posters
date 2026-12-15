@@ -2398,20 +2398,25 @@ button {
 
 html:not([data-cover="1"]) #cover-enter { display: none !important; }
 
+/* V8.3.8 — the cover is the real lab, so it keeps the real lab controls:
+   model switch, gesture/voice entries, city, HUD and the forecast deck.
+   Only intro helpers, the duplicate back link and the outro stay hidden.
+   The HUD itself still starts closed (data-hud="off"). */
 html[data-cover="1"] .pl-head-actions #intro-skip,
 html[data-cover="1"] .pl-head-actions #intro-replay,
-html[data-cover="1"] .pl-head-actions #hud-toggle,
-html[data-cover="1"] .pl-head-actions #loc-switch,
 html[data-cover="1"] .pl-head-actions .pl-back,
-html[data-cover="1"] .pl-forms,
-html[data-cover="1"] .pl-gesture,
-html[data-cover="1"] .pl-deck,
-html[data-cover="1"] .pl-loader,
 html[data-cover="1"] .pl-outro {
   display: none !important;
 }
 
-html[data-cover="1"] .pl-main { padding-bottom: 120px; }
+/* The cover keeps its immediate first paint; the lab's inline loader is
+   still used when particle-lab.html is opened as its own page. */
+html[data-cover="1"] .pl-loader { display: none !important; }
+
+/* Keep the cover ENTER above the forecast deck now that the deck is visible. */
+html[data-cover="1"] .pl-cover-enter {
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+}
 
 /* V8.3.7 · Light skin: exact paper/graphite/cold-blue palette.
    Selectors deliberately outrank skin.css' body variable mapping and every
@@ -2887,4 +2892,40 @@ html[data-lab-skin="light"] .pl-gesture-preview video {
   .pl-canvas { position: absolute; inset: 94px 0 auto; height: var(--field-height); }
   .pl-main { padding-top: calc(106px + var(--field-height)); }
   .pl-gesture-head { flex-wrap: wrap; }
+}
+
+/* --------------------------------------------------------------------------
+   V8.3.8 SINGLE FIELD · index.html 顶层首屏
+   该样式表在首页仅于封面激活时加载；进入主页时随 link 一并卸载。
+   -------------------------------------------------------------------------- */
+
+html[data-hj-home="1"] .pl-shell {
+  display: none !important;
+}
+
+html[data-hj-cover="1"] body.is-booting {
+  overflow: hidden !important;
+}
+
+html[data-hj-cover="1"] .pl-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  height: 100svh;
+  min-height: 0;
+}
+
+/* 主页常驻导航与快捷栏让位给实验室自己的 header；主页 .wrap 保持布局但不可见。 */
+html[data-hj-cover="1"] body {
+  padding-top: 0 !important;
+}
+
+html[data-hj-cover="1"] body > .wrap {
+  visibility: hidden !important;
+}
+
+html[data-hj-cover="1"] body.has-site-nav:not(.gal-viewing) > .site-nav,
+html[data-hj-cover="1"] body > #site-quickbar,
+html[data-hj-cover="1"] body > .site-quickbar {
+  display: none !important;
 }

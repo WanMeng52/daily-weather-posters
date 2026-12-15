@@ -8,7 +8,6 @@
 
 import { ParticleEngine, THREE_VERSION } from './engine.js?v=8307';
 import { EarthIntro } from './earth-transition.js?v=8300';
-import { GestureController } from './gesture-controller.js?v=8300';
 import {
   GestureFeedback,
   nextGestureView,
@@ -21,7 +20,6 @@ import {
   wxOf,
   qualityLabel
 } from './field.js?v=8300';
-import { VoiceController, parseVoiceCommand } from './voice-controller.js?v=8300';
 import { localVoice, researchButton } from './scene-source.js?v=8300';
 import { mountFreshCanvas } from './canvas-lifecycle.js?v=8300';
 
@@ -93,8 +91,10 @@ function initialMode() {
 
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 const previewWx = ['clear','clouds','rain','snow','storm','fog'].find(key => key === query.get('weather'));
-/* V8.3.6: the official cover embeds this exact lab (single WebGL engine). */
-const COVER = query.get('cover') === '1';
+/* V8.3.8 SINGLE FIELD: index.html embeds this exact lab at the top level.
+   particle-lab.html?cover=1 remains a legacy direct-cover entry. */
+const TOP_COVER = window.parent === window && window.HJ_TOP_COVER === true && window.HJ_TOP_HOME !== true;
+const COVER = query.get('cover') === '1' || TOP_COVER;
 const app = {
   form: ['liquid','legacy'].includes(query.get('form')) ? query.get('form') : 'helix',
   engine: null,
@@ -110,6 +110,9 @@ const app = {
   forecastDay: -1,
   city: null,
   gesture: null,
+  gestureLoading: null,
+  gestureToken: 0,
+  gestureBusy: false,
   feedback: null,
   gestureView: 'particles',
   gestureZoomDirection: '',
@@ -121,13 +124,18 @@ const app = {
   gesturePausedByScene: false,
   gestureSceneLabel: '',
   voice: null,
+  voiceLoading: null,
+  voiceToken: 0,
+  voiceCommand: null,
   voiceUi: { phase: 'idle', consent: '', message: '' },
   voicePreview: '',
   voiceActionAt: -Infinity,
   voicePausedGesture: false,
   intro: null,
   introPlaying: false,
-  lastFps: 0
+  lastFps: 0,
+  lifecycle: new AbortController(),
+  disposed: false
 };
 
 function setText(id, value) {
@@ -444,7 +452,7 @@ async function loadLive(userInitiated) {
   try {
     const {json, time} = await loc.snapshot(city);
     const c = json.current;
-    if (seq !== app.liveSeq) return;
+    if (seq !== app.liveSeq || app.disposed) return;
 
     const days = loc && typeof loc.mapDailyForecast === 'function'
       ? loc.mapDailyForecast(json)
@@ -475,7 +483,7 @@ async function loadLive(userInitiated) {
     setText('forecast-place', cityLabel(city));
     setText('wx-time', 'UPDATED ' + new Date(time).toLocaleTimeString('zh-CN', { hour12: false }));
   } catch (err) {
-    if (seq !== app.liveSeq) return;
+    if (seq !== app.liveSeq || app.disposed) return;
     app.live = false;
     app.lastEnv = null;
     app.lastLiveEnv = null;
@@ -780,20 +788,55 @@ function handleGestureHands(hands, result) {
   feedback.present(Array.isArray(hands) ? hands : [], { aspect });
 }
 
+let gestureModulePromise = null;
+
+function loadGestureModule() {
+  if (!gestureModulePromise) {
+    gestureModulePromise = import('./gesture-controller.js?v=8300').catch((err) => {
+      gestureModulePromise = null;
+      throw err;
+    });
+  }
+  return gestureModulePromise;
+}
+
+/* V8.3.8 — the camera / MediaPipe module is loaded only on the first gesture
+   request, never on page boot. A pending load is cancelled by incrementing the
+   token in disposeGesture(), so a pagehide during loading cannot attach a
+   camera controller afterwards. */
 function ensureGesture() {
-  if (app.gesture) return app.gesture;
-  ensureFeedback();
-  const controller = new GestureController({
-    getEngine: () => app.engine,
-    video: $('gesture-video'),
-    onHands: (hands, result) => handleGestureHands(hands, result),
-    onState: (info) => {
-      renderGestureUi(info);
-      if (info.state === 'active' && app.lastFps > 0) controller.setRenderFps(app.lastFps);
+  if (app.gesture) return Promise.resolve(app.gesture);
+  if (app.gestureLoading) return app.gestureLoading;
+  const token = app.gestureToken;
+  const loading = (async () => {
+    try {
+      ensureFeedback();
+      const { GestureController } = await loadGestureModule();
+      if (app.gestureToken !== token) return null;
+      if (app.gesture) return app.gesture;
+      const controller = new GestureController({
+        getEngine: () => app.engine,
+        video: $('gesture-video'),
+        onHands: (hands, result) => handleGestureHands(hands, result),
+        onState: (info) => {
+          renderGestureUi(info);
+          if (info.state === 'active' && app.lastFps > 0) controller.setRenderFps(app.lastFps);
+        }
+      });
+      app.gesture = controller;
+      return controller;
+    } catch (err) {
+      if (app.gestureToken !== token) return null;
+      renderGestureUi(gestureIdleInfo());
+      setText('gesture-status', '手势模块加载失败 · 可重试或使用按钮 / 语音');
+      if (window.console && console.error) console.error('[particle-lab] gesture', err);
+      return null;
     }
+  })().finally(() => {
+    if (app.gestureLoading === loading) app.gestureLoading = null;
   });
-  app.gesture = controller;
-  return controller;
+  app.gestureLoading = loading;
+  return loading;
 }
 
 function disableGesture() {
@@ -807,6 +850,7 @@ function disableGesture() {
 }
 
 function disposeGesture() {
+  app.gestureToken += 1;
   if (app.gesture) app.gesture.dispose();
   app.gesture = null;
   if (app.feedback) app.feedback.destroy();
@@ -951,29 +995,62 @@ function showVoiceConsent(kind, localStatus) {
   }
 }
 
+let voiceModulePromise = null;
+
+function loadVoiceModule() {
+  if (!voiceModulePromise) {
+    voiceModulePromise = import('./voice-controller.js?v=8300').catch((err) => {
+      voiceModulePromise = null;
+      throw err;
+    });
+  }
+  return voiceModulePromise;
+}
+
+/* V8.3.8 — speech recognition code is loaded on the first voice request. */
 function ensureVoice() {
-  if (app.voice) return app.voice;
-  app.voice = new VoiceController({
-    onState: (state, detail) => {
-      if (detail && (detail.ended || detail.stopped)) {
-        app.voicePreview = '';
-        resumeGestureAfterVoice();
-      }
+  if (app.voice) return Promise.resolve(app.voice);
+  if (app.voiceLoading) return app.voiceLoading;
+  const token = app.voiceToken;
+  const loading = (async () => {
+    try {
+      const mod = await loadVoiceModule();
+      if (app.voiceToken !== token) return null;
+      if (app.voice) return app.voice;
+      app.voiceCommand = mod.parseVoiceCommand || null;
+      app.voice = new mod.VoiceController({
+        onState: (state, detail) => {
+          if (detail && (detail.ended || detail.stopped)) {
+            app.voicePreview = '';
+            resumeGestureAfterVoice();
+          }
+          renderVoiceUi();
+        },
+        onInterim: (text) => {
+          app.voicePreview = String(text || '').slice(0, 32);
+          renderVoiceUi();
+        },
+        onFinal: (text) => handleVoiceTranscript(text),
+        onError: (code) => {
+          app.voicePreview = '';
+          app.voiceUi.message = voiceErrorMessage(code, app.voice ? app.voice.mode : '');
+          resumeGestureAfterVoice();
+          renderVoiceUi();
+        }
+      });
+      return app.voice;
+    } catch (err) {
+      if (app.voiceToken !== token) return null;
+      app.voiceUi.message = '语音模块加载失败 · 可重试或使用按钮 / 手势';
       renderVoiceUi();
-    },
-    onInterim: (text) => {
-      app.voicePreview = String(text || '').slice(0, 32);
-      renderVoiceUi();
-    },
-    onFinal: (text) => handleVoiceTranscript(text),
-    onError: (code) => {
-      app.voicePreview = '';
-      app.voiceUi.message = voiceErrorMessage(code, app.voice ? app.voice.mode : '');
-      resumeGestureAfterVoice();
-      renderVoiceUi();
+      if (window.console && console.error) console.error('[particle-lab] voice', err);
+      return null;
     }
+  })().finally(() => {
+    if (app.voiceLoading === loading) app.voiceLoading = null;
   });
-  return app.voice;
+  app.voiceLoading = loading;
+  return loading;
 }
 
 function resumeGestureAfterVoice() {
@@ -986,8 +1063,9 @@ function resumeGestureAfterVoice() {
   }
 }
 
-function beginVoiceListening(local) {
-  const ctrl = ensureVoice();
+async function beginVoiceListening(local) {
+  const ctrl = await ensureVoice();
+  if (!ctrl || app.voice !== ctrl || document.hidden) return;
   app.voiceUi.phase = 'idle';
   app.voiceUi.consent = '';
   app.voiceUi.message = '';
@@ -1009,7 +1087,10 @@ function beginVoiceListening(local) {
 
 async function onVoiceButton() {
   if (app.switching) return;
-  const ctrl = ensureVoice();
+  if (app.voiceUi.phase === 'probing' || app.voiceUi.phase === 'installing') return;
+  if (!app.voice && app.voiceLoading) return;
+  const ctrl = await ensureVoice();
+  if (!ctrl || document.hidden) return;
   if (!ctrl.supported) {
     app.voiceUi.message = voiceErrorMessage('unavailable', '');
     renderVoiceUi();
@@ -1030,7 +1111,7 @@ async function onVoiceButton() {
   if (app.voice !== ctrl || document.hidden) return;
   app.voiceUi.phase = 'idle';
   if (status === 'available') {
-    beginVoiceListening(true);
+    await beginVoiceListening(true);
     return;
   }
   showVoiceConsent(status === 'downloadable' || status === 'downloading' ? 'local' : 'online', status);
@@ -1046,7 +1127,8 @@ function cancelVoiceConsent() {
 }
 
 async function confirmVoiceConsent() {
-  const ctrl = ensureVoice();
+  const ctrl = await ensureVoice();
+  if (!ctrl) return;
   const kind = app.voiceUi.consent;
   if (app.voiceUi.phase !== 'consent' || !kind) return;
   app.voiceUi.consent = '';
@@ -1074,13 +1156,14 @@ async function confirmVoiceConsent() {
       renderVoiceUi();
       return;
     }
-    beginVoiceListening(true);
+    await beginVoiceListening(true);
     return;
   }
-  beginVoiceListening(false);
+  await beginVoiceListening(false);
 }
 
 function disposeVoice() {
+  app.voiceToken += 1;
   if (app.voice) app.voice.dispose();
   app.voice = null;
   app.voicePreview = '';
@@ -1182,7 +1265,7 @@ function dispatchVoiceCommand(command) {
 
 function handleVoiceTranscript(text) {
   app.voicePreview = '';
-  const command = parseVoiceCommand(text) || localVoice(text);
+  const command = (app.voiceCommand ? app.voiceCommand(text) : null) || localVoice(text);
   const spoken = String(text || '').slice(0, 24);
   if (!command) {
     app.voiceUi.message = '识别：' + spoken + ' · 暂不支持，未执行';
@@ -1198,7 +1281,7 @@ function handleVoiceTranscript(text) {
 function createApi() {
   const get = () => app.engine;
   return {
-    version: '8.3.6',
+    version: '8.3.8',
     /* live getters: switching model or city swaps / mutates app state, so the
        API must never pin a disposed engine or a stale city snapshot. */
     get mode() { return app.mode; },
@@ -1242,7 +1325,7 @@ function createApi() {
     scatter: (amount) => get() && get().scatter(amount),
     gather: () => get() && get().gather(),
     gesture: (active) => get() ? get().setGestureActive(active) : false,
-    gestureEnable: () => ensureGesture().enable(),
+    gestureEnable: () => ensureGesture().then((controller) => (controller ? controller.enable() : false)),
     gestureDisable: () => disableGesture(),
     gestureState: () => (app.gesture ? app.gesture.getState() : null),
     gestureView: () => app.gestureView,
@@ -1252,7 +1335,8 @@ function createApi() {
     introState: () => (app.intro ? app.intro.state : { playing: false, progress: 0, reason: '', seen: false }),
     enterCover: () => enterCover(),
     theme: () => currentSkinMode(),
-    dispose: () => { if (get()) get().dispose(); }
+    exit: () => disposeLab(),
+    dispose: () => disposeLab()
   };
 }
 
@@ -1309,12 +1393,38 @@ function toggleLabTheme() {
 
 /* ------------------------------------------ official cover (V8.3.6) */
 
+/* V8.3.8: one owner for every resource the lab creates. Called when the
+   top-level cover is dismissed; listeners are detached through the same
+   AbortController, pending weather responses are invalidated by liveSeq. */
+function disposeLab() {
+  if (app.disposed) return;
+  app.disposed = true;
+  app.liveSeq += 1;
+  app.entering = false;
+  if (app.intro) {
+    try { if (app.intro.playing) app.intro.skip(); } catch (err) { /* best effort */ }
+    try { app.intro.dispose(); } catch (err) { /* best effort */ }
+    app.intro = null;
+  }
+  app.introPlaying = false;
+  disposeGesture();
+  disposeVoice();
+  try { app.lifecycle.abort(); } catch (err) { /* best effort */ }
+  if (app.engine) {
+    try { app.engine.dispose(); } catch (err) { /* best effort */ }
+    app.engine = null;
+  }
+  app.forecast = [];
+}
+
 async function enterCover() {
-  if (!app.cover || app.entering) return false;
+  if (!app.cover || app.entering || app.disposed) return false;
   app.entering = true;
   try {
     if (window.parent !== window && typeof window.parent.__hjCoverEnterStart === 'function') {
       window.parent.__hjCoverEnterStart();
+    } else if (typeof window.__hjCoverEnterStart === 'function') {
+      window.__hjCoverEnterStart();
     }
   } catch (err) { /* ambience is optional */ }
   const btn = $('cover-enter');
@@ -1325,7 +1435,12 @@ async function enterCover() {
   const leave = () => {
     document.documentElement.classList.add('is-exiting');
     if (window.parent === window) {
-      window.location.href = 'index.html';
+      if (typeof window.__hjTopCoverFinish === 'function') {
+        window.__hjTopCoverFinish();
+        return;
+      }
+      disposeLab();
+      window.location.href = 'index.html?home=1';
       return;
     }
     try { window.parent.postMessage({ type: 'hj-cover-enter' }, location.origin); } catch (err) {
@@ -1542,16 +1657,27 @@ function bindControls() {
   if (introSkip) introSkip.addEventListener('click', () => skipIntro());
   if (introReplay) introReplay.addEventListener('click', () => playIntro(true));
   if (gestureBtn) {
-    gestureBtn.addEventListener('click', () => {
-      if (!app.engine || app.introPlaying) return;
-      const controller = ensureGesture();
-      if (controller.active || controller.busy) {
-        controller.disable();
-        return;
-      }
-      controller.enable().then((ok) => {
+    gestureBtn.addEventListener('click', async () => {
+      if (!app.engine || app.introPlaying || app.gestureBusy) return;
+      app.gestureBusy = true;
+      gestureBtn.setAttribute('aria-busy', 'true');
+      try {
+        const controller = await ensureGesture();
+        if (!controller || !app.engine) return;
+        if (controller.active || controller.busy) {
+          controller.disable();
+          return;
+        }
+        const ok = await controller.enable();
         if (!ok && app.engine) renderGestureUi(controller.getState());
-      });
+      } catch (err) {
+        renderGestureUi(gestureIdleInfo());
+        setText('gesture-status', '手势模块加载失败 · 可重试或使用按钮 / 语音');
+        if (window.console && console.error) console.error('[particle-lab] gesture', err);
+      } finally {
+        app.gestureBusy = false;
+        gestureBtn.removeAttribute('aria-busy');
+      }
     });
   }
   if (previewToggle) {
@@ -1575,6 +1701,7 @@ function bindControls() {
         if (url.origin !== location.origin) return;
         if (/(^|\/)index\.html$/i.test(url.pathname) || /\/$/.test(url.pathname)) {
           event.preventDefault();
+          if (link.closest && link.closest('.pl-nav')) enterCover();
           return;
         }
         try {
@@ -1587,7 +1714,18 @@ function bindControls() {
       });
     });
   }
-  document.addEventListener('hj:skinchange', syncSkinMode);
+  document.addEventListener('hj:skinchange', syncSkinMode, { signal: app.lifecycle.signal });
+  /* page-shell 在首页上方打开站内 iframe 时，宿主文档仍是 visible；
+     让唯一的粒子场随壳内页面暂停/恢复，避免后台持续渲染。 */
+  document.addEventListener('hj:shell', (event) => {
+    if (!app.engine) return;
+    const hidden = !!(event.detail && event.detail.hidden);
+    if (hidden) {
+      if (typeof app.engine.pause === 'function') app.engine.pause();
+    } else if (typeof app.engine.resume === 'function') {
+      app.engine.resume();
+    }
+  }, { signal: app.lifecycle.signal });
   window.addEventListener('message', (event) => {
     if (event.source !== window.parent || event.origin !== location.origin || !event.data) return;
     if (event.data.type === 'hj-shell') {
@@ -1597,29 +1735,29 @@ function bindControls() {
         app.engine.resume();
       }
     }
-  });
+  }, { signal: app.lifecycle.signal });
   renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
   renderVoiceUi();
 
   /* Leaving the page / tab (or switching page) must never leave the camera
      track or the inference worker alive. */
-  window.addEventListener('pagehide', disposeGesture);
-  window.addEventListener('pagehide', disposeVoice);
+  window.addEventListener('pagehide', disposeGesture, { signal: app.lifecycle.signal });
+  window.addEventListener('pagehide', disposeVoice, { signal: app.lifecycle.signal });
   window.addEventListener('pagehide', (event) => {
     app.intro?.pageHide(event.persisted);
     if (!event.persisted) app.intro = null;
-  });
+  }, { signal: app.lifecycle.signal });
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
       setIntroUi(false, app.mode === 'terrain' && !reduceMotion);
       renderSceneUi();
     }
-  });
+  }, { signal: app.lifecycle.signal });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) return;
+    if (!document.hidden || app.disposed) return;
     disposeGesture();
     disposeVoice();
-  });
+  }, { signal: app.lifecycle.signal });
   if (window.matchMedia) {
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onMotion = (event) => {
@@ -1628,11 +1766,12 @@ function bindControls() {
       setIntroUi(false, app.mode === 'terrain' && !reduceMotion);
     };
     if (typeof motionQuery.addEventListener === 'function') {
-      motionQuery.addEventListener('change', onMotion);
+      motionQuery.addEventListener('change', onMotion, { signal: app.lifecycle.signal });
     }
   }
 
   const onKey = (e) => {
+    if (app.disposed || !app.engine) return;
     const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1669,6 +1808,7 @@ function bindControls() {
     }
   };
   const onKeyUp = (e) => {
+    if (app.disposed) return;
     if (e.code === 'Space' && app.engine && e.target !== hold) {
       const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
       if (tag !== 'button' && tag !== 'a') {
@@ -1677,8 +1817,8 @@ function bindControls() {
       }
     }
   };
-  document.addEventListener('keydown', onKey);
-  document.addEventListener('keyup', onKeyUp);
+  document.addEventListener('keydown', onKey, { signal: app.lifecycle.signal });
+  document.addEventListener('keyup', onKeyUp, { signal: app.lifecycle.signal });
 }
 
 async function boot() {
@@ -1689,19 +1829,20 @@ async function boot() {
   if (coverEnter) coverEnter.hidden = !app.cover;
   app.city = currentCity();
   syncSkinMode();
-  document.addEventListener('hj:skinchange', syncSkinMode);
   applyModeCopy(app.mode);
   setModeButtons();
   paintWeather(initial, 'SYNC · Open-Meteo');
   setActiveWeather('live');
   setText('forecast-place', cityLabel(app.city));
-  document.addEventListener('hj:citychange', onCityChange);
+  document.addEventListener('hj:citychange', onCityChange, { signal: app.lifecycle.signal });
   window.addEventListener('storage', e => {
+    if (app.disposed) return;
     if (e.key === 'hj-theme-v2' || e.key === null) syncSkinMode();
     if (e.key === window.HJ_WEATHER?.STORE_KEY) onCityChange();
     else if (e.key === window.HJ_WEATHER?.snapshotKey && app.active === 'live') loadLive(false);
-  });
+  }, { signal: app.lifecycle.signal });
   window.addEventListener('hj:langchange', () => {
+    if (app.disposed) return;
     applyModeCopy(app.mode);
     paintWeather(app.lastEnv || initial, $('wx-source').textContent);
     setText('forecast-place', cityLabel(app.city));
@@ -1709,7 +1850,12 @@ async function boot() {
     renderVoiceUi();
     if (app.voiceUi.phase === 'consent') showVoiceConsent(app.voiceUi.consent, app.voice?.state.localStatus);
     if (app.forecast.length) renderForecast(app.forecast);
-  });
+  }, { signal: app.lifecycle.signal });
+
+  /* V8.3.8 — install every control listener before the WebGL engine starts.
+     A slow CDN, a pending init or a context failure can no longer leave the
+     header, theme, language, city, gesture and voice entries without handlers. */
+  bindControls();
 
   if (!window.WebGL2RenderingContext) {
     showFallback('此浏览器没有 WebGL2。粒子雕塑需要硬件 WebGL2 画布。');
@@ -1719,14 +1865,13 @@ async function boot() {
   try {
     researchButton($('scene-switch'), false);
     await startEngine(null);
-    bindControls();
     renderSceneUi();
     syncSkinMode();
     if (app.mode === 'terrain' && !reduceMotion && !app.cover) {
       /* Let the loader fade first so the first act is not hidden behind it. */
       const owner = app.engine;
       setTimeout(() => {
-        if (document.hidden || owner !== app.engine || app.introPlaying || app.sceneTransitioning || app.scene !== 'TERRAIN') return;
+        if (app.disposed || document.hidden || owner !== app.engine || app.introPlaying || app.sceneTransitioning || app.scene !== 'TERRAIN') return;
         if (!playIntro(false)) setIntroUi(false, !!app.engine && !reduceMotion);
       }, 700);
     } else {
@@ -1736,7 +1881,7 @@ async function boot() {
     /* Live weather is a quiet enrichment: the preview shape is already
        complete, so a blocked network never leaves the piece blank. */
     if (previewWx) setPreset(previewWx, true);
-    else setTimeout(() => { if (!app.liveSeq) loadLive(false); }, 450);
+    else setTimeout(() => { if (!app.disposed && !app.liveSeq) loadLive(false); }, 450);
   } catch (err) {
     if (app.engine) {
       try { app.engine.dispose(); } catch (disposeError) { /* best effort */ }

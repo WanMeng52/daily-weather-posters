@@ -14,6 +14,22 @@
   } catch (e) { /* 隐私模式忽略 */ }
 })();
 </script>
+<script>
+/* V8.3.8 SINGLE FIELD — 首页默认是顶层粒子实验室封面；?home=1 / ?cover=0 / #site 直达主页。
+   page-shell 已嵌入的页面（hj_embed=1 或位于 iframe）不再重复显示封面。 */
+(function () {
+  var q = location.search;
+  var embedded = window.parent !== window || /(?:^|[?&])hj_embed=1(?:&|$)/.test(q);
+  var home = embedded || /(?:^|[?&])home=1(?:&|$)/.test(q) ||
+             /(?:^|[?&])cover=0(?:&|$)/.test(q) || location.hash === '#site';
+  window.HJ_TOP_HOME = home;
+  window.HJ_TOP_COVER = !home;
+  var root = document.documentElement;
+  root.setAttribute('data-hj-cover', home ? '0' : '1');
+  if (home) root.setAttribute('data-hj-home', '1');
+  else root.setAttribute('data-hud', 'off');
+})();
+</script>
 <meta name="description" content="HJ.FORM — 计算艺术与空间设计的个人实践。每日天气海报、生成艺术与影像创作。">
 <meta name="keywords" content="HJ.FORM,计算艺术,空间设计,生成艺术,AIGC,每日海报,气象海报,视觉排版">
 <meta name="author" content="HJ.FORM">
@@ -698,7 +714,7 @@
 <script src="scripts/i18n.js?v=608" defer></script>
 <script src="scripts/gallery-core.js?v=522" defer></script>
 <script src="scripts/weather-location.js?v=8301" defer></script>
-<script src="scripts/city-picker.js?v=525" defer></script>
+<script src="scripts/city-picker.js?v=526" defer></script>
 <script src="scripts/tarot-core.js" defer></script>
 <script src="scripts/tarot.js?v=600" defer></script>
 <script src="scripts/cursor.js" defer></script>
@@ -713,25 +729,257 @@
 <link rel="stylesheet" href="styles/v41.css?v=454">
 <!-- GALLERY · 作品画廊入口样式（仅用于首页入口链接） -->
 <link rel="stylesheet" href="styles/gallery.css?v=455">
-<link rel="stylesheet" href="styles/cover.css?v=8306">
 <link rel="stylesheet" href="styles/form-field.css?v=8304">
 <!-- QUICK BAR · 全局固定悬浮控制栏（语言 / 明暗） -->
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
 <script src="scripts/site-nav.js?v=601" defer></script>
 <script src="scripts/site-quickbar.js?v=525" defer></script>
+<script>
+/* 顶层封面的实验室样式只在封面激活时加载：它使用自己的 :root 调色板与 body 规则，
+   进入主页时随首屏一起卸载，主页原始样式完全不受影响。 */
+(function () {
+  if (!window.HJ_TOP_COVER) return;
+  var link = document.createElement('link');
+  link.id = 'particle-lab-css';
+  link.rel = 'stylesheet';
+  link.href = 'styles/particle-lab.css?v=8309';
+  document.head.appendChild(link);
+})();
+</script>
 </head>
 <body data-scroll="1" class="has-site-nav has-quickbar is-booting boot-open">
 
 <!-- ==========================================================================
-     BOOT · 独立首屏（100vh）
-     封面不再是动态注入的遮罩层，而是 DOM 中固定的第一屏 Section。
-     画廊 .wrap 位于其下方；[ ENTER LAB ] 触发首屏 translateY(-100%) 上滑。
+     PARTICLE LAB · 顶层首屏（V8.3.8 SINGLE FIELD）
+     粒子互动实验室 DOM 直接内联在首页：单页面、单 WebGL 实例。
+     [ ENTER / 进入网站 ] 推进地球并释放首屏；主页 .wrap 位于其下方。
      ========================================================================== -->
-<section id="boot-screen" class="boot-screen" aria-label="DAILY WEATHER LAB / 每日气象实验室">
-      <iframe id="cover-frame" class="cover-frame" src="particle-lab.html?cover=1&v=8307" title="HJ.FORM — EARTH FIELD / 粒子互动实验室封面" loading="eager" allow="fullscreen"></iframe>
-</section>
+  <div class="pl-shell">
+    <div class="pl-backdrop" aria-hidden="true"></div>
+    <canvas id="field-canvas" class="pl-canvas" aria-label="交互粒子场 / Interactive particle field"></canvas>
+    <div class="pl-grid" aria-hidden="true"></div>
+    <div class="pl-vignette" aria-hidden="true"></div>
 
-<noscript><style>body.is-booting{overflow:auto}#boot-screen{display:none}body.boot-open .site-quickbar{opacity:1;visibility:visible;pointer-events:auto}</style></noscript>
+    <header class="pl-head">
+      <a class="pl-brand" href="index.html" target="_top" aria-label="返回 HJ.FORM 首页">
+        <span class="pl-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M12 7 H18 V20 H30 V7 H36 V31 L26 41 H21 V35 H24 L30 29 V26 H18 V41 H12 Z" fill="currentColor"/></svg></span>
+        <span class="pl-brand-txt">HJ<span>.</span>FORM</span>
+        <span class="pl-brand-sub">COMPUTATIONAL ART</span>
+      </a>
+      <nav class="pl-nav" aria-label="主导航 / Primary">
+        <a href="index.html" target="_top" class="is-active" aria-current="page" data-i18n="nav_lab">实验室</a>
+        <a href="projects.html" target="_top" data-i18n="nav_projects">作品集</a>
+        <a href="archive.html" target="_top" data-i18n="nav_archive">归档</a>
+        <a href="resources.html" target="_top" data-i18n="nav_studio">工作室</a>
+      </nav>
+      <div class="pl-head-actions">
+        <button id="lab-theme-toggle" class="pl-ghost" type="button" aria-label="切换明暗 / Toggle light and dark" aria-pressed="false"><span id="lab-theme-glyph">☾</span></button>
+        <button class="pl-ghost lang-toggle" type="button"><span data-lang-opt="zh">中</span> / <span data-lang-opt="en">EN</span></button>
+        <button id="intro-skip" class="pl-ghost pl-intro-btn" type="button" hidden data-i18n="field_skip">跳过动画</button>
+        <button id="intro-replay" class="pl-ghost pl-intro-btn" type="button" hidden data-i18n="field_play">重播序幕</button>
+        <button id="hud-toggle" class="pl-ghost" type="button" aria-pressed="false" aria-controls="pl-hud" aria-label="打开遥测与设置">
+          <span id="hud-label">HUD</span>
+        </button>
+        <button id="loc-switch" class="pl-ghost loc-switch" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="city-panel" title="切换实时天气城市" data-i18n="field_city">切换城市</button>
+        <a class="pl-ghost pl-back" href="index.html" target="_top" aria-label="返回 HJ.FORM 主站" data-i18n="field_back">← 返回主站</a>
+      </div>
+    </header>
+
+    <main class="pl-main">
+      <section class="pl-intro" aria-labelledby="field-title">
+        <p class="form-plate" aria-hidden="true">FORM IN MOTION.</p>
+        <p class="pl-kicker" id="eyebrow-a">OPEN-METEO</p>
+        <div id="scene-switch" class="pl-scene" role="group" aria-label="空间场景切换" data-scene="TERRAIN" data-pending="off">
+          <button class="pl-scene-btn" type="button" data-scene-target="EARTH" aria-pressed="false" data-i18n="field_earth">EARTH / 地球</button>
+          <span class="pl-scene-link" aria-hidden="true">↔</span>
+          <button class="pl-scene-btn" type="button" data-scene-target="TERRAIN" aria-pressed="true" data-i18n="field_terrain">TERRAIN / 地形</button>
+          <span id="scene-city" class="pl-scene-city"></span>
+        </div>
+        <h1 id="field-title" class="pl-title" translate="no">
+          <span id="title-a">TERRAIN</span>
+          <span id="title-b" class="form-subtitle">FIELD</span>
+        </h1>
+        <div class="pl-forms" role="group" aria-label="ATMOSPHERIC">
+          <button class="pl-scene-btn" type="button" data-lab-mode="atmosphere" data-needs-engine disabled>ATMOSPHERIC ↗</button>
+          <button class="pl-scene-btn" type="button" data-form="helix" data-needs-engine disabled>HELIX</button>
+          <button class="pl-scene-btn" type="button" data-form="liquid" data-needs-engine disabled>LIQUID</button>
+          <button class="pl-scene-btn" type="button" data-form="legacy" data-needs-engine disabled>V4.9</button>
+          <button class="pl-scene-btn" type="button" data-lab-mode="terrain" data-needs-engine disabled>↩ TERRAIN</button>
+        </div>
+        <p id="lede" class="pl-lede">等高线粒子层叠成山脊、谷地与高差。张开手掌，地形解构为流；握紧双拳，它回到原来的形状。</p>
+        <div id="pl-gesture" class="pl-gesture" data-state="idle">
+          <div class="pl-gesture-head">
+            <button id="gesture-btn" class="pl-ghost pl-gesture-btn" type="button" data-needs-engine aria-pressed="false" disabled>启用手势</button>
+            <button id="voice-btn" class="pl-voice-btn" type="button" aria-pressed="false" disabled>启用语音</button>
+            <button id="gesture-preview-toggle" class="pl-gesture-mini" type="button" aria-pressed="true" hidden>视图 · 粒子</button>
+          </div>
+          <span id="gesture-status" class="pl-gesture-status" role="status" aria-live="polite">摄像头关闭 · 仅本地识别，不上传不录制</span>
+          <span id="voice-status" class="pl-gesture-status pl-voice-status" role="status" aria-live="polite">麦克风关闭 · 语音默认不启用，主动开启后仅识别单句</span>
+          <div id="voice-consent" class="pl-voice-consent" role="dialog" aria-modal="false" aria-labelledby="voice-consent-title" hidden>
+            <p id="voice-consent-title" class="pl-voice-consent-title"></p>
+            <p id="voice-consent-text" class="pl-voice-consent-text"></p>
+            <div class="pl-voice-consent-actions">
+              <button id="voice-consent-ok" class="pl-ghost pl-gesture-btn" type="button">允许在线识别</button>
+              <button id="voice-consent-cancel" class="pl-gesture-mini" type="button" data-i18n="field_cancel">取消</button>
+            </div>
+          </div>
+          <details class="pl-help">
+            <summary data-i18n="field_help">操作说明</summary>
+            <div class="pl-help-body">
+              <p data-i18n="field_help33"><b>手势</b> 张开手掌解构 · 握拳重聚 · 单手移动旋转 · 双手小幅拉开 / 合拢为放大 / 缩小 · 大幅拉开并保持在地球与地形之间切换· 大幅合拢并保持返回上一级 · 手离开画面即回稳。</p>
+              <p data-i18n="field_help34"><b>鼠标与键盘</b> 移动扰动 · 拖动旋转 · 长按解构；E 地球，T 地形，↑ / ↓ 双向切换，空格长按解构，1–6 切换天气模拟，L 实时天气，D 开关 HUD。</p>
+              <p data-i18n="field_help35"><b>语音</b> 启用后说“返回地球 / 查看地形 / 放大 / 缩小 / 向左旋转 / 向右旋转 / 解构粒子 / 重聚粒子 / 切换城市 / 查看天气 / 重播动画 / 停止语音”。每次主动启用只识别一句，不后台监听。</p>
+              <p data-i18n="field_help36"><b>隐私</b> 摄像头仅在你点击“启用手势”后开启，MediaPipe 本地推理，不上传、不录制、不保存画面。关闭手势或离开页面即释放摄像头与识别资源。</p>
+              <p data-i18n="field_help37"><b>语音隐私</b> 麦克风仅在你主动启用语音后开启，不保存录音或语音历史。优先使用设备端中文识别；浏览器没有本地语音包时会先征得你的单独同意，才会调用浏览器在线识别服务。</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <aside class="pl-side" aria-label="天气与手势反馈">
+        <section class="pl-weather-panel" aria-label="实时天气">
+          <div class="pl-weather-top">
+            <span id="wx-city" class="pl-weather-city">—</span>
+            <span id="wx-time" class="pl-weather-time">—</span>
+          </div>
+          <div class="pl-weather-hero">
+            <span id="wx-temp" class="pl-weather-temp">—</span>
+            <span id="wx-name" class="pl-weather-name">—</span>
+          </div>
+          <dl class="pl-weather-detail">
+            <div><dt data-i18n="field_humidity">湿度</dt><dd id="wx-hum">—</dd></div>
+            <div><dt data-i18n="field_wind">风速</dt><dd id="wx-wind">—</dd></div>
+          </dl>
+          <p class="pl-source"><span id="wx-source">SYNC · Open-Meteo</span></p>
+        </section>
+
+        <section id="gesture-preview" class="pl-gesture-preview" data-view="particles" hidden aria-label="GESTURE FIELD 动作捕捉窗口">
+          <header class="pl-gf-head">
+            <span class="pl-gf-title">GESTURE FIELD</span>
+            <span id="gesture-action" class="pl-gf-action" data-action="wait" data-i18n="field_wait">等待识别</span>
+          </header>
+          <div class="pl-gf-stage">
+            <video id="gesture-video" muted playsinline aria-label="手势摄像头原始画面"></video>
+            <canvas id="gesture-canvas" class="pl-gf-canvas" aria-label="手部粒子与骨架反馈"></canvas>
+          </div>
+          <footer class="pl-gf-foot">
+            <span id="gesture-hands" class="pl-gf-meta">0 手追踪</span>
+            <span id="gesture-view-note" class="pl-gf-mode-note">粒子视图</span>
+          </footer>
+        </section>
+      </aside>
+    </main>
+
+    <button id="cover-enter" class="pl-cover-enter" type="button" hidden aria-label="进入网站 / Enter site">
+      <span class="pl-cover-enter-dot" aria-hidden="true"></span>
+      <span class="pl-cover-enter-label">ENTER / 进入网站</span>
+      <span class="pl-cover-enter-arrow" aria-hidden="true">→</span>
+    </button>
+
+    <aside id="pl-hud" class="pl-hud" aria-label="遥测与设置面板" hidden>
+      <div class="pl-hud-head">
+        <span data-i18n="field_hud">HUD / 遥测与设置</span>
+        <button id="hud-close" class="pl-ghost" type="button" data-i18n="field_close">关闭</button>
+      </div>
+      <div class="pl-hud-scroll">
+        <div class="pl-panel-head">
+          <span>LIVE TELEMETRY</span>
+          <span class="pl-signal" aria-hidden="true"></span>
+        </div>
+        <div class="pl-metrics">
+          <div><span>FPS</span><b id="fps">—</b><i>measured</i></div>
+          <div><span>FRAME</span><b id="frame">—</b><i>ms</i></div>
+          <div class="pl-metric-wide"><span>PARTICLES</span><b id="particles">—</b><i>active / built</i></div>
+          <div><span>DPR</span><b id="dpr">—</b><i>device</i></div>
+        </div>
+        <div class="pl-state-row">
+          <span class="pl-state" id="state">FLOW · 自然流动</span>
+          <span class="pl-morph" id="morph">STABLE</span>
+        </div>
+        <div class="pl-panel-foot">
+          <span id="gov">AUTO</span>
+          <span id="res">—</span>
+          <span><b id="fps-mini">—</b> FPS</span>
+        </div>
+        <div class="pl-panel-foot pl-panel-foot-dim">
+          <span id="three-version">THREE 0.160.1 · MIT</span>
+          <span id="tier-note">TIER · 80K · 标准</span>
+        </div>
+
+        <div class="pl-deck-block">
+          <span class="pl-label">MODEL</span>
+          <div class="pl-seg pl-mode-seg" role="group" aria-label="粒子模型">
+            <button type="button" data-lab-mode="terrain" class="is-active" aria-pressed="true" data-needs-engine disabled data-i18n="field_opt_terrain">地形</button>
+            <button type="button" data-lab-mode="atmosphere" aria-pressed="false" data-needs-engine disabled data-i18n="field_opt_atmosphere">形态</button>
+          </div>
+        </div>
+
+        <div class="pl-deck-block">
+          <span class="pl-label">WEATHER FRONT</span>
+          <div class="pl-seg pl-weather-seg" role="group" aria-label="天气预览">
+            <button type="button" data-weather="clear" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_clear">晴</button>
+            <button type="button" data-weather="clouds" class="is-active" data-needs-engine aria-pressed="true" disabled data-i18n="field_opt_clouds">阴</button>
+            <button type="button" data-weather="rain" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_rain">雨</button>
+            <button type="button" data-weather="snow" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_snow">雪</button>
+            <button type="button" data-weather="storm" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_storm">大风</button>
+            <button type="button" data-weather="fog" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_fog">雾</button>
+            <button type="button" data-weather="live" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_live">实时</button>
+          </div>
+        </div>
+
+        <div class="pl-deck-block">
+          <span class="pl-label">PARTICLE TIER</span>
+          <div class="pl-seg pl-seg-count" role="group" aria-label="粒子数量">
+            <button type="button" data-count="30000" data-needs-engine aria-pressed="false" disabled>30K <span data-i18n="field_mobile">移动</span></button>
+            <button type="button" data-count="80000" class="is-active" data-needs-engine aria-pressed="true" disabled>80K <span data-i18n="field_standard">标准</span></button>
+            <button type="button" data-count="150000" data-needs-engine aria-pressed="false" disabled>150K <span data-i18n="field_high">高画质</span></button>
+          </div>
+        </div>
+
+        <button id="hold-btn" class="pl-hold" type="button" data-needs-engine disabled>
+          <span class="pl-hold-main" data-i18n="field_hold">长按解构</span>
+          <span class="pl-hold-sub">HOLD / RELEASE</span>
+        </button>
+
+        <p id="terrain-note" class="pl-panel-note">原创抽象地形 · 非测绘数据 · 非标准地图 · 城市仅改变艺术化地形参数 · 低档位向等高线倾斜</p>
+        <p id="field-mix" class="pl-panel-note">FIELD MIX · 85% CONTOUR · 10% BODY · 5% FLOW</p>
+        <p class="pl-panel-note" data-i18n="field_fps">FPS 与画质为设备实测/自适应值，不宣称固定帧率达标。</p>
+      </div>
+    </aside>
+
+    <footer class="pl-deck pl-forecast-deck">
+      <div class="pl-forecast-row">
+        <span class="pl-label">7-DAY FORECAST <em id="forecast-place">长沙</em></span>
+        <div id="forecast-days" class="pl-forecast-days" role="group" aria-label="七日预报">
+          <span class="pl-forecast-empty" data-i18n="field_forecast">等待实时数据…</span>
+        </div>
+      </div>
+    </footer>
+
+    <div id="pl-loader" class="pl-loader" role="status" aria-live="polite">
+      <div class="pl-loader-mark">HJ<span>.</span>FORM</div>
+      <div class="pl-loader-line" aria-hidden="true"><i></i></div>
+      <p>BUILDING CONTOUR FIELD</p>
+
+    </div>
+
+    <div id="pl-fallback" class="pl-fallback" hidden>
+      <div class="pl-fallback-field" aria-hidden="true"></div>
+      <div class="pl-fallback-copy">
+        <p class="pl-eyebrow">FIELD OFFLINE</p>
+        <h2 data-i18n="field_error">无法建立粒子场</h2>
+        <p id="fallback-msg">当前设备无法建立 WebGL2 粒子场。</p>
+
+        <a class="pl-fallback-link" href="index.html?home=1" data-i18n="field_return">返回首页</a>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="pl-noscript">此原型需要 JavaScript 与 WebGL2。请启用后刷新。</div>
+    </noscript>
+  </div>
+
+<noscript><style>.pl-shell{display:none!important}</style></noscript>
 
 <div class="site-quickbar" id="site-quickbar" role="group" aria-label="全局显示控制 / Global display controls">
   <button class="sq-btn sq-home" id="sq-home" type="button" aria-label="返回首页封面 / Back to cover" title="返回首页封面 / Back to cover">
@@ -860,7 +1108,7 @@
       <button type="button" class="fbtn" data-f="arch" data-i18n="cat_arch" data-i18n-html>建筑 <b>—</b></button>
       <button type="button" class="fbtn" data-f="texture" data-i18n="cat_texture" data-i18n-html>材质 <b>—</b></button>
     </div>
-    <a class="lab-entry" id="particle-lab" href="particle-lab.html?v=8307" aria-label="粒子互动实验室 — 进入 TERRAIN FIELD / Enter particle lab">
+    <a class="lab-entry" id="particle-lab" href="particle-lab.html?v=8309" aria-label="粒子互动实验室 — 进入 TERRAIN FIELD / Enter particle lab">
       <span class="lab-entry__copy">
         <span class="lab-entry__kicker" data-i18n="lab_entry_kicker">粒子互动实验室 · PARTICLE LAB</span>
         <span class="lab-entry__title" translate="no"><strong>TERRAIN</strong><em>FIELD</em></span>
@@ -2888,8 +3136,6 @@
 
 </script>
 
-<!-- BOOT · 独立首屏：粒子场与上滑退场逻辑见 scripts/boot.js -->
-<script src="scripts/boot.js?v=8306"></script>
 
 <!-- ==================================================================
      画廊沉浸式全屏阅览（Lightbox）—— 原生 JS，无第三方依赖
@@ -3263,5 +3509,111 @@
 })();
 </script>
 <script src="scripts/v41.js" defer></script>
+<script>
+/* V8.3.8 SINGLE FIELD — 顶层封面生命周期。
+   旧 iframe 控制器已退役：这里只负责锁住主页、按需加载唯一的粒子模块、
+   在 ENTER 后释放 WebGL/手势/语音与实验室 DOM，并恢复主页原始样式。 */
+(function () {
+  if (!window.HJ_TOP_COVER) {
+    /* 直达主页（?home=1）：不加载粒子 CSS / 模块，只保留“回到封面”入口。 */
+    window.__hjOpenCover = window.__hjOpenCover || function () {
+      window.location.href = 'index.html';
+    };
+    var homeShell = document.querySelector('.pl-shell');
+    if (homeShell && homeShell.parentNode) homeShell.parentNode.removeChild(homeShell);
+    document.body.classList.remove('is-booting', 'boot-open');
+    return;
+  }
+
+  var shell = document.querySelector('.pl-shell');
+  var wrap = document.querySelector('.wrap');
+  var savedTitle = document.title;
+  var left = false;
+  if (wrap) {
+    wrap.inert = true;
+    wrap.setAttribute('aria-hidden', 'true');
+  }
+
+  function removeCover() {
+    if (left) return;
+    left = true;
+    try {
+      if (window.__particleLab && typeof window.__particleLab.exit === 'function') {
+        window.__particleLab.exit();
+      }
+    } catch (err) { /* best effort */ }
+    if (shell && shell.parentNode) shell.parentNode.removeChild(shell);
+    var root = document.documentElement;
+    root.classList.remove('is-exiting');
+    ['data-hj-cover', 'data-cover', 'data-hud', 'data-ready', 'data-intro',
+     'data-lab-mode', 'data-lab-skin'].forEach(function (name) {
+      root.removeAttribute(name);
+    });
+    var coverCss = document.getElementById('particle-lab-css');
+    if (coverCss && coverCss.parentNode) coverCss.parentNode.removeChild(coverCss);
+    document.body.classList.remove('is-booting', 'boot-open');
+    if (wrap) {
+      wrap.inert = false;
+      wrap.removeAttribute('aria-hidden');
+    }
+    try {
+      if (window.HJ_I18N && typeof window.HJ_I18N.apply === 'function') {
+        window.HJ_I18N.apply(document);
+      } else {
+        document.title = savedTitle || document.title;
+      }
+    } catch (err) { /* best effort */ }
+    try { window.scrollTo(0, 0); } catch (err) { /* ignore */ }
+    try { window.dispatchEvent(new CustomEvent('hj:cover-left')); } catch (err) { /* ignore */ }
+  }
+
+  window.__hjOpenCover = function () { window.location.href = 'index.html'; };
+  window.__hjCoverEnterStart = function () {
+    try {
+      if (window.HJ_AMBIENCE && typeof window.HJ_AMBIENCE.play === 'function') {
+        window.HJ_AMBIENCE.play();
+      }
+    } catch (err) { /* ambience is optional */ }
+  };
+  window.__hjTopCoverFinish = function () {
+    removeCover();
+    return Promise.resolve(true);
+  };
+  window.__hjEnterSite = function () {
+    if (window.__particleLab && typeof window.__particleLab.enterCover === 'function') {
+      return window.__particleLab.enterCover();
+    }
+    removeCover();
+    return true;
+  };
+  window.__hjCoverParticles = {
+    pause: function () {
+      try {
+        if (window.__particleLab && window.__particleLab.engine) window.__particleLab.engine.pause();
+      } catch (err) { /* ignore */ }
+    },
+    resume: function () {
+      try {
+        if (window.__particleLab && window.__particleLab.engine) window.__particleLab.engine.resume();
+      } catch (err) { /* ignore */ }
+    },
+    dispose: function () {}
+  };
+
+  function loadLab() {
+    if (left) return;
+    var script = document.createElement('script');
+    script.type = 'module';
+    script.src = 'scripts/particle-lab/page.js?v=8309';
+    script.setAttribute('data-particle-lab', '1');
+    document.body.appendChild(script);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadLab, { once: true });
+  } else {
+    loadLab();
+  }
+})();
+</script>
 </body>
 </html>
