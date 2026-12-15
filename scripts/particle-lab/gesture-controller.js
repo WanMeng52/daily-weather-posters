@@ -1,0 +1,875 @@
+/* HJ.FORM V4.9e — hand gesture controller (camera lifecycle + inference).
+ *
+ * Responsibilities:
+ *   - camera permission is requested ONLY from enable() (user gesture);
+ *     the page never opens a camera on load. Audio is never requested.
+ *   - runs MediaPipe HandLandmarker locally (bundled under /vendor):
+ *       preferred: module worker (gesture-worker.js) -> off main thread
+ *       fallback : main thread, rate limited to mainThreadHz
+ *     if the worker fails for any reason, falls back once to the main thread.
+ *   - throttles inference at an adaptive frequency (see recognitionHzFor) and
+ *     decouples it from rendering: frames are skipped while one is in flight.
+ *   - forwards debounced commands from gesture-logic.js to
+ *     ParticleEngine.interact(); it never mutates particles directly.
+ *   - while active reports isGestureActive=true to the engine, which enables
+ *     its gesture quality budget (quality.gesture / activeFraction floor 0.4).
+ *   - releases every resource on disable(), page hide, mode switch, init
+ *     failure: stream tracks, recognizer, worker, timers, video source.
+ *
+ * All browser dependencies are injectable so tests run in Node without
+ * a camera, WebGL, worker or network.
+ */
+
+import { GestureTracker, GESTURE_CONFIG, recognitionHzFor } from './gesture-logic.js?v=8300';
+
+export const DEFAULT_ASSET_URLS = Object.freeze({
+  bundle: new URL('../../vendor/mediapipe/tasks-vision/vision_bundle.mjs', import.meta.url).href,
+  wasmDir: new URL('../../vendor/mediapipe/tasks-vision/wasm', import.meta.url).href,
+  model: new URL('../../vendor/mediapipe/models/hand_landmarker.task', import.meta.url).href,
+  worker: new URL('./gesture-worker.js?v=8300', import.meta.url).href
+});
+
+function stopStream(stream) {
+  if (!stream || typeof stream.getTracks !== 'function') return;
+  try {
+    for (const track of stream.getTracks()) {
+      try {
+        track.stop && track.stop();
+      } catch (err) {
+        /* best effort */
+      }
+    }
+  } catch (err) {
+    /* best effort */
+  }
+}
+
+export function classifyGumError(err) {
+  const name = String((err && err.name) || '');
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+    return 'denied';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
+    return 'no-camera';
+  }
+  if (name === 'NotSupportedError' || name === 'TypeError') return 'unsupported';
+  return 'error';
+}
+
+function compactHands(result) {
+  const hands = [];
+  const lists = (result && result.landmarks) || [];
+  for (let h = 0; h < lists.length && hands.length < 2; h += 1) {
+    const src = lists[h];
+    if (!src || src.length < 21) continue;
+    const out = new Array(21);
+    for (let i = 0; i < 21; i += 1) {
+      out[i] = { x: src[i].x, y: src[i].y };
+    }
+    hands.push(out);
+  }
+  return hands;
+}
+
+/* Default main-thread recognizer factory (used only if the worker is not
+   available or fails). Loads the same local vendor bundle as the worker. */
+async function createMainThreadRecognizer(assets) {
+  const vision = await import(assets.bundle);
+  const fileset = await vision.FilesetResolver.forVisionTasks(assets.wasmDir);
+  const options = (delegate) => ({
+    baseOptions: { modelAssetPath: assets.model, delegate },
+    runningMode: 'VIDEO',
+    numHands: 2,
+    minHandDetectionConfidence: 0.55,
+    minHandPresenceConfidence: 0.55,
+    minTrackingConfidence: 0.5
+  });
+  try {
+    return await vision.HandLandmarker.createFromOptions(fileset, options('GPU'));
+  } catch (err) {
+    return await vision.HandLandmarker.createFromOptions(fileset, options('CPU'));
+  }
+}
+
+export class GestureController {
+  constructor(options) {
+    const o = options || {};
+    this._engine = typeof o.getEngine === 'function' ? o.getEngine : () => o.engine || null;
+    this.video = o.video || null;
+    this.mediaDevices =
+      o.mediaDevices !== undefined
+        ? o.mediaDevices
+        : typeof navigator !== 'undefined'
+          ? navigator.mediaDevices
+          : null;
+    this.onState = typeof o.onState === 'function' ? o.onState : null;
+    this.onHands = typeof o.onHands === 'function' ? o.onHands : null;
+    this._now =
+      typeof o.now === 'function'
+        ? o.now
+        : () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+    this.setTimer = typeof o.setTimer === 'function' ? o.setTimer : (fn, ms) => setTimeout(fn, ms);
+    this.clearTimer = typeof o.clearTimer === 'function' ? o.clearTimer : (id) => clearTimeout(id);
+    this._assetUrls = { ...DEFAULT_ASSET_URLS, ...(o.assetUrls || {}) };
+    this._createImageBitmap =
+      o.createImageBitmap !== undefined
+        ? o.createImageBitmap
+        : typeof createImageBitmap === 'function'
+          ? createImageBitmap.bind(globalThis)
+          : null;
+    this.config = { ...GESTURE_CONFIG, ...(o.config || {}) };
+    this.mainThreadHz = Number.isFinite(o.mainThreadHz) ? o.mainThreadHz : 10;
+    this.workerTimeoutMs = Number.isFinite(o.workerTimeoutMs) ? o.workerTimeoutMs : 15000;
+
+    if (o.createWorker) {
+      this.createWorker = o.createWorker;
+    } else if (typeof Worker === 'function') {
+      /* Classic worker: MediaPipe's FilesetResolver loads the WASM loader with
+         importScripts, which module workers do not provide. The worker itself
+         pulls the ESM bundle in with a dynamic import(). */
+      this.createWorker = (url) => new Worker(url);
+    } else {
+      this.createWorker = null;
+    }
+    this.createRecognizer =
+      typeof o.createRecognizer === 'function' ? o.createRecognizer : createMainThreadRecognizer;
+
+    this._tracker = new GestureTracker(this.config);
+    this._state = 'idle';
+    this._message = '';
+    this._backend = null;
+    this._hz = this.config.baseHz;
+    this._renderFps = 60;
+    this._hands = 0;
+    this._pose = 'none';
+    this._mode = 'idle';
+
+    this._session = 0;
+    this._running = false;
+    this._busy = false;
+    this._disposed = false;
+    this._fallingBack = false;
+    this._hadEngineGesture = false;
+    this._timer = 0;
+    this._pending = false;
+    this._errors = 0;
+    this._lastTs = 0;
+    this._lastResultAt = 0;
+    this._paused = false;
+    this._stream = null;
+    this._track = null;
+    this._trackEnded = null;
+    this._videoTrack = null;
+
+    this._worker = null;
+    this._workerListeners = null;
+    this._abortWorkerInit = null;
+    this._recognizer = null;
+    this._lastSignature = '';
+  }
+
+  get active() {
+    return this._running;
+  }
+
+  get busy() {
+    return this._busy;
+  }
+
+  getState() {
+    return {
+      state: this._state,
+      backend: this._backend || '',
+      hz: this._hz,
+      hands: this._hands,
+      pose: this._pose,
+      mode: this._mode,
+      active: this._running,
+      busy: this._busy,
+      paused: !!this._paused,
+      hasStream: !!this._stream,
+      message: this._message
+    };
+  }
+
+  _notify() {
+    const snapshot = this.getState();
+    const sig = [
+      snapshot.state,
+      snapshot.backend,
+      snapshot.hz,
+      snapshot.active,
+      snapshot.busy,
+      snapshot.hasStream,
+      snapshot.hands,
+      snapshot.pose,
+      snapshot.mode,
+      snapshot.message
+    ].join('|');
+    if (sig === this._lastSignature) return;
+    this._lastSignature = sig;
+    if (this.onState) this.onState(snapshot);
+  }
+
+  _setState(state, message) {
+    this._state = state;
+    this._message = message || '';
+    if (state !== 'active') {
+      this._hands = 0;
+      this._pose = 'none';
+      this._mode = 'idle';
+    }
+    this._notify();
+  }
+
+  _intervalMs() {
+    return Math.max(40, 1000 / Math.max(1, this._hz));
+  }
+
+  _aspect() {
+    const v = this.video;
+    if (v && Number.isFinite(v.videoWidth) && Number.isFinite(v.videoHeight) && v.videoWidth > 0 && v.videoHeight > 0) {
+      return v.videoWidth / v.videoHeight;
+    }
+    return 4 / 3;
+  }
+
+  _nextTimestamp() {
+    let ts = Math.round(this._now());
+    if (ts <= this._lastTs) ts = this._lastTs + 1;
+    this._lastTs = ts;
+    return ts;
+  }
+
+  /* Renderer FPS feeds the adaptive recognition cadence. Recognising at
+     18 Hz on a 60 fps display is plenty; slower devices drop to 12/8 Hz,
+     and the main-thread fallback is hard-capped at mainThreadHz. */
+  setRenderFps(fps) {
+    if (!Number.isFinite(fps) || fps <= 0) return;
+    this._renderFps = fps;
+    if (!this._running) return;
+    const base = recognitionHzFor(fps, {
+      baseHz: this.config.baseHz,
+      minHz: this.config.minHz,
+      maxHz: this.config.maxHz
+    });
+    const next = this._backend === 'main' ? Math.min(base, this.mainThreadHz) : base;
+    if (next !== this._hz) {
+      this._hz = next;
+      this._notify();
+    }
+  }
+
+  /* ------------------------------------------------------------ camera */
+
+  async enable() {
+    if (this._disposed || this._busy || this._running) return false;
+    const session = ++this._session;
+    this._busy = true;
+    this._fallingBack = false;
+    this._hadEngineGesture = false;
+    this._errors = 0;
+    this._lastTs = 0;
+    this._lastResultAt = 0;
+    this._paused = false;
+    this._backend = null;
+    this._hands = 0;
+    this._pose = 'none';
+    this._mode = 'idle';
+    this._tracker.reset();
+    this._setState('requesting');
+
+    const media = this.mediaDevices;
+    if (!media || typeof media.getUserMedia !== 'function') {
+      if (session === this._session) {
+        this._busy = false;
+        this._setState('unsupported', 'NO_MEDIA_DEVICES');
+      }
+      return false;
+    }
+
+    let stream;
+    try {
+      /* Audio is never requested; the camera is only opened here, after a
+         user gesture. */
+      stream = await media.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: 'user',
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          frameRate: { ideal: 24 }
+        }
+      });
+    } catch (err) {
+      if (session !== this._session) return false;
+      this._busy = false;
+      this._setState(classifyGumError(err), (err && err.name) || 'GUM_FAILED');
+      return false;
+    }
+    if (session !== this._session || this._disposed) {
+      stopStream(stream);
+      return false;
+    }
+    const tracks = stream && typeof stream.getVideoTracks === 'function' ? stream.getVideoTracks() : [];
+    if (!tracks || tracks.length === 0) {
+      stopStream(stream);
+      this._busy = false;
+      this._setState('no-camera', 'NO_VIDEO_TRACK');
+      return false;
+    }
+    this._stream = stream;
+    this._track = tracks[0];
+    this._watchTrack(session);
+
+    try {
+      if (this.video) {
+        this.video.muted = true;
+        this.video.playsInline = true;
+        this.video.srcObject = stream;
+        if (typeof this.video.play === 'function') {
+          try {
+            const p = this.video.play();
+            if (p && typeof p.then === 'function') await p;
+          } catch (err) {
+            /* Autoplay/AbortError: preview may stay paused, inference still
+               works from the stream (or fails later with an explicit error). */
+          }
+        }
+      }
+      if (session !== this._session) {
+        this._cleanup({ gather: false });
+        return false;
+      }
+      this._setState('loading');
+
+      let backend = null;
+      if (typeof this.createWorker === 'function') {
+        try {
+          await this._initWorker(session);
+          backend = 'worker';
+        } catch (err) {
+          this._teardownWorker();
+          if (session !== this._session) {
+            this._cleanup({ gather: false });
+            return false;
+          }
+          backend = null;
+        }
+      }
+      if (session !== this._session) {
+        this._cleanup({ gather: false });
+        return false;
+      }
+
+      if (backend !== 'worker') {
+        const recognizer = await this.createRecognizer(this._assetUrls, session);
+        if (session !== this._session || this._disposed) {
+          if (recognizer && typeof recognizer.close === 'function') {
+            try {
+              recognizer.close();
+            } catch (err) {
+              /* best effort */
+            }
+          }
+          this._cleanup({ gather: false });
+          return false;
+        }
+        this._recognizer = recognizer;
+        backend = 'main';
+      }
+
+      if (session !== this._session || this._disposed || !this._stream) {
+        this._cleanup({ gather: false });
+        return false;
+      }
+      this._backend = backend;
+      this._running = true;
+      this._busy = false;
+      this._fallingBack = false;
+      this._lastTs = 0;
+      this._lastResultAt = 0;
+      this._tracker.reset();
+      this._hz = recognitionHzFor(this._renderFps, {
+        baseHz: this.config.baseHz,
+        minHz: this.config.minHz,
+        maxHz: this.config.maxHz
+      });
+      if (backend === 'main') this._hz = Math.min(this._hz, this.mainThreadHz);
+      const engine = this._engine();
+      if (engine && typeof engine.setGestureActive === 'function') {
+        engine.setGestureActive(true);
+        this._hadEngineGesture = true;
+      }
+      this._setState('active');
+      this._schedule();
+      return true;
+    } catch (err) {
+      if (session === this._session) {
+        this._cleanup({ gather: this._hadEngineGesture });
+        this._busy = false;
+        this._running = false;
+        this._backend = null;
+        this._setState('error', (err && err.message) || 'GESTURE_INIT_FAILED');
+      } else {
+        this._cleanup({ gather: false });
+      }
+      return false;
+    }
+  }
+
+  _watchTrack(session) {
+    const track = this._track;
+    if (!track || typeof track.addEventListener !== 'function') return;
+    this._trackEnded = () => {
+      if (session === this._session && this._running) {
+        this._stopWithError('error', new Error('CAMERA_TRACK_ENDED'));
+      }
+    };
+    this._track.addEventListener('ended', this._trackEnded);
+  }
+
+  /* ------------------------------------------------------------ worker */
+
+  _initWorker(session) {
+    return new Promise((resolve, reject) => {
+      let worker;
+      try {
+        worker = this.createWorker(this._assetUrls.worker);
+      } catch (err) {
+        reject(err);
+        return;
+      }
+      this._worker = worker;
+      let settled = false;
+      const cleanupListeners = () => {
+        try {
+          worker.removeEventListener('message', onMessage);
+          worker.removeEventListener('error', onError);
+        } catch (err) {
+          /* best effort */
+        }
+      };
+      const timer = this.setTimer(() => {
+        if (settled) return;
+        settled = true;
+        cleanupListeners();
+        reject(new Error('WORKER_INIT_TIMEOUT'));
+      }, this.workerTimeoutMs);
+      const onMessage = (event) => {
+        const msg = event && event.data;
+        if (!msg || !msg.type) return;
+        if (msg.type === 'ready') {
+          if (settled) return;
+          settled = true;
+          this.clearTimer(timer);
+          this._abortWorkerInit = null;
+          resolve();
+          return;
+        }
+        if (msg.type === 'error') {
+          if (!settled) {
+            settled = true;
+            this.clearTimer(timer);
+            cleanupListeners();
+            reject(new Error(msg.message || 'WORKER_INIT_FAILED'));
+            return;
+          }
+          this._onBackendFailure('worker', new Error(msg.message || 'WORKER_ERROR'));
+          return;
+        }
+        if (msg.type === 'result' && settled) {
+          this._pending = false;
+          if (session === this._session) this._handleResult(msg);
+        }
+      };
+      const onError = (event) => {
+        const err = new Error((event && event.message) || 'WORKER_ERROR');
+        if (!settled) {
+          settled = true;
+          this.clearTimer(timer);
+          cleanupListeners();
+          reject(err);
+          return;
+        }
+        this._onBackendFailure('worker', err);
+      };
+      worker.addEventListener('message', onMessage);
+      worker.addEventListener('error', onError);
+      this._workerListeners = { onMessage, onError };
+      /* Cancelling a pending enable() rejects this promise; the worker is
+         terminated by _teardownWorker. */
+      this._abortWorkerInit = (err) => {
+        if (settled) return;
+        settled = true;
+        this.clearTimer(timer);
+        cleanupListeners();
+        reject(err || new Error('WORKER_CANCELLED'));
+      };
+      try {
+        worker.postMessage({
+          type: 'init',
+          bundleUrl: this._assetUrls.bundle,
+          wasmDir: this._assetUrls.wasmDir,
+          modelUrl: this._assetUrls.model,
+          numHands: 2
+        });
+      } catch (err) {
+        if (!settled) {
+          settled = true;
+          this.clearTimer(timer);
+          cleanupListeners();
+          reject(err);
+        }
+      }
+    });
+  }
+
+  _teardownWorker() {
+    const abort = this._abortWorkerInit;
+    this._abortWorkerInit = null;
+    if (abort) abort(new Error('WORKER_CANCELLED'));
+    const worker = this._worker;
+    this._worker = null;
+    const listeners = this._workerListeners;
+    this._workerListeners = null;
+    if (worker) {
+      try {
+        if (listeners) {
+          worker.removeEventListener('message', listeners.onMessage);
+          worker.removeEventListener('error', listeners.onError);
+        }
+      } catch (err) {
+        /* best effort */
+      }
+      try {
+        worker.postMessage({ type: 'dispose' });
+      } catch (err) {
+        /* best effort */
+      }
+      try {
+        worker.terminate();
+      } catch (err) {
+        /* best effort */
+      }
+    }
+    this._pending = false;
+  }
+
+  _onBackendFailure(backend, err) {
+    if (this._disposed || !this._running) return;
+    if (backend === 'worker' && this._backend === 'worker' && !this._fallingBack) {
+      /* Worker died: fall back once to throttled main-thread inference
+         instead of tearing the session down. */
+      this._fallingBack = true;
+      const session = this._session;
+      this._pending = false;
+      this._teardownWorker();
+      this._backend = null;
+      this._hands = 0;
+      this._pose = 'none';
+      this._mode = 'idle';
+      this._setState('loading', 'WORKER_FALLBACK');
+      Promise.resolve()
+        .then(() => this.createRecognizer(this._assetUrls, session))
+        .then((recognizer) => {
+          if (session !== this._session || this._disposed || !this._running) {
+            if (recognizer && typeof recognizer.close === 'function') {
+              try {
+                recognizer.close();
+              } catch (e) {
+                /* best effort */
+              }
+            }
+            return;
+          }
+          this._recognizer = recognizer;
+          this._backend = 'main';
+          this._fallingBack = false;
+          this._errors = 0;
+          this._lastTs = 0;
+          this._lastResultAt = 0;
+          this._tracker.reset();
+          this._hz = Math.min(
+            recognitionHzFor(this._renderFps, {
+              baseHz: this.config.baseHz,
+              minHz: this.config.minHz,
+              maxHz: this.config.maxHz
+            }),
+            this.mainThreadHz
+          );
+          this._setState('active');
+        })
+        .catch((e) => {
+          if (session === this._session) {
+            this._fallingBack = false;
+            if (this._running) this._stopWithError('error', e);
+          }
+        });
+      return;
+    }
+    if (backend === 'main') this._stopWithError('error', err);
+  }
+
+  /* ------------------------------------------------------------ inference */
+
+  _schedule() {
+    if (!this._running || this._disposed) return;
+    if (this._timer) this.clearTimer(this._timer);
+    this._timer = this.setTimer(() => {
+      this._timer = 0;
+      this._tick();
+    }, this._intervalMs());
+  }
+
+  _tick() {
+    if (!this._running || this._disposed) return;
+    const session = this._session;
+    if (!this._pending) {
+      if (this._backend === 'worker' && this._worker) {
+        this._sendWorkerFrame(session);
+      } else if (this._backend === 'main' && this._recognizer) {
+        this._inferMain();
+      }
+    }
+    if (this._running && !this._disposed && session === this._session) this._schedule();
+  }
+
+  _sendWorkerFrame(session) {
+    const video = this.video;
+    if (!video) return;
+    if (video.readyState !== undefined && video.readyState < 2) return;
+    const fn = this._createImageBitmap;
+    if (typeof fn !== 'function') {
+      this._onBackendFailure('worker', new Error('NO_IMAGE_BITMAP'));
+      return;
+    }
+    this._pending = true;
+    let pending;
+    try {
+      pending = fn(video);
+    } catch (err) {
+      this._pending = false;
+      this._onBackendFailure('worker', err);
+      return;
+    }
+    Promise.resolve(pending)
+      .then((bitmap) => {
+        if (session !== this._session || !this._running || this._disposed || !this._worker) {
+          this._pending = false;
+          try {
+            bitmap && bitmap.close && bitmap.close();
+          } catch (err) {
+            /* best effort */
+          }
+          return;
+        }
+        if (!bitmap) {
+          this._pending = false;
+          return;
+        }
+        try {
+          this._worker.postMessage({ type: 'frame', bitmap, ts: this._nextTimestamp() }, [bitmap]);
+        } catch (err) {
+          this._pending = false;
+          try {
+            bitmap.close && bitmap.close();
+          } catch (closeErr) {
+            /* best effort */
+          }
+          this._onBackendFailure('worker', err);
+        }
+      })
+      .catch(() => {
+        this._pending = false;
+      });
+  }
+
+  _inferMain() {
+    try {
+      const ts = this._nextTimestamp();
+      const res = this._recognizer.detectForVideo(this.video, ts);
+      const hands = compactHands(res);
+      this._errors = 0;
+      this._handleResult({ hands, ts });
+    } catch (err) {
+      this._errors += 1;
+      if (this._errors >= 5) this._onBackendFailure('main', err);
+    }
+  }
+
+  _handleResult(msg) {
+    if (!this._running || this._disposed) return;
+    const hands = Array.isArray(msg && msg.hands) ? msg.hands : [];
+    if (this._paused) {
+      /* Scene transition in progress: keep the authorised camera and model
+         alive, pause commands, still refresh landmark feedback. */
+      this._hands = hands.length;
+      this._pose = 'none';
+      this._mode = 'paused';
+      if (this.onHands) {
+        try {
+          this.onHands(hands, { handCount: hands.length, pose: 'none', mode: 'idle', label: 'none', twoHand: false, commands: [], paused: true });
+        } catch (err) { /* feedback is non-critical */ }
+      }
+      return;
+    }
+    const t = this._now();
+    if (this._lastResultAt && t - this._lastResultAt > 1000) this._tracker.reset();
+    this._lastResultAt = t;
+    const result = this._tracker.update(hands, t, this._aspect());
+    const engine = this._engine();
+    if (engine && typeof engine.interact === 'function') {
+      for (const cmd of result.commands) {
+        if (!cmd || !cmd.action) continue;
+        engine.interact(cmd.action, cmd.payload || {});
+        this._hadEngineGesture = true;
+      }
+    }
+    /* Feedback reads the same landmarks and commands; it never runs inference
+       and must never be able to interrupt gesture handling. */
+    if (this.onHands) {
+      try {
+        this.onHands(hands, result);
+      } catch (err) {
+        /* feedback is non-critical */
+      }
+    }
+    this._hands = result.handCount;
+    this._pose = result.pose;
+    this._mode = result.mode;
+    this._notify();
+  }
+
+  /* V8.0bc — pause/resume control without releasing camera or model. */
+  pause() {
+    if (this._disposed || !this._running) return false;
+    if (this._paused) return false;
+    this._paused = true;
+    this._tracker.reset();
+    this._hands = 0;
+    this._pose = 'none';
+    this._mode = 'idle';
+    this._notify();
+    return true;
+  }
+
+  resume() {
+    if (this._disposed) return false;
+    if (!this._paused) return false;
+    this._paused = false;
+    this._tracker.reset();
+    this._lastResultAt = 0;
+    this._notify();
+    return true;
+  }
+
+  /* ------------------------------------------------------------ teardown */
+
+  _stopStream() {
+    const track = this._track;
+    if (track && this._trackEnded && typeof track.removeEventListener === 'function') {
+      try {
+        track.removeEventListener('ended', this._trackEnded);
+      } catch (err) {
+        /* best effort */
+      }
+    }
+    this._track = null;
+    this._trackEnded = null;
+    if (this.video) {
+      try {
+        if (this.video.srcObject) this.video.srcObject = null;
+      } catch (err) {
+        /* best effort */
+      }
+    } else if (this._videoTrack) {
+      try {
+        this._videoTrack.stop && this._videoTrack.stop();
+      } catch (err) {
+        /* best effort */
+      }
+    }
+    this._videoTrack = null;
+    const stream = this._stream;
+    this._stream = null;
+    stopStream(stream);
+  }
+
+  _cleanup(opts) {
+    if (this._timer) {
+      this.clearTimer(this._timer);
+      this._timer = 0;
+    }
+    this._teardownWorker();
+    const recognizer = this._recognizer;
+    this._recognizer = null;
+    if (recognizer && typeof recognizer.close === 'function') {
+      try {
+        recognizer.close();
+      } catch (err) {
+        /* best effort */
+      }
+    }
+    this._stopStream();
+    this._pending = false;
+    this._errors = 0;
+    this._lastResultAt = 0;
+    this._lastTs = 0;
+    this._fallingBack = false;
+    this._tracker.reset();
+    const engine = this._engine();
+    if (engine && typeof engine.setGestureActive === 'function') {
+      try {
+        engine.setGestureActive(false);
+      } catch (err) {
+        /* best effort */
+      }
+    }
+    if (opts && opts.gather && engine && typeof engine.interact === 'function') {
+      try {
+        engine.interact('gather', {});
+      } catch (err) {
+        /* best effort */
+      }
+    }
+    this._hadEngineGesture = false;
+  }
+
+  _stopWithError(state, err) {
+    if (this._disposed) return;
+    const hadSession = this._running || this._busy || this._hadEngineGesture;
+    this._session += 1;
+    this._cleanup({ gather: hadSession });
+    this._running = false;
+    this._busy = false;
+    this._backend = null;
+    this._setState(state, (err && err.message) || String(err || 'GESTURE_ERROR'));
+  }
+
+  /* Stop driving gestures and release camera/worker/recognizer. Safe to call
+     in any state; a second call is a no-op. The controller can be enabled
+     again afterwards (no duplicate initialisation: enable() is guarded). */
+  disable() {
+    if (this._disposed) return;
+    const hadSession = this._running || this._busy || this._hadEngineGesture || this._state !== 'idle';
+    this._session += 1;
+    this._cleanup({ gather: hadSession });
+    this._running = false;
+    this._busy = false;
+    this._backend = null;
+    this._hands = 0;
+    this._pose = 'none';
+    this._mode = 'idle';
+    this._hz = this.config.baseHz;
+    this._setState('idle');
+  }
+
+  /* Permanent teardown (page hide / mode switch): releases everything and
+     refuses further enables. */
+  dispose() {
+    if (this._disposed) return;
+    this.disable();
+    this._disposed = true;
+  }
+}

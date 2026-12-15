@@ -202,6 +202,21 @@ button {
   outline: none;
 }
 
+.pl-intro-btn[hidden] {
+  display: none;
+}
+
+.pl-intro-btn {
+  border-color: rgba(190, 237, 106, 0.28);
+  color: var(--muted);
+}
+
+.pl-intro-btn:hover,
+.pl-intro-btn:focus-visible {
+  color: var(--ink);
+  border-color: var(--lime-soft);
+}
+
 /* -------------------------------------------------------------------- main */
 
 .pl-main {
@@ -1078,4 +1093,1152 @@ button {
     width: 100%;
     transform: none;
   }
+}
+
+/* ------------------------------------------------- V4.9d terrain controls */
+
+.pl-mode-seg button {
+  min-width: 64px;
+}
+
+.pl-mode-seg button span {
+  font-size: 7px;
+}
+
+.pl-forecast-row {
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px dashed var(--line-soft);
+}
+
+.pl-forecast-row .pl-label {
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.pl-forecast-row .pl-label em {
+  margin-left: 4px;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.pl-forecast-days {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pl-fc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-soft);
+  background: rgba(4, 8, 11, 0.32);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.22s var(--ease), background 0.22s var(--ease), color 0.22s var(--ease);
+}
+
+.pl-fc:hover,
+.pl-fc:focus-visible {
+  border-color: rgba(201, 255, 79, 0.4);
+  color: var(--ink);
+  outline: none;
+}
+
+.pl-fc.is-active {
+  border-color: var(--lime-soft);
+  background: rgba(201, 255, 79, 0.11);
+  color: var(--lime);
+}
+
+.pl-fc-day {
+  color: var(--dim);
+}
+
+.pl-fc.is-active .pl-fc-day {
+  color: var(--lime-soft);
+}
+
+.pl-fc-wx {
+  font-family: var(--sans);
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.pl-fc-temp {
+  color: var(--faint);
+}
+
+.pl-fc.is-active .pl-fc-temp {
+  color: var(--lime-soft);
+}
+
+.pl-forecast-empty {
+  padding: 6px 0;
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--faint);
+}
+
+@media (max-width: 940px) {
+  .pl-forecast-row {
+    gap: 8px 16px;
+  }
+}
+
+@media (max-width: 660px) {
+  .pl-forecast-row {
+    display: block;
+    margin-top: 2px;
+    padding-top: 9px;
+  }
+
+  .pl-forecast-row .pl-label {
+    margin-bottom: 6px;
+  }
+
+  .pl-fc {
+    flex: 1 1 calc(25% - 4px);
+    justify-content: center;
+    gap: 4px;
+    padding: 0 4px;
+    font-size: 7.5px;
+  }
+
+  .pl-fc-temp {
+    display: none;
+  }
+}
+
+/* V4.9d.1 · city switch lives in the header actions. The panel and button
+   skin are injected by scripts/city-picker.js (shared with the homepage);
+   only layout constraints are adjusted here. */
+.pl-head-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.pl-head-actions .loc-switch {
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+@media (max-width: 660px) {
+  .pl-head-actions {
+    gap: 6px;
+  }
+
+  .pl-head-actions .loc-switch {
+    padding: 0 7px;
+    letter-spacing: 0.06em;
+  }
+}
+
+/* V4.9e · local hand gesture control (experimental lab only) -----------------
+   Restrained ghost UI matching the lab chrome. The preview is small and
+   optional; everything stays hidden until the visitor enables gestures. */
+.pl-gesture {
+  max-width: 560px;
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.pl-gesture-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.pl-gesture-btn {
+  pointer-events: auto;
+  letter-spacing: 0.12em;
+}
+
+.pl-gesture-btn[aria-pressed="true"] {
+  color: var(--lime);
+  border-color: var(--lime-soft);
+}
+
+.pl-gesture-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pl-gesture-status {
+  font-family: var(--mono);
+  font-size: 8px;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.pl-gesture[data-state="active"] .pl-gesture-status {
+  color: var(--lime-soft);
+}
+
+.pl-gesture[data-state="denied"] .pl-gesture-status,
+.pl-gesture[data-state="no-camera"] .pl-gesture-status,
+.pl-gesture[data-state="unsupported"] .pl-gesture-status,
+.pl-gesture[data-state="error"] .pl-gesture-status {
+  color: var(--dim);
+}
+
+.pl-gesture-mini {
+  pointer-events: auto;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.pl-gesture-mini:hover,
+.pl-gesture-mini:focus-visible {
+  color: var(--ink);
+  border-color: var(--lime-soft);
+  outline: none;
+}
+
+.pl-gesture-help {
+  margin: 8px 0 0;
+  font-size: 10.5px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  color: var(--dim);
+}
+
+.pl-gesture-preview {
+  width: 148px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  background: #020406;
+  overflow: hidden;
+}
+
+.pl-gesture-preview[hidden] {
+  display: none;
+}
+
+.pl-gesture-preview video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transform: scaleX(-1);
+  opacity: 0.86;
+}
+
+@media (max-width: 660px) {
+  .pl-gesture {
+    max-width: 100%;
+    margin-top: 16px;
+  }
+
+  .pl-gesture-help {
+    font-size: 10px;
+  }
+}
+
+/* ==========================================================================
+   V4.9e.1 · minimalist art interface + GESTURE FIELD feedback window
+   Reuses the existing palette / mono type / backdrop. HUD is closed by default;
+   the right column keeps weather first and the feedback window below it.
+   ========================================================================== */
+
+.pl-main {
+  grid-template-columns: minmax(0, 1fr) minmax(268px, 320px);
+  gap: 40px;
+  padding: 12vh 4vw 148px;
+}
+
+.pl-intro {
+  max-width: 390px;
+}
+
+.pl-eyebrow {
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  color: var(--dim);
+}
+
+.pl-title {
+  margin: 18px 0 22px;
+  font-size: clamp(54px, 6.1vw, 104px);
+  line-height: 0.82;
+  letter-spacing: -0.055em;
+}
+
+.pl-lede {
+  max-width: 29ch;
+  margin: 0 0 30px;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--ink-soft);
+}
+
+.pl-side {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 24px;
+  width: 100%;
+  max-width: 320px;
+  justify-self: end;
+  padding-top: 2.5vh;
+  pointer-events: none;
+}
+
+/* ---- weather: the primary right-hand information, no boxed card -------- */
+
+.pl-weather-panel {
+  font-family: var(--mono);
+  color: var(--ink);
+}
+
+.pl-weather-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pl-weather-city {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--ink);
+  text-transform: uppercase;
+}
+
+.pl-weather-time {
+  font-size: 7.5px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+  text-align: right;
+}
+
+.pl-weather-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.pl-weather-temp {
+  font-family: var(--sans);
+  font-size: clamp(56px, 4.8vw, 78px);
+  font-weight: 200;
+  line-height: 0.88;
+  letter-spacing: -0.055em;
+  color: var(--ink);
+}
+
+.pl-weather-name {
+  padding-top: 8px;
+  font-size: 9px;
+  line-height: 1.6;
+  letter-spacing: 0.14em;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+}
+
+.pl-weather-detail {
+  display: flex;
+  gap: 26px;
+  margin: 16px 0 0;
+  padding: 0 0 11px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.pl-weather-detail > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.pl-weather-detail dt {
+  font-size: 7.5px;
+  letter-spacing: 0.14em;
+  color: var(--dim);
+}
+
+.pl-weather-detail dd {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
+.pl-weather-panel .pl-source {
+  display: block;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 7.5px;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+
+/* ---- GESTURE FIELD feedback window ------------------------------------ */
+
+.pl-gesture-preview {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: rgba(5, 10, 13, 0.62);
+  backdrop-filter: blur(14px) saturate(115%);
+  -webkit-backdrop-filter: blur(14px) saturate(115%);
+  overflow: hidden;
+}
+
+.pl-gesture-preview[hidden] {
+  display: none;
+}
+
+.pl-gf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+}
+
+.pl-gf-title {
+  color: var(--dim);
+}
+
+.pl-gf-action {
+  color: var(--lime);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  transition: color 0.2s var(--ease);
+}
+
+.pl-gf-action[data-action="等待识别"] {
+  color: var(--muted);
+}
+
+.pl-gf-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 7 / 5;
+  background: #030608;
+  overflow: hidden;
+}
+
+.pl-gesture-preview video,
+.pl-gf-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.pl-gesture-preview video {
+  height: 100%;
+  aspect-ratio: auto;
+  opacity: 0;
+  background: #020406;
+  transition: opacity 0.25s var(--ease);
+}
+
+.pl-gf-canvas {
+  z-index: 2;
+  opacity: 1;
+  transition: opacity 0.25s var(--ease);
+}
+
+.pl-gesture-preview[data-view="camera"] video {
+  opacity: 1;
+}
+
+.pl-gesture-preview[data-view="camera"] .pl-gf-canvas {
+  opacity: 0;
+}
+
+.pl-gf-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  font-family: var(--mono);
+  font-size: 7.5px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+
+/* ---- left gesture entry + folded help --------------------------------- */
+
+.pl-gesture {
+  max-width: 350px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: auto;
+}
+
+.pl-gesture-head {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pl-gesture-btn {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid rgba(201, 255, 79, 0.42);
+  background: rgba(201, 255, 79, 0.05);
+  color: var(--ink);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+}
+
+.pl-gesture-btn:hover,
+.pl-gesture-btn:focus-visible {
+  border-color: var(--lime);
+  background: rgba(201, 255, 79, 0.11);
+}
+
+.pl-gesture-btn[aria-pressed="true"] {
+  color: var(--lime);
+  border-color: var(--lime-soft);
+  background: rgba(201, 255, 79, 0.09);
+}
+
+.pl-gesture-mini {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+
+.pl-gesture-mini:hover,
+.pl-gesture-mini:focus-visible {
+  color: var(--lime-soft);
+  border: 0;
+}
+
+.pl-voice-btn {
+  pointer-events: auto;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+
+.pl-voice-btn:hover,
+.pl-voice-btn:focus-visible {
+  border-color: var(--ink-soft);
+  color: var(--ink);
+  outline: none;
+}
+
+.pl-voice-btn[aria-pressed="true"] {
+  color: var(--lime);
+  border-color: var(--lime-soft);
+}
+
+.pl-voice-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pl-voice-status {
+  margin-top: 4px;
+  color: var(--dim);
+}
+
+.pl-voice-consent {
+  margin-top: 12px;
+  padding: 12px 12px 11px;
+  border: 1px solid rgba(232, 244, 248, 0.16);
+  background: rgba(4, 8, 10, 0.82);
+  pointer-events: auto;
+}
+
+.pl-voice-consent[hidden] {
+  display: none;
+}
+
+.pl-voice-consent-title {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.pl-voice-consent-text {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 8px;
+  line-height: 1.75;
+  letter-spacing: 0.04em;
+}
+
+.pl-voice-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.pl-gesture-status {
+  display: block;
+  margin-top: 8px;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.pl-help {
+  margin-top: 9px;
+  font-family: var(--mono);
+  font-size: 8px;
+  line-height: 1.75;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.pl-help summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  list-style: none;
+  color: var(--dim);
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pl-help summary::-webkit-details-marker {
+  display: none;
+}
+
+.pl-help summary::before {
+  content: "+";
+  color: var(--lime-soft);
+}
+
+.pl-help[open] summary::before {
+  content: "−";
+}
+
+.pl-help summary:hover,
+.pl-help summary:focus-visible {
+  color: var(--ink);
+  outline: none;
+}
+
+.pl-help-body {
+  margin-top: 10px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+
+.pl-help-body p {
+  margin: 0 0 6px;
+}
+
+.pl-help-body p:last-child {
+  margin-bottom: 0;
+}
+
+.pl-help-body b {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+/* ---- HUD drawer: telemetry + simulation controls, closed by default ---- */
+
+.pl-hud {
+  position: fixed;
+  top: 74px;
+  right: 4vw;
+  z-index: 40;
+  width: min(342px, calc(100vw - 32px));
+  max-height: calc(100svh - 170px);
+  border: 1px solid var(--line);
+  background: rgba(5, 10, 13, 0.93);
+  backdrop-filter: blur(18px) saturate(115%);
+  -webkit-backdrop-filter: blur(18px) saturate(115%);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.45);
+  font-family: var(--mono);
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.pl-hud[hidden] {
+  display: none;
+}
+
+.pl-hud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+.pl-hud-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  max-height: calc(100svh - 236px);
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.pl-hud .pl-panel-head {
+  padding-bottom: 8px;
+}
+
+.pl-hud .pl-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 0;
+}
+
+.pl-hud .pl-state-row {
+  margin: 0;
+}
+
+.pl-hud .pl-panel-foot {
+  margin: 0;
+}
+
+.pl-hud .pl-deck-block {
+  width: 100%;
+}
+
+.pl-hud .pl-label {
+  margin-bottom: 6px;
+}
+
+.pl-hud .pl-seg {
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.pl-hud .pl-seg button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 7px;
+  font-size: 8px;
+}
+
+.pl-hud .pl-mode-seg button {
+  min-width: 0;
+}
+
+.pl-hud .pl-weather-seg {
+  max-width: none;
+}
+
+.pl-hud .pl-hold {
+  width: 100%;
+  min-height: 38px;
+  margin: 0;
+}
+
+.pl-hud .pl-panel-note {
+  margin: 0;
+  line-height: 1.7;
+}
+
+/* ---- forecast footer: brighter, larger, no technical deck rows --------- */
+
+.pl-forecast-deck {
+  padding: 15px 4vw calc(13px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line-soft);
+  background: linear-gradient(180deg, rgba(4, 7, 10, 0) 0%, rgba(4, 7, 10, 0.78) 30%, rgba(4, 7, 10, 0.95) 100%);
+}
+
+.pl-forecast-deck .pl-forecast-row {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pl-forecast-deck .pl-forecast-row .pl-label {
+  margin: 0;
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+.pl-forecast-deck .pl-forecast-row .pl-label em {
+  color: var(--ink-soft);
+  letter-spacing: 0.06em;
+}
+
+.pl-forecast-deck .pl-forecast-days {
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pl-forecast-deck .pl-forecast-days::-webkit-scrollbar {
+  display: none;
+}
+
+.pl-forecast-deck .pl-fc {
+  flex: 1 1 0;
+  justify-content: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 10px;
+  border-color: transparent;
+  background: rgba(5, 10, 13, 0.34);
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+.pl-forecast-deck .pl-fc-day {
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.pl-forecast-deck .pl-fc-wx {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.pl-forecast-deck .pl-fc-temp {
+  display: inline;
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+.pl-forecast-deck .pl-fc.is-active {
+  border-color: var(--lime-soft);
+  background: rgba(201, 255, 79, 0.1);
+}
+
+.pl-forecast-deck .pl-fc.is-active .pl-fc-temp {
+  color: var(--lime-soft);
+}
+
+[data-ready="true"] .pl-forecast-deck {
+  opacity: 1;
+}
+
+@media (max-width: 1180px) {
+  .pl-main {
+    grid-template-columns: minmax(0, 1fr) 276px;
+    gap: 28px;
+    padding: 12vh 4vw 146px;
+  }
+
+  .pl-side {
+    max-width: 276px;
+  }
+
+  .pl-title {
+    font-size: clamp(48px, 6vw, 86px);
+  }
+
+  .pl-forecast-deck .pl-fc {
+    gap: 6px;
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 940px) {
+  body {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .pl-main {
+    position: relative;
+    inset: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 100svh;
+    padding: 11vh 5vw 132px;
+  }
+
+  .pl-intro {
+    max-width: 100%;
+  }
+
+  .pl-side {
+    align-items: flex-start;
+    max-width: 100%;
+    padding-top: 0;
+    gap: 14px;
+  }
+
+  .pl-weather-panel,
+  .pl-gesture-preview {
+    width: min(280px, 100%);
+  }
+
+  .pl-weather-hero {
+    margin-top: 10px;
+  }
+
+  .pl-weather-temp {
+    font-size: 52px;
+  }
+
+  .pl-weather-detail {
+    margin-top: 10px;
+    padding-bottom: 8px;
+  }
+
+  .pl-title {
+    font-size: clamp(48px, 8.6vw, 82px);
+    margin: 14px 0 16px;
+  }
+
+  .pl-lede {
+    max-width: 38ch;
+    margin-bottom: 18px;
+  }
+
+  .pl-forecast-deck .pl-forecast-row {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+}
+
+@media (max-width: 660px) {
+  .pl-head {
+    padding: 16px 20px;
+  }
+
+  .pl-kicker {
+    display: none;
+  }
+
+  .pl-main {
+    padding: 12vh 20px 116px;
+  }
+
+  .pl-title {
+    margin: 12px 0 14px;
+    font-size: clamp(46px, 13.4vw, 76px);
+  }
+
+  .pl-lede {
+    max-width: 34ch;
+    margin-bottom: 16px;
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+
+  .pl-gesture-btn {
+    min-height: 34px;
+  }
+
+  .pl-hud {
+    top: 58px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: calc(100svh - 150px);
+  }
+
+  .pl-hud-scroll {
+    max-height: calc(100svh - 214px);
+  }
+
+  .pl-forecast-deck {
+    padding: 11px 20px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .pl-forecast-deck .pl-forecast-row {
+    display: block;
+  }
+
+  .pl-forecast-deck .pl-forecast-row .pl-label {
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .pl-forecast-deck .pl-forecast-days {
+    display: flex;
+  }
+
+  .pl-forecast-deck .pl-fc {
+    flex: 1 0 auto;
+    min-height: 32px;
+    gap: 5px;
+    padding: 0 8px;
+    font-size: 9px;
+  }
+
+  .pl-forecast-deck .pl-fc-day {
+    font-size: 8px;
+  }
+
+  .pl-forecast-deck .pl-fc-wx {
+    font-size: 12px;
+  }
+
+  .pl-forecast-deck .pl-fc-temp {
+    display: inline;
+    font-size: 9px;
+  }
+
+  .pl-gf-head {
+    padding: 8px 10px;
+  }
+
+  .pl-gf-foot {
+    padding: 7px 10px;
+  }
+}
+
+/* V8.0bc — restrained spatial scene switch (EARTH ↔ TERRAIN). */
+.pl-scene {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 10px;
+  pointer-events: auto;
+}
+
+.pl-scene-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  background: rgba(4, 8, 11, 0.3);
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  transition: color 0.25s, border-color 0.25s, background 0.25s;
+}
+
+.pl-scene-btn:hover,
+.pl-scene-btn:focus-visible {
+  color: var(--ink);
+  border-color: var(--lime-soft);
+  outline: none;
+}
+
+.pl-scene-btn[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: rgba(190, 237, 106, 0.48);
+  background: rgba(190, 237, 106, 0.07);
+}
+
+.pl-scene-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pl-scene[data-pending="on"] .pl-scene-btn {
+  opacity: 0.72;
+}
+
+.pl-scene-link {
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.pl-scene-city {
+  flex-basis: 100%;
+  min-height: 1em;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+
+
+/* V8.2.4 · One typographic scale, a dedicated canvas band on narrow screens. */
+.pl-title {
+  font: 300 clamp(34px, 4.6vw, 76px)/.84 "Inter", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Noto Sans SC", sans-serif;
+  letter-spacing: -.052em;
+}
+.pl-title-outline { -webkit-text-stroke: 1px rgba(232,239,242,.62); }
+.pl-scene-btn[hidden] { display: none; }
+.pl-scene { flex-wrap: wrap; }
+.pl-scene-btn { font-size: 11px; min-height: 34px; }
+.pl-head-actions .lang-toggle { pointer-events: auto; }
+@media (min-width: 941px) {
+  .pl-intro { max-width: min(28vw, 390px); }
+  .pl-gesture-head { flex-wrap: wrap; }
+}
+@media (max-width: 940px) {
+  .pl-shell { --field-height: clamp(210px, 46svh, 440px); }
+  .pl-head { padding: 10px 14px; flex-wrap: wrap; gap: 6px; background: #05090cf2; }
+  .pl-head-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pl-head-actions .pl-ghost { padding: 5px 8px; min-height: 30px; }
+  .pl-kicker { display: none; }
+  .pl-main { padding: 112px 18px 146px; }
+  .pl-title { font-size: clamp(24px, 7vw, 40px); margin: 8px 0 12px; }
+  .pl-canvas { position: absolute; inset: 94px 0 auto; height: var(--field-height); }
+  .pl-main { padding-top: calc(106px + var(--field-height)); }
+  .pl-gesture-head { flex-wrap: wrap; }
 }

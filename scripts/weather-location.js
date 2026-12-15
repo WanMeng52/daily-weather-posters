@@ -183,10 +183,11 @@
     return 'https://api.open-meteo.com/v1/forecast'
       + '?latitude=' + c.lat + '&longitude=' + c.lon
       + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,'
-      + 'wind_speed_10m,wind_direction_10m,cloud_cover,precipitation,weather_code'
+      + 'wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,'
+      + 'snowfall,visibility,weather_code'
       + '&hourly=temperature_2m'
       + '&daily=weather_code,temperature_2m_max,temperature_2m_min,'
-      + 'precipitation_probability_max,wind_speed_10m_max'
+      + 'precipitation_probability_max,wind_speed_10m_max,snowfall_sum,wind_gusts_10m_max'
       + '&forecast_days=7&timezone=auto';
   }
 
@@ -221,6 +222,8 @@
     var lows = d.temperature_2m_min || [];
     var pops = d.precipitation_probability_max || [];
     var winds = d.wind_speed_10m_max || [];
+    var snows = d.snowfall_sum || [];
+    var gusts = d.wind_gusts_10m_max || [];
     var out = [];
     for (var i = 0; i < dates.length && i < 7; i++) {
       if (!dates[i]) continue;
@@ -235,6 +238,9 @@
         lo: lo,
         temp: hi,
         precip: finiteOrNull(pops[i]),
+        precipProb: finiteOrNull(pops[i]),
+        snow: finiteOrNull(snows[i]),
+        gust: finiteOrNull(gusts[i]),
         wind: finiteOrNull(winds[i])
       });
     }

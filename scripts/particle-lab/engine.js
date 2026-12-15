@@ -1,9 +1,10 @@
 /* ==========================================================================
-   HJ.FORM V4.9b · ATMOSPHERIC FIELD — engine
+   HJ.FORM V4.9d.1 · TERRAIN FIELD / V4.9b · ATMOSPHERIC FIELD — engine
    --------------------------------------------------------------------------
    One THREE.Points, one additive draw call, one GPU vertex program. There is
-   no per-frame CPU loop over particles: the V4.6.8 body is evaluated in the
-   vertex shader from six static attributes.
+   no per-frame CPU loop over particles: either the V4.6.8 body (atmosphere
+   mode, the homepage default) or the V4.9d deterministic terrain (terrain
+   mode, lab only) is evaluated in the vertex shader from static attributes.
 
    Three.js 0.160.1 (MIT) is the same CDN build the current V4 sculpture uses,
    so no new dependency enters the project.
@@ -16,15 +17,50 @@ import {
   buildParticleData,
   createQualityState,
   stepQuality,
+  buildStratifiedOrder,
   pickInitialCount,
   presetWeather,
   PARTICLE_TIERS,
   MOTION_CYCLE,
   clamp01
-} from './field.js';
-import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js';
+} from './field.js?v=8300';
+import { applyPalette } from './palette.js?v=8300';
+import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8300';
+import {
+  buildTerrainState,
+  easeTerrainState,
+  terrainStateDelta,
+  sampleTerrainParticles,
+  terrainVariantFor
+} from './terrain.js?v=8300';
+import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8300';
+import {
+  EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
+  regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
+} from './scene-source.js?v=8300';
+import {
+  EARTH_FRAME_FILL,
+  SCENE_TRANSITION_MS,
+  cameraRigAt,
+  TERRAIN_CAMERA_PITCH,
+  TERRAIN_CAMERA_YAW
+} from './earth-transition.js?v=8300';
+import {
+  SpatialMachine, SCENES, SPATIAL_VERSION, normalizeScene
+} from './spatial-state.js?v=8300';
+import { createWeatherLayer } from './weather-layer.js?v=8300';
 
 const THREE_VERSION = '0.160.1';
+const TERRAIN_FOV = 30;
+const TERRAIN_YAW = -0.40;
+const TERRAIN_PITCH = 0.74;
+const TERRAIN_TARGET_Y = 0.30;
+const TERRAIN_FIT_H = 1.95;
+const TERRAIN_FIT_V = 1.68;
+const TERRAIN_PITCH_MIN = 0.16;
+const TERRAIN_PITCH_MAX = 1.15;
+const TERRAIN_ZOOM_MIN = 0.72;
+const TERRAIN_ZOOM_MAX = 1.45;
 const THREE_SOURCES = [
   'https://cdn.jsdelivr.net/npm/three@' + THREE_VERSION + '/build/three.module.js',
   'https://unpkg.com/three@' + THREE_VERSION + '/build/three.module.js',
@@ -32,6 +68,36 @@ const THREE_SOURCES = [
 ];
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function introEase(t) {
+  const x = clamp(Number.isFinite(t) ? t : 1, 0, 1);
+  return 1 - Math.pow(1 - x, 3);
+}
+
+function weatherModeIndex(wx) {
+  switch (wx) {
+    case 'clear': return 0;
+    case 'clouds': return 1;
+    case 'rain': return 2;
+    case 'snow': return 3;
+    case 'storm': return 4;
+    case 'fog': return 5;
+    default: return 1;
+  }
+}
+
+function weatherIntensity(wx) {
+  const c = (v, a, b) => clamp(Number.isFinite(Number(v)) ? Number(v) : (a + b) / 2, a, b);
+  switch (wx && wx.wx) {
+    case 'clear': return 0.26;
+    case 'clouds': return c(wx.cloud, 15, 100) / 100;
+    case 'rain': return c(wx.precip, 1.6, 8) / 8;
+    case 'snow': return c(wx.snow != null ? wx.snow : wx.precip, 0.4, 3.5) / 3.5;
+    case 'storm': return c(wx.gust != null ? wx.gust : wx.wind, 20, 55) / 55;
+    case 'fog': return wx.vis == null ? 0.8 : clamp(1 - c(wx.vis, 600, 16000) / 16000, 0.25, 1);
+    default: return 0.5;
+  }
+}
 
 function timeout(ms) {
   return new Promise((_, reject) => {
@@ -57,6 +123,8 @@ export class ParticleEngine {
   constructor(canvas, options) {
     this.canvas = canvas;
     this.options = options || {};
+    this.mode = this.options.mode === 'terrain' ? 'terrain' : 'atmosphere';
+    this.atmosForm = ['liquid','legacy'].includes(this.options.form) ? this.options.form : 'helix';
     this.stage = (canvas && canvas.parentElement) || canvas;
     this.reduced = !!this.options.reduced;
     this.mobile = this.options.mobile != null
@@ -75,8 +143,11 @@ export class ParticleEngine {
       zoom: clampNum(framing.zoom, 0.8, 1.3, 1),
       targetX: clampNum(framing.targetX, -0.4, 0.4, 0),
       targetY: clampNum(framing.targetY, -0.4, 0.4, 0.03),
-      pointScale: clampNum(framing.pointScale, 0.8, 1.4, 1)
+      pointScale: clampNum(framing.pointScale, 0.8, 1.4, 1),
+      /* Cover-only home zoom for the TERRAIN scene. The lab keeps 1. */
+      terrainZoom: clampNum(framing.terrainZoom, 0.8, 1.45, 1)
     };
+    this._terrainHomeZoom = this.framing.terrainZoom;
 
     this.THREE = null;
     this.renderer = null;
@@ -87,13 +158,60 @@ export class ParticleEngine {
     this.data = null;
     this.material = null;
     this.uniforms = null;
+    this.weatherLayer = null;
+    this._weatherFailed = false;
+    /* V8.2.2: the dedicated cloud/rain/snow/fog layer stays as a research
+       capability but is disabled for the formal cover by default. The
+       cold-white contour terrain keeps its weather-driven morphing. */
+    this._weatherLayerEnabled = this.options.weatherLayer === true;
     this.quality = null;
+    this.gestureActive = false;
 
     this.currentState = null;
     this.targetState = null;
     this.time = 6.2;
-    this.yaw = 0.58;
-    this.pitch = 0.10;
+    /* V8.2.1: the formal cover opens on the complete EARTH object while the
+       lab and explicitly-terrain callers keep the accepted TERRAIN framing. */
+    let initialScene = this.mode === 'terrain'
+      ? (normalizeScene(this.options.scene) || SCENES.TERRAIN)
+      : SCENES.TERRAIN;
+    this._terrainCity = this.options.city || null;
+    this._region = regionForCity(this._terrainCity);
+    if (initialScene === SCENES.REGION && !this.hasRegion) initialScene = SCENES.EARTH;
+    const initialEarth = initialScene === SCENES.EARTH || initialScene === SCENES.REGION;
+    this.yaw = initialEarth ? TERRAIN_CAMERA_YAW : (this.mode === 'terrain' ? TERRAIN_YAW : 0.58);
+    this.pitch = initialEarth ? 0.13 : (this.mode === 'terrain' ? TERRAIN_PITCH : 0.10);
+    this.zoomFactor = initialEarth ? 1 : this._terrainHomeZoom;
+    this.terrainVariant = terrainVariantFor(this._terrainCity);
+    this._earth = {
+      active: initialEarth,
+      progress: initialEarth ? 0 : 1,
+      yaw: 0,
+      tilt: 0,
+      mode: initialEarth ? 'direct' : null,
+      directReady: initialEarth
+    };
+    this._spatial = new SpatialMachine({
+      scene: initialScene,
+      duration: this.reduced ? 0 : SCENE_TRANSITION_MS,
+      reduced: this.reduced,
+      onChange: (state) => this._onSpatialChange(state)
+    });
+    this._sceneCams = {
+      EARTH: { yaw: TERRAIN_CAMERA_YAW, pitch: 0.13, zoom: 1 },
+      REGION: { yaw: TERRAIN_CAMERA_YAW, pitch: 0.54, zoom: 1 },
+      TERRAIN: { yaw: TERRAIN_CAMERA_YAW, pitch: TERRAIN_CAMERA_PITCH, zoom: this._terrainHomeZoom }
+    };
+    if (initialEarth) {
+      const o = earthOrientationFor(this._terrainCity || this.options.city, TERRAIN_CAMERA_YAW);
+      this._earth.yaw = o.yaw;
+      this._earth.tilt = o.tilt;
+    }
+    this._earthDistance = 10.4;
+    this._regionDistance = 8.2;
+    this._pendingWeather = null;
+    this._intro = this.reduced ? 1 : 0;
+    this._introDuration = 1.5;
     this.fitDistance = 7;
     this._deviceDpr = 1;
     this._baseDpr = 1;
@@ -125,16 +243,36 @@ export class ParticleEngine {
     this._opacityScale = 1;
     this._disposed = false;
     this._initialized = false;
+    this._viewCenterY = 0.16;
+    this._viewDistance = 10.4;
+    this._exit = {
+      active: false,
+      progress: 0,
+      duration: 1.5,
+      centerY: 0.16,
+      startDist: 1,
+      endDist: 0.1,
+      startPos: null,
+      promise: null,
+      resolve: null,
+      timer: 0
+    };
     this._handlers = [];
     this._observer = null;
     this._motionQuery = null;
   }
 
-  async init() {
-    if (this._initialized) return this;
+  init() {
+    if (this._disposed) return Promise.reject(new Error('DISPOSED'));
+    return this._initPromise ||= this._initialize();
+  }
+
+  async _initialize() {
     if (!this.canvas) throw new Error('CANVAS_MISSING');
 
-    this.THREE = await loadThree();
+    [this.THREE] = await Promise.all([loadThree(), this.mode === 'terrain' && prepareScenes()]);
+    this._region = regionForCity(this._terrainCity);
+    if (this._disposed) throw new Error('DISPOSED');
     const THREE = this.THREE;
 
     const contextAttrs = {
@@ -163,10 +301,11 @@ export class ParticleEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
+    this.camera = new THREE.PerspectiveCamera(this.mode === 'terrain' ? TERRAIN_FOV : 42, 1, 0.1, 80);
     this.camera.position.set(0, 0.6, 7);
 
     this._raycaster = new THREE.Raycaster();
+    this._globe = new THREE.Sphere(new THREE.Vector3(), EARTH_RADIUS);
     this._plane = new THREE.Plane();
     this._dir = new THREE.Vector3();
     this._origin = new THREE.Vector3(0, 0, 0);
@@ -175,12 +314,53 @@ export class ParticleEngine {
     this._mouseTargetVec = new THREE.Vector3(0, 0, 0);
     this._ndc = new THREE.Vector2();
 
-    this.currentState = buildFieldState(this.options.weather || presetWeather('clouds'));
-    this.targetState = this.currentState;
+    /* Weather may arrive from the homepage environment pipeline while the
+       Three.js module is still loading. It is kept as a pending target and
+       becomes the FIRST state of the engine instead of being overwritten by
+       the default preset. */
+    const baseWeather = this._pendingWeather || this.options.weather || presetWeather('clouds');
+    this._pendingWeather = null;
+    if (this.mode === 'terrain') {
+      this.currentState = buildTerrainState(baseWeather);
+      this.targetState = this.currentState;
+      this._initTerrainPipeline();
+      if (this._earth.mode === 'direct') this._applySceneUniforms();
+    } else {
+      this.currentState = buildFieldState(baseWeather);
+      this.targetState = this.currentState;
+      this._initAtmospherePipeline();
+    }
 
+    this._paletteReady = false;
+    this._bindEvents();
+    this._resize();
+    this._applyQuality();
+
+    this._initialized = true;
+    this._enabled = true;
+    this._renderFrame(0);
+    this.options.onStatus && this.options.onStatus({
+      state: 'ready',
+      count: this.data.count,
+      mobile: this.mobile,
+      three: THREE_VERSION
+    });
+
+    if (!this.reduced) this._start();
+    return this;
+  }
+
+  /* V4.9b atmospheric pipeline — byte-for-byte the same contract the
+     homepage cover adapter and the V4.9b lab mode already rely on. */
+  _initAtmospherePipeline() {
+    const THREE = this.THREE;
     this.uniforms = {
       uTime: { value: 0 },
       uCycle: { value: MOTION_CYCLE },
+      uLiquid: { value: this.atmosForm === 'liquid' ? 1 : 0 },
+      uLegacyForm: { value: this.atmosForm === 'legacy' ? 1 : 0 },
+      uPhaseTime: { value: 0 },
+      uAssembly: { value: 1 },
       uHeight: { value: this.currentState.body[0].height },
       uLean: { value: new THREE.Vector2(this.currentState.body[0].leanX, this.currentState.body[0].leanZ) },
 
@@ -224,6 +404,17 @@ export class ParticleEngine {
       uAccent: { value: this.currentState.visual.accent },
       uWarm: { value: this.currentState.visual.warm },
       uDeconstruct: { value: 0 },
+      uEarthProgress: { value: 1 },
+      uEarthYaw: { value: 0 },
+      uEarthTilt: { value: 0 },
+      uEarthRadius: { value: EARTH_RADIUS },
+      /* V8.0bc: 0 = intro timing path, 1 = direct scene blend path where
+         uEarthProgress 0 is a fully assembled EARTH and 1 is TERRAIN. */
+      uEarthMode: { value: 0 },
+      uStage: { value: 2 },
+      uWeatherMode: { value: 1 },
+      uLegacyWeather: { value: 0 },
+      uWeatherIntensity: { value: 0.5 },
       uMouse: { value: this._mouse },
       uMouseStrength: { value: 0 },
       uMouseRadius: { value: 1.25 },
@@ -249,6 +440,7 @@ export class ParticleEngine {
     const initialCount = pickInitialCount({ mobile: this.mobile });
     this._opacityScale = clamp(Math.sqrt(80000 / initialCount), 0.72, 1.2);
     this.quality = createQualityState(initialCount, { mobile: this.mobile });
+    this.quality.gesture = this.gestureActive;
     this.geometry = this._createGeometry(initialCount);
 
     this.points = new THREE.Points(this.geometry, this.material);
@@ -258,25 +450,113 @@ export class ParticleEngine {
     this._applyBodyUniforms(this.currentState);
     this._applyVisualUniforms(this.currentState.visual);
     this._applyMorphUniforms(this.currentState);
-    this._bindEvents();
-    this._resize();
-    this._applyQuality();
+  }
 
-    this._initialized = true;
-    this._enabled = true;
-    this._renderFrame(0);
-    this.options.onStatus && this.options.onStatus({
-      state: 'ready',
-      count: this.data.count,
-      mobile: this.mobile,
-      three: THREE_VERSION
+  /* V4.9d terrain pipeline — same renderer, same quality governor, same
+     one-draw-call lifecycle; only the sampling law and shader change. */
+  _initTerrainPipeline() {
+    const THREE = this.THREE;
+    this.uniforms = {
+      uTime: { value: 0 },
+      uPixelRatio: { value: 1 },
+      uSize: { value: 1 },
+      uOpacity: { value: 0.8 },
+      uDensity: { value: 1 },
+      uAccent: { value: 0.6 },
+      uBrightness: { value: 1 },
+      uContrast: { value: 0.8 },
+      uGather: { value: 0 },
+      uDescend: { value: 0 },
+      uRunoff: { value: 0 },
+      uSuspend: { value: 0 },
+      uCrystal: { value: 0 },
+      uDiffuse: { value: 0 },
+      uWake: { value: 0 },
+      uOutline: { value: 1 },
+      uTurb: { value: 0.15 },
+      uFlowSpeed: { value: 0.03 },
+      uIntro: { value: 0 },
+      uWindDir: { value: new THREE.Vector2(0, 1) },
+      uDeconstruct: { value: 0 },
+      uMouse: { value: this._mouse },
+      uMouseStrength: { value: 0 },
+      uMouseRadius: { value: 1.05 },
+      /* V8.0bc: the earth uniforms must exist on the terrain material from
+         the first frame; at 1 the shader takes the untouched V4.9d.3 path. */
+      uEarthProgress: { value: 1 },
+      uEarthYaw: { value: 0 },
+      uEarthTilt: { value: 0 },
+      uEarthRadius: { value: EARTH_RADIUS },
+      uEarthMode: { value: 0 },
+      /* V8.0bc.1: direct blend stage 0 EARTH · 1 REGION · 2 TERRAIN;
+         weather vocabulary index 0 clear · 1 clouds · 2 rain · 3 snow ·
+         4 wind · 5 fog, applied to the existing flow particles only. */
+      uStage: { value: 2 },
+      uWeatherMode: { value: 1 },
+      uLegacyWeather: { value: 0 },
+      uExit: { value: 0 },
+
+      uColorCore: { value: new THREE.Color(0.88, 0.93, 0.97) },
+      uColorEdge: { value: new THREE.Color(0.50, 0.57, 0.63) },
+      uColorAccent: { value: new THREE.Color(0.64, 1.00, 0.23) },
+      uColorMist: { value: new THREE.Color(0.72, 0.80, 0.86) }
+    };
+
+    this.material = new THREE.ShaderMaterial({
+      uniforms: this.uniforms,
+      vertexShader: TERRAIN_VERT,
+      fragmentShader: TERRAIN_FRAG,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false
     });
 
-    if (!this.reduced) this._start();
-    return this;
+    this._deviceDpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
+    const initialCount = pickInitialCount({ mobile: this.mobile });
+    this._opacityScale = clamp(Math.sqrt(80000 / initialCount), 0.72, 1.2);
+    this.quality = createQualityState(initialCount, { mobile: this.mobile });
+    this.geometry = this._createTerrainGeometry(initialCount);
+
+    this.points = new THREE.Points(this.geometry, this.material);
+    this.points.frustumCulled = false;
+    this.scene.add(this.points);
+
+    if (this._weatherLayerEnabled) {
+      try {
+        this.weatherLayer = createWeatherLayer({
+          THREE,
+          scene: this.scene,
+          parent: this.points,
+          camera: this.camera,
+          variant: this.terrainVariant,
+          mobile: this.mobile
+        });
+      } catch (err) {
+        this.weatherLayer = null;
+        if (typeof console !== 'undefined' && console.warn) {
+          console.warn('[V8.1.1] weather layer unavailable:', err);
+        }
+      }
+    }
+
+    this._applyTerrainUniforms(this.currentState.terrain, this.currentState.weather && this.currentState.weather.wx);
   }
 
   /* ------------------------------------------------------------- geometry */
+
+  _weatherLayerFailed(err) {
+    if (this._weatherFailed) return;
+    this._weatherFailed = true;
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('[V8.1.1] weather layer disabled; terrain continues:', err);
+    }
+    if (this.weatherLayer) {
+      try { this.weatherLayer.dispose(); } catch (e) { /* best effort */ }
+      this.weatherLayer = null;
+    }
+  }
 
   _createGeometry(count) {
     const THREE = this.THREE;
@@ -300,16 +580,55 @@ export class ParticleEngine {
     return g;
   }
 
+  _createTerrainGeometry(count) {
+    const THREE = this.THREE;
+    const data = sampleTerrainParticles(count, 49, this.terrainVariant);
+    const earth = sampleEarth(count);
+    data.earth = earth.dirs;
+    data.earthLand = earth.land;
+    const region = this.hasRegion ? sampleRegion(count, this._region) : null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(data.position, 3));
+    g.setAttribute('aKind', new THREE.BufferAttribute(data.aKind, 1));
+    g.setAttribute('aElev', new THREE.BufferAttribute(data.aElev, 1));
+    g.setAttribute('aParam', new THREE.BufferAttribute(data.aParam, 2));
+    g.setAttribute('aDown', new THREE.BufferAttribute(data.aDown, 2));
+    g.setAttribute('aShade', new THREE.BufferAttribute(data.aShade, 1));
+    g.setAttribute('aSeed', new THREE.BufferAttribute(data.aSeed, 1));
+    g.setAttribute('aSize', new THREE.BufferAttribute(data.aSize, 1));
+    g.setAttribute('aEarth', new THREE.BufferAttribute(earth.dirs, 3));
+    g.setAttribute('aEarthLand', new THREE.BufferAttribute(earth.land, 1));
+    if (region) {
+      g.setAttribute('aRegion', new THREE.BufferAttribute(region.position, 3));
+      g.setAttribute('aRegionKind', new THREE.BufferAttribute(region.kind, 1));
+    }
+    g.setDrawRange(0, data.count);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.3, 0), 3.4);
+
+    this.data = data;
+    return g;
+  }
+
   _rebuild(count) {
     if (!this.THREE || this._disposed) return;
-    const next = this._createGeometry(count);
+    const next = this.mode === 'terrain'
+      ? this._createTerrainGeometry(count)
+      : this._createGeometry(count);
     const old = this.geometry;
     this.geometry = next;
     this.points.geometry = next;
     if (old) old.dispose();
     this._opacityScale = clamp(Math.sqrt(80000 / count), 0.72, 1.2);
     this.quality = createQualityState(count, { mobile: this.mobile });
+    this.quality.gesture = this.gestureActive;
     this._applyQuality();
+    if (this.weatherLayer) {
+      try {
+        this.weatherLayer.rebuild(this.terrainVariant);
+      } catch (err) {
+        this._weatherLayerFailed(err);
+      }
+    }
     this.options.onTier && this.options.onTier({ count: this.data.count });
     this._requestRender();
   }
@@ -338,6 +657,24 @@ export class ParticleEngine {
 
     this.uniforms.uHeight.value = b[0].height;
     this.uniforms.uLean.value.set(b[0].leanX, b[0].leanZ);
+  }
+
+  setAtmosForm(form) {
+    if (this._disposed || this.mode !== 'atmosphere' || !['helix','liquid','legacy'].includes(form)) return false;
+    this.atmosForm = form;
+    this._requestRender();
+    return true;
+  }
+
+  _advanceForm(dt, assembly) {
+    const u = this.uniforms;
+    if (!u?.uLiquid) return;
+    const target = this.atmosForm === 'liquid' ? 1 : 0;
+    u.uLegacyForm.value = this.atmosForm === 'legacy' ? 1 : 0;
+    const delta = target - u.uLiquid.value;
+    u.uLiquid.value += this.reduced ? delta : clamp(delta, -dt / 1.65, dt / 1.65);
+    u.uAssembly.value = this.reduced ? 1 : assembly;
+    if (!this.reduced) u.uPhaseTime.value += dt * (0.45 + 0.55 * u.uVortex.value + 0.24 * u.uOpen.value + 0.25 * u.uDescend.value);
   }
 
   _applyVisualUniforms(visual) {
@@ -373,10 +710,309 @@ export class ParticleEngine {
     this.uniforms.uSwirlDir.value.set(m.swirlX, m.swirlZ);
   }
 
+  _applyTerrainUniforms(t, wx) {
+    if (!t || !this.uniforms) return;
+    const u = this.uniforms;
+    u.uDensity.value = t.density;
+    u.uSize.value = t.pointSize * this.framing.pointScale;
+    u.uOpacity.value = t.opacity * this._opacityScale;
+    u.uAccent.value = t.accent;
+    u.uBrightness.value = t.brightness;
+    u.uContrast.value = t.contrast;
+    u.uGather.value = t.gather;
+    u.uDescend.value = t.descend;
+    u.uRunoff.value = t.runoff;
+    u.uSuspend.value = t.suspend;
+    u.uCrystal.value = t.crystal;
+    u.uDiffuse.value = t.diffuse;
+    /* Keep the wind deformation bounded and transient: a short gust envelope
+       raises the contour ripple only for the duration of the gust. */
+    let wake = t.wake;
+    const weatherNow = this.currentState && this.currentState.weather;
+    if (weatherNow) {
+      const gustN = Math.min(1, Math.max(0, (Number(weatherNow.gust) || 0)
+        - (Number(weatherNow.wind) || 0)) / 10);
+      const pulse = Math.pow(Math.max(0, Math.sin((this.time || 0) * 0.92 + 0.7)), 4);
+      wake *= 1 + gustN * 0.42 * pulse;
+    }
+    u.uWake.value = wake;
+    u.uOutline.value = t.outline;
+    u.uTurb.value = t.turbulence;
+    u.uFlowSpeed.value = t.flowSpeed;
+    u.uWindDir.value.set(t.windX, t.windZ);
+    u.uIntro.value = introEase(this._intro);
+    if (wx !== undefined && u.uWeatherMode) u.uWeatherMode.value = weatherModeIndex(wx);
+    if (wx !== undefined && u.uWeatherIntensity) u.uWeatherIntensity.value = weatherIntensity(wx);
+  }
+
   /* ---------------------------------------------------------------- public */
+
+  /* V8.0bc — FROM EARTH TO HERE. The intro only overrides the vertex position,
+     point size, alpha and colour while uEarthProgress < 1; at exactly 1 the
+     shader takes the untouched V4.9d.3 path and the camera rig equals the
+     accepted terrain framing, so the final terrain is pixel-identical. */
+  startEarthIntro(city) {
+    if (this._disposed || this.mode !== 'terrain' || !this._initialized || !this.uniforms) return false;
+    /* V8.2.1: allow replay from the cover's direct EARTH shot (as well as
+       from TERRAIN). The intro still owns the camera and earth uniforms. */
+    if (this._earth.active && this._earth.mode !== 'direct') return false;
+    if (this._spatial.transitioning || this._spatial.scene !== SCENES.TERRAIN) {
+      this._spatial.go(SCENES.TERRAIN, { instant: true });
+    }
+    const u = this.uniforms;
+    if (!u.uEarthProgress || !u.uEarthYaw || !u.uEarthTilt || !u.uEarthRadius) return false;
+    const o = earthOrientationFor(city || this._terrainCity || this.options.city, TERRAIN_CAMERA_YAW);
+    this._earth.active = true;
+    this._earth.mode = 'intro';
+    this._earth.progress = 0;
+    this._earth.yaw = o.yaw;
+    this._earth.tilt = o.tilt;
+    /* The earth shot owns the camera while active. Reset the interactive
+       orbit so the rig at progress 1 and the stable terrain camera are the
+       same view (yaw -0.40, pitch 0.74, zoom 1). */
+    this.yaw = TERRAIN_CAMERA_YAW;
+    this.pitch = TERRAIN_CAMERA_PITCH;
+    this.zoomFactor = this._terrainHomeZoom;
+    this._intro = 1;
+    this._sceneCams.TERRAIN = { yaw: TERRAIN_CAMERA_YAW, pitch: TERRAIN_CAMERA_PITCH, zoom: this._terrainHomeZoom };
+    /* A replay may follow user interaction: start from a clean sculpture. */
+    this._longActive = false;
+    this._down = false;
+    this._dragging = false;
+    this._deconstructTarget = 0;
+    this.deconstruct = 0;
+    this.mouseStrength = 0;
+    this._pointerTarget = 0;
+    if (this._longTimer) {
+      clearTimeout(this._longTimer);
+      this._longTimer = 0;
+    }
+    this._setMode('FLOW');
+    u.uEarthProgress.value = 0;
+    u.uEarthYaw.value = o.yaw;
+    u.uEarthTilt.value = o.tilt;
+    u.uEarthRadius.value = EARTH_RADIUS;
+    u.uEarthMode.value = 0;
+    u.uStage.value = 0;
+    this._requestRender();
+    return true;
+  }
+
+  setEarthIntro(progress) {
+    if (!this._earth.active || this._disposed || !this.uniforms) return false;
+    const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
+    this._earth.progress = p;
+    this.uniforms.uEarthProgress.value = p;
+    this.uniforms.uEarthYaw.value = this._earth.yaw + p * 0.62;
+    this._requestRender();
+    return true;
+  }
+
+  endEarthIntro() {
+    if (!this._earth || !this._earth.active) return false;
+    this._earth.active = false;
+    this._earth.mode = null;
+    this._earth.progress = 1;
+    if (this.uniforms) {
+      this.uniforms.uEarthProgress.value = 1;
+      this.uniforms.uEarthYaw.value = this._earth.yaw;
+      this.uniforms.uEarthTilt.value = this._earth.tilt;
+      this.uniforms.uEarthMode.value = 0;
+      this.uniforms.uStage.value = 2;
+    }
+    this.yaw = TERRAIN_CAMERA_YAW;
+    this.pitch = TERRAIN_CAMERA_PITCH;
+    this.zoomFactor = this._terrainHomeZoom;
+    this._sceneCams.TERRAIN = { yaw: TERRAIN_CAMERA_YAW, pitch: TERRAIN_CAMERA_PITCH, zoom: this._terrainHomeZoom };
+    this._lastInteract = this.time;
+    this._requestRender();
+    return true;
+  }
+
+  get earthIntro() {
+    return {
+      active: this._earth.active,
+      mode: this._earth.mode,
+      progress: this._earth.progress
+    };
+  }
+
+  /* V8.0bc — unified scene command entry. Accepts scene names or command
+     aliases: 'earth' / 'returnEarth' / 'terrain' / 'enterTerrain'. */
+  goToScene(command, opts = {}) {
+    if (this._disposed || this.mode !== 'terrain' || !this._initialized || !this.uniforms) return false;
+    if (this._earth.mode === 'intro' && this._earth.active) return false;
+    const next = normalizeScene(command);
+    if (!next || (next === SCENES.REGION && !this.hasRegion)) return false;
+    if (next && (this._spatial.transitioning || next !== this._spatial.scene)) {
+      if (!this._spatial.transitioning) {
+        const cur = this._spatial.scene;
+        this._sceneCams[cur] = { yaw: this.yaw, pitch: this.pitch, zoom: this.zoomFactor };
+      }
+      const cam = this._sceneCams[next];
+      if (cam) {
+        this.yaw = cam.yaw;
+        this.pitch = cam.pitch;
+        this.zoomFactor = cam.zoom;
+      }
+      if (next === SCENES.EARTH && !this._earth.directReady) {
+        const o = earthOrientationFor(this._terrainCity || this.options.city, TERRAIN_CAMERA_YAW);
+        this._earth.yaw = o.yaw;
+        this._earth.tilt = o.tilt;
+        this._earth.directReady = true;
+      }
+    }
+    const accepted = this._spatial.go(command, opts);
+    if (!accepted) return false;
+    this._lastInteract = this.time;
+    this._requestRender();
+    return true;
+  }
+
+  command(name, payload) {
+    const cmd = String(name || '');
+    if (cmd === 'voice') {
+      /* Reserved unified voice command bridge: accepts a transcript-level
+         command object, never opens a microphone or any audio device. */
+      const inner = payload && (payload.command || payload.action || payload.name);
+      if (!inner || String(inner) === 'voice') return false;
+      return this.command(String(inner), payload.payload || payload);
+    }
+    if (cmd === 'toggleScene') {
+      const order = this.sceneOrder;
+      const idx = order.indexOf(this._spatial.scene);
+      return this.goToScene(order[(idx + 1) % order.length], payload);
+    }
+    if (cmd === 'region' || cmd === 'enterRegion' || cmd === 'enterTerrain' || cmd === 'returnEarth' || cmd === 'earth' || cmd === 'terrain') {
+      return this.goToScene(cmd, payload);
+    }
+    if (cmd === 'nextScene' || cmd === 'advanceScene') {
+      return this._stepScene(1, payload);
+    }
+    if (cmd === 'prevScene' || cmd === 'backScene') {
+      return this._stepScene(-1, payload);
+    }
+    if (cmd === 'cancelSceneTransition') return this.cancelSceneTransition();
+    if (cmd === 'skipSceneTransition') return this.skipSceneTransition();
+    if (cmd === 'scene') return this.goToScene(payload && payload.scene ? payload.scene : payload, payload);
+    return this.interact(cmd, payload);
+  }
+
+  cancelSceneTransition() {
+    if (this._disposed || this._earth.mode === 'intro') return false;
+    const ok = this._spatial.cancel();
+    if (ok) this._requestRender();
+    return ok;
+  }
+
+  get hasRegion() {
+    return this.mode === 'terrain' && this._region?.kind === 'natural-earth-boundary';
+  }
+
+  get sceneOrder() {
+    return this.hasRegion ? [SCENES.EARTH, SCENES.REGION, SCENES.TERRAIN] : [SCENES.EARTH, SCENES.TERRAIN];
+  }
+
+  _stepScene(direction, payload) {
+    const order = this.sceneOrder;
+    const from = this._spatial.transitioning ? this._spatial.target : this._spatial.scene;
+    const next = order[order.indexOf(from) + direction];
+    return !!next && this.goToScene(next, payload);
+  }
+
+  skipSceneTransition() {
+    if (this._disposed || this._earth.mode === 'intro') return false;
+    const ok = this._spatial.skip();
+    if (ok) this._requestRender();
+    return ok;
+  }
+
+  get sceneName() { return this._spatial.scene; }
+  get sceneState() {
+    return {
+      version: SPATIAL_VERSION,
+      ...this._spatial.state,
+      camera: {
+        yaw: this.yaw,
+        pitch: this.pitch,
+        zoom: this.zoomFactor
+      }
+    };
+  }
+
+  _sceneBusy() {
+    return (this._earth.active && this._earth.mode === 'intro') || this._spatial.transitioning;
+  }
+
+  _sceneForPitch() {
+    if (this._earth.mode === 'intro') return 'TERRAIN';
+    if (this._earth.mode === 'direct' || this._spatial.scene === SCENES.EARTH) {
+      return this._spatial.scene === SCENES.REGION ? SCENES.REGION : SCENES.EARTH;
+    }
+    return this._spatial.scene === SCENES.REGION ? SCENES.REGION : SCENES.TERRAIN;
+  }
+
+  _onSpatialChange(state) {
+    if (!this.uniforms) return;
+    if (state.target === SCENES.EARTH && !this._earth.directReady) {
+      const o = earthOrientationFor(this._terrainCity || this.options.city, TERRAIN_CAMERA_YAW);
+      this._earth.yaw = o.yaw;
+      this._earth.tilt = o.tilt;
+      this._earth.directReady = true;
+    }
+    if (this._spatial.transitioning) {
+      this._earth.active = true;
+      this._earth.mode = 'direct';
+      this._deconstructTarget = 0;
+      if (this.reduced) this.deconstruct = 0;
+    } else if (state.target === SCENES.EARTH || state.target === SCENES.REGION) {
+      this._earth.active = true;
+      this._earth.mode = 'direct';
+    } else if (this._earth.mode === 'direct') {
+      this._earth.active = false;
+      this._earth.mode = null;
+    }
+    this._applySceneUniforms();
+    if (typeof this.options.onSceneChange === 'function') {
+      try { this.options.onSceneChange(state); } catch (err) { /* page callback */ }
+    }
+  }
+
+  _applySceneUniforms() {
+    if (!this.uniforms || !this.uniforms.uEarthMode) return;
+    const u = this.uniforms;
+    const direct = this._earth.mode === 'direct';
+    if (!direct) {
+      if (this._earth.mode !== 'intro') {
+        u.uEarthProgress.value = 1;
+        u.uEarthMode.value = 0;
+        u.uStage.value = 2;
+      }
+      return;
+    }
+    u.uEarthMode.value = this.hasRegion ? 2 : 1;
+    const p = clamp(this._spatial.progress, 0, 1);
+    u.uEarthProgress.value = this.hasRegion ? Math.min(1, p * 2) : p;
+    u.uStage.value = this.hasRegion ? p * 2 : p;
+    u.uEarthYaw.value = this._earth.yaw;
+    u.uEarthTilt.value = this._earth.tilt;
+    u.uEarthRadius.value = EARTH_RADIUS;
+  }
 
   setWeather(env) {
     if (this._disposed) return;
+    if (!this._initialized) this._pendingWeather = env;
+    if (this.mode === 'terrain') {
+      const target = buildTerrainState(env);
+      this.targetState = target;
+      if (!this.currentState || this.reduced) {
+        this.currentState = target;
+      }
+      this._applyTerrainUniforms(this.currentState.terrain, this.currentState.weather && this.currentState.weather.wx);
+      this.options.onWeather && this.options.onWeather(target);
+      this._requestRender();
+      return;
+    }
     const target = buildFieldState(env);
     this.targetState = target;
     if (!this.currentState || this.reduced) {
@@ -401,8 +1037,34 @@ export class ParticleEngine {
     this._rebuild(n);
   }
 
+  /* V4.9d.1 · city-driven artistic terrain variant. It only changes the
+     deterministic artistic parameters (rotation / shift / relief / contour
+     count) of the terrain field, never the weather. */
+  setCity(city) {
+    if (this._disposed) return false;
+    const next = terrainVariantFor(city);
+    const nextRegion = regionForCity(city || null);
+    const regionChanged = nextRegion?.key !== this._region?.key;
+    this._region = nextRegion;
+    if (!this.hasRegion && (this._spatial.scene === SCENES.REGION || this._spatial.target === SCENES.REGION)) {
+      this.goToScene(SCENES.TERRAIN, { instant: true });
+    }
+    this._terrainCity = city || null;
+    const o = earthOrientationFor(city || null, TERRAIN_CAMERA_YAW);
+    this._earth.yaw = o.yaw;
+    this._earth.tilt = o.tilt;
+    this._earth.directReady = true;
+    if (this._earth.mode === 'direct') this._applySceneUniforms();
+    if (next.key === this.terrainVariant.key && !regionChanged) return true;
+    this.terrainVariant = next;
+    if (this.mode === 'terrain' && this._initialized && this.data) {
+      this._rebuild(this.data.count);
+    }
+    return true;
+  }
+
   holdStart() {
-    if (this._disposed) return;
+    if (this._disposed || this._sceneBusy()) return;
     this._longActive = true;
     this._deconstructTarget = 1;
     if (this.reduced) this.deconstruct = 1;
@@ -421,12 +1083,198 @@ export class ParticleEngine {
     this._requestRender();
   }
 
+  /* V4.9d · unified interaction surface, reserved for the next-round
+     MediaPipe gesture layer. No camera is opened in this round.
+       rotate  { dx, dy }            radians
+       zoom    { delta }             -2..2 (positive = closer)
+       disturb { x, y, strength }    x/y normalised 0..1 screen coords
+       scatter { amount }            0..1 (long-press deconstruction)
+       gather  {}                    release / smooth re-gather
+       gesture { active }            true while a gesture layer owns input;
+                                     lets the quality governor trim the
+                                     drawn particle count further when the
+                                     measured frame time is slow
+     Returns true when the action was recognised. */
+  interact(action, payload) {
+    if (this._disposed) return false;
+    if (action === 'sceneNext' || action === 'scenePrev') {
+      return this._stepScene(action === 'sceneNext' ? 1 : -1, payload);
+    }
+    if (action !== 'gesture' && this._sceneBusy()) return false;
+    const p = payload || {};
+    switch (String(action || '')) {
+      case 'rotate': {
+        const dx = Number(p.dx) || 0;
+        const dy = Number(p.dy) || 0;
+        this.yaw -= dx;
+        this.pitch = clamp(this.pitch + dy, this._pitchMin(), this._pitchMax());
+        this._lastInteract = this.time;
+        this._setMode('ORBIT');
+        this._requestRender();
+        return true;
+      }
+      case 'zoom': {
+        const delta = clamp(Number(p.delta) || 0, -2, 2);
+        if (!delta) return false;
+        this.zoomFactor = clamp(
+          this.zoomFactor * Math.pow(1.18, delta),
+          TERRAIN_ZOOM_MIN,
+          TERRAIN_ZOOM_MAX
+        );
+        this._requestRender();
+        return true;
+      }
+      case 'disturb': {
+        if (Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y))) {
+          const nx = clamp(Number(p.x), 0, 1) * 2 - 1;
+          const ny = 1 - clamp(Number(p.y), 0, 1) * 2;
+          this._setPointerFromNdc(nx, ny);
+        }
+        const strength = Number.isFinite(Number(p.strength))
+          ? clamp(Number(p.strength), 0, 1)
+          : 1;
+        this._pointerTarget = strength;
+        this._lastMove = this.time;
+        if (this.reduced) {
+          this.mouseStrength = strength;
+          if (this._mouse) this._mouse.copy(this._mouseTargetVec);
+        }
+        this._setMode('DISTURB');
+        this._requestRender();
+        return true;
+      }
+      case 'scatter': {
+        const amount = Number.isFinite(Number(p.amount))
+          ? clamp(Number(p.amount), 0, 1)
+          : 1;
+        if (amount > 0.01) {
+          this._longActive = true;
+          this._deconstructTarget = amount;
+          if (this.reduced) this.deconstruct = amount;
+          this._setMode('DISSOLVE');
+        } else {
+          this._longActive = false;
+          this._deconstructTarget = 0;
+          if (this.reduced) this.deconstruct = 0;
+          this._gatherUntil = this.time + 1.15;
+          this._setMode('GATHER');
+        }
+        this._lastInteract = this.time;
+        this._requestRender();
+        return true;
+      }
+      case 'gather': {
+        this._longActive = false;
+        this._deconstructTarget = 0;
+        if (this.reduced) this.deconstruct = 0;
+        this._gatherUntil = this.time + 1.15;
+        this._lastInteract = this.time;
+        this._setMode('GATHER');
+        this._requestRender();
+        return true;
+      }
+      case 'gesture': {
+        const active = p.active !== false;
+        this.gestureActive = active;
+        if (this.quality) this.quality.gesture = active;
+        this._requestRender();
+        return true;
+      }
+      case 'sceneNext':
+        return this._stepScene(1, p);
+      case 'scenePrev':
+        return this._stepScene(-1, p);
+      default:
+        return false;
+    }
+  }
+
+  rotate(dx, dy) { return this.interact('rotate', { dx: dx, dy: dy }); }
+  zoom(delta) { return this.interact('zoom', { delta: delta }); }
+  disturb(x, y, strength) { return this.interact('disturb', { x: x, y: y, strength: strength }); }
+  scatter(amount) { return this.interact('scatter', { amount: amount }); }
+  gather() { return this.interact('gather'); }
+  setGestureActive(active) { return this.interact('gesture', { active: active }); }
+
+  _pitchMin() {
+    if (this._sceneForPitch() === SCENES.EARTH) return -0.62;
+    if (this._sceneForPitch() === SCENES.REGION) return -0.10;
+    return this.mode === 'terrain' ? TERRAIN_PITCH_MIN : -0.32;
+  }
+  _pitchMax() {
+    if (this._sceneForPitch() === SCENES.EARTH) return 0.88;
+    if (this._sceneForPitch() === SCENES.REGION) return 1.05;
+    return this.mode === 'terrain' ? TERRAIN_PITCH_MAX : 0.52;
+  }
+
   pause() {
     this._enabled = false;
     this._stop();
   }
 
+  /* V8.2.2 cinematic cover exit: push the existing camera along the current
+     view direction while the existing particle system scatters and fades.
+     Reuses this renderer/camera/geometry; creates nothing new to dispose. */
+  startExitTransition(opts) {
+    const o = opts || {};
+    if (this._disposed || !this._initialized || !this.camera || !this.THREE) {
+      return Promise.resolve({ ok: false, reason: 'NOT_READY' });
+    }
+    if (this._exit.active) return this._exit.promise;
+    if (this.reduced) return Promise.resolve({ ok: false, reason: 'REDUCED' });
+    if (typeof this.camera.position.clone !== 'function') {
+      return Promise.resolve({ ok: false, reason: 'NO_CAMERA' });
+    }
+    // Public API and timers are milliseconds. The simulation integrates seconds.
+    const durationMs = clamp(Number(o.durationMs) || 1500, 1200, 1800);
+    const duration = durationMs / 1000;
+    const center = new this.THREE.Vector3(0, this._viewCenterY, 0);
+    const startPos = this.camera.position.clone();
+    const dir = startPos.clone().sub(center);
+    const startDist = dir.length();
+    if (!Number.isFinite(startDist) || startDist < 0.001) {
+      return Promise.resolve({ ok: false, reason: 'NO_CAMERA' });
+    }
+    dir.multiplyScalar(1 / startDist);
+    const scene = this._spatial ? this._spatial.scene : SCENES.EARTH;
+    const endRatio = scene === SCENES.EARTH ? 0.07 : 0.12;
+    const ex = this._exit;
+    ex.active = true;
+    ex.progress = 0;
+    ex.duration = duration;
+    ex.center = center;
+    ex.dir = dir;
+    ex.startDist = startDist;
+    ex.endDist = startDist * endRatio;
+    ex.timer = 0;
+    ex.promise = new Promise((resolve) => { ex.resolve = resolve; });
+    if (this.uniforms && this.uniforms.uExit) this.uniforms.uExit.value = 0;
+    if (!this._running && this._enabled) this._start();
+    /* Safety net if RAF is suspended (hidden tab / lost context). */
+    if (typeof setTimeout === 'function') {
+      ex.timer = setTimeout(() => this._finishExit(false), durationMs + 600);
+    }
+    return ex.promise;
+  }
+
+  _exitEase(p) {
+    const t = clamp(p, 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  _finishExit(completed) {
+    const ex = this._exit;
+    if (!ex || !ex.active) return;
+    ex.active = false;
+    if (ex.timer && typeof clearTimeout === 'function') clearTimeout(ex.timer);
+    ex.timer = 0;
+    const resolve = ex.resolve;
+    ex.resolve = null;
+    if (resolve) resolve({ ok: !!completed, reason: completed ? 'DONE' : 'TIMEOUT' });
+  }
+
   resume() {
+    if (this._disposed || this._contextLost) return;
     this._enabled = true;
     if (!this.reduced) this._start();
     else this._requestRender();
@@ -436,10 +1284,26 @@ export class ParticleEngine {
     return {
       ready: this._initialized,
       mode: this._mode,
+      labMode: this.mode,
       time: this.time,
       count: this.data ? this.data.count : 0,
       active: this.geometry ? this.geometry.drawRange.count : 0,
       dpr: this.renderer ? this.renderer.getPixelRatio() : 0,
+      zoom: this.zoomFactor,
+      gesture: this.gestureActive,
+      scene: this._spatial.scene,
+      target: this._spatial.target,
+      sceneTransitioning: this._spatial.transitioning,
+    region: this._region ? {
+      key: this._region.key,
+      kind: this._region.kind,
+      title: this._region.title,
+      titleZh: this._region.titleZh,
+      subtitle: this._region.subtitle,
+      disclaimer: this._region.disclaimer,
+      dataMeta: this._region.dataMeta || null
+    } : null,
+      variant: this.terrainVariant ? this.terrainVariant.key : null,
       quality: this.quality,
       weather: this.targetState ? this.targetState.weather : null
     };
@@ -448,6 +1312,8 @@ export class ParticleEngine {
   dispose() {
     if (this._disposed) return;
     this._disposed = true;
+    this._finishExit(false);
+    this._spatial.dispose();
     this._stop();
     if (this._longTimer) clearTimeout(this._longTimer);
     this._longTimer = 0;
@@ -467,6 +1333,10 @@ export class ParticleEngine {
     }
 
     if (this.points && this.scene) this.scene.remove(this.points);
+    if (this.weatherLayer) {
+      try { this.weatherLayer.dispose(); } catch (err) { /* best effort */ }
+      this.weatherLayer = null;
+    }
     if (this.geometry) this.geometry.dispose();
     if (this.material) this.material.dispose();
     if (this.renderer) {
@@ -498,23 +1368,31 @@ export class ParticleEngine {
     this._bind(c, 'pointercancel', (e) => this._onUp(e));
     this._bind(c, 'pointerleave', () => this._onLeave());
     this._bind(c, 'contextmenu', (e) => e.preventDefault());
+    this._bind(c, 'wheel', (e) => {
+      e.preventDefault();
+      this.interact('zoom', { delta: clamp(-Math.sign(e.deltaY) * 0.5, -1, 1) });
+    }, { passive: false });
 
     this._bind(c, 'webglcontextlost', (e) => {
       e.preventDefault();
       this._stop();
+      this._contextLost = true;
+      this._finishExit(false);
       this.options.onStatus && this.options.onStatus({ state: 'lost' });
     }, false);
 
     this._onVisibility = () => {
       if (typeof document === 'undefined') return;
       if (document.hidden) {
-        this._wasRunning = this._running;
         this._stop();
-      } else if (this._enabled && this._wasRunning && !this.reduced) {
+      } else if (this._enabled && !this.reduced) {
         this._start();
       }
     };
     this._bind(document, 'visibilitychange', this._onVisibility);
+    this._bind(window, 'pageshow', (event) => {
+      if (event.persisted && this._enabled && !document.hidden) this.resume();
+    });
     this._bind(window, 'pagehide', (event) => {
       /* Entering the back/forward cache must not destroy the GPU context. */
       if (event && event.persisted) {
@@ -528,10 +1406,12 @@ export class ParticleEngine {
       this._motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
       this._onMotionChange = () => {
         const next = this._motionQuery.matches;
-        if (next === this.reduced) return;
+        if (next === this.reduced || this._contextLost) return;
         this.reduced = next;
+        this._spatial.setReduced(next);
         if (next) {
           this._stop();
+          this._finishExit(false);
           if (this.targetState) this.currentState = this.targetState;
           this._renderFrame(0);
         } else if (this._enabled) {
@@ -545,6 +1425,7 @@ export class ParticleEngine {
     if (typeof ResizeObserver !== 'undefined') {
       this._observer = new ResizeObserver(() => this._resize());
       this._observer.observe(this.stage);
+      if (this.canvas !== this.stage) this._observer.observe(this.canvas);
     } else {
       this._bind(window, 'resize', () => this._resize());
     }
@@ -562,12 +1443,7 @@ export class ParticleEngine {
   _updatePointer(e) {
     if (!this.camera) return;
     const ndc = this._ndcFromEvent(e);
-    this._raycaster.setFromCamera(ndc, this.camera);
-    this.camera.getWorldDirection(this._dir);
-    this._plane.setFromNormalAndCoplanarPoint(this._dir, this._origin);
-    if (this._raycaster.ray.intersectPlane(this._plane, this._hit)) {
-      this._mouseTargetVec.copy(this._hit);
-    }
+    this._setPointerFromNdc(ndc.x, ndc.y);
     this._pointerTarget = 1;
     if (this.reduced) {
       this.mouseStrength = 1;
@@ -577,8 +1453,24 @@ export class ParticleEngine {
     this._setMode('DISTURB');
   }
 
+  _setPointerFromNdc(nx, ny) {
+    if (!this.camera) return;
+    this._ndc.set(clamp(nx, -1, 1), clamp(ny, -1, 1));
+    this._raycaster.setFromCamera(this._ndc, this.camera);
+    if (this.mode === 'terrain' && this.sceneName === SCENES.EARTH && this._globe &&
+        this._raycaster.ray.intersectSphere(this._globe, this._hit)) {
+      this._mouseTargetVec.copy(this._hit);
+      return;
+    }
+    this.camera.getWorldDirection(this._dir);
+    this._plane.setFromNormalAndCoplanarPoint(this._dir, this._origin);
+    if (this._raycaster.ray.intersectPlane(this._plane, this._hit)) {
+      this._mouseTargetVec.copy(this._hit);
+    }
+  }
+
   _onDown(e) {
-    if (this._disposed) return;
+    if (this._disposed || this._sceneBusy()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     this._down = true;
@@ -620,7 +1512,7 @@ export class ParticleEngine {
         this._lastY = e.clientY;
         if (this._dragging) {
           this.yaw -= dx * 0.0048;
-          this.pitch = clamp(this.pitch + dy * 0.0031, -0.32, 0.52);
+          this.pitch = clamp(this.pitch + dy * 0.0031, this._pitchMin(), this._pitchMax());
           this._lastInteract = this.time;
           this._setMode('ORBIT');
         }
@@ -675,8 +1567,8 @@ export class ParticleEngine {
 
   _resize() {
     if (!this.renderer || !this.camera || this._disposed) return;
-    const w = Math.max(1, this.stage.clientWidth || this.canvas.clientWidth || 1);
-    const h = Math.max(1, this.stage.clientHeight || this.canvas.clientHeight || 1);
+    const w = Math.max(1, this.canvas.clientWidth || this.stage.clientWidth || 1);
+    const h = Math.max(1, this.canvas.clientHeight || this.stage.clientHeight || 1);
 
     this._deviceDpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
     const maxDpr = this.quality ? this.quality.maxDpr : 2;
@@ -690,6 +1582,34 @@ export class ParticleEngine {
     this.camera.updateProjectionMatrix();
 
     const fov = (this.camera.fov * Math.PI) / 180;
+    if (this.mode === 'terrain') {
+      /* The whole stylised region (width + height projection) must stay in
+         frame at every aspect ratio, portrait included. */
+      const tanV = Math.tan(fov / 2);
+      const tanH = tanV * Math.max(0.36, this.camera.aspect);
+      const fitV = TERRAIN_FIT_V / tanV;
+      const fitH = TERRAIN_FIT_H / tanH;
+      const tight = this.camera.aspect < 0.9 || h < 700;
+      this._framingCompact = false;
+      this._framingZoom = 1;
+      this._terrainLift = tight ? 0.34 : 0.08;
+      this.fitDistance = Math.max(fitV, fitH) * (tight ? 1.22 : 1.04);
+      /* V8.0bc: the assembled globe fills EARTH_FRAME_FILL of the limiting
+         viewport dimension, with the same projection in the wide shot. */
+      const earthR = EARTH_RADIUS / EARTH_FRAME_FILL;
+      this._earthDistance = Math.max(
+        earthR / tanV,
+        earthR / (tanV * Math.max(0.36, this.camera.aspect)),
+        this.fitDistance * 1.08
+      );
+      const regionR = REGION_VIEW_RADIUS / REGION_FRAME_FILL;
+      this._regionDistance = Math.max(
+        regionR / tanV,
+        regionR / (tanV * Math.max(0.36, this.camera.aspect))
+      );
+      if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
+      return;
+    }
     const fitH = 4.8 / (2 * Math.tan(fov / 2));
     const fitW = 4.0 / (2 * Math.tan(fov / 2) * Math.max(0.46, this.camera.aspect));
     /* Visual framing: desktop gets the full +20% close-up; compact/mobile
@@ -709,18 +1629,132 @@ export class ParticleEngine {
   _applyQuality() {
     if (!this.renderer || !this.geometry || !this.quality) return;
     this._resize();
-    const n = Math.max(1, Math.round(this.data.count * this.quality.activeFraction));
+    if (!this.geometry.index) {
+      /* Drawing a contiguous prefix would delete whole contour loops when
+         the budget drops (gesture quality floor 0.4). A stratified index
+         order keeps every contour represented at any fraction. */
+      const order = buildStratifiedOrder(this.data.count);
+      const IndexArray = this.data.count > 65535 ? Uint32Array : Uint16Array;
+      this.geometry.setIndex(new this.THREE.BufferAttribute(IndexArray.from(order), 1));
+    }
+    const n = Math.max(1, Math.min(this.data.count, Math.round(this.data.count * this.quality.activeFraction)));
     this.geometry.setDrawRange(0, n);
   }
 
   _updateCamera(dt) {
+    if (this._exit.active && this._exit.center && this._exit.dir) {
+      const e = this._exitEase(this._exit.progress);
+      const dist = this._exit.startDist + (this._exit.endDist - this._exit.startDist) * e;
+      this.camera.position.copy(this._exit.center).addScaledVector(this._exit.dir, dist);
+      this.camera.lookAt(this._exit.center);
+      return;
+    }
+    const zoom = clamp(this.zoomFactor, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
+    if (this.mode === 'terrain') {
+      if (this._earth.active && this._earth.mode === 'intro') {
+        const zoom = clamp(this.zoomFactor, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
+        const rig = cameraRigAt(this._earth.progress, this.fitDistance / zoom, this._earthDistance);
+        const breath = 0.988 + Math.sin(this.time * 0.17) * 0.012;
+        const dist = rig.distance * breath;
+        const cp = Math.cos(rig.pitch);
+        const centerY = rig.centerY - (this._terrainLift || 0) * rig.camMix;
+        this.camera.position.set(
+          Math.sin(rig.yaw) * cp * dist,
+          centerY + Math.sin(rig.pitch) * dist,
+          Math.cos(rig.yaw) * cp * dist
+        );
+        this.camera.lookAt(0, centerY, 0);
+        this._viewCenterY = centerY;
+        this._viewDistance = dist;
+        return;
+      }
+      if (this._earth.mode === 'direct') {
+        const transitioning = this._spatial.transitioning;
+        if (!transitioning) {
+          const scene = this._spatial.scene;
+          this._sceneCams[scene] = { yaw: this.yaw, pitch: this.pitch, zoom: this.zoomFactor };
+          if (scene === SCENES.EARTH && !this.reduced && !this._down && !this._dragging &&
+              this.time - this._lastInteract > 3.4) {
+            this.yaw += dt * 0.045;
+            this._sceneCams.EARTH.yaw = this.yaw;
+          } else if (scene === SCENES.REGION && !this.reduced && !this._down && !this._dragging &&
+              this.time - this._lastInteract > 3.2) {
+            this.yaw += dt * 0.034;
+            this._sceneCams.REGION.yaw = this.yaw;
+          }
+        }
+        const scene = this._spatial.scene;
+        const stage = transitioning
+          ? clamp(this._spatial.progress, 0, 1) * 2
+          : (scene === SCENES.EARTH ? 0 : scene === SCENES.REGION ? 1 : 2);
+        const ec = this._sceneCams.EARTH;
+        const rc = this._sceneCams.REGION;
+        const tc = this._sceneCams.TERRAIN;
+        const breath = 0.988 + Math.sin(this.time * 0.17) * 0.012;
+        const earthDist = this._earthDistance / clamp(ec.zoom, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
+        const regionDist = this._regionDistance / clamp(rc.zoom, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
+        const terrainDist = this.fitDistance * breath / clamp(tc.zoom, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
+        const terrainY = TERRAIN_TARGET_Y - (this._terrainLift || 0);
+        const earthY = 0.16;
+        const regionY = 0.22;
+        let dist;
+        let yaw;
+        let pitch;
+        let centerY;
+        if (!this.hasRegion) {
+          const t = stage * 0.5;
+          dist = earthDist + (terrainDist - earthDist) * t;
+          yaw = ec.yaw + (tc.yaw - ec.yaw) * t;
+          pitch = ec.pitch + (tc.pitch - ec.pitch) * t;
+          centerY = earthY + (terrainY - earthY) * t;
+        } else if (stage <= 1) {
+          const t = stage;
+          dist = earthDist + (regionDist - earthDist) * t;
+          yaw = ec.yaw + (rc.yaw - ec.yaw) * t;
+          pitch = ec.pitch + (rc.pitch - ec.pitch) * t;
+          centerY = earthY + (regionY - earthY) * t;
+        } else {
+          const t = stage - 1;
+          dist = regionDist + (terrainDist - regionDist) * t;
+          yaw = rc.yaw + (tc.yaw - rc.yaw) * t;
+          pitch = rc.pitch + (tc.pitch - rc.pitch) * t;
+          centerY = regionY + (terrainY - regionY) * t;
+        }
+        const cp = Math.cos(pitch);
+        this.camera.position.set(
+          Math.sin(yaw) * cp * dist,
+          centerY + Math.sin(pitch) * dist,
+          Math.cos(yaw) * cp * dist
+        );
+        this.camera.lookAt(0, centerY, 0);
+        this._viewCenterY = centerY;
+        this._viewDistance = dist;
+        return;
+      }
+      if (!this.reduced && !this._down && !this._dragging && this.time - this._lastInteract > 3.2) {
+        this.yaw += dt * 0.028;
+      }
+      this._sceneCams.TERRAIN = { yaw: this.yaw, pitch: this.pitch, zoom: this.zoomFactor };
+      const dist = this.fitDistance * (0.988 + Math.sin(this.time * 0.17) * 0.012) / zoom;
+      const cp = Math.cos(this.pitch);
+      const centerY = TERRAIN_TARGET_Y - (this._terrainLift || 0);
+      this.camera.position.set(
+        Math.sin(this.yaw) * cp * dist,
+        centerY + Math.sin(this.pitch) * dist,
+        Math.cos(this.yaw) * cp * dist
+      );
+      this.camera.lookAt(0, centerY, 0);
+      this._viewCenterY = centerY;
+      this._viewDistance = dist;
+      return;
+    }
     if (this.reduced) {
       this.yaw = 0.58;
       this.pitch = 0.10;
     } else if (!this._down && this.time - this._lastInteract > 2.6) {
       this.yaw += dt * 0.032;
     }
-    const dist = this.fitDistance * (0.988 + Math.sin(this.time * 0.17) * 0.012);
+    const dist = this.fitDistance * (0.988 + Math.sin(this.time * 0.17) * 0.012) / zoom;
     const cp = Math.cos(this.pitch);
     const tx = this._framingCompact ? 0 : this.framing.targetX;
     const ty = this.framing.targetY;
@@ -732,23 +1766,66 @@ export class ParticleEngine {
     this.camera.lookAt(tx, ty, 0);
   }
 
+  /* V8.2.1: the local weather field belongs to TERRAIN only. The replay
+     intro keeps the spatial machine parked at TERRAIN while uEarthProgress
+     runs 0→1, so spatial.progress alone would leave the full weather field
+     visible on the replayed globe. Gate on the actual earth blend instead. */
+  _weatherVisibility() {
+    if (!this._earth) return 0;
+    if (this._earth.mode === 'intro') {
+      return clamp((this._earth.progress - 0.92) / 0.08, 0, 1);
+    }
+    const progress = this._spatial ? this._spatial.progress : 1;
+    return clamp((progress - 0.72) / 0.26, 0, 1);
+  }
+
   _renderFrame(dt) {
     if (this._disposed || !this.renderer) return;
     const step = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.06);
     this.time += step;
+    if (this._spatial.transitioning) {
+      try {
+        this._spatial.tick(step * 1000);
+      } catch (err) {
+        /* Rendering failure during a scene change falls back to the target. */
+        this._spatial.fail('error');
+      }
+    }
+    if (this._intro < 1) {
+      this._intro = Math.min(1, this._intro + step / this._introDuration);
+    }
+    const ie = introEase(this._intro);
 
     if (!this.reduced && this.targetState && this.currentState) {
-      const delta = stateDelta(this.currentState, this.targetState);
-      if (delta > 0.0004) {
-        this.currentState = easeState(this.currentState, this.targetState, step, 1.7);
-      } else if (this.currentState !== this.targetState) {
-        this.currentState = this.targetState;
+      if (this.mode === 'terrain') {
+        const delta = terrainStateDelta(this.currentState, this.targetState);
+        if (delta > 0.0004) {
+          this.currentState = easeTerrainState(this.currentState, this.targetState, step, 1.8);
+        } else if (this.currentState !== this.targetState) {
+          this.currentState = this.targetState;
+        }
+      } else {
+        const delta = stateDelta(this.currentState, this.targetState);
+        if (delta > 0.0004) {
+          this.currentState = easeState(this.currentState, this.targetState, step, 1.7);
+        } else if (this.currentState !== this.targetState) {
+          this.currentState = this.targetState;
+        }
       }
     }
 
-    this._applyBodyUniforms(this.currentState);
-    this._applyVisualUniforms(this.currentState.visual);
-    this._applyMorphUniforms(this.currentState);
+    if (this.mode === 'terrain') {
+      this._applyTerrainUniforms(this.currentState.terrain, this.currentState.weather && this.currentState.weather.wx);
+    } else {
+      this._applyBodyUniforms(this.currentState);
+      this._applyVisualUniforms(this.currentState.visual);
+      this._applyMorphUniforms(this.currentState);
+      /* opening beat: start from the tight seed (closed, gathered) and ease
+         into the weather target over `_introDuration` seconds */
+      this._advanceForm(step, ie);
+      this.uniforms.uOpen.value *= ie;
+      this.uniforms.uGather.value = 1 + (this.uniforms.uGather.value - 1) * ie;
+    }
 
     const dk = 1 - Math.exp(-7 * step);
     this.deconstruct += (this._deconstructTarget - this.deconstruct) * dk;
@@ -764,12 +1841,36 @@ export class ParticleEngine {
       this.mouseStrength += (0 - this.mouseStrength) * (1 - Math.exp(-8 * step));
     }
 
+    applyPalette(this.uniforms, this.targetState?.weather?.wx, step, this.reduced || !this._paletteReady);
+    this._paletteReady = true;
     this.uniforms.uTime.value = this.time;
     this.uniforms.uDeconstruct.value = this.deconstruct;
     this.uniforms.uMouseStrength.value = this.mouseStrength;
 
+    if (this._exit.active) {
+      this._exit.progress = Math.min(1, this._exit.progress + step / this._exit.duration);
+      if (this.uniforms.uExit) this.uniforms.uExit.value = this._exitEase(this._exit.progress);
+      this.options.onExitProgress?.(this._exit.progress);
+    }
+
     this._updateCamera(step);
+    if (this.weatherLayer && !this._weatherFailed) {
+      const exitFade = this.uniforms && this.uniforms.uExit ? 1 - clamp(this.uniforms.uExit.value, 0, 1) : 1;
+      const visibility = this._weatherVisibility() * exitFade;
+      const budget = this.quality ? Math.min(1, Math.max(0.45, this.quality.count / 80000)) : 1;
+      const dom = this.renderer.domElement;
+      try {
+        this.weatherLayer.update(
+          this.currentState, this.time, this.camera,
+          dom ? dom.height : 900, this.camera ? this.camera.fov : TERRAIN_FOV,
+          visibility, budget
+        );
+      } catch (err) {
+        this._weatherLayerFailed(err);
+      }
+    }
     this.renderer.render(this.scene, this.camera);
+    if (this._exit.active && this._exit.progress >= 1) this._finishExit(true);
 
     if (!this.reduced) {
       const next = stepQuality(this.quality, step * 1000, step);
@@ -802,7 +1903,9 @@ export class ParticleEngine {
       dpr: this.renderer ? this.renderer.getPixelRatio() : 0,
       quality: this.quality,
       morph: this.currentState && this.targetState
-        ? clamp01(stateDelta(this.currentState, this.targetState) * 8)
+        ? clamp01((this.mode === 'terrain'
+          ? terrainStateDelta(this.currentState, this.targetState)
+          : stateDelta(this.currentState, this.targetState)) * 8)
         : 0
     });
   }
@@ -812,7 +1915,8 @@ export class ParticleEngine {
   }
 
   _start() {
-    if (this._running || this._disposed || this.reduced || !this._enabled) return;
+    if (this._running || this._disposed || this.reduced || !this._enabled || this._contextLost ||
+        (typeof document !== 'undefined' && document.hidden)) return;
     this._running = true;
     this._lastFrame = performance.now();
     const tick = (now) => {
@@ -820,7 +1924,7 @@ export class ParticleEngine {
       const dt = clamp((now - this._lastFrame) / 1000, 0.001, 0.05);
       this._lastFrame = now;
       this._renderFrame(dt);
-      this._raf = requestAnimationFrame(tick);
+      if (this._running) this._raf = requestAnimationFrame(tick);
     };
     this._raf = requestAnimationFrame(tick);
   }

@@ -1,152 +1,586 @@
-/* ============================================================
-   V4.9c · homepage cover adapter
-   ParticleEngine speaks the language of the particle lab; the cover
-   controller speaks a narrower, long-lived API. This file is the only
-   bridge between them, so the laboratory page and the homepage share one
-   renderer without sharing a second Three.js context.
-   ============================================================ */
+/* HJ.FORM V8.2.1 — 正式封面粒子引擎适配器
+ *
+ * 封面不再使用 V4.68 的单天气立方体。这里把计算艺术地球、TERRAIN FIELD
+ * 地形母体与局部天气封装成封面生命周期：
+ *   - 一个长期存活的 ParticleEngine，不与实验页共享实例；
+ *   - 默认完整 EARTH，可切到次级 TERRAIN 探索；固定长沙，不加载地图数据；
+ *   - 手势和语音是可选媒体层，关闭/离开首页立即释放摄像头与麦克风；
+ *   - 所有显示回调由 boot.js 接管，适配器不直接触碰页面 DOM。
+ */
+import { localVoice } from './scene-source.js?v=8300';
+export { researchButton } from './scene-source.js?v=8300';
+import { ParticleEngine, PARTICLE_TIERS } from './engine.js?v=8300';
+import { GestureController } from './gesture-controller.js?v=8300';
+import { GestureFeedback, resolveGestureAction } from './gesture-feedback.js?v=8300';
+import { VoiceController, parseVoiceCommand } from './voice-controller.js?v=8300';
 
-import { ParticleEngine, PARTICLE_TIERS } from './engine.js?v=605';
+export const COVER_ART_VERSION = '8.3.0';
 
-function tierFor(count) {
-  var hit = PARTICLE_TIERS[0];
-  for (var i = 0; i < PARTICLE_TIERS.length; i += 1) {
-    if (PARTICLE_TIERS[i].count === count) hit = PARTICLE_TIERS[i];
-  }
-  return hit;
-}
-
-function countForMode(mode) {
-  var m = String(mode || '').toUpperCase();
-  if (m === 'ULTRA' || m === 'HIGH') return 80000;
-  if (m === 'ECO' || m === 'BALANCED') return 30000;
-  return 0; /* AUTO keeps the responsive initial count. */
+function sceneStateOf(engine) {
+  const s = engine && engine.sceneState;
+  const scene = (s && s.scene) || (engine && engine.sceneName) || 'EARTH';
+  return {
+    scene,
+    from: (s && s.from) || scene,
+    target: (s && s.target) || scene,
+    transitioning: !!(s && s.transitioning)
+  };
 }
 
 export class WeatherEngine {
   constructor(canvas, options) {
+    const o = options || {};
+    this.options = o;
     this.canvas = canvas;
-    this.options = options || {};
-    this._engine = new ParticleEngine(canvas, {
-      reduced: !!this.options.reduced,
-      framing: { zoom: 1.2, targetX: -0.14, targetY: 0.02, pointScale: 1.08 },
-      onStatus: (status) => this._status(status),
-      onTier: (tier) => this._tier(tier),
-      onStats: (stats) => this._stats(stats),
-      onWeather: (state) => { this.weather = state; }
-    });
-    this._ready = false;
+    this.reduced = !!o.reduced;
+    this.tier = 'balanced';
+    this.disposed = false;
+    this.ready = false;
+    /* The formal cover is a Changsha art study. Never follow a visitor's
+       saved city or geolocation, even if one is handed in by the shell. */
+    this._city = 'changsha';
+    this._scene = 'EARTH';
+    this._intro = null;
+    this._voice = null;
+    this._voiceBusy = false;
+    this._gesture = null;
+    this._feedback = null;
+    this._gestureZoomDirection = '';
     this._active = true;
-    this._disposed = false;
-    this._mode = 'AUTO';
+    this._exitPromise = null;
+    this.statusState = { phase: 'idle', text: '' };
+    this.tierState = { requested: this.tier, active: null, count: 0 };
+    this.statsState = {};
+
+    const reduced = this.reduced;
+    this.engine = new ParticleEngine(canvas, {
+      reduced,
+      weather: o.weather || null,
+      mode: 'terrain',
+      scene: 'EARTH',
+      city: this._city,
+      weatherLayer: false,
+      adaptive: true,
+      /* V8.3.0: reuse the laboratory's camera framing so the Earth has the
+         same scale and breathing room as the works page. */
+      framing: { zoom: 1, targetX: 0, targetY: 0.03, pointScale: 1, terrainZoom: 1 },
+      onExitProgress: o.onExitProgress,
+      onStatus: (state) => {
+        const s = state && state.state;
+        const mapped = s === 'motion' ? 'live' : s === 'ready' ? (this.reduced ? 'reduced' : 'live')
+          : s === 'lost' ? 'static'
+            : s === 'disposed' ? 'static'
+              : s || 'loading';
+        this._emitStatus(Object.assign({}, state || {}, { state: mapped }));
+      },
+      onTier: (tier) => this._emitTier(tier),
+      onStats: (stats) => this._emitStats(stats),
+      onWeather: (weather) => this._emitWeather(weather),
+      onSceneChange: (state) => this._sceneChange(state)
+    });
+  }
+
+  _countForTier(tier) {
+    const table = PARTICLE_TIERS || {};
+    const pick = table[tier] || (typeof table === 'object' ? table.balanced : null);
+    return typeof pick === 'number' ? pick : (pick && pick.count) || 80000;
   }
 
   init() {
-    if (this._disposed) return Promise.reject(new Error('DISPOSED'));
-    return Promise.resolve(this._engine.init()).then(() => {
-      this._ready = true;
-      if (!this._active) this._engine.pause();
-      this._tier({ count: this._engine.state.count });
-      return this;
+    if (this.ready || this.disposed) return Promise.resolve(false);
+    return this._initPromise ||= Promise.resolve(this.engine.init()).then(() => {
+      if (this.disposed) return false;
+      this.ready = true;
+      /* WeatherEngine owns setActive(). Calling ParticleEngine.setActive here
+         threw on init (ParticleEngine exposes pause/resume), which made the
+         cover fail before its first frame. */
+      this.setActive(this._active);
+      this._intro = null;
+      this._emitIntro(false, 'earth');
+      this._emitScene();
+      return true;
+    }).catch((err) => {
+      this._emitStatus({ phase: 'error', text: (err && err.message) || '粒子引擎初始化失败' });
+      throw err;
     });
   }
 
-  setWeather(env) {
-    if (!this._disposed) this._engine.setWeather(env);
+  _storage() {
+    try {
+      return typeof window !== 'undefined' ? window.sessionStorage : null;
+    } catch (err) {
+      return null;
+    }
   }
 
-  setActive(active) {
-    this._active = !!active;
-    if (!this._ready || this._disposed) return;
-    if (this._active) this._engine.resume();
-    else this._engine.pause();
+  _emitStatus(state) {
+    this.statusState = state || { state: 'loading' };
+    if (typeof this.options.onStatus === 'function') this.options.onStatus(this.statusState);
   }
 
-  start() {
-    this.setActive(true);
+  _emitTier(tier) {
+    const count = typeof tier === 'number' ? tier : (tier && tier.count) || this._countForTier(this.tier);
+    this.tierState = { auto: true, mode: 'auto', tier: 'AUTO', scale: 1, count };
+    if (typeof this.options.onTier === 'function') this.options.onTier(this.tierState);
   }
 
-  stop() {
-    if (this._ready && !this._disposed) this._engine.pause();
+  setTier(tier) {
+    this.tier = tier || 'balanced';
+    return this.tier;
   }
 
-  /* The cover is allowed to leave and be reopened; only pagehide destroys. */
-  exit() {
-    if (this._ready && !this._disposed) this._engine.pause();
+  /* Compatibility surface for the existing cover shell. Particle quality is
+     governed adaptively inside ParticleEngine; these stay as safe aliases so
+     legacy HUD hooks cannot crash when they are reached. */
+  setMode(mode) {
+    this.requestedMode = mode || 'auto';
   }
 
   resize() {
-    if (this._ready && !this._disposed && this._engine._resize) {
-      this._engine._resize();
-      this._engine._requestRender();
+    if (this.engine && typeof this.engine._resize === 'function') this.engine._resize();
+  }
+
+  repaint() {
+    this.resize();
+  }
+
+  setReduced(value) {
+    this.reduced = !!value;
+    this._emitIntro(false, this.reduced ? 'reduced' : 'earth');
+  }
+
+  start() {
+    if (this.engine && typeof this.engine.resume === 'function') this.engine.resume();
+  }
+
+  stop() {
+    if (this.engine && typeof this.engine.pause === 'function') this.engine.pause();
+  }
+
+  setWeather(env) {
+    if (this.disposed || !this.engine) return;
+    if (typeof this.engine.setWeather === 'function') this.engine.setWeather(env);
+  }
+
+  _emitStats(stats) {
+    this.statsState = stats || {};
+    if (typeof this.options.onStats === 'function') this.options.onStats(this.statsState);
+  }
+
+  _emitWeather(weather) {
+    if (typeof this.options.onWeather === 'function') this.options.onWeather(weather);
+  }
+
+  _emitIntro(playing, reason) {
+    if (typeof this.options.onIntroState === 'function') {
+      const state = this._intro ? this._intro.state : null;
+      const progress = state && typeof state.progress === 'number' ? state.progress : 0;
+      this.options.onIntroState({ playing: !!playing, progress, reason: reason || '' });
     }
   }
 
-  setMode(mode) {
-    this._mode = String(mode || 'AUTO').toUpperCase();
-    var count = countForMode(this._mode);
-    if (count && this._ready) this._engine.setCount(count);
-    this._tier({ count: this._engine.state.count });
+  _sceneChange(state) {
+    this._scene = (state && (state.scene || state.target)) || this._scene;
+    this._emitScene(state);
   }
 
-  setReduced(reduced) {
-    if (!this._ready || this._disposed) return;
-    var next = !!reduced;
-    this._engine.reduced = next;
-    if (next) {
-      this._engine.pause();
-      this._engine._requestRender();
-    } else if (this._active) {
-      this._engine.resume();
+  _emitScene(state) {
+    const info = sceneStateOf(this.engine);
+    if (state) {
+      info.scene = state.scene || info.scene;
+      info.target = state.target || state.scene || info.target;
+      info.transitioning = !!state.transitioning;
     }
-    this._status({ state: next ? 'reduced' : 'motion' });
+    const introPlaying = !!(this._intro && this._intro.state && this._intro.state.playing);
+    this._scene = info.scene;
+    if (typeof this.options.onSceneChange === 'function') {
+      this.options.onSceneChange(Object.assign({}, info, {
+        intro: introPlaying,
+        introProgress: this._intro && this._intro.state ? this._intro.state.progress || 0 : 0
+      }));
+    }
   }
+
+  setCity(city) {
+    if (this.disposed || !city) return false;
+    const name = String(city).toLowerCase();
+    if (name !== 'changsha' && name !== '长沙' && name !== 'changsha市') return false;
+    this._city = 'changsha';
+    if (this.engine && typeof this.engine.setCity === 'function') this.engine.setCity('changsha');
+    this._emitScene();
+    return true;
+  }
+
+  setScene(scene) {
+    if (this.disposed || !this.ready) return false;
+    const next = String(scene || '').toUpperCase();
+    if (next !== 'EARTH' && next !== 'TERRAIN' && !(next === 'REGION' && this.engine?.hasRegion)) return false;
+    if (!this.engine.goToScene(next)) return false;
+    this._scene = next;
+    this._emitScene();
+    return true;
+  }
+
+  startIntro(force) {
+    if (!this.ready || this.disposed || this.reduced) return false;
+    this._emitIntro(false, 'terrain-only');
+    return false;
+  }
+
+  skipIntro() {
+    this._intro = null;
+  }
+
+  get introState() {
+    if (!this._intro) return { playing: false, progress: 0, seen: false };
+    const s = this._intro.state || {};
+    return { playing: !!s.playing, progress: s.progress || 0, seen: !!s.seen, reason: s.reason || '' };
+  }
+
+  command(name, payload) {
+    if (this.disposed || !this.engine || typeof this.engine.command !== 'function') return false;
+    return this.engine.command(name, payload || {});
+  }
+
+  /* ---------- voice ------------------------------------------------ */
+  _ensureVoice() {
+    if (this._voice) return this._voice;
+    const SR = typeof window !== 'undefined'
+      ? (window.SpeechRecognition || window.webkitSpeechRecognition || null)
+      : null;
+    this._voice = new VoiceController({
+      SpeechRecognition: SR,
+      onState: (state, detail) => {
+        this._voiceBusy = !!(state && (state.active || state.starting || state.phase === 'starting'));
+        if (typeof this.options.onVoiceState === 'function') this.options.onVoiceState(state, detail || {});
+      },
+      onInterim: (text) => {
+        if (typeof this.options.onVoiceInterim === 'function') this.options.onVoiceInterim(text);
+      },
+      onFinal: (text) => this.handleVoiceTranscript(text),
+      onError: (code) => {
+        if (typeof this.options.onVoiceMessage === 'function') {
+          this.options.onVoiceMessage({ type: 'error', text: this._voiceErrorMessage(code) });
+        }
+      }
+    });
+    return this._voice;
+  }
+
+  _voiceErrorMessage(code) {
+    const c = String(code || '');
+    if (c === 'not-allowed' || c === 'service-not-allowed') return '麦克风权限被拒绝，可在浏览器地址栏重新允许';
+    if (c === 'no-speech') return '没有识别到语音，可再试一次';
+    if (c === 'audio-capture') return '未找到可用的麦克风设备';
+    if (c === 'language-not-supported') return '当前浏览器不支持中文语音识别';
+    if (c === 'network') return '在线语音服务连接失败，可改用设备端识别';
+    return '语音识别暂不可用，请使用按钮、键盘或手势';
+  }
+
+  voiceProbeLocal() {
+    const voice = this._ensureVoice();
+    if (!voice.supported) {
+      if (typeof this.options.onVoiceMessage === 'function') {
+        this.options.onVoiceMessage({ type: 'error', text: '当前浏览器不支持语音识别，可继续使用按钮、键盘或手势' });
+      }
+      return Promise.resolve('unavailable');
+    }
+    return voice.probeLocal().then(status => this._voice === voice && this._active && !this.disposed
+      ? status : 'cancelled');
+  }
+
+  voiceInstallLocal() {
+    const voice = this._ensureVoice();
+    if (!voice.supported) return Promise.resolve(false);
+    return voice.installLocal();
+  }
+
+  voiceStart(local) {
+    if (this.disposed || !this._active) return false;
+    const voice = this._ensureVoice();
+    if (!voice.supported) {
+      if (typeof this.options.onVoiceMessage === 'function') {
+        this.options.onVoiceMessage({ type: 'error', text: '当前浏览器不支持语音识别，可继续使用按钮、键盘或手势' });
+      }
+      return false;
+    }
+    return !!voice.start({ local: !!local });
+  }
+
+  voiceStop() {
+    this.voiceDispose();
+  }
+
+  voiceDispose() {
+    if (this._voice) {
+      this._voice.dispose();
+      this._voice = null;
+    }
+  }
+
+  handleVoiceTranscript(text) {
+    const command = parseVoiceCommand(text) || (this.engine?.hasRegion && localVoice(text));
+    if (!command) {
+      if (typeof this.options.onVoiceMessage === 'function') {
+        this.options.onVoiceMessage({ type: 'error', text: '识别为“' + String(text || '').slice(0, 32) + '” · 暂不支持，未执行' });
+      }
+      return false;
+    }
+    if (typeof this.options.onVoiceMessage === 'function') {
+      this.options.onVoiceMessage({ type: 'result', text: '识别：' + command.label });
+    }
+    return this.dispatchVoiceCommand(command);
+  }
+
+  dispatchVoiceCommand(command) {
+    if (!command || !command.id) {
+      if (typeof this.options.onVoiceMessage === 'function') {
+        this.options.onVoiceMessage({ type: 'error', text: '未识别的语音指令' });
+      }
+      return false;
+    }
+    const message = (type, text) => {
+      if (typeof this.options.onVoiceMessage === 'function') this.options.onVoiceMessage({ type, text });
+    };
+    switch (command.id) {
+      case 'stopVoice':
+        this.voiceStop();
+        message('result', '已停止语音');
+        return true;
+      case 'returnEarth':
+        this.voiceStop();
+        this.setScene('EARTH');
+        message('result', '已返回地球');
+        return true;
+      case 'viewRegion':
+        if (!this.engine?.hasRegion) return false;
+        this.voiceStop();
+        return this.setScene('REGION');
+      case 'viewTerrain':
+        this.voiceStop();
+        this.setScene('TERRAIN');
+        message('result', '已进入地形');
+        return true;
+      case 'zoomIn':
+        this.command('zoom', { delta: 1 });
+        message('result', '已放大');
+        return true;
+      case 'zoomOut':
+        this.command('zoom', { delta: -1 });
+        message('result', '已缩小');
+        return true;
+      case 'rotateLeft':
+        this.command('rotate', { dx: 0.35, dy: 0 });
+        message('result', '已向左旋转');
+        return true;
+      case 'rotateRight':
+        this.command('rotate', { dx: -0.35, dy: 0 });
+        message('result', '已向右旋转');
+        return true;
+      case 'scatter':
+        this.command('scatter', { amount: 1 });
+        message('result', '正在解构粒子');
+        return true;
+      case 'gather':
+        this.command('gather');
+        message('result', '正在重聚粒子');
+        return true;
+      case 'switchCity': {
+        message('error', '正式封面固定为长沙，暂不支持切换城市');
+        return false;
+      }
+      case 'viewWeather': {
+        if (typeof this.options.onWeatherRequest === 'function') {
+          this.options.onWeatherRequest();
+          message('result', '正在刷新长沙实时天气');
+        } else {
+          message('result', '长沙天气数据由封面顶部自动加载');
+        }
+        return true;
+      }
+      case 'replayIntro':
+        this.voiceStop();
+        this.setScene('EARTH');
+        message('result', '已返回地球');
+        return true;
+      default:
+        message('error', '暂不支持该语音指令');
+        return false;
+    }
+  }
+
+  /* ---------- gesture --------------------------------------------- */
+  _ensureFeedback() {
+    if (!this._feedback && this.options.gestureCanvas) {
+      this._feedback = new GestureFeedback({
+        canvas: this.options.gestureCanvas,
+        video: this.options.gestureVideo || null,
+        mode: 'particles'
+      });
+    }
+    return this._feedback;
+  }
+
+  _gestureNotify(info) {
+    if (typeof this.options.onGestureState === 'function') this.options.onGestureState(info || {});
+  }
+
+  enableGesture() {
+    if (this.disposed || !this._active) return Promise.resolve(false);
+    if (this._gesture) {
+      if (typeof this._gesture.getState === 'function' && this._gesture.getState().active) return Promise.resolve(true);
+      return Promise.resolve(this._gesture.enable());
+    }
+    const video = this.options.gestureVideo || null;
+    const feedback = this._ensureFeedback();
+    const controller = new GestureController({
+      getEngine: () => this.engine,
+      video,
+      onState: (info) => {
+        if (info && !info.active && info.state !== 'requesting') {
+          if (feedback) {
+            feedback.clear();
+            feedback.visible = false;
+          }
+        }
+        this._gestureNotify(info);
+      },
+      onHands: (hands, result) => {
+        const action = resolveGestureAction(result, this._gestureZoomDirection, this._scene, this.engine?.hasRegion);
+        if (action) {
+          if (action.zoomDirection) this._gestureZoomDirection = action.zoomDirection;
+          if (feedback) {
+            feedback.visible = true;
+            feedback.setAction(action.label);
+          }
+          if (typeof this.options.onGestureHands === 'function') {
+            this.options.onGestureHands({ hands: hands || [], result: result || {}, action });
+          }
+        }
+        if (feedback && feedback.visible) feedback.present(hands || [], { aspect: 1.4 });
+      }
+    });
+    this._gesture = controller;
+    if (feedback) feedback.visible = true;
+    return Promise.resolve(controller.enable()).catch((err) => {
+      this._gestureNotify({
+        state: 'error',
+        active: false,
+        backend: '',
+        hands: 0,
+        message: (err && err.message) || 'GESTURE_FAILED'
+      });
+      return false;
+    });
+  }
+
+  disableGesture(gather) {
+    if (this._feedback) {
+      this._feedback.clear();
+      this._feedback.visible = false;
+    }
+    if (!this._gesture) return;
+    if (typeof this._gesture.disable === 'function') this._gesture.disable({ gather: !!gather });
+  }
+
+  disposeGesture() {
+    this.disableGesture(true);
+    if (this._gesture) {
+      if (typeof this._gesture.dispose === 'function') this._gesture.dispose();
+      this._gesture = null;
+    }
+    if (this._feedback) {
+      this._feedback.destroy();
+      this._feedback = null;
+    }
+    this._gestureZoomDirection = '';
+  }
+
+  get gestureState() {
+    return this._gesture && typeof this._gesture.getState === 'function'
+      ? this._gesture.getState()
+      : { state: 'idle', active: false, backend: '', hands: 0, message: '' };
+  }
+
+  /* ---------- lifecycle ------------------------------------------- */
+  releaseMedia() {
+    this.voiceDispose();
+    this.disposeGesture();
+    this._emitVoiceIdle();
+    this._gestureNotify({ state: 'idle', active: false, backend: '', hands: 0, message: '' });
+  }
+
+  _emitVoiceIdle() {
+    if (typeof this.options.onVoiceState === 'function') {
+      this.options.onVoiceState({ supported: true, active: false, starting: false, mode: 'unknown', phase: 'idle', error: '' }, {});
+    }
+  }
+
+  exit() {
+    if (this.disposed) return;
+    this._active = false;
+    this.skipIntro();
+    this.releaseMedia();
+    if (this.engine && typeof this.engine.pause === 'function') this.engine.pause();
+  }
+
+  /* V8.2.2: push-in cover leave. The engine keeps rendering while the
+     existing camera advances and the existing particles scatter/fade.
+     Resolves with { ok } once finished, timed out, or unavailable. */
+  exitCinematic(durationMs) {
+    if (this.disposed) return Promise.resolve({ ok: false, reason: 'DISPOSED' });
+    if (this._exitPromise) return this._exitPromise;
+    this._active = false;
+    this.skipIntro();
+    this.releaseMedia();
+    const engine = this.engine;
+    if (!engine || !this.ready) return Promise.resolve({ ok: false, reason: 'NOT_READY' });
+    let pending;
+    try {
+      pending = Promise.resolve(engine.startExitTransition({ durationMs }));
+    } catch (err) {
+      return Promise.resolve({ ok: false, reason: 'ERROR' });
+    }
+    this._exitPromise = pending.then(
+      (result) => {
+        this._exitPromise = null;
+        return result && typeof result === 'object' ? result : { ok: false, reason: 'INVALID' };
+      },
+      () => {
+        this._exitPromise = null;
+        return { ok: false, reason: 'ERROR' };
+      }
+    );
+    return this._exitPromise;
+  }
+
+  setActive(active) {
+    if (this.disposed) return;
+    this._active = !!active;
+    if (!active) this.releaseMedia();
+    if (active) {
+      if (this.engine && typeof this.engine.resume === 'function') this.engine.resume();
+    } else if (this.engine && typeof this.engine.pause === 'function') {
+      this.engine.pause();
+    }
+  }
+
+  get sceneName() { return this._scene; }
+  get activeScene() { return this._scene; }
 
   dispose() {
-    if (this._disposed) return;
-    this._disposed = true;
-    this._engine.dispose();
-  }
-
-  _status(status) {
-    var s = status && status.state;
-    var state = s === 'lost' ? 'static' : s === 'reduced' ? 'reduced' : 'live';
-    this.options.onStatus && this.options.onStatus({
-      state: state,
-      reason: s === 'lost' ? 'CONTEXT_LOST' : ''
-    });
-  }
-
-  _tier(tier) {
-    var count = tier && tier.count ? tier.count : this._engine.state.count;
-    var label = tierFor(count).label;
-    this.options.onTier && this.options.onTier({
-      auto: true,
-      mode: this._mode,
-      tier: label,
-      scale: this._engine.state.dpr || 1,
-      count: count
-    });
-  }
-
-  _stats(stats) {
-    if (!stats || !this.options.onStats) return;
-    var canvas = this.canvas || {};
-    this.options.onStats({
-      fps: stats.fps,
-      frameMs: stats.frameMs,
-      reduced: !!this._engine.reduced,
-      bufferW: canvas.width || 0,
-      bufferH: canvas.height || 0,
-      calls: 1,
-      particles: stats.active || 0,
-      dpr: stats.dpr || 0,
-      auto: true,
-      mode: this._mode,
-      tier: tierFor(stats.count).label,
-      morph: stats.morph || 0
-    });
+    if (this.disposed) return;
+    this.disposed = true;
+    this.ready = false;
+    this.releaseMedia();
+    if (this._intro) {
+      if (typeof this._intro.dispose === 'function') this._intro.dispose();
+      this._intro = null;
+    }
+    this.options = {};
+    if (this.engine && typeof this.engine.dispose === 'function') {
+      try { this.engine.dispose(); } catch (err) { /* 释放失败不阻断导航 */ }
+    }
+    this.engine = null;
   }
 }
-
-export default WeatherEngine;

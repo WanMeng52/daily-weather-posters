@@ -155,7 +155,73 @@ vec3 fieldNoise(vec3 p) {
   ) * 2.0 - 1.0;
 }
 
+uniform float uLiquid;
+uniform float uLegacyForm;
+uniform float uAssembly;
+uniform float uPhaseTime;
+
+// Fixed material coordinates for both surfaces. No respawn at the morph seam.
+void fluidSurface() {
+  float t = uPhaseTime;
+  float k = smoothstep(0.0, 1.0, uLiquid);
+  float h = aU * 2.0 - 1.0;
+  float skin = clamp(aRad, 0.0, 1.04);
+  float lane = aCurrent * TAU / 3.0;
+  // Every third Halton sample occupies one third of the base-3 circle.
+  float phi = 3.0*aTheta + t * 0.46;
+  float envelope = sqrt(max(0.0, 1.0 - h*h));
+  float wave = sin(5.1*h - t);
+  float pitch = 4.5 + 1.15*uVortex + 0.55*uGather;
+  float az = lane + pitch*h + 0.65*wave + t*0.57;
+  float width = envelope * (0.44 + 0.20*cos(4.2*h + lane - t*0.6));
+  float radius = envelope * (0.91 + 0.26*uOpen - 0.22*uGather + 0.19*wave);
+  vec2 radial = vec2(cos(az),sin(az));
+  vec2 across = vec2(-radial.y, radial.x);
+  vec2 ribbon = radial * (radius + width*skin*cos(phi))
+              + across * (0.12*skin*sin(phi) + 0.42*width*sin(2.0*phi));
+  ribbon.x += 0.42*sin(3.2*h + 0.36*t);
+  ribbon.y += 0.24*cos(3.8*h - 0.42*t);
+  vec3 helix = vec3(ribbon.x, 2.12*h + 0.18*envelope*sin(phi+az), ribbon.y);
+
+  // Differential rotation, closed polar caps and a travelling capillary depression.
+  float lon = aTheta + 0.37*t + 1.55*h + 0.26*sin(5.0*h - t);
+  vec3 n = vec3(envelope*cos(lon), h, envelope*sin(lon));
+  vec3 pole = normalize(vec3(cos(t*0.54), 0.53*sin(0.92*t), sin(t*0.54)));
+  float d = 1.0 - dot(n,pole);
+  float pulse = 0.5 + 0.5*cos(t*1.7);
+  float dent = -0.30*exp(-14.0*d)*pulse + 0.082*cos(22.0*d-2.6*t)*exp(-4.0*d);
+  float pressure = 0.095*sin(3.1*n.x+1.2*t)*cos(3.4*n.y-t)
+                 + 0.065*sin(3.8*n.z-0.7*t+2.0*n.y) + dent;
+  float filament = pow(0.5+0.5*cos(86.0*h+6.0*n.x+5.0*n.z-t), 6.0);
+  vec3 drop = n*(1.83 + pressure + 0.027*filament)*(0.58+0.42*skin);
+  vec3 p = mix(helix, drop, k) * (0.36 + 0.64*uAssembly);
+  p += 0.34*sin(PI*k)*vec3(-p.z,0.24*sin(phi),p.x);
+  vec3 diff = p-uMouse;
+  float influence = exp(-dot(diff,diff)/max(0.04,uMouseRadius*uMouseRadius))*uMouseStrength;
+  p += influence * (0.28*normalize(diff+vec3(0.0001)) - k*0.35*n);
+  if (uDeconstruct > 0.0005) {
+    p += uDeconstruct*((0.46+1.12*aSeed)*normalize(p+vec3(0.0001))
+         + 0.35*fieldNoise(p+vec3(aSeed*5.0,t*0.22,0.0)));
+  }
+  vec4 mv = modelViewMatrix * vec4(p,1.0);
+  float depth = max(2.0,-mv.z);
+  float face = (normalMatrix*n).z;
+  float rim = pow(max(0.0,1.0-abs(face)), 3.0);
+  float thread = mix(pow(0.5+0.5*cos(16.0*phi + 5.0*h - 2.0*t),5.0),filament,k);
+  float visibility = mix(smoothstep(0.0,0.32,envelope),mix(0.15,1.0,smoothstep(-0.24,0.1,face)),k);
+  float tint = clamp(0.56+0.22*skin+0.16*wave-0.23*thread,0.0,1.0);
+  vec3 light = mix(uColorEdge,uColorCore,tint);
+  light = mix(light,uColorAccent,0.68*thread);
+  vColor = light*(0.92+0.22*thread+0.19*rim*k)*uBrightness;
+  vAlpha = uOpacity*visibility*(0.32+0.36*aSeed+0.24*thread)*(0.42+0.58*skin);
+  vAlpha *= (0.7+0.3*uDensity)*(0.3+0.7*uAssembly);
+  vDepth = depth;
+  gl_PointSize = clamp(uSize*aSize*uPixelRatio*(17.0/depth)*(0.78+0.3*thread),1.0,7.0);
+  gl_Position = projectionMatrix*mv;
+}
+
 void main() {
+  if (uLegacyForm < 0.5) { fluidSurface(); return; }
   float harm = pick3m(uHarm);
   float amp = pick3m(uAmp);
   float ph = pick3m(uCycPhase);

@@ -43,6 +43,7 @@ import {
   leaderPoints,
   legendBox,
   legendItemsVisible,
+  layerOrderTopDown,
   moveLayerOrder,
   moveElementOrder,
   hitTestSpatial,

@@ -1,0 +1,95 @@
+/* ==========================================================================
+   HJ.FORM · support.css (V7.0)
+   Voluntary support entry for independent art and free design tools.
+   Only configured payment channels are rendered; no placeholder buttons,
+   QR codes, sponsor counts or revenue claims.
+   ========================================================================== */
+
+.support {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-color, var(--line, rgba(245, 246, 244, .18)));
+  grid-column: 1 / -1;
+  font-family: var(--mono, "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", monospace);
+}
+
+.support__kicker {
+  margin: 0 0 10px;
+  font-size: 8px;
+  letter-spacing: .26em;
+  text-transform: uppercase;
+  color: var(--accent-color, var(--accent, #CCFF00));
+}
+
+.support__title {
+  margin: 0;
+  font-family: var(--black, "Arial Black", "Inter", "Helvetica Neue", Arial, sans-serif);
+  font-size: clamp(19px, 2.6vw, 26px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+  color: var(--text-color, var(--ink, #F5F5F5));
+}
+
+.support__body {
+  max-width: 58ch;
+  margin: 12px 0 0;
+  font-family: var(--sans, "Inter", "Helvetica Neue", Arial, "PingFang SC", "Noto Sans SC", sans-serif);
+  font-size: 11px;
+  line-height: 1.85;
+  letter-spacing: .01em;
+  color: var(--mute-color, var(--mute, #A5A5A5));
+}
+
+.support__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.support__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 14px;
+  border: 1px solid var(--accent-color, var(--accent, #CCFF00));
+  background: var(--accent-color, var(--accent, #CCFF00));
+  color: #08090A;
+  font-family: inherit;
+  font-size: 9px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: box-shadow .22s, transform .22s, background .22s, color .22s;
+}
+
+.support__cta:hover,
+.support__cta:focus-visible {
+  background: transparent;
+  color: var(--accent-color, var(--accent, #CCFF00));
+  box-shadow: 0 0 20px -8px var(--accent-color, var(--accent, #CCFF00));
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.support__note {
+  margin: 10px 0 0;
+  font-size: 8px;
+  line-height: 1.8;
+  letter-spacing: .04em;
+  color: var(--mute-color, var(--mute, #A5A5A5));
+  opacity: .78;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .support__cta {
+    transition: none;
+  }
+  .support__cta:hover,
+  .support__cta:focus-visible {
+    transform: none;
+  }
+}

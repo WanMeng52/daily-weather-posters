@@ -85,11 +85,17 @@ export function normalizeWeather(env) {
     wind: num(e.wind),
     dir: num(e.dir),
     cloud: num(e.cloud),
+    rain: num(e.rain),
     precip: num(e.precip),
+    snow: num(e.snow),
+    gust: num(e.gust),
+    vis: num(e.vis),
     wx: known.indexOf(wx) >= 0 ? wx : 'clouds',
     code: e.code != null ? e.code : null,
     city: e.city || '',
     source: e.source || '',
+    scope: e.scope || '',
+    simulated: e.source === 'preview',
     hasData: num(e.temp) !== null
   };
 }
@@ -369,9 +375,9 @@ export function buildParticleData(count, seed) {
 /* ---------------------------------------------------------------- quality */
 
 export const PARTICLE_TIERS = Object.freeze([
-  Object.freeze({ count: 30000, label: '30K' }),
-  Object.freeze({ count: 80000, label: '80K' }),
-  Object.freeze({ count: 150000, label: '150K' })
+  Object.freeze({ count: 30000, label: '30K', role: 'mobile' }),
+  Object.freeze({ count: 80000, label: '80K', role: 'standard' }),
+  Object.freeze({ count: 150000, label: '150K', role: 'high' })
 ]);
 
 export function pickInitialCount(opts) {
@@ -392,6 +398,10 @@ export function createQualityState(count, opts) {
     slow: 0,
     fast: 0,
     changed: false,
+    /* When a gesture layer drives the sculpture, the governor is allowed to
+       trim the drawn particle count further (40% floor, larger steps) so
+       hand tracking keeps a usable frame rate. Off by default. */
+    gesture: false,
     reason: 'init'
   };
 }
@@ -433,8 +443,10 @@ export function stepQuality(state, frameMs, dt) {
           dprScale = Math.max(0.7, round2(dprScale - 0.1));
           changed = true;
           reason = 'dpr-down';
-        } else if (activeFraction > 0.56) {
-          activeFraction = Math.max(0.55, round2(activeFraction - 0.15));
+        } else if (q.gesture ? activeFraction > 0.41 : activeFraction > 0.56) {
+          activeFraction = q.gesture
+            ? Math.max(0.40, round2(activeFraction - 0.20))
+            : Math.max(0.55, round2(activeFraction - 0.15));
           changed = true;
           reason = 'budget-down';
         }
@@ -480,4 +492,33 @@ export function qualityLabel(state) {
   const dpr = Math.round(state.dprScale * 100);
   const budget = Math.round(state.activeFraction * 100);
   return 'AUTO · DPR ' + dpr + '% · ' + budget + '%';
+}
+
+/* Deterministic draw-order permutation over particle indices (van der
+   Corput / base 2). Terrain particles are laid out contour-loop by contour-
+   loop, so drawing a contiguous prefix when the quality governor lowers the
+   budget would erase entire later contours. Indexing the geometry with a
+   low-discrepancy order turns every draw-range prefix into a stratified
+   sample of the whole buffer: every contour loop keeps roughly the same
+   fraction of its points at any activeFraction (down to the gesture floor
+   of 40%). The particle data, geometry and allocation are untouched — only
+   the draw order changes. Pure. */
+export function buildStratifiedOrder(count) {
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  const order = new Uint32Array(n);
+  const keys = new Float64Array(n);
+  for (let i = 0; i < n; i += 1) {
+    order[i] = i;
+    let x = i + 1;
+    let r = 0;
+    let f = 0.5;
+    while (x > 0) {
+      if (x & 1) r += f;
+      x >>= 1;
+      f *= 0.5;
+    }
+    keys[i] = r;
+  }
+  order.sort((a, b) => keys[a] - keys[b] || a - b);
+  return order;
 }

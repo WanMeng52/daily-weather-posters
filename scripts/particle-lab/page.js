@@ -1,30 +1,47 @@
 /* ==========================================================================
-   HJ.FORM V4.9b · page controller
-   Owns the DOM, the live weather request and the human-readable telemetry.
-   The sculpture itself lives in engine.js; the field law in field.js.
+   HJ.FORM V4.9d.3 · page controller
+   Terrain mode is the default; the original V4.9b atmospheric field stays
+   selectable in the same page (and on the homepage via cover.js).
+   Owns the DOM, city-aware artistic terrain variant, live weather + 7-day
+   forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8300';
+import { EarthIntro } from './earth-transition.js?v=8300';
+import { GestureController } from './gesture-controller.js?v=8300';
+import {
+  GestureFeedback,
+  nextGestureView,
+  normalizeGestureView,
+  resolveGestureAction,
+  viewLabel
+} from './gesture-feedback.js?v=8300';
 import {
   presetWeather,
   normalizeWeather,
   wxOf,
   qualityLabel
-} from './field.js';
+} from './field.js?v=8300';
+import { VoiceController, parseVoiceCommand } from './voice-controller.js?v=8300';
+import { localVoice, researchButton } from './scene-source.js?v=8300';
+import { mountFreshCanvas } from './canvas-lifecycle.js?v=8300';
 
 const $ = (id) => document.getElementById(id);
-const reduceMotion = window.matchMedia
+let reduceMotion = window.matchMedia
   ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
   : false;
 
+const english = () => window.HJ_I18N?.lang === 'en';
 const WEATHER_TEXT = {
   clear: '晴 / CLEAR',
   clouds: '阴 / OVERCAST',
   rain: '雨 / RAIN',
   snow: '雪 / SNOW',
-  storm: '雷暴 / STORM',
+  storm: '大风 / WIND',
   fog: '雾 / FOG'
 };
+
+const WX_GLYPH = { clear: '晴', clouds: '阴', rain: '雨', snow: '雪', storm: '风', fog: '雾' };
 
 const MODE_TEXT = {
   FLOW: 'FLOW · 自然流动',
@@ -34,18 +51,87 @@ const MODE_TEXT = {
   GATHER: 'GATHER · 重新聚合'
 };
 
-const LIVE_URL = 'https://api.open-meteo.com/v1/forecast'
-  + '?latitude=28.2282&longitude=112.9388'
-  + '&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,'
-  + 'cloud_cover,wind_speed_10m,wind_direction_10m'
-  + '&timezone=Asia%2FShanghai';
+const MODE_COPY = {
+  terrain: {
+    docTitle: 'TERRAIN FIELD · HJ.FORM V8.3.0',
+    eyebrow: ['EARTH → TERRAIN', '85% CONTOUR · 10% BODY · 5% FLOW', 'OPEN-METEO'],
+    title: ['TERRAIN', 'FIELD'],
+    lede: '等高线粒子层叠成山脊、谷地与高差。张开手掌，地形解构为流；握紧双拳，它回到原来的形状。',
+    note: '原创抽象地形 · 非测绘数据 · 非标准地图 · 城市仅改变艺术化地形参数 · 低档位向等高线倾斜'
+  },
+  atmosphere: {
+    docTitle: 'ATMOSPHERIC FIELD · HJ.FORM V8.3.0',
+    eyebrow: ['ATMOSPHERE', 'GPU VERTEX FIELD', 'OPEN-METEO'],
+    title: ['ATMOSPHERIC', 'FIELD'],
+    lede: '三股时变流体被拆成数万枚光点，再沿同一采样域连续变形。晴日舒展，阴云聚合，雨下沉分流，风与雾改变空间结构，雪悬浮成晶体。',
+    note: '形态模式'
+  }
+};
 
+const SCENE_COPY = {
+  EARTH: {
+    title: ['EARTH', 'FIELD'],
+    lede: '完整冷白粒子球壳环绕抽象球体，低亮海洋与克制边缘光拉开前后层次。拖动旋转，双手拉开进入地形，合拢返回。'
+  }
+};
+
+function sceneTransitionLabel(state) {
+  if (!state) return '';
+  if (state.target === 'EARTH') return '返回地球';
+  if (state.target === 'TERRAIN') return '进入地形';
+  return '过渡中';
+}
+
+const SCENE_ORDER = ['EARTH', 'REGION', 'TERRAIN'];
+
+const FALLBACK_LIVE_URL = 'https://api.open-meteo.com/v1/forecast'
+  + '?latitude=28.1941&longitude=112.9823'
+  + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,'
+  + 'wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,snowfall,visibility,weather_code'
+  + '&hourly=temperature_2m'
+  + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,snowfall_sum,wind_gusts_10m_max'
+  + '&forecast_days=7&timezone=auto';
+
+function initialMode() {
+  try {
+    const mode = new URLSearchParams(window.location.search).get('mode');
+    if (mode === 'atmosphere') return 'atmosphere';
+  } catch (err) { /* ignore */ }
+  return 'terrain';
+}
+
+const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+const previewWx = ['clear','clouds','rain','snow','storm','fog'].find(key => key === query.get('weather'));
 const app = {
+  form: ['liquid','legacy'].includes(query.get('form')) ? query.get('form') : 'helix',
   engine: null,
   active: 'clouds',
   live: false,
   ready: false,
-  liveSeq: 0
+  liveSeq: 0,
+  mode: initialMode(),
+  switching: false,
+  lastEnv: null,
+  lastCount: null,
+  forecast: [],
+  forecastDay: -1,
+  city: null,
+  gesture: null,
+  feedback: null,
+  gestureView: 'particles',
+  gestureZoomDirection: '',
+  scene: 'TERRAIN',
+  sceneTransitioning: false,
+  gesturePausedByScene: false,
+  gestureSceneLabel: '',
+  voice: null,
+  voiceUi: { phase: 'idle', consent: '', message: '' },
+  voicePreview: '',
+  voiceActionAt: -Infinity,
+  voicePausedGesture: false,
+  intro: null,
+  introPlaying: false,
+  lastFps: 0
 };
 
 function setText(id, value) {
@@ -62,6 +148,91 @@ function countText(n) {
   return Number.isFinite(n) ? Math.round(n).toLocaleString('en-US') : '—';
 }
 
+function currentCity() {
+  const loc = window.HJ_WEATHER;
+  if (loc) {
+    if (typeof loc.resolveCity === 'function') {
+      const saved = loc.resolveCity();
+      if (saved) return saved;
+    }
+    if (loc.DEFAULT_CITY) return loc.DEFAULT_CITY;
+  }
+  return { id: 'changsha', zh: '长沙', name: '长沙', lat: 28.1941, lon: 112.9823, tz: 'Asia/Shanghai' };
+}
+
+function cityLabel(city) {
+  if (!city) return '长沙';
+  if (english()) return city.en || city.id || 'Changsha';
+  return city.zh || city.name || '长沙';
+}
+
+function onCityChange(event) {
+  const detail = event && event.detail ? event.detail : {};
+  if (app.intro && app.intro.playing) skipIntro();
+  const city = detail.city || currentCity();
+  app.city = city;
+  app.forecastDay = -1;
+  app.lastLiveEnv = null;
+  setText('forecast-place', cityLabel(city));
+  if (app.engine && typeof app.engine.setCity === 'function') {
+    app.engine.setCity(city);
+  }
+  renderSceneUi();
+  /* Old forecast belongs to the old city: clear it, then fetch fresh data. */
+  if (app.forecast.length) renderForecast([]);
+  loadLive(true);
+}
+
+function applyModeCopy(mode) {
+  const copy = MODE_COPY[mode] || MODE_COPY.terrain;
+  document.title = copy.docTitle;
+  setText('eyebrow-a', copy.eyebrow[0]);
+  setText('eyebrow-b', copy.eyebrow[1]);
+  setText('eyebrow-c', copy.eyebrow[2]);
+  setText('title-a', copy.title[0]);
+  setText('title-b', copy.title[1]);
+  setText('lede', english() && mode === 'atmosphere' ? 'Weather shapes three flowing particle streams.' : copy.lede);
+  if (mode === 'atmosphere') renderForms();
+  setText('terrain-note', english() ? (mode === 'terrain' ? 'Procedural terrain · No survey data' : 'Atmospheric field') : copy.note);
+  document.documentElement.setAttribute('data-lab-mode', mode);
+  renderSceneUi();
+}
+
+function renderForms() {
+  for (const b of document.querySelectorAll('[data-form]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.form === app.form));
+  }
+  if (app.form !== 'legacy') {
+    setText('lede', english() ? 'Weather bends a spiral ribbon into a liquid shell. Hold to scatter, release to gather.'
+      : '气象驱动螺旋流体与液态曲面。长按解构，松开聚合。');
+  }
+}
+
+function setModeButtons() {
+  const buttons = document.querySelectorAll('button[data-lab-mode]');
+  for (let i = 0; i < buttons.length; i += 1) {
+    const on = buttons[i].getAttribute('data-lab-mode') === app.mode;
+    buttons[i].classList.toggle('is-active', on);
+    buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+
+function syncTierButtons(count) {
+  const buttons = document.querySelectorAll('[data-count]');
+  for (let i = 0; i < buttons.length; i += 1) {
+    const on = Number(buttons[i].getAttribute('data-count')) === Math.round(count);
+    buttons[i].classList.toggle('is-active', on);
+    buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  if (Number.isFinite(count)) setText('tier-note', 'TIER · ' + tierText(count));
+}
+
+function tierText(count) {
+  const n = Number(count) || 0;
+  const role = n >= 150000 ? '高画质' : n >= 80000 ? '标准' : '移动';
+  return countText(n) + ' · ' + role;
+}
+
 function setActiveWeather(key) {
   app.active = key;
   const buttons = document.querySelectorAll('[data-weather]');
@@ -75,12 +246,12 @@ function setActiveWeather(key) {
 
 function paintWeather(env, sourceLabel) {
   const w = normalizeWeather(env);
-  setText('wx-name', WEATHER_TEXT[w.wx] || '阴 / OVERCAST');
+  setText('wx-name', (WEATHER_TEXT[w.wx] || '阴 / OVERCAST').split(' / ')[english() ? 1 : 0]);
   setText('wx-temp', w.temp == null ? '—' : fmt(w.temp, 1) + '°');
   setText('wx-hum', w.hum == null ? '—' : fmt(w.hum, 0) + '%');
   setText('wx-wind', w.wind == null ? '—' : fmt(w.wind, 1) + ' km/h');
-  setText('wx-city', w.city || '长沙');
-  setText('wx-source', sourceLabel);
+  setText('wx-city', english() ? cityLabel(app.city || currentCity()) : w.city || '长沙');
+  setText('wx-source', english() ? sourceLabel.split(' · ')[0] : sourceLabel);
 }
 
 function enableControls(on) {
@@ -110,9 +281,13 @@ function onReady(info) {
   setText('three-version', 'THREE ' + (info.three || THREE_VERSION) + ' · MIT');
   setText('particles', countText(info.count));
   enableControls(true);
+  if (app.engine) syncTierButtons(app.engine.state.count);
+  setModeButtons();
 }
 
 function onStats(s) {
+  app.lastFps = s.fps;
+  if (app.gesture && app.gesture.active) app.gesture.setRenderFps(s.fps);
   setText('fps', fmt(s.fps, 0));
   setText('frame', fmt(s.frameMs, 1));
   setText('particles', countText(s.active) + ' / ' + countText(s.count));
@@ -132,10 +307,15 @@ function onMode(mode) {
 
 function onWeather(target) {
   const w = target.weather;
-  paintWeather(w, w.source === 'Open-Meteo'
-    ? 'LIVE · OPEN-METEO'
-    : 'PREVIEW · 连续过渡');
-  if (w.hasData) {
+  app.lastEnv = w;
+  const isLive = w.source === 'Open-Meteo';
+  const isForecast = w.source === 'Open-Meteo-forecast';
+  paintWeather(w, isLive
+    ? 'LIVE · 当前实时 · Open-Meteo'
+    : (isForecast ? 'FORECAST · 未来预报 · 非实时' : 'SIMULATED · 用户选择的模拟天气'));
+  if (app.forecastDay >= 0 && app.forecast[app.forecastDay]) {
+    setText('wx-time', 'FORECAST · ' + app.forecast[app.forecastDay].date);
+  } else if (w.hasData) {
     setText('wx-time', 'UPDATED ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }));
   }
 }
@@ -145,9 +325,108 @@ function setPreset(key, userInitiated) {
   app.liveSeq += 1;
   const env = app.engine.setPreset(key);
   app.live = false;
-  paintWeather(env, 'PREVIEW · 连续过渡');
+  app.forecastDay = -1;
+  paintWeather(env, 'SIMULATED · 用户选择的模拟天气');
   setActiveWeather(key);
+  paintForecastActive();
   if (userInitiated) setText('wx-time', 'LOCAL PREVIEW');
+}
+
+function weekdayLabel(dateStr, index) {
+  if (index === 0) return english() ? 'Today' : '今天';
+  const d = new Date(dateStr + 'T00:00:00');
+  if (!Number.isFinite(d.getTime())) return 'D' + (index + 1);
+  if (english()) return d.toLocaleDateString('en', { weekday: 'short' });
+  return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+}
+
+function paintForecastActive() {
+  const buttons = document.querySelectorAll('[data-forecast-index]');
+  for (let i = 0; i < buttons.length; i += 1) {
+    const on = Number(buttons[i].getAttribute('data-forecast-index')) === app.forecastDay;
+    buttons[i].classList.toggle('is-active', on);
+    buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+
+function renderForecast(days) {
+  const wrap = $('forecast-days');
+  if (!wrap) return;
+  wrap.textContent = '';
+  app.forecast = days;
+  if (!days.length) {
+    const span = document.createElement('span');
+    span.className = 'pl-forecast-empty';
+    span.textContent = '暂无预报数据';
+    wrap.appendChild(span);
+    return;
+  }
+  for (let i = 0; i < days.length; i += 1) {
+    const d = days[i];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pl-fc';
+    btn.setAttribute('data-forecast-index', String(i));
+    btn.setAttribute('data-forecast-wx', d.wx || 'clouds');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.title = d.date + ' · ' + (WEATHER_TEXT[d.wx] || '') + ' · ' + fmt(d.lo, 0) + '°~' + fmt(d.hi, 0) + '°';
+    const day = document.createElement('span');
+    day.className = 'pl-fc-day';
+    day.textContent = weekdayLabel(d.date, i);
+    const wx = document.createElement('span');
+    wx.className = 'pl-fc-wx';
+    wx.textContent = WX_GLYPH[d.wx] || '阴';
+    const temp = document.createElement('span');
+    temp.className = 'pl-fc-temp';
+    temp.textContent = fmt(d.hi, 0) + '° / ' + fmt(d.lo, 0) + '°';
+    btn.appendChild(day);
+    btn.appendChild(wx);
+    btn.appendChild(temp);
+    const idx = i;
+    btn.addEventListener('click', () => selectForecastDay(idx));
+    wrap.appendChild(btn);
+  }
+  paintForecastActive();
+}
+
+function buildForecastEnv(day) {
+  const base = app.lastLiveEnv || {};
+  const mean = Number.isFinite(day.hi) && Number.isFinite(day.lo)
+    ? (day.hi + day.lo) / 2
+    : base.temp;
+  return {
+    temp: mean,
+    hum: base.hum == null ? 60 : base.hum,
+    wind: day.wind == null ? base.wind : day.wind,
+    dir: base.dir == null ? 0 : base.dir,
+    cloud: base.cloud == null ? null : base.cloud,
+    /* daily precipitation_probability_max is NOT a rainfall amount: keep it
+       as a probability and never pass it off as measured precipitation. */
+    precip: null,
+    precipProb: day.precipProb == null ? null : day.precipProb,
+    snow: day.snow == null ? null : day.snow,
+    gust: day.gust == null ? base.gust : day.gust,
+    vis: null,
+    wx: day.wx,
+    code: day.code,
+      city: (base.city || cityLabel(currentCity())),
+    source: 'Open-Meteo-forecast'
+  };
+}
+
+function selectForecastDay(index) {
+  if (!app.engine || app.forecastDay === index) return;
+  const day = app.forecast[index];
+  if (!day) return;
+  app.liveSeq += 1;
+  app.live = false;
+  app.forecastDay = index;
+  const env = buildForecastEnv(day);
+  app.engine.setWeather(env);
+  paintWeather(env, 'FORECAST · 未来预报 · 非实时');
+  setText('wx-time', 'FORECAST · ' + day.date);
+  setActiveWeather('');
+  paintForecastActive();
 }
 
 async function loadLive(userInitiated) {
@@ -158,10 +437,13 @@ async function loadLive(userInitiated) {
     setActiveWeather('live');
     setText('wx-source', 'SYNC · OPEN-METEO');
   }
+  const loc = window.HJ_WEATHER;
+  const city = currentCity();
+  const url = loc && typeof loc.weatherUrl === 'function' ? loc.weatherUrl(city) : FALLBACK_LIVE_URL;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 7000);
   try {
-    const res = await fetch(LIVE_URL, {
+    const res = await fetch(url, {
       signal: controller.signal,
       cache: 'no-store',
       headers: { Accept: 'application/json' }
@@ -172,22 +454,32 @@ async function loadLive(userInitiated) {
     if (!c || !Number.isFinite(Number(c.temperature_2m))) throw new Error('NO_CURRENT_WEATHER');
     if (seq !== app.liveSeq) return;
 
+    const days = loc && typeof loc.mapDailyForecast === 'function'
+      ? loc.mapDailyForecast(json)
+      : [];
     const env = {
       temp: Number(c.temperature_2m),
       hum: Number(c.relative_humidity_2m),
       wind: Number(c.wind_speed_10m),
       dir: Number(c.wind_direction_10m),
       cloud: Number(c.cloud_cover),
-      precip: Number(c.precipitation),
+      precip: Number(c.precipitation == null ? 0 : c.precipitation),
+      snow: c.snowfall == null ? null : Number(c.snowfall),
+      gust: c.wind_gusts_10m == null ? null : Number(c.wind_gusts_10m),
+      vis: c.visibility == null ? null : Number(c.visibility),
       wx: wxOf(c.weather_code),
       code: c.weather_code,
-      city: '长沙',
+      city: cityLabel(city),
       source: 'Open-Meteo'
     };
+    app.lastLiveEnv = env;
+    app.forecastDay = -1;
     app.engine.setWeather(env);
     app.live = true;
-    paintWeather(env, 'LIVE · OPEN-METEO');
+    paintWeather(env, 'LIVE · 当前实时 · Open-Meteo');
     setActiveWeather('live');
+    renderForecast(days);
+    setText('forecast-place', cityLabel(city));
     setText('wx-time', 'UPDATED ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }));
   } catch (err) {
     if (seq !== app.liveSeq) return;
@@ -205,7 +497,894 @@ async function loadLive(userInitiated) {
   }
 }
 
+function engineOptions() {
+  return {
+    reduced: reduceMotion,
+    form: app.form,
+    mode: app.mode,
+    city: app.city || currentCity(),
+    weather: app.lastEnv || presetWeather(previewWx || 'clouds'),
+    onStatus: (s) => {
+      if (s.state === 'ready') onReady(s);
+      if (s.state === 'lost') {
+        disposeVoice();
+        disposeGesture();
+        enableControls(false);
+      }
+      if (s.state === 'lost') showFallback('WebGL 上下文已丢失。刷新页面重建粒子场。');
+    },
+    onStats,
+    onMode,
+    onWeather,
+    onSceneChange: (state) => onSceneChangeForPage(state),
+    onTier: (t) => setText('tier-note', 'TIER · ' + tierText(t.count))
+  };
+}
+
+/* ---------------------------------------------------- earth intro (V8.0bc) */
+
+function sessionStore() {
+  try { return window.sessionStorage; } catch (err) { return null; }
+}
+
+function setIntroUi(playing, canReplay) {
+  document.documentElement.setAttribute('data-intro', playing ? 'on' : 'off');
+  const skip = $('intro-skip');
+  const replay = $('intro-replay');
+  if (skip) skip.hidden = !playing;
+  if (replay) replay.hidden = !canReplay || playing;
+}
+
+function settleIntro() {
+  app.introPlaying = false;
+  if (app.engine) {
+    try { app.engine.endEarthIntro(); } catch (err) { /* best effort */ }
+  }
+  setIntroUi(false, app.mode === 'terrain' && !reduceMotion);
+  renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
+  renderSceneUi();
+}
+
+/* ------------------------------------------ spatial scene control (V8.0bc) */
+
+function renderSceneUi() {
+  const st = app.engine && app.engine.sceneState ? app.engine.sceneState : null;
+  const scene = st ? st.scene : app.scene;
+  const transitioning = st ? !!st.transitioning : false;
+  const target = st ? st.target : scene;
+  const shown = transitioning ? target : scene;
+  app.scene = scene;
+  app.sceneTransitioning = transitioning;
+  const root = $('scene-switch');
+  if (root) {
+    root.setAttribute('data-scene', scene);
+    root.setAttribute('data-target', target);
+    root.setAttribute('data-pending', transitioning ? 'on' : 'off');
+    root.setAttribute('aria-busy', transitioning ? 'true' : 'false');
+  }
+  document.documentElement.setAttribute('data-scene', scene);
+  const buttons = document.querySelectorAll('[data-scene-target]');
+  for (let i = 0; i < buttons.length; i += 1) {
+    const btn = buttons[i];
+    const btnTarget = btn.getAttribute('data-scene-target');
+    if (btnTarget === 'REGION') btn.hidden = !app.engine?.hasRegion;
+    btn.setAttribute('aria-pressed', btnTarget === shown ? 'true' : 'false');
+    btn.disabled = !app.engine || app.mode !== 'terrain' || app.introPlaying || app.switching;
+  }
+  if (app.mode === 'terrain' && !app.introPlaying) {
+    const copy = MODE_COPY.terrain;
+    const city = cityLabel(app.city || currentCity());
+    if (transitioning) {
+      setText('eyebrow-a', scene + ' → ' + target);
+    } else {
+      setText('eyebrow-a', city);
+    }
+    if (shown === 'REGION') {
+      setText('title-a', shown);
+      setText('title-b', 'FIELD');
+      setText('lede', app.engine.state.region.subtitle + ' · ' + app.engine.state.region.disclaimer);
+    } else if (SCENE_COPY[shown]) {
+      setText('title-a', SCENE_COPY[shown].title[0]);
+      setText('title-b', SCENE_COPY[shown].title[1]);
+      setText('lede', SCENE_COPY[shown].lede);
+    } else {
+      setText('title-a', copy.title[0]);
+      setText('title-b', copy.title[1]);
+      setText('lede', copy.lede);
+    }
+  }
+  if (english() && app.mode === 'terrain') {
+    setText('lede', shown === 'REGION' ? 'Local study · Unreviewed boundary' : shown === 'EARTH'
+      ? 'Drag to rotate. Spread or pinch both hands to move between scenes.'
+      : 'Contours reveal ridges and valleys. Open your palm to scatter the field and close your fist to gather it.');
+  }
+  const cityNote = $('scene-city');
+  if (cityNote) {
+    if (shown === 'EARTH') {
+      cityNote.textContent = cityLabel(app.city || currentCity()) + (english() ? ' · Artistic globe' : ' · 艺术化地球，非测绘定位');
+    } else {
+      cityNote.textContent = '';
+    }
+  }
+}
+
+function setScene(scene, opts) {
+  if (!app.engine || app.mode !== 'terrain' || app.introPlaying || app.switching) return false;
+  if (typeof app.engine.command !== 'function') return false;
+  if (!SCENE_ORDER.includes(scene)) return false;
+  const ok = app.engine.command('scene', { ...opts, scene });
+  renderSceneUi();
+  return ok;
+}
+
+function onSceneChangeForPage(state) {
+  renderSceneUi();
+  if (state && state.transitioning) {
+    if (app.gesture && app.gesture.active && typeof app.gesture.pause === 'function') {
+      if (app.gesture.pause()) {
+        app.gesturePausedByScene = true;
+        app.gestureSceneLabel = sceneTransitionLabel(state);
+      }
+    }
+  } else if (app.gesturePausedByScene) {
+    app.gesturePausedByScene = false;
+    app.gestureSceneLabel = '';
+    if (app.gesture && app.gesture.active && typeof app.gesture.resume === 'function') {
+      app.gesture.resume();
+    }
+    app.gestureZoomDirection = '';
+  }
+}
+
+function ensureIntro() {
+  if (app.intro && !app.intro.state.disposed) return app.intro;
+  app.intro = new EarthIntro({
+    storage: sessionStore(),
+    reduced: reduceMotion,
+    onStart: () => {
+      if (!app.engine || app.mode !== 'terrain' ||
+          typeof app.engine.startEarthIntro !== 'function') return false;
+      if (!app.engine.startEarthIntro(app.city || currentCity())) return false;
+      app.introPlaying = true;
+      setIntroUi(true, false);
+      renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
+      return true;
+    },
+    onFrame: (progress) => {
+      if (!app.engine) throw new Error('ENGINE_GONE');
+      app.engine.setEarthIntro(progress);
+    },
+    onDone: () => settleIntro()
+  });
+  return app.intro;
+}
+
+function playIntro(force) {
+  if (app.mode !== 'terrain' || !app.engine || reduceMotion || app.switching) return false;
+  const intro = ensureIntro();
+  if (intro.playing) return false;
+  return force ? intro.replay() : intro.start();
+}
+
+function skipIntro() {
+  if (!app.intro || !app.intro.playing) return false;
+  const ok = app.intro.skip();
+  if (!ok) settleIntro();
+  return ok;
+}
+
+/* ------------------------------------------------------------ gestures */
+
+function gestureIdleInfo() {
+  return {
+    state: 'idle',
+    backend: '',
+    hz: 18,
+    hands: 0,
+    pose: 'none',
+    mode: 'idle',
+    active: false,
+    busy: false,
+    hasStream: false,
+    message: ''
+  };
+}
+
+function gestureStatusText(info) {
+  const poseText = { open: '张开', fist: '握拳', two: '双手', transition: '…', none: '—' };
+  switch (info.state) {
+    case 'requesting':
+      return '等待摄像头授权…';
+    case 'loading':
+      return '加载本地手势模型…';
+    case 'active': {
+      const hand = info.hands > 0 ? info.hands + ' 手 · ' + (poseText[info.pose] || '—') : '未见手';
+      return '识别中 · ' + hand;
+    }
+    case 'denied':
+      return '摄像头未授权 · 鼠标 / 触屏 / 键盘仍可用';
+    case 'no-camera':
+      return '未检测到摄像头 · 鼠标 / 触屏 / 键盘仍可用';
+    case 'unsupported':
+      return '当前环境不支持手势 · 鼠标 / 触屏 / 键盘仍可用';
+    case 'error':
+      return '手势不可用 · 鼠标 / 触屏 / 键盘仍可用';
+    default:
+      return '摄像头关闭 · 仅本地识别';
+  }
+}
+
+function renderGestureUi(info) {
+  const root = $('pl-gesture');
+  const btn = $('gesture-btn');
+  const status = $('gesture-status');
+  const preview = $('gesture-preview');
+  const toggle = $('gesture-preview-toggle');
+  if (!root) return;
+  root.setAttribute('data-state', info.state);
+  if (btn) {
+    const busy = !!info.busy;
+    const voiceActive = !!(app.voice && (app.voice.active || app.voice.state.starting));
+    btn.disabled = !app.engine || busy || app.introPlaying || voiceActive;
+    btn.setAttribute('aria-pressed', info.active ? 'true' : 'false');
+    btn.textContent = voiceActive ? '语音聆听中' : info.active ? '关闭手势' : busy ? '启动中…' : '启用手势';
+  }
+  if (status) status.textContent = gestureStatusText(info);
+  if (english() && btn && status) {
+    btn.textContent = info.active ? 'Stop gestures' : 'Enable gestures';
+    status.textContent = info.active ? 'On-device tracking · ' + info.hands : info.busy ? 'Starting camera…'
+      : info.state === 'idle' ? 'Camera off · On device only' : 'Camera · ' + info.state;
+  }
+  const view = normalizeGestureView(app.gestureView);
+  if (preview) {
+    preview.hidden = !(info.hasStream && view !== 'hidden');
+    preview.setAttribute('data-view', view);
+  }
+  if (app.feedback) {
+    app.feedback.setMode(view);
+    app.feedback.setVisible(info.active && info.hasStream && view !== 'hidden');
+  }
+  if (toggle) {
+    toggle.hidden = !info.hasStream;
+    toggle.textContent = '视图 · ' + (view === 'particles' ? '粒子' : view === 'camera' ? '实拍' : '隐藏');
+    toggle.setAttribute('aria-pressed', view !== 'hidden' ? 'true' : 'false');
+    toggle.title = '切换 ' + viewLabel(view) + '（粒子 / 实拍 / 隐藏）';
+  }
+  setText('gesture-view-note', viewLabel(view));
+  if (!info.active || !info.hasStream) {
+    setText('gesture-action', '等待识别');
+    setText('gesture-hands', '0 手追踪');
+  }
+}
+
+function ensureFeedback() {
+  if (app.feedback) return app.feedback;
+  app.feedback = new GestureFeedback({
+    canvas: $('gesture-canvas'),
+    video: $('gesture-video'),
+    mode: app.gestureView
+  });
+  return app.feedback;
+}
+
+function handleGestureHands(hands, result) {
+  const feedback = ensureFeedback();
+  const resolved = resolveGestureAction(result, app.gestureZoomDirection, app.scene, app.engine?.hasRegion);
+  app.gestureZoomDirection = result && result.mode === 'zoom' ? resolved.zoomDirection : '';
+  const action = $('gesture-action');
+  if (action) {
+    const label = result && result.paused ? (app.gestureSceneLabel || '过渡中') : resolved.label;
+    action.textContent = label;
+    action.setAttribute('data-action', label);
+  }
+  const count = result && Number.isFinite(result.handCount) ? result.handCount : (Array.isArray(hands) ? hands.length : 0);
+  setText('gesture-hands', count + ' 手追踪');
+  feedback.setAction(result && result.paused ? (app.gestureSceneLabel || '过渡中') : resolved.label);
+  const video = $('gesture-video');
+  const aspect = video && video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : 4 / 3;
+  feedback.present(Array.isArray(hands) ? hands : [], { aspect });
+}
+
+function ensureGesture() {
+  if (app.gesture) return app.gesture;
+  ensureFeedback();
+  const controller = new GestureController({
+    getEngine: () => app.engine,
+    video: $('gesture-video'),
+    onHands: (hands, result) => handleGestureHands(hands, result),
+    onState: (info) => {
+      renderGestureUi(info);
+      if (info.state === 'active' && app.lastFps > 0) controller.setRenderFps(app.lastFps);
+    }
+  });
+  app.gesture = controller;
+  return controller;
+}
+
+function disableGesture() {
+  if (app.gesture) app.gesture.disable();
+  app.gestureZoomDirection = '';
+  app.gesturePausedByScene = false;
+  app.gestureSceneLabel = '';
+  app.voicePausedGesture = false;
+  if (app.feedback) app.feedback.clear();
+  renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
+}
+
+function disposeGesture() {
+  if (app.gesture) app.gesture.dispose();
+  app.gesture = null;
+  if (app.feedback) app.feedback.destroy();
+  app.feedback = null;
+  app.gestureZoomDirection = '';
+  app.gesturePausedByScene = false;
+  app.gestureSceneLabel = '';
+  app.voicePausedGesture = false;
+  renderGestureUi(gestureIdleInfo());
+}
+
+/* ------------------------------------------------------------- voice (V8.3.0) */
+
+function voiceErrorMessage(code, mode) {
+  switch (String(code || '')) {
+    case 'not-allowed':
+      return '麦克风未授权 · 可继续使用按钮 / 手势';
+    case 'service-not-allowed':
+      return mode === 'local'
+        ? '设备端中文语音包未就绪或未授权 · 可重试在线模式'
+        : '浏览器在线语音服务不可用或未授权';
+    case 'language-not-supported':
+      return '当前浏览器不支持中文语音识别';
+    case 'network':
+      return '在线语音识别网络不可用 · 可继续使用按钮 / 手势';
+    case 'no-speech':
+      return '未检测到语音 · 麦克风已关闭';
+    case 'audio-capture':
+      return '未检测到可用麦克风';
+    case 'aborted':
+      return '已停止语音 · 不保存录音';
+    case 'local-unsupported':
+      return '当前浏览器未能启用设备端识别';
+    case 'start-failed':
+      return '语音启动失败 · 麦克风可能被占用';
+    case 'unavailable':
+      return '当前浏览器不支持语音识别 · 按钮 / 手势仍可用';
+    default:
+      return '语音识别不可用 · 可继续使用按钮 / 手势';
+  }
+}
+
+function renderVoiceUi() {
+  const btn = $('voice-btn');
+  const status = $('voice-status');
+  const panel = $('voice-consent');
+  const ui = app.voiceUi;
+  const ctrl = app.voice;
+  const state = ctrl ? ctrl.state : null;
+  const srCtor = typeof window !== 'undefined'
+    ? (window.SpeechRecognition || window.webkitSpeechRecognition)
+    : null;
+  const busyPhase = ui.phase === 'probing' || ui.phase === 'installing' || ui.phase === 'consent';
+  if (btn) {
+    const supported = ctrl ? ctrl.supported : !!srCtor;
+    btn.disabled = !supported || busyPhase || !app.engine;
+    btn.setAttribute('aria-pressed', state && state.active ? 'true' : 'false');
+    btn.textContent = state && state.active
+      ? '停止语音'
+      : state && state.starting
+        ? '取消请求…'
+      : ui.phase === 'installing'
+        ? '下载语音包…'
+        : ui.phase === 'probing'
+          ? '检查中…'
+          : '启用语音';
+  }
+  if (panel) panel.hidden = ui.phase !== 'consent';
+  if (english() && btn && status) {
+    btn.textContent = state?.active ? 'Stop listening' : state?.starting ? 'Cancel' : 'Enable voice';
+    status.textContent = !srCtor ? 'Speech recognition unavailable' : state?.active ? 'Listening for one Chinese command'
+      : state?.starting ? 'Requesting microphone access…' : ui.phase === 'probing' ? 'Checking local recognition…'
+      : ui.phase === 'installing' ? 'Downloading speech pack…' : state?.error ? 'Speech unavailable · ' + state.error
+      : 'Microphone off · One command per request';
+    return;
+  }
+  if (status) {
+    if (!ctrl) {
+      status.textContent = srCtor
+        ? '麦克风关闭 · 语音默认不启用，主动开启后仅识别单句'
+        : '当前浏览器不支持语音 · 鼠标 / 按钮 / 手势仍可用';
+    } else if (ui.phase === 'probing') {
+      status.textContent = '正在检查设备端中文语音包…';
+    } else if (ui.phase === 'installing') {
+      status.textContent = '正在下载浏览器中文语音包…';
+    } else if (ui.phase === 'consent') {
+      status.textContent = ui.consent === 'local'
+        ? '等待确认下载设备端语音包…'
+        : '等待确认在线语音识别…';
+    } else if (!state.supported) {
+      status.textContent = '当前浏览器不支持语音 · 鼠标 / 按钮 / 手势仍可用';
+    } else if (state.starting) {
+      status.textContent = '正在请求麦克风权限…';
+    } else if (state.active) {
+      const mode = state.mode === 'local' ? '设备端识别中' : '在线识别中';
+      status.textContent = mode + (app.voicePreview ? ' · ' + app.voicePreview : ' · 请说指令');
+    } else if (ui.message) {
+      status.textContent = ui.message;
+    } else if (state.error) {
+      status.textContent = voiceErrorMessage(state.error, state.mode);
+    } else {
+      status.textContent = '麦克风关闭 · 主动启用后仅识别单句，不后台监听、不保存录音';
+    }
+  }
+}
+
+function showVoiceConsent(kind, localStatus) {
+  const ui = app.voiceUi;
+  ui.phase = 'consent';
+  ui.consent = kind;
+  ui.message = '';
+  const title = $('voice-consent-title');
+  const text = $('voice-consent-text');
+  const ok = $('voice-consent-ok');
+  if (english()) {
+    const local = kind === 'local';
+    title.textContent = local ? 'Enable Chinese speech on this device?' : 'Allow online recognition once?';
+    text.textContent = local ? 'Your browser will download the Chinese speech pack and request microphone access. Audio stays on your device.'
+      : 'Your browser may send audio to its speech service. The site saves no audio or transcripts.';
+    ok.textContent = local ? 'Download and enable' : 'Allow once';
+    return;
+  }
+  if (kind === 'local') {
+    const downloading = localStatus === 'downloading';
+    if (title) title.textContent = downloading ? '等待设备端中文语音包' : '启用设备端中文识别';
+    if (text) {
+      text.textContent = downloading
+        ? '浏览器已开始下载中文语音包。继续将等待下载完成并请求麦克风权限；识别在设备端完成，本站不上传、不录制、不保存音频。'
+        : '浏览器支持设备端中文识别，但中文语音包尚未就绪。继续将由浏览器下载该语音包（大小由浏览器决定，可能需要网络）并请求麦克风权限。识别在设备端完成，本站不上传、不录制、不保存音频。';
+    }
+    if (ok) ok.textContent = downloading ? '等待并启用本地识别' : '下载并启用本地识别';
+  } else {
+    if (title) title.textContent = '允许浏览器在线语音识别？';
+    if (text) {
+      const unknown = localStatus === 'unknown';
+      text.textContent = (unknown
+        ? '未能确认当前浏览器是否有可用的设备端中文语音包。'
+        : '当前浏览器没有可用的设备端中文语音包。')
+        + '继续将调用浏览器 Web Speech API 的在线识别服务，音频可能发送至浏览器服务提供方的服务器（如 Google 或 Microsoft）进行识别。本站不录制、不保存音频，麦克风仅在本次说话期间开启。';
+    }
+    if (ok) ok.textContent = '允许在线识别';
+  }
+}
+
+function ensureVoice() {
+  if (app.voice) return app.voice;
+  app.voice = new VoiceController({
+    onState: (state, detail) => {
+      if (detail && (detail.ended || detail.stopped)) {
+        app.voicePreview = '';
+        resumeGestureAfterVoice();
+      }
+      renderVoiceUi();
+    },
+    onInterim: (text) => {
+      app.voicePreview = String(text || '').slice(0, 32);
+      renderVoiceUi();
+    },
+    onFinal: (text) => handleVoiceTranscript(text),
+    onError: (code) => {
+      app.voicePreview = '';
+      app.voiceUi.message = voiceErrorMessage(code, app.voice ? app.voice.mode : '');
+      resumeGestureAfterVoice();
+      renderVoiceUi();
+    }
+  });
+  return app.voice;
+}
+
+function resumeGestureAfterVoice() {
+  if (!app.voicePausedGesture) return;
+  app.voicePausedGesture = false;
+  if (app.gesturePausedByScene) return;
+  if (app.gesture && app.gesture.active && typeof app.gesture.resume === 'function') {
+    app.gesture.resume();
+    renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
+  }
+}
+
+function beginVoiceListening(local) {
+  const ctrl = ensureVoice();
+  app.voiceUi.phase = 'idle';
+  app.voiceUi.consent = '';
+  app.voiceUi.message = '';
+  app.voicePreview = '';
+  if (app.gesture && app.gesture.active && !app.gesturePausedByScene &&
+      typeof app.gesture.pause === 'function') {
+    if (app.gesture.pause()) {
+      app.voicePausedGesture = true;
+      renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
+    }
+  }
+  const ok = ctrl.start({ local: !!local });
+  if (!ok) {
+    resumeGestureAfterVoice();
+    app.voiceUi.message = voiceErrorMessage(ctrl.state.error || 'start-failed', ctrl.mode);
+  }
+  renderVoiceUi();
+}
+
+async function onVoiceButton() {
+  if (app.switching) return;
+  const ctrl = ensureVoice();
+  if (!ctrl.supported) {
+    app.voiceUi.message = voiceErrorMessage('unavailable', '');
+    renderVoiceUi();
+    return;
+  }
+  if (ctrl.active || ctrl.state.starting) {
+    app.voiceUi.message = '已停止语音 · 不保存录音';
+    ctrl.stop();
+    return;
+  }
+  if (app.voiceUi.phase === 'probing' || app.voiceUi.phase === 'installing') return;
+  app.voiceUi.message = '';
+  app.voiceUi.consent = '';
+  app.voicePreview = '';
+  app.voiceUi.phase = 'probing';
+  renderVoiceUi();
+  const status = await ctrl.probeLocal();
+  if (app.voice !== ctrl || document.hidden) return;
+  app.voiceUi.phase = 'idle';
+  if (status === 'available') {
+    beginVoiceListening(true);
+    return;
+  }
+  showVoiceConsent(status === 'downloadable' || status === 'downloading' ? 'local' : 'online', status);
+  renderVoiceUi();
+}
+
+function cancelVoiceConsent() {
+  const wasConsent = app.voiceUi.phase === 'consent';
+  app.voiceUi.phase = 'idle';
+  app.voiceUi.consent = '';
+  if (wasConsent) app.voiceUi.message = '已取消 · 麦克风关闭';
+  renderVoiceUi();
+}
+
+async function confirmVoiceConsent() {
+  const ctrl = ensureVoice();
+  const kind = app.voiceUi.consent;
+  if (app.voiceUi.phase !== 'consent' || !kind) return;
+  app.voiceUi.consent = '';
+  const panel = $('voice-consent');
+  if (panel) panel.hidden = true;
+  if (kind === 'local') {
+    app.voiceUi.phase = 'installing';
+    app.voiceUi.message = '';
+    renderVoiceUi();
+    const ok = await ctrl.installLocal();
+    if (app.voice !== ctrl || document.hidden) return;
+    if (!ok) {
+      app.voiceUi.phase = 'idle';
+      app.voiceUi.message = '语音包下载未完成 · 可重试或继续使用按钮 / 手势';
+      renderVoiceUi();
+      return;
+    }
+    app.voiceUi.phase = 'probing';
+    renderVoiceUi();
+    const status = await ctrl.probeLocal();
+    if (app.voice !== ctrl || document.hidden) return;
+    app.voiceUi.phase = 'idle';
+    if (status !== 'available') {
+      app.voiceUi.message = '本地语音包尚未就绪 · 可再次启用或使用按钮 / 手势';
+      renderVoiceUi();
+      return;
+    }
+    beginVoiceListening(true);
+    return;
+  }
+  beginVoiceListening(false);
+}
+
+function disposeVoice() {
+  if (app.voice) app.voice.dispose();
+  app.voice = null;
+  app.voicePreview = '';
+  app.voicePausedGesture = false;
+  app.voiceUi = { phase: 'idle', consent: '', message: '' };
+  const panel = $('voice-consent');
+  if (panel) panel.hidden = true;
+  renderVoiceUi();
+}
+
+function voiceNextCity() {
+  const api = window.HJ_CITY;
+  const list = api && typeof api.list === 'function'
+    ? api.list()
+    : (window.HJ_WEATHER && Array.isArray(window.HJ_WEATHER.CITIES) ? window.HJ_WEATHER.CITIES : []);
+  if (!list.length) return null;
+  const cur = app.city || currentCity();
+  const curId = cur && cur.id ? String(cur.id).toLowerCase() : '';
+  const idx = list.findIndex((c) => c && String(c.id).toLowerCase() === curId);
+  const next = list[(idx + 1) % list.length];
+  if (!next) return null;
+  if (api && typeof api.select === 'function') api.select(next, 'voice');
+  else if (window.HJ_WEATHER && typeof window.HJ_WEATHER.saveCity === 'function') {
+    window.HJ_WEATHER.saveCity(next);
+    window.dispatchEvent(new CustomEvent('hj:citychange', { detail: { city: next, reason: 'voice' } }));
+  }
+  return next;
+}
+
+function voiceBlocked() {
+  const st = app.engine && app.engine.sceneState ? app.engine.sceneState : null;
+  if (app.introPlaying) return '动画播放中，已忽略';
+  if (app.switching) return '页面切换中，已忽略';
+  if (st && st.transitioning) return '场景过渡中，已忽略';
+  return '';
+}
+
+function dispatchVoiceCommand(command) {
+  const id = command.id;
+  if (id === 'stopVoice') {
+    app.voiceUi.message = '识别：停止语音 · 已停止';
+    if (app.voice) app.voice.stop();
+    return { ok: true, message: '已停止' };
+  }
+  if (!app.engine) return { ok: false, message: '粒子场尚未就绪' };
+  const now = window.performance && typeof window.performance.now === 'function'
+    ? window.performance.now()
+    : Date.now();
+  if (now - app.voiceActionAt < 450) return { ok: false, message: '指令过快，已忽略' };
+  app.voiceActionAt = now;
+
+  if (id === 'replayIntro') {
+    if (app.introPlaying) return { ok: false, message: '动画播放中' };
+    if (reduceMotion) return { ok: false, message: '减少动效已开启，不重播' };
+    const ok = playIntro(true);
+    return { ok, message: ok ? '重播开场' : '当前无法重播' };
+  }
+  if (id === 'viewWeather') {
+    loadLive(true);
+    return { ok: true, message: '正在同步实时天气' };
+  }
+  if (id === 'switchCity') {
+    const next = voiceNextCity();
+    if (!next) return { ok: false, message: '没有可切换的城市' };
+    return { ok: true, message: '已切换至 ' + cityLabel(next) };
+  }
+
+  if (id === 'viewRegion') {
+    const ok = setScene('REGION');
+    return { ok, message: ok ? '进入区域' : '当前城市没有区域研究数据' };
+  }
+  const sceneCommand = id === 'returnEarth' || id === 'viewTerrain';
+  if (sceneCommand && app.mode !== 'terrain') {
+    return { ok: false, message: '大气场模式不支持场景切换' };
+  }
+  const blocked = voiceBlocked();
+  if (blocked) return { ok: false, message: blocked };
+
+  if (id === 'returnEarth' || id === 'viewTerrain') {
+    const ok = setScene(id === 'returnEarth' ? 'EARTH' : 'TERRAIN');
+    return { ok, message: ok ? (id === 'returnEarth' ? '已返回地球' : '已进入地形') : '当前无法切换场景' };
+  }
+  if (id === 'zoomIn' || id === 'zoomOut') {
+    const ok = app.engine.command('zoom', { delta: id === 'zoomIn' ? 1 : -1 });
+    return { ok, message: ok ? (id === 'zoomIn' ? '已放大' : '已缩小') : '当前无法缩放' };
+  }
+  if (id === 'rotateLeft' || id === 'rotateRight') {
+    const ok = app.engine.command('rotate', { dx: id === 'rotateLeft' ? 0.35 : -0.35, dy: 0 });
+    return { ok, message: ok ? (id === 'rotateLeft' ? '已向左旋转' : '已向右旋转') : '当前无法旋转' };
+  }
+  if (id === 'scatter' || id === 'gather') {
+    const ok = id === 'scatter'
+      ? app.engine.command('scatter', { amount: 1 })
+      : app.engine.command('gather');
+    return { ok, message: ok ? (id === 'scatter' ? '已解构粒子' : '已重聚粒子') : '当前无法操作粒子' };
+  }
+  return { ok: false, message: '暂不支持该指令' };
+}
+
+function handleVoiceTranscript(text) {
+  app.voicePreview = '';
+  const command = parseVoiceCommand(text) || localVoice(text);
+  const spoken = String(text || '').slice(0, 24);
+  if (!command) {
+    app.voiceUi.message = '识别：' + spoken + ' · 暂不支持，未执行';
+    renderVoiceUi();
+    return false;
+  }
+  const result = dispatchVoiceCommand(command);
+  app.voiceUi.message = '识别：' + spoken + ' · ' + result.message;
+  renderVoiceUi();
+  return result.ok;
+}
+
+function createApi() {
+  const get = () => app.engine;
+  return {
+    version: '8.3.0',
+    /* live getters: switching model or city swaps / mutates app state, so the
+       API must never pin a disposed engine or a stale city snapshot. */
+    get mode() { return app.mode; },
+    get city() { return app.city; },
+    get engine() { return app.engine; },
+    setWeather: (env) => get() && get().setWeather(env),
+    setPreset: (key) => setPreset(key, true),
+    setMode: (mode) => switchMode(mode, false),
+    setCity: (city) => {
+      if (!city) return false;
+      if (typeof city === 'string' && window.HJ_CITY && typeof window.HJ_CITY.select === 'function') {
+        window.HJ_CITY.select(city, 'user');
+        return true;
+      }
+      app.city = city;
+      if (get() && typeof get().setCity === 'function') get().setCity(city);
+      setText('forecast-place', cityLabel(city));
+      app.forecastDay = -1;
+      loadLive(true);
+      return true;
+    },
+    interact: (action, payload) => get() ? get().interact(action, payload) : false,
+    command: (name, payload) => get() && typeof get().command === 'function' ? get().command(name, payload) : false,
+    enterTerrain: () => setScene('TERRAIN'),
+    returnEarth: () => setScene('EARTH'),
+    toggleScene: () => get()?.command('toggleScene'),
+    /* Reserved voice bridge: transcript-level commands only, no microphone. */
+    voice: (name, payload) => get() && typeof get().command === 'function' ? get().command('voice', { command: name, payload }) : false,
+    voiceCommand: (text) => handleVoiceTranscript(text),
+    voiceState: () => (app.voice ? app.voice.state : null),
+    voiceEnable: () => onVoiceButton(),
+    voiceDisable: () => { if (app.voice) app.voice.stop(); },
+    voiceDispose: () => disposeVoice(),
+    scene: () => app.scene,
+    sceneState: () => (get() && get().sceneState ? get().sceneState : null),
+    cancelSceneTransition: () => (get() && typeof get().cancelSceneTransition === 'function' ? get().cancelSceneTransition() : false),
+    skipSceneTransition: () => (get() && typeof get().skipSceneTransition === 'function' ? get().skipSceneTransition() : false),
+    rotate: (dx, dy) => get() && get().rotate(dx, dy),
+    zoom: (delta) => get() && get().zoom(delta),
+    disturb: (x, y, strength) => get() && get().disturb(x, y, strength),
+    scatter: (amount) => get() && get().scatter(amount),
+    gather: () => get() && get().gather(),
+    gesture: (active) => get() ? get().setGestureActive(active) : false,
+    gestureEnable: () => ensureGesture().enable(),
+    gestureDisable: () => disableGesture(),
+    gestureState: () => (app.gesture ? app.gesture.getState() : null),
+    gestureView: () => app.gestureView,
+    setGestureView: (view) => setGestureView(view),
+    replayIntro: () => playIntro(true),
+    skipIntro: () => skipIntro(),
+    introState: () => (app.intro ? app.intro.state : { playing: false, progress: 0, reason: '', seen: false }),
+    dispose: () => { if (get()) get().dispose(); }
+  };
+}
+
+function setGestureView(view) {
+  app.gestureView = normalizeGestureView(view);
+  if (app.feedback) app.feedback.setMode(app.gestureView);
+  renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
+  return app.gestureView;
+}
+
+function setHudOpen(open) {
+  const on = !!open;
+  document.documentElement.setAttribute('data-hud', on ? 'on' : 'off');
+  const hud = $('pl-hud');
+  if (hud) hud.hidden = !on;
+  const toggle = $('hud-toggle');
+  if (toggle) {
+    toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+    toggle.setAttribute('aria-label', on ? '关闭遥测与设置' : '打开遥测与设置');
+  }
+  setText('hud-label', on ? 'HUD ON' : 'HUD');
+}
+
+async function switchMode(mode, updateUrl) {
+  if (!app.engine || app.switching || mode === app.mode || !MODE_COPY[mode]) return;
+  app.switching = true;
+  disposeVoice();
+  enableControls(false);
+  if (app.intro) {
+    if (app.intro.playing) skipIntro();
+    app.intro.dispose();
+    app.intro = null;
+  }
+  app.introPlaying = false;
+  setIntroUi(false, false);
+  /* Camera, worker and recognizer belong to the old session: stop them before
+     the engine that receives the gesture commands is disposed. */
+  if (app.gesture) {
+    app.gesture.disable();
+    renderGestureUi(gestureIdleInfo());
+  }
+  const count = app.engine.state.count;
+  const old = app.engine;
+  const oldMode = app.mode;
+  const oldCanvas = $('field-canvas');
+  let mount = null;
+  let next = null;
+  try {
+    /* Keep the old engine/canvas alive until the replacement is ready. The
+       disposed engine's WebGL context is force-lost and can never be reused. */
+    if (typeof old.pause === 'function') old.pause();
+    const fresh = document.createElement('canvas');
+    fresh.className = oldCanvas.className;
+    const aria = oldCanvas.getAttribute('aria-label');
+    if (aria) fresh.setAttribute('aria-label', aria);
+    mount = mountFreshCanvas(oldCanvas, fresh);
+    app.mode = mode;
+    app.engine = null;
+    applyModeCopy(mode);
+    setModeButtons();
+    await startEngine(count, fresh);
+    next = app.engine;
+    if (!next) throw new Error('ENGINE_NOT_READY');
+    mount.commit();
+    mount = null;
+    try { old.dispose(); } catch (err) { /* best effort */ }
+    if (updateUrl && window.history && window.history.replaceState) {
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('mode', mode);
+        window.history.replaceState(null, '', u);
+      } catch (err) { /* ignore */ }
+    }
+  } catch (err) {
+    if (next) {
+      try { next.dispose(); } catch (disposeError) { /* best effort */ }
+    }
+    if (mount) mount.restore();
+    app.engine = old;
+    app.mode = oldMode;
+    applyModeCopy(oldMode);
+    setModeButtons();
+    if (typeof old.resume === 'function') {
+      try { old.resume(); } catch (resumeError) { /* best effort */ }
+    }
+    const detail = err && err.message ? err.message : 'unknown';
+    setText('tier-note', '切换失败，已恢复 ' + (oldMode === 'terrain' ? 'TERRAIN' : 'ATMOSPHERE') + ' · ' + detail);
+    if (window.console && console.warn) console.warn('[particle-lab] model switch failed:', err);
+  } finally {
+    app.switching = false;
+    if (app.mode === 'terrain' && !reduceMotion) setIntroUi(false, true);
+    renderSceneUi();
+    if (app.engine) enableControls(true);
+  }
+}
+
+async function startEngine(count, canvas) {
+  canvas = canvas || $('field-canvas');
+  const engine = new ParticleEngine(canvas, engineOptions());
+  app.engine = engine;
+  try {
+    await engine.init();
+    if (count && engine.state.count !== count) engine.setCount(count);
+    app.lastCount = engine.state.count;
+    window.__particleLab = createApi();
+    if (app.ready) enableControls(true);
+    syncTierButtons(engine.state.count);
+    renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
+    renderVoiceUi();
+  } catch (err) {
+    /* A failed replacement must not leave a half-built engine or its detached
+       canvas behind; the caller restores the previous engine/canvas. */
+    try { engine.dispose(); } catch (disposeError) { /* best effort */ }
+    if (app.engine === engine) app.engine = null;
+    throw err;
+  }
+}
+
 function bindControls() {
+  for (const b of document.querySelectorAll('[data-form]')) {
+    b.addEventListener('click', () => {
+      if (app.switching || !app.engine?.setAtmosForm(b.dataset.form)) return;
+      app.form = b.dataset.form;
+      applyModeCopy(app.mode);
+      const url = new URL(window.location.href);
+      url.searchParams.set('form', app.form);
+      window.history.replaceState(window.history.state, '', url);
+    });
+  }
   const weatherButtons = document.querySelectorAll('[data-weather]');
   for (let i = 0; i < weatherButtons.length; i += 1) {
     weatherButtons[i].addEventListener('click', () => {
@@ -221,12 +1400,20 @@ function bindControls() {
       if (!app.engine) return;
       const n = Number(tierButtons[i].getAttribute('data-count'));
       app.engine.setCount(n);
+      app.lastCount = n;
       for (let j = 0; j < tierButtons.length; j += 1) {
         tierButtons[j].classList.toggle('is-active', tierButtons[j] === tierButtons[i]);
         tierButtons[j].setAttribute('aria-pressed', tierButtons[j] === tierButtons[i] ? 'true' : 'false');
       }
       setText('particles', countText(n) + ' / ' + countText(n));
-      setText('tier-note', 'TIER · ' + countText(n));
+      setText('tier-note', 'TIER · ' + tierText(n));
+    });
+  }
+
+  const modeButtons = document.querySelectorAll('button[data-lab-mode]');
+  for (let i = 0; i < modeButtons.length; i += 1) {
+    modeButtons[i].addEventListener('click', () => {
+      switchMode(modeButtons[i].getAttribute('data-lab-mode'), true);
     });
   }
 
@@ -264,17 +1451,100 @@ function bindControls() {
   const hudToggle = $('hud-toggle');
   if (hudToggle) {
     hudToggle.addEventListener('click', () => {
-      const root = document.documentElement;
-      const off = root.getAttribute('data-hud') === 'off';
-      root.setAttribute('data-hud', off ? 'on' : 'off');
-      hudToggle.setAttribute('aria-pressed', off ? 'true' : 'false');
-      setText('hud-label', off ? 'HUD ON' : 'HUD OFF');
+      setHudOpen(document.documentElement.getAttribute('data-hud') === 'off');
     });
+  }
+  const hudClose = $('hud-close');
+  if (hudClose) hudClose.addEventListener('click', () => setHudOpen(false));
+  setHudOpen(false);
+
+  const gestureBtn = $('gesture-btn');
+  const previewToggle = $('gesture-preview-toggle');
+  const voiceBtn = $('voice-btn');
+  const voiceConsentOk = $('voice-consent-ok');
+  const voiceConsentCancel = $('voice-consent-cancel');
+  const introSkip = $('intro-skip');
+  const introReplay = $('intro-replay');
+  const sceneButtons = document.querySelectorAll('[data-scene-target]');
+  for (let i = 0; i < sceneButtons.length; i += 1) {
+    sceneButtons[i].addEventListener('click', () => {
+      setScene(sceneButtons[i].getAttribute('data-scene-target'));
+    });
+  }
+  if (introSkip) introSkip.addEventListener('click', () => skipIntro());
+  if (introReplay) introReplay.addEventListener('click', () => playIntro(true));
+  if (gestureBtn) {
+    gestureBtn.addEventListener('click', () => {
+      if (!app.engine || app.introPlaying) return;
+      const controller = ensureGesture();
+      if (controller.active || controller.busy) {
+        controller.disable();
+        return;
+      }
+      controller.enable().then((ok) => {
+        if (!ok && app.engine) renderGestureUi(controller.getState());
+      });
+    });
+  }
+  if (previewToggle) {
+    previewToggle.addEventListener('click', () => {
+      setGestureView(nextGestureView(app.gestureView));
+    });
+  }
+  if (voiceBtn) voiceBtn.addEventListener('click', () => { onVoiceButton(); });
+  if (voiceConsentOk) voiceConsentOk.addEventListener('click', () => { confirmVoiceConsent(); });
+  if (voiceConsentCancel) voiceConsentCancel.addEventListener('click', cancelVoiceConsent);
+  renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
+  renderVoiceUi();
+
+  /* Leaving the page / tab (or switching page) must never leave the camera
+     track or the inference worker alive. */
+  window.addEventListener('pagehide', disposeGesture);
+  window.addEventListener('pagehide', disposeVoice);
+  window.addEventListener('pagehide', (event) => {
+    app.intro?.pageHide(event.persisted);
+    if (!event.persisted) app.intro = null;
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      setIntroUi(false, app.mode === 'terrain' && !reduceMotion);
+      renderSceneUi();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    disposeGesture();
+    disposeVoice();
+  });
+  if (window.matchMedia) {
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onMotion = (event) => {
+      reduceMotion = event.matches;
+      if (reduceMotion && app.intro?.playing) skipIntro();
+      setIntroUi(false, app.mode === 'terrain' && !reduceMotion);
+    };
+    if (typeof motionQuery.addEventListener === 'function') {
+      motionQuery.addEventListener('change', onMotion);
+    }
   }
 
   const onKey = (e) => {
     const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
-    if (tag === 'input' || tag === 'textarea') return;
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (app.introPlaying) {
+      if (e.code === 'Escape') skipIntro();
+      return;
+    }
+    if (app.mode === 'terrain' && !e.repeat && ['KeyE', 'KeyR', 'KeyT'].includes(e.code)) {
+      setScene(e.code === 'KeyE' ? 'EARTH' : e.code === 'KeyR' ? 'REGION' : 'TERRAIN');
+      return;
+    }
+    if (app.mode === 'terrain' && !e.repeat && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) {
+      e.preventDefault();
+      app.engine?.interact(e.code === 'ArrowUp' ? 'sceneNext' : 'scenePrev');
+      return;
+    }
     if (e.code === 'Digit1') setPreset('clear', true);
     else if (e.code === 'Digit2') setPreset('clouds', true);
     else if (e.code === 'Digit3') setPreset('rain', true);
@@ -282,14 +1552,9 @@ function bindControls() {
     else if (e.code === 'Digit5') setPreset('storm', true);
     else if (e.code === 'Digit6') setPreset('fog', true);
     else if (e.code === 'KeyL') loadLive(true);
+    else if (e.code === 'KeyM') switchMode(app.mode === 'terrain' ? 'atmosphere' : 'terrain', true);
     else if (e.code === 'KeyD') {
-      const root = document.documentElement;
-      const off = root.getAttribute('data-hud') === 'off';
-      root.setAttribute('data-hud', off ? 'on' : 'off');
-      if (hudToggle) {
-        hudToggle.setAttribute('aria-pressed', off ? 'true' : 'false');
-        setText('hud-label', off ? 'HUD ON' : 'HUD OFF');
-      }
+      setHudOpen(document.documentElement.getAttribute('data-hud') === 'off');
     }
     else if (e.code === 'Escape' && app.engine) app.engine.holdEnd();
     else if (e.code === 'Space' && e.target !== hold && !e.repeat && app.engine) {
@@ -315,8 +1580,22 @@ function bindControls() {
 async function boot() {
   const canvas = $('field-canvas');
   const initial = presetWeather('clouds');
-  paintWeather(initial, 'PREVIEW · 连续过渡');
+  app.city = currentCity();
+  applyModeCopy(app.mode);
+  setModeButtons();
+  paintWeather(initial, 'SIMULATED · 用户选择的模拟天气');
   setActiveWeather('clouds');
+  setText('forecast-place', cityLabel(app.city));
+  document.addEventListener('hj:citychange', onCityChange);
+  window.addEventListener('hj:langchange', () => {
+    applyModeCopy(app.mode);
+    paintWeather(app.lastEnv || initial, $('wx-source').textContent);
+    setText('forecast-place', cityLabel(app.city));
+    renderGestureUi(app.gesture?.getState() || gestureIdleInfo());
+    renderVoiceUi();
+    if (app.voiceUi.phase === 'consent') showVoiceConsent(app.voiceUi.consent, app.voice?.state.localStatus);
+    if (app.forecast.length) renderForecast(app.forecast);
+  });
 
   if (!window.WebGL2RenderingContext) {
     showFallback('此浏览器没有 WebGL2。粒子雕塑需要硬件 WebGL2 画布。');
@@ -324,31 +1603,25 @@ async function boot() {
   }
 
   try {
-    app.engine = new ParticleEngine(canvas, {
-      reduced: reduceMotion,
-      weather: initial,
-      onStatus: (s) => {
-        if (s.state === 'ready') onReady(s);
-        if (s.state === 'lost') showFallback('WebGL 上下文已丢失。刷新页面重建粒子场。');
-      },
-      onStats,
-      onMode,
-      onWeather,
-      onTier: (t) => setText('tier-note', 'TIER · ' + countText(t.count))
-    });
-    await app.engine.init();
-    window.__particleLab = {
-      version: '4.9b',
-      engine: app.engine,
-      setWeather: (env) => app.engine.setWeather(env),
-      setPreset: (key) => setPreset(key, true),
-      dispose: () => app.engine.dispose()
-    };
+    researchButton($('scene-switch'), false);
+    await startEngine(null);
     bindControls();
+    renderSceneUi();
+    if (app.mode === 'terrain' && !reduceMotion) {
+      /* Let the loader fade first so the first act is not hidden behind it. */
+      const owner = app.engine;
+      setTimeout(() => {
+        if (document.hidden || owner !== app.engine || app.introPlaying || app.sceneTransitioning || app.scene !== 'TERRAIN') return;
+        if (!playIntro(false)) setIntroUi(false, !!app.engine && !reduceMotion);
+      }, 700);
+    } else {
+      setIntroUi(false, false);
+    }
 
     /* Live weather is a quiet enrichment: the preview shape is already
        complete, so a blocked network never leaves the piece blank. */
-    setTimeout(() => loadLive(false), 450);
+    if (previewWx) setPreset(previewWx, true);
+    else setTimeout(() => { if (!app.liveSeq) loadLive(false); }, 450);
   } catch (err) {
     if (app.engine) {
       try { app.engine.dispose(); } catch (disposeError) { /* best effort */ }

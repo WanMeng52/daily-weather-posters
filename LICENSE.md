@@ -67,7 +67,18 @@ SOFTWARE.
 ## 3. 第三方资产
 
 - 字体：页面仅声明 `font-family` 栈（Inter / DIN / Helvetica Neue），**不内嵌任何字体文件**。商业使用前请在本地取得对应字体授权。
-- 天气数据：Open-Meteo（CC BY 4.0），页面标注 `DATA: OPEN-METEO`。
+- 天气数据：Open-Meteo（CC BY 4.0），页面标注 `DATA: OPEN-METEO`。城市搜索与反向地理编码还可能访问 Open-Meteo Geocoding 与 BigDataCloud 在线服务；这些是运行时在线服务，不随仓库分发，使用受各自服务条款约束。
+
+| 资源 | 版本 / 范围 | 来源 | 许可证 / 授权 | 存储与发布条件 |
+|---|---|---|---|---|
+| Three.js | 0.160.1 | `cdn.jsdelivr.net/npm/three@0.160.1`，`unpkg.com`、`esm.sh` 为运行时回退 | MIT | 运行时代码，不随仓库分发 |
+| Swup | 4.8.2 | `github.com/swup/swup` | MIT | 本地 `vendor/swup/`，许可全文随附 |
+| MediaPipe Tasks Vision + Hand Landmarker | 0.10.14 / float16 bundle 1 | Google MediaPipe `storage.googleapis.com` | Apache License 2.0 | 本地 `vendor/mediapipe/`，来源与 SHA-256 见 `vendor/mediapipe/SOURCES.md` |
+
+| Unsplash 摄影底图 | 见 `assets/materials/catalog.json` | Unsplash | Unsplash License | 已固化在仓库素材板，仅作混合处理与海报素材 |
+| Scott Buckley 环境音乐 | 3 首（见 `scripts/ambience.js`） | `scottbuckley.com.au` | CC-BY 4.0 | 页面与播放器保留作者及许可署名 |
+
+上述外部资源均为静态站点既有依赖或数据来源；V8.1.1 未新增付费 API、卫星影像、GIS 服务或大型后处理库。九个省级轮廓仅保留于本地研究环境，不随公开资源分发，不宣称测绘精度；公开部署与地图使用仍须人工完成合规确认。
 
 ---
 
