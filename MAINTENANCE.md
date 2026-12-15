@@ -33,6 +33,17 @@
 - 发布前检查：本地 `git status` 应只包含本次变更；运行相关静态测试；确认页面资源版本号已同步提升。
 - 本次治理后遵循：显式暂存相关文件，提交信息 `chore(final): stabilize HJ.FORM for long-term operation`，不推送直到人工确认。
 
+## V8.3.4 设计恢复记录（2026-12-15）
+
+- 基线：公开候选 `4167ae2`（V8.3.3，`origin/main`）；本轮从该提交新建发布分支 `release/v8.3.4`，提交 `729c3c3`，不携带本地研究历史。
+- 粒子实验室：保留 `particle-lab.html` 的独立页面、返回主站链接、HUD、EARTH/TERRAIN/HELIX/LIQUID/ATMOSPHERIC 切换与 `canvas-lifecycle.js` 的新画布挂载流程；核查未发现新增的 `alpha` 空引用或生命周期回归，未改动 `page.js` 的引擎切换逻辑（仅提升缓存版本与标题版本）。
+- 主页入口：强化 `index.html#filter-sec` 内现有的独立实验室入口卡片（`#particle-lab`），更新中英文 kicker/说明/CTA，增大标题、荧光黄绿左边线与独立按钮；封面 ENTER 仍只进入主页原布局。
+- 封面统一：`styles/cover.css` 末尾对齐主页品牌与导航——品牌标识 32px、站点字标 14px、导航 12px 字号与间距、荧光黄绿选中点与下划线；操作按钮改为 48px 高、11px 等宽字与荧光黄绿细线。保留 EARTH 默认、TERRAIN 次级与暗场构图，不改主页气象背景及排版。
+- 地球体积：`scripts/particle-lab/terrain-shaders.js` 仅调整 EARTH 分支常量与中间调/边缘光系数（海洋 0.23→0.28、陆地 0.72→0.80、上限 0.85→0.92，点径与边缘提亮同步小幅提升），TERRAIN 路径未改。
+- 资源与版本：V8.3.4；更新引用缓存号至 `8304`（`index.html`、`particle-lab.html`、`boot.js`、`cover.js`、`page.js`、`engine.js`）。`styles/particle-lab.css` 未变，继续沿用现有引用。
+- 保护项：未提交的 `marketing/daily_post.txt`、`scripts/ai_team_pipeline.mjs` 未纳入提交；每日海报生成、归档、Studio 与 GitHub Actions 未改。未执行浏览器截图或视觉验收，发布后由用户在线上检阅。
+- 发布：本地自动取远端/推送因 Windows 凭据管理器 `SEC_E_NO_CREDENTIALS (0x8009030e)` 失败；发布需人工用 PowerShell 执行“拉取最新 main → 确认快进 → push origin release/v8.3.4:main”命令，仍不强推、不改写历史。未包含未确认授权的中国大陆轮廓素材，公开树继续使用抽象地球。
+
 ## 回退
 
 - 首页粒子雕塑回退：访问 `index.html?engine=v468` 可临时加载原 V4.6.8 引擎对比；无需删除 V4.9 代码。

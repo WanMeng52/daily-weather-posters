@@ -129,42 +129,44 @@ body,
   background: transparent !important;
 }
 
-/* V8.2.3 — laboratory artwork entry on the main site. */
+/* V8.3.4 — prominent particle lab entry on the main site. */
 .lab-entry {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "kicker kicker cta" "title desc cta";
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "kicker cta" "title title" "desc cta";
   align-items: center;
-  gap: 6px 22px;
-  margin: 22px 0 18px;
-  padding: 18px 20px;
-  border: 1px solid var(--line);
+  gap: 8px 28px;
+  margin: 26px 0 22px;
+  padding: clamp(20px, 2.6vw, 32px) clamp(20px, 3vw, 36px);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
+  border-left: 2px solid var(--accent);
   border-radius: 2px;
-  background: linear-gradient(120deg, rgba(201, 255, 79, .035), transparent 55%);
+  background: linear-gradient(110deg, rgba(201, 255, 79, .10), rgba(201, 255, 79, .025) 52%, transparent);
   color: inherit;
   text-decoration: none;
-  transition: border-color .25s ease, background-color .25s ease;
+  transition: border-color .25s ease, background-color .25s ease, transform .25s ease;
 }
 .lab-entry:hover,
 .lab-entry:focus-visible {
   border-color: var(--accent);
   outline: none;
-  background-color: rgba(201, 255, 79, .04);
+  background-color: rgba(201, 255, 79, .07);
+  transform: translateY(-2px);
 }
 .lab-entry__kicker {
   grid-area: kicker;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: .18em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--accent);
 }
 .lab-entry__title {
   grid-area: title;
   font-family: var(--sans);
-  font-size: clamp(24px, 3vw, 38px);
+  font-size: clamp(34px, 5vw, 64px);
   font-weight: 300;
-  line-height: .86;
+  line-height: .88;
   letter-spacing: -.04em;
   color: var(--ink);
   white-space: nowrap;
@@ -178,22 +180,29 @@ body,
 }
 .lab-entry__desc {
   grid-area: desc;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
   color: var(--muted);
 }
 .lab-entry__cta {
   grid-area: cta;
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: .14em;
+  font-size: 11px;
+  letter-spacing: .16em;
   color: var(--accent);
+  padding: 9px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
   white-space: nowrap;
+}
+.lab-entry:hover .lab-entry__cta,
+.lab-entry:focus-visible .lab-entry__cta {
+  background: var(--accent);
+  color: #070804;
 }
 @media (max-width: 700px) {
   .lab-entry {
     grid-template-columns: 1fr auto;
-    grid-template-areas: "kicker kicker" "title title" "desc cta";
-    padding: 14px 16px;
+    grid-template-areas: "kicker cta" "title title" "desc desc";
+    padding: 18px 18px;
   }
 }

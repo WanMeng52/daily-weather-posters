@@ -133,9 +133,9 @@
     field_opt_storm: { zh: "大风", en: "WIND" },
     field_opt_fog: { zh: "雾", en: "FOG" },
     field_opt_live: { zh: "实时", en: "LIVE" },
-    lab_entry_kicker: { zh: '实验室 · 空间交互作品', en: 'LAB · SPATIAL INTERACTION WORK' },
-    lab_entry_desc: { zh: '粒子地形实验室：实时天气驱动的等高线粒子场。', en: 'Particle terrain lab: a contour particle field driven by live weather.' },
-    lab_entry_cta: { zh: '进入作品 →', en: 'ENTER WORK →' },
+    lab_entry_kicker: { zh: '粒子互动实验室 · PARTICLE LAB', en: 'PARTICLE LAB · SPATIAL INTERACTION' },
+    lab_entry_desc: { zh: '实时天气驱动的粒子场：EARTH 地球、TERRAIN 地形与液态实验。', en: 'Live-weather particle fields: EARTH, TERRAIN and liquid experiments.' },
+    lab_entry_cta: { zh: '进入实验室 →', en: 'ENTER LAB →' },
     cover_eyebrow_a: { zh: 'HJ.FORM · 计算艺术与空间设计', en: 'HJ.FORM · COMPUTATIONAL ART & SPATIAL DESIGN' },
     cover_eyebrow_b: { zh: '空间 / 计算 / 影像', en: 'SPACE / COMPUTATION / IMAGE' },
 

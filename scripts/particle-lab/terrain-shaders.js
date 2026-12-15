@@ -98,13 +98,13 @@ varying float vSlant;
    (EARTH_ALPHA_LAND / 0.36) * EARTH_GAIN_LAND = ~2.31x, while ocean is lifted
    just enough to read the full sphere (0.13 alpha, 1.04 gain) and the
    land/ocean density contrast is kept. */
-const float EARTH_ALPHA_OCEAN = 0.23;
-const float EARTH_ALPHA_LAND = 0.72;
-const float EARTH_ALPHA_CAP = 0.85;
-const float EARTH_GAIN_OCEAN = 1.25;
-const float EARTH_GAIN_LAND = 1.50;
-const float EARTH_SIZE_OCEAN = 0.80;
-const float EARTH_SIZE_LAND = 1.14;
+const float EARTH_ALPHA_OCEAN = 0.28;
+const float EARTH_ALPHA_LAND = 0.80;
+const float EARTH_ALPHA_CAP = 0.92;
+const float EARTH_GAIN_OCEAN = 1.36;
+const float EARTH_GAIN_LAND = 1.64;
+const float EARTH_SIZE_OCEAN = 0.84;
+const float EARTH_SIZE_LAND = 1.20;
 const float EARTH_SIZE_CAP = 9.0;
 
 float hash31(vec3 p3) {
@@ -550,7 +550,7 @@ void main() {
     float earthSize = uSize * mix(EARTH_SIZE_OCEAN, EARTH_SIZE_LAND, land) * (0.72 + 0.42 * aSeed);
     // Raise midtone coverage on the neutral shell; keep high-density land legible.
     float midShell = 1.0 - abs(2.0 * land - 1.0);
-    earthSize *= (1.04 + 0.13 * midShell) * (1.0 + 0.08 * (1.0 - earthAssemble));
+    earthSize *= (1.05 + 0.17 * midShell) * (1.0 + 0.08 * (1.0 - earthAssemble));
     float sizeE = clamp(earthSize * uPixelRatio * (18.0 / max(2.0, depth)), 0.0, EARTH_SIZE_CAP);
     /* Limb/rim light: strongest at the silhouette, absent at the disc centre,
        giving the sphere depth without a bloom pass. */
@@ -563,9 +563,9 @@ void main() {
     earthCol *= mix(0.88, 1.0, earthFace);
     // Increase sea/land separation while keeping the neutral public shell unchanged.
     earthCol *= 1.0 + (land - 0.52) * 0.14;
-    earthCol += mix(uColorEdge, uColorCore, 0.55) * rim * (0.16 + 0.14 * land);
-    earthAlpha = min(EARTH_ALPHA_CAP, earthAlpha*(1.35-0.16*land+0.36*midShell+0.21*rim));
-    earthCol = mix(earthCol, vec3(0.94,0.97,1.0), rim*0.31);
+    earthCol += mix(uColorEdge, uColorCore, 0.55) * rim * (0.20 + 0.16 * land);
+    earthAlpha = min(EARTH_ALPHA_CAP, earthAlpha*(1.48-0.16*land+0.48*midShell+0.30*rim));
+    earthCol = mix(earthCol, vec3(0.94,0.97,1.0), rim*0.40);
     if (arc) {
       earthCol = mix(uColorEdge,uColorAccent,0.42+0.55*arcLight);
       earthAlpha = arcLight*earthFace*earthAssemble*(0.78+0.18*uWake);

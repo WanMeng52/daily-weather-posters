@@ -2443,3 +2443,50 @@ html[data-mode="light"] .v4-art__line--outline {
   #boot-screen .v4-actions { bottom: 4px; }
   #boot-screen .v4-weather-column { max-height: calc(100% - 90px); }
 }
+
+/* V8.3.4 — align cover brand, navigation and actions with the main-site chrome. */
+#boot-screen .v4-brand { gap: 10px; }
+#boot-screen .v4-brand__mark {
+  width: 32px;
+  height: 32px;
+  border-color: color-mix(in srgb, var(--v4-lime) 55%, transparent);
+  color: var(--v4-lime);
+}
+#boot-screen .v4-brand__txt { font-size: 14px; letter-spacing: .18em; }
+#boot-screen .v4-brand__dot { color: var(--v4-lime); }
+#boot-screen .v4-nav__links { gap: clamp(18px, 2.2vw, 34px); }
+#boot-screen .v4-nav__links a {
+  gap: 6px;
+  padding: 8px 0;
+  font-size: 12px;
+  letter-spacing: .12em;
+  color: rgba(242, 244, 241, .58);
+}
+#boot-screen .v4-nav__links a:hover,
+#boot-screen .v4-nav__links a:focus-visible,
+#boot-screen .v4-nav__links a.is-active { color: var(--v4-ink); }
+#boot-screen .v4-nav__links a::after { height: 1px; background: var(--v4-lime); }
+#boot-screen .v4-nav__links a.is-active::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  margin-right: 2px;
+  background: var(--v4-lime);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--v4-lime) 80%, transparent);
+}
+#boot-screen .v4-actions .v4-btn {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 11px;
+  letter-spacing: .16em;
+  border-bottom: 1px solid color-mix(in srgb, var(--v4-lime) 55%, transparent);
+}
+#boot-screen .v4-actions .v4-btn--primary { border-bottom-color: var(--v4-lime); }
+@media (max-width: 760px) {
+  #boot-screen .v4-brand__mark { width: 28px; height: 28px; }
+  #boot-screen .v4-brand__txt { font-size: 12px; letter-spacing: .14em; }
+  #boot-screen .v4-nav__links { gap: clamp(10px, 3.4vw, 18px); }
+  #boot-screen .v4-nav__links a { font-size: 10px; letter-spacing: .06em; }
+  #boot-screen .v4-nav__links a.is-active::before { width: 3px; height: 3px; }
+  #boot-screen .v4-actions .v4-btn { padding: 0 18px; }
+}

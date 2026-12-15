@@ -9,12 +9,12 @@
  */
 import { localVoice } from './scene-source.js?v=8300';
 export { researchButton } from './scene-source.js?v=8300';
-import { ParticleEngine, PARTICLE_TIERS } from './engine.js?v=8303';
+import { ParticleEngine, PARTICLE_TIERS } from './engine.js?v=8304';
 import { GestureController } from './gesture-controller.js?v=8300';
 import { GestureFeedback, resolveGestureAction } from './gesture-feedback.js?v=8300';
 import { VoiceController, parseVoiceCommand } from './voice-controller.js?v=8300';
 
-export const COVER_ART_VERSION = '8.3.3';
+export const COVER_ART_VERSION = '8.3.4';
 
 function sceneStateOf(engine) {
   const s = engine && engine.sceneState;
