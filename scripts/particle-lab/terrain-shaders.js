@@ -84,6 +84,7 @@ uniform vec3 uColorCore;
 uniform vec3 uColorEdge;
 uniform vec3 uColorAccent;
 uniform vec3 uColorMist;
+uniform float uDayMode;
 
 varying vec3 vColor;
 varying float vAlpha;
@@ -531,7 +532,10 @@ void main() {
   float run = pow(0.5+0.5*cos(travel+0.45*sin(0.19*uTime+5.0*aElev)),12.0)
             * isContour * (0.38+0.62*basin);
   col = mix(col,uColorEdge,0.32*basin*(1.0-0.48*relief));
-  col = mix(col,vec3(0.94,0.97,1.0),crest*relief*0.39);
+  /* Night keeps the cold-white crest. Day swaps that hard-coded white for the
+     active edge palette so crests stay deep blue/graphite on paper, never glow. */
+  vec3 crestTint = mix(vec3(0.94,0.97,1.0), uColorEdge, uDayMode);
+  col = mix(col,crestTint,crest*relief*0.39);
   col = mix(col,uColorAccent,run*0.67) + uColorCore*(0.09*run);
   alpha *= 1.04 + isContour*(0.14*relief+0.26*run+0.08*crest);
   col = min(col, vec3(1.08));
@@ -565,7 +569,8 @@ void main() {
     earthCol *= 1.0 + (land - 0.52) * 0.14;
     earthCol += mix(uColorEdge, uColorCore, 0.55) * rim * (0.20 + 0.16 * land);
     earthAlpha = min(EARTH_ALPHA_CAP, earthAlpha*(1.48-0.16*land+0.48*midShell+0.30*rim));
-    earthCol = mix(earthCol, vec3(0.94,0.97,1.0), rim*0.40);
+    vec3 rimTint = mix(vec3(0.94,0.97,1.0), uColorEdge, uDayMode);
+    earthCol = mix(earthCol, rimTint, rim*0.40);
     if (arc) {
       earthCol = mix(uColorEdge,uColorAccent,0.42+0.55*arcLight);
       earthAlpha = arcLight*earthFace*earthAssemble*(0.78+0.18*uWake);

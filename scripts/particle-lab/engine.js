@@ -33,7 +33,7 @@ import {
   sampleTerrainParticles,
   terrainVariantFor
 } from './terrain.js?v=8300';
-import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8304';
+import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8307';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -439,6 +439,7 @@ export class ParticleEngine {
       blending: THREE.AdditiveBlending,
       toneMapped: false
     });
+    if (this._dayMode) this.material.blending = THREE.NormalBlending;
 
     this._deviceDpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
     const initialCount = pickInitialCount({ mobile: this.mobile });
@@ -499,6 +500,7 @@ export class ParticleEngine {
       uWeatherMode: { value: 1 },
       uLegacyWeather: { value: 0 },
       uExit: { value: 0 },
+      uDayMode: { value: this._dayMode ? 1 : 0 },
 
       uColorCore: { value: new THREE.Color(0.88, 0.93, 0.97) },
       uColorEdge: { value: new THREE.Color(0.50, 0.57, 0.63) },
@@ -516,6 +518,7 @@ export class ParticleEngine {
       blending: THREE.AdditiveBlending,
       toneMapped: false
     });
+    if (this._dayMode) this.material.blending = THREE.NormalBlending;
 
     this._deviceDpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
     const initialCount = pickInitialCount({ mobile: this.mobile });
@@ -1033,11 +1036,17 @@ export class ParticleEngine {
      the existing material blend mode and the existing colour uniforms. */
   setDayMode(on) {
     const next = !!on;
-    if (this._dayMode === next) return;
+    const changed = this._dayMode !== next;
     this._dayMode = next;
-    if (this.material && this.THREE) {
-      this.material.blending = next ? this.THREE.NormalBlending : this.THREE.AdditiveBlending;
-      this.material.needsUpdate = true;
+    if (this.uniforms && this.uniforms.uDayMode) {
+      this.uniforms.uDayMode.value = next ? 1 : 0;
+    }
+    if (changed && this.material && this.THREE) {
+      const blending = next ? this.THREE.NormalBlending : this.THREE.AdditiveBlending;
+      if (this.material.blending !== blending) {
+        this.material.blending = blending;
+        this.material.needsUpdate = true;
+      }
     }
     this._applyDayPalette();
   }
@@ -1048,10 +1057,34 @@ export class ParticleEngine {
       const u = this.uniforms[name];
       if (u && u.value && typeof u.value.setRGB === 'function') u.value.setRGB(r, g, b);
     };
-    set('uColorCore', 0.07, 0.12, 0.19);
-    set('uColorEdge', 0.24, 0.34, 0.45);
-    set('uColorAccent', 0.06, 0.27, 0.62);
-    set('uColorMist', 0.19, 0.36, 0.56);
+    const scene = this._spatial
+      ? (this._spatial.transitioning ? this._spatial.target : this._spatial.scene)
+      : null;
+    if (this.mode === 'terrain' && scene === 'TERRAIN') {
+      /* TERRAIN keeps its contour model: deep blue ridges + steel-blue lines. */
+      set('uColorCore', 0.094, 0.247, 0.737);   /* #183FBC */
+      set('uColorEdge', 0.235, 0.384, 0.616);   /* #3C629D */
+      set('uColorAccent', 0.094, 0.247, 0.737);
+      set('uColorMist', 0.235, 0.384, 0.616);
+    } else if (this.mode === 'terrain') {
+      /* EARTH: graphite body, cold-blue weather streams. */
+      set('uColorCore', 0.125, 0.165, 0.208);   /* #202A35 */
+      set('uColorEdge', 0.141, 0.349, 0.769);   /* #2459C4 */
+      set('uColorAccent', 0.141, 0.349, 0.769);
+      set('uColorMist', 0.141, 0.349, 0.769);
+    } else {
+      /* Atmosphere forms (HELIX / LIQUID) keep graphite bodies and blue accents. */
+      set('uColorCore', 0.125, 0.165, 0.208);
+      set('uColorEdge', 0.141, 0.349, 0.769);
+      set('uColorAccent', 0.094, 0.247, 0.737);  /* #183FBC */
+      set('uColorWarm', 0.141, 0.349, 0.769);
+    }
+    /* Normal alpha blending on paper needs a slightly denser particle body;
+       this only raises opacity in day mode and never touches night mode. */
+    const opacity = this.uniforms.uOpacity;
+    if (opacity && typeof opacity.value === 'number') {
+      opacity.value = Math.min(1, Math.max(opacity.value, 0.9));
+    }
   }
 
   setPreset(name) {
@@ -1887,7 +1920,10 @@ export class ParticleEngine {
     this._updateCamera(step);
     if (this.weatherLayer && !this._weatherFailed) {
       const exitFade = this.uniforms && this.uniforms.uExit ? 1 - clamp(this.uniforms.uExit.value, 0, 1) : 1;
-      const visibility = this._weatherVisibility() * exitFade;
+      /* The dedicated cloud/rain/fog sprites are additive cold-white graphics.
+         On paper they would read as grey-white haze, so day mode keeps them off;
+         the main field still carries the weather streams in graphite/cold blue. */
+      const visibility = this._dayMode ? 0 : this._weatherVisibility() * exitFade;
       const budget = this.quality ? Math.min(1, Math.max(0.45, this.quality.count / 80000)) : 1;
       const dom = this.renderer.domElement;
       try {

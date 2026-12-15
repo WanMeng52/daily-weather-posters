@@ -6,7 +6,7 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8306';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8307';
 import { EarthIntro } from './earth-transition.js?v=8300';
 import { GestureController } from './gesture-controller.js?v=8300';
 import {
@@ -1697,6 +1697,7 @@ async function boot() {
   setText('forecast-place', cityLabel(app.city));
   document.addEventListener('hj:citychange', onCityChange);
   window.addEventListener('storage', e => {
+    if (e.key === 'hj-theme-v2' || e.key === null) syncSkinMode();
     if (e.key === window.HJ_WEATHER?.STORE_KEY) onCityChange();
     else if (e.key === window.HJ_WEATHER?.snapshotKey && app.active === 'live') loadLive(false);
   });
