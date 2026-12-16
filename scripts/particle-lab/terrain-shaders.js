@@ -43,6 +43,7 @@ attribute float aSeed;
 attribute float aSize;
 attribute vec3 aEarth;
 attribute float aEarthLand;
+attribute float aEarthCoast;
 attribute vec3 aRegion;
 attribute float aRegionKind;
 
@@ -543,6 +544,7 @@ void main() {
 
   if (uEarthProgress < 0.9999 || uEarthMode != 0) {
     float land = aEarthLand;
+    float coast = aEarthCoast;
     float terrSize = gl_PointSize;
     float terrAlpha = alpha;
     vec3 terrCol = col;
@@ -555,6 +557,7 @@ void main() {
     // Raise midtone coverage on the neutral shell; keep high-density land legible.
     float midShell = 1.0 - abs(2.0 * land - 1.0);
     earthSize *= (1.05 + 0.17 * midShell) * (1.0 + 0.08 * (1.0 - earthAssemble));
+    earthSize *= 1.0 + coast * 0.07;
     float sizeE = clamp(earthSize * uPixelRatio * (18.0 / max(2.0, depth)), 0.0, EARTH_SIZE_CAP);
     /* Limb/rim light: strongest at the silhouette, absent at the disc centre,
        giving the sphere depth without a bloom pass. */
@@ -568,9 +571,12 @@ void main() {
     // Increase sea/land separation while keeping the neutral public shell unchanged.
     earthCol *= 1.0 + (land - 0.52) * 0.14;
     earthCol += mix(uColorEdge, uColorCore, 0.55) * rim * (0.20 + 0.16 * land);
-    earthAlpha = min(EARTH_ALPHA_CAP, earthAlpha*(1.48-0.16*land+0.48*midShell+0.30*rim));
+    earthAlpha = min(EARTH_ALPHA_CAP, earthAlpha*(1.48-0.16*land+0.48*midShell+0.30*rim+0.14*coast));
     vec3 rimTint = mix(vec3(0.94,0.97,1.0), uColorEdge, uDayMode);
     earthCol = mix(earthCol, rimTint, rim*0.40);
+    /* Coastline layer: a restrained bright seam on the land/ocean boundary. */
+    vec3 coastTint = mix(vec3(0.94,0.97,1.0), uColorEdge, uDayMode);
+    earthCol = mix(earthCol, coastTint, coast * 0.24);
     if (arc) {
       earthCol = mix(uColorEdge,uColorAccent,0.42+0.55*arcLight);
       earthAlpha = arcLight*earthFace*earthAssemble*(0.78+0.18*uWake);

@@ -6,7 +6,7 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8307';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8310';
 import { EarthIntro } from './earth-transition.js?v=8300';
 import {
   GestureFeedback,
@@ -20,7 +20,7 @@ import {
   wxOf,
   qualityLabel
 } from './field.js?v=8300';
-import { localVoice, researchButton } from './scene-source.js?v=8300';
+import { localVoice, researchButton } from './scene-source.js?v=8310';
 import { mountFreshCanvas } from './canvas-lifecycle.js?v=8300';
 
 const $ = (id) => document.getElementById(id);

@@ -33,11 +33,11 @@ import {
   sampleTerrainParticles,
   terrainVariantFor
 } from './terrain.js?v=8300';
-import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8307';
+import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8310';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
-} from './scene-source.js?v=8300';
+} from './scene-source.js?v=8310';
 import {
   EARTH_FRAME_FILL,
   SCENE_TRANSITION_MS,
@@ -593,6 +593,7 @@ export class ParticleEngine {
     const earth = sampleEarth(count);
     data.earth = earth.dirs;
     data.earthLand = earth.land;
+    data.earthCoast = earth.coast;
     const region = this.hasRegion ? sampleRegion(count, this._region) : null;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(data.position, 3));
@@ -605,6 +606,7 @@ export class ParticleEngine {
     g.setAttribute('aSize', new THREE.BufferAttribute(data.aSize, 1));
     g.setAttribute('aEarth', new THREE.BufferAttribute(earth.dirs, 3));
     g.setAttribute('aEarthLand', new THREE.BufferAttribute(earth.land, 1));
+    g.setAttribute('aEarthCoast', new THREE.BufferAttribute(earth.coast, 1));
     if (region) {
       g.setAttribute('aRegion', new THREE.BufferAttribute(region.position, 3));
       g.setAttribute('aRegionKind', new THREE.BufferAttribute(region.kind, 1));
