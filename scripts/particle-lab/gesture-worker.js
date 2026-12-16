@@ -12,7 +12,7 @@
  *   { type:'dispose' }
  * Worker -> main:
  *   { type:'ready', delegate }
- *   { type:'result', hands: [[{x,y},...21], ...], ts }
+ *   { type:'result', hands: [[{x,y},...21], ...], scores: [0..1], ts }
  *   { type:'error', message }
  */
 
@@ -21,20 +21,33 @@ let busy = false;
 let disposed = false;
 let delegateUsed = 'GPU';
 
+/* Reuse the per-hand landmark cells across frames. postMessage structured-
+   clones them, so the worker can safely keep writing into the same objects. */
+const handCells = [];
+
 function compactHands(result) {
   const hands = [];
+  const scores = [];
   const lists = (result && result.landmarks) || [];
+  const handed = (result && result.handedness) || [];
   for (let h = 0; h < lists.length && hands.length < 2; h += 1) {
     const src = lists[h];
     if (!src || src.length < 21) continue;
-    const out = new Array(21);
+    const slot = hands.length;
+    let out = handCells[slot];
+    if (!out) {
+      out = handCells[slot] = new Array(21);
+      for (let i = 0; i < 21; i += 1) out[i] = { x: 0, y: 0 };
+    }
     for (let i = 0; i < 21; i += 1) {
-      const p = src[i];
-      out[i] = { x: p.x, y: p.y };
+      out[i].x = src[i].x;
+      out[i].y = src[i].y;
     }
     hands.push(out);
+    const entry = handed[h] && handed[h][0];
+    scores.push(entry && Number.isFinite(entry.score) ? entry.score : 1);
   }
-  return hands;
+  return { hands, scores };
 }
 
 async function createLandmarker(msg) {
@@ -47,8 +60,8 @@ async function createLandmarker(msg) {
     },
     runningMode: 'VIDEO',
     numHands: Math.max(1, Math.min(2, msg.numHands || 2)),
-    minHandDetectionConfidence: 0.55,
-    minHandPresenceConfidence: 0.55,
+    minHandDetectionConfidence: 0.5,
+    minHandPresenceConfidence: 0.5,
     minTrackingConfidence: 0.5
   });
   try {
@@ -114,7 +127,8 @@ self.addEventListener('message', (event) => {
         } catch (err) {
           /* best effort */
         }
-        self.postMessage({ type: 'result', hands: compactHands(result), ts: msg.ts });
+        const compact = compactHands(result);
+        self.postMessage({ type: 'result', hands: compact.hands, scores: compact.scores, ts: msg.ts });
       };
       /* In a worker there is no main-thread event loop to yield to: the
          synchronous return form is the compatible path in 0.10.14. */

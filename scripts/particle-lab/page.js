@@ -14,7 +14,7 @@ import {
   normalizeGestureView,
   resolveGestureAction,
   viewLabel
-} from './gesture-feedback.js?v=8300';
+} from './gesture-feedback.js?v=8314';
 import {
   normalizeWeather,
   wxOf,
@@ -114,6 +114,10 @@ const app = {
   gestureToken: 0,
   gestureBusy: false,
   feedback: null,
+  gestureUiLabel: '',
+  gestureUiCount: -1,
+  gestureFeedbackAt: 0,
+  gestureDiagAt: -Infinity,
   gestureView: 'particles',
   gestureZoomDirection: '',
   scene: COVER ? 'EARTH' : 'TERRAIN',
@@ -294,7 +298,6 @@ function onReady(info) {
 
 function onStats(s) {
   app.lastFps = s.fps;
-  if (app.gesture && app.gesture.active) app.gesture.setRenderFps(s.fps);
   setText('fps', fmt(s.fps, 0));
   setText('frame', fmt(s.frameMs, 1));
   setText('particles', countText(s.active) + ' / ' + countText(s.count));
@@ -305,6 +308,7 @@ function onStats(s) {
   setText('fps-mini', fmt(s.fps, 0));
   const canvas = $('field-canvas');
   if (canvas) setText('res', canvas.width + '×' + canvas.height);
+  updateGestureDiag();
 }
 
 function onMode(mode) {
@@ -682,8 +686,13 @@ function gestureIdleInfo() {
   return {
     state: 'idle',
     backend: '',
-    hz: 18,
+    hz: 24,
     hands: 0,
+    detected: 0,
+    confidence: 0,
+    inferMs: 0,
+    holding: false,
+    delegate: '',
     pose: 'none',
     mode: 'idle',
     active: false,
@@ -701,8 +710,10 @@ function gestureStatusText(info) {
     case 'loading':
       return '加载本地手势模型…';
     case 'active': {
-      const hand = info.hands > 0 ? info.hands + ' 手 · ' + (poseText[info.pose] || '—') : '未见手';
-      return '识别中 · ' + hand;
+      if (info.holding) return '识别保持 · 手部短暂丢失';
+      if (info.detected > 0 && info.hands === 0) return '检测到手部 · 等待稳定识别';
+      if (info.hands > 0) return '识别中 · ' + info.hands + ' 手 · ' + (poseText[info.pose] || '—');
+      return '未识别 · 请将手掌置于画面';
     }
     case 'denied':
       return '摄像头未授权 · 鼠标 / 触屏 / 键盘仍可用';
@@ -714,6 +725,44 @@ function gestureStatusText(info) {
       return '手势不可用 · 鼠标 / 触屏 / 键盘仍可用';
     default:
       return '摄像头关闭 · 仅本地识别';
+  }
+}
+
+const POSE_DIAG = { open: '张开', fist: '握拳', two: '双手', transition: '过渡', none: '未识别' };
+const POSE_DIAG_EN = { open: 'open', fist: 'fist', two: 'two hands', transition: 'transition', none: 'no pose' };
+
+function gestureDiagText(info, en) {
+  const hz = Math.round(info.hz || 0);
+  const infer = info.inferMs > 0 ? info.inferMs.toFixed(1) + 'ms' : '—';
+  const conf = info.confidence > 0 ? info.confidence.toFixed(2) : '—';
+  const pose = (en ? POSE_DIAG_EN[info.pose] : POSE_DIAG[info.pose]) || info.pose || (en ? 'none' : '未识别');
+  const detected = info.detected || 0;
+  const lost = info.holding
+    ? (en ? 'dropout hold' : '丢帧保持')
+    : detected === 0
+      ? (en ? 'no hands' : '未识别')
+      : info.hands === 0
+        ? (en ? 'filtered' : '置信过滤')
+        : (en ? 'tracking' : '连续');
+  const fps = Math.round(app.lastFps || 0);
+  return en
+    ? 'TRACK ' + hz + 'Hz · INFER ' + infer + ' · CONF ' + conf + ' · POSE ' + pose
+      + ' · HANDS ' + detected + ' · ' + lost + ' · FPS ' + fps
+    : '识别 ' + hz + 'Hz · 推理 ' + infer + ' · 置信 ' + conf + ' · 手势 ' + pose
+      + ' · 手数 ' + detected + ' · ' + lost + ' · 渲染 ' + fps + 'FPS';
+}
+
+/* Lightweight diagnostics go to the console only (never a new visible UI),
+   at most once per 1.5s. Only readings that actually exist are shown; nothing
+   is fabricated when a field is unavailable. */
+function updateGestureDiag() {
+  const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+  if (now - app.gestureDiagAt < 1500) return;
+  app.gestureDiagAt = now;
+  const info = app.gesture ? app.gesture.getState() : gestureIdleInfo();
+  if (!info.active) return;
+  if (window.console && typeof console.debug === 'function') {
+    console.debug('[HJ.FORM gesture] ' + gestureDiagText(info, english()));
   }
 }
 
@@ -735,8 +784,12 @@ function renderGestureUi(info) {
   if (status) status.textContent = gestureStatusText(info);
   if (english() && btn && status) {
     btn.textContent = info.active ? 'Stop gestures' : 'Enable gestures';
-    status.textContent = info.active ? 'On-device tracking · ' + info.hands : info.busy ? 'Starting camera…'
-      : info.state === 'idle' ? 'Camera off · On device only' : 'Camera · ' + info.state;
+    status.textContent = info.active
+      ? (info.holding ? 'Hands briefly lost · holding'
+        : info.detected > 0 && info.hands === 0 ? 'Hand detected · stabilizing'
+          : info.hands > 0 ? 'On-device tracking · ' + info.hands + ' hand' : 'Not recognized · show your hand')
+      : info.busy ? 'Starting camera…'
+        : info.state === 'idle' ? 'Camera off · On device only' : 'Camera · ' + info.state;
   }
   const view = normalizeGestureView(app.gestureView);
   if (preview) {
@@ -757,6 +810,9 @@ function renderGestureUi(info) {
   if (!info.active || !info.hasStream) {
     setText('gesture-action', '等待识别');
     setText('gesture-hands', '0 手追踪');
+    app.gestureUiLabel = '';
+    app.gestureUiCount = -1;
+    app.gestureFeedbackAt = 0;
   }
 }
 
@@ -774,25 +830,35 @@ function handleGestureHands(hands, result) {
   const feedback = ensureFeedback();
   const resolved = resolveGestureAction(result, app.gestureZoomDirection, app.scene, app.engine?.hasRegion);
   app.gestureZoomDirection = result && result.mode === 'zoom' ? resolved.zoomDirection : '';
-  const action = $('gesture-action');
-  if (action) {
-    const label = result && result.paused ? (app.gestureSceneLabel || '过渡中') : resolved.label;
-    action.textContent = label;
-    action.setAttribute('data-action', label);
+  const label = result && result.paused ? (app.gestureSceneLabel || '过渡中') : resolved.label;
+  if (app.gestureUiLabel !== label) {
+    app.gestureUiLabel = label;
+    const action = $('gesture-action');
+    if (action) {
+      action.textContent = label;
+      action.setAttribute('data-action', label);
+    }
+    feedback.setAction(label);
   }
-  const count = result && Number.isFinite(result.handCount) ? result.handCount : (Array.isArray(hands) ? hands.length : 0);
-  setText('gesture-hands', count + ' 手追踪');
-  feedback.setAction(result && result.paused ? (app.gestureSceneLabel || '过渡中') : resolved.label);
+  const count = Array.isArray(hands) ? hands.length : 0;
+  if (app.gestureUiCount !== count) {
+    app.gestureUiCount = count;
+    setText('gesture-hands', count + ' 手追踪');
+  }
+  /* Paint every real recognition result; the controller already separates
+     recognition cadence from the render loop. A short visual hold in
+     GestureFeedback covers one-frame dropouts without inventing landmarks. */
   const video = $('gesture-video');
   const aspect = video && video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : 4 / 3;
   feedback.present(Array.isArray(hands) ? hands : [], { aspect });
+  updateGestureDiag();
 }
 
 let gestureModulePromise = null;
 
 function loadGestureModule() {
   if (!gestureModulePromise) {
-    gestureModulePromise = import('./gesture-controller.js?v=8300').catch((err) => {
+    gestureModulePromise = import('./gesture-controller.js?v=8314').catch((err) => {
       gestureModulePromise = null;
       throw err;
     });
@@ -820,7 +886,6 @@ function ensureGesture() {
         onHands: (hands, result) => handleGestureHands(hands, result),
         onState: (info) => {
           renderGestureUi(info);
-          if (info.state === 'active' && app.lastFps > 0) controller.setRenderFps(app.lastFps);
         }
       });
       app.gesture = controller;
@@ -1472,11 +1537,14 @@ async function switchMode(mode, updateUrl) {
   }
   app.introPlaying = false;
   setIntroUi(false, false);
-  /* Camera, worker and recognizer belong to the old session: stop them before
-     the engine that receives the gesture commands is disposed. */
-  if (app.gesture) {
-    app.gesture.disable();
-    renderGestureUi(gestureIdleInfo());
+  /* Keep the camera/recognizer session alive across the engine swap. Pausing
+     suppresses commands while the old engine is disposed and the new one is
+     still initialising; the same session resumes against the new engine. */
+  const gestureWasActive = !!(app.gesture && app.gesture.active);
+  if (gestureWasActive && app.gesture) {
+    app.gesture.pause();
+    app.gesturePausedByScene = false;
+    app.gestureSceneLabel = '';
   }
   const count = app.engine.state.count;
   const old = app.engine;
@@ -1528,6 +1596,15 @@ async function switchMode(mode, updateUrl) {
     if (window.console && console.warn) console.warn('[particle-lab] model switch failed:', err);
   } finally {
     app.switching = false;
+    if (gestureWasActive && app.gesture && app.gesture.active) {
+      if (app.engine && typeof app.engine.setGestureActive === 'function') {
+        app.engine.setGestureActive(true);
+      }
+      app.gesture.resume();
+      app.gesturePausedByScene = false;
+      app.gestureZoomDirection = '';
+    }
+    if (app.gesture) renderGestureUi(app.gesture.getState());
     if (app.mode === 'terrain' && !reduceMotion) setIntroUi(false, true);
     renderSceneUi();
     if (app.engine) enableControls(true);

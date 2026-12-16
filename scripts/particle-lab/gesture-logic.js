@@ -16,15 +16,39 @@
  */
 
 export const GESTURE_CONFIG = Object.freeze({
-  /* Discretised recognition cadence (Hz); adaptive down to minHz. */
-  baseHz: 18,
-  minHz: 8,
-  maxHz: 20,
+  /* Recognition cadence is independent from rendering. The controller
+     measures inference latency and adapts inside [minHz, maxHz]. */
+  baseHz: 24,
+  minHz: 12,
+  maxHz: 30,
 
-  /* One Euro-free exponential smoothing time constants (seconds). */
-  centerTau: 0.07,
-  featureTau: 0.09,
-  gapTau: 0.08,
+  /* Lightweight adaptive exponential smoothing time constants (seconds).
+     Static hands get the slower/stiller tau; fast motion blends towards the
+     faster tau so control stays responsive without jitter. */
+  centerTau: 0.085,
+  featureTau: 0.11,
+  gapTau: 0.12,
+  centerTauStill: 0.135,
+  centerTauFast: 0.038,
+  featureTauStill: 0.155,
+  featureTauFast: 0.055,
+  gapTauStill: 0.17,
+  gapTauFast: 0.065,
+  centerSpeedStill: 0.12,
+  centerSpeedFast: 1.0,
+  featureSpeedStill: 0.5,
+  featureSpeedFast: 2.5,
+  gapSpeedStill: 0.05,
+  gapSpeedFast: 0.45,
+
+  /* MediaPipe's handedness score is a left/right classification score, not a
+     landmark detection score. Keep only a very low sanity gate so a valid
+     near/far hand is not repeatedly discarded; pose geometry is protected by
+     the hysteresis/dwell state machine below. */
+  minConfidence: 0.1,
+  poseConfidenceMin: 0.06,
+  poseConfidenceSpan: 0.25,
+  maxCenterStep: 0.12,
 
   /* Scale-normalised finger extension ratios (tip-to-wrist / pip-to-wrist). */
   openEnter: 1.1,
@@ -35,15 +59,15 @@ export const GESTURE_CONFIG = Object.freeze({
   fistExit: 0.98,
 
   /* Dwell + cooldown prevents jitter and rapid open/fist chatter (ms). */
-  openConfirmMs: 110,
-  fistConfirmMs: 120,
-  cooldownMs: 260,
-  unknownTimeoutMs: 260,
+  openConfirmMs: 180,
+  fistConfirmMs: 200,
+  cooldownMs: 420,
+  unknownTimeoutMs: 320,
 
   /* Two-hand mode hysteresis and single-hand dropout tolerance (ms). */
-  twoHandEnterMs: 150,
-  twoHandExitMs: 240,
-  handLostMs: 160,
+  twoHandEnterMs: 180,
+  twoHandExitMs: 320,
+  handLostMs: 300,
 
   /* Hands smaller than this (wrist->middle MCP, normalised by frame height)
      are ignored: avoids noise from tiny/distant detections. */
@@ -52,30 +76,39 @@ export const GESTURE_CONFIG = Object.freeze({
   /* Open-palm scatter amount range mapped from the mean finger ratio. */
   scatterMin: 0.55,
   scatterSpan: 0.35,
-  scatterLevelEpsilon: 0.004,
+  scatterLevelEpsilon: 0.01,
 
   /* Fist emits gather once, then refreshes gently while held (ms). */
-  gatherRefreshMs: 700,
+  gatherRefreshMs: 1000,
 
   /* Single-hand rotation mapping (normalised frame units -> radians). */
-  rotateDeadzone: 0.0035,
-  rotateGain: 2.6,
-  rotateMaxStep: 0.055,
+  rotateDeadzone: 0.0045,
+  rotateGain: 2.3,
+  rotateMaxStep: 0.05,
 
   /* Two-hand pinch mapping (log gap ratio -> engine zoom delta). */
-  gapDeadzoneRel: 0.012,
-  zoomMaxStep: 0.32,
+  gapDeadzoneRel: 0.018,
+  zoomMaxStep: 0.26,
+
+  /* Distance normalisation: express two-hand spacing in palm-length units
+     (relative to a typical 640x480 palm) so moving nearer/farther does not
+     change the gesture scale. The factor is clamped for stability. */
+  referenceHandScale: 0.16,
+  gapScaleMin: 0.85,
+  gapScaleMax: 1.3,
+  rotateScaleMin: 0.7,
+  rotateScaleMax: 1.5,
 
   /* Cross-scale scene switching (V8.0bc). Ordinary two-hand zoom lives inside
      [scenePrevRelease, sceneNextRelease]; a wider sustained spread (next) or
      close pinch (prev) is required, with dwell + cooldown + release latch so
      zooming never triggers a scene change. */
-  sceneNextGapEnter: 0.86,
-  sceneNextRelease: 0.64,
-  scenePrevGapEnter: 0.14,
-  scenePrevRelease: 0.26,
-  sceneConfirmMs: 420,
-  sceneCooldownMs: 1400
+  sceneNextGapEnter: 0.88,
+  sceneNextRelease: 0.66,
+  scenePrevGapEnter: 0.12,
+  scenePrevRelease: 0.24,
+  sceneConfirmMs: 520,
+  sceneCooldownMs: 1600
 });
 
 function clamp(v, lo, hi) {
@@ -93,6 +126,16 @@ function mergeConfig(overrides) {
 function easeAlpha(dtSeconds, tau) {
   if (!(dtSeconds > 0) || !(tau > 0)) return 1;
   return 1 - Math.exp(-dtSeconds / tau);
+}
+
+function smoothStep(value) {
+  const t = clamp(value, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function adaptiveTau(still, fast, speed, stillSpeed, fastSpeed) {
+  const span = Math.max(1e-6, fastSpeed - stillSpeed);
+  return still + (fast - still) * smoothStep((speed - stillSpeed) / span);
 }
 
 /* ------------------------------------------------------------ landmarks */
@@ -165,8 +208,36 @@ export function rawPose(metrics, prev, cfg) {
   return 'unknown';
 }
 
-/* Recognition cadence from the render FPS: slow renderers are sampled at a
-   lower frequency, fast ones up to maxHz. Pure and clamped. */
+/* Confidence for the *raw* pose classification. Only used to suppress
+   borderline detections; the dwell/cooldown state machine still owns the
+   stable label. A value <= 0.2 means the landmark ratios sit within ~5% of
+   the classification threshold. */
+export function poseConfidence(metrics, label, prev, cfg) {
+  const c = cfg || GESTURE_CONFIG;
+  const fingers = metrics && metrics.fingers;
+  if (!fingers || fingers.length < 4) return 0;
+  const span = c.poseConfidenceSpan > 0 ? c.poseConfidenceSpan : 0.25;
+  let margin = 1;
+  if (label === 'open') {
+    const openTh = prev === 'open' ? c.openExit : c.openEnter;
+    const thumbTh = prev === 'open' ? c.openThumbExit : c.openThumbEnter;
+    for (let i = 0; i < 4; i += 1) {
+      margin = Math.min(margin, (fingers[i] - openTh) / span);
+    }
+    margin = Math.min(margin, (metrics.thumbRatio - thumbTh) / span);
+  } else if (label === 'fist') {
+    const fistTh = prev === 'fist' ? c.fistExit : c.fistEnter;
+    for (let i = 0; i < 4; i += 1) {
+      margin = Math.min(margin, (fistTh - fingers[i]) / span);
+    }
+  } else {
+    return 0;
+  }
+  return clamp(margin, 0, 1);
+}
+
+/* Kept for API compatibility: the controller now schedules by measured
+   inference latency instead of deriving a cadence from the render FPS. */
 export function recognitionHzFor(fps, options) {
   const c = { ...GESTURE_CONFIG, ...(options || {}) };
   const f = Number.isFinite(fps) && fps > 0 ? fps : 60;
@@ -196,6 +267,68 @@ function copyMetrics(m) {
     mean: m.mean,
     scale: m.scale
   };
+}
+
+/* Match current detections to the previous slots by centre distance. This
+   prevents the left/right slots from swapping when two hands cross. */
+function matchTwoSlots(prev, list, aspect) {
+  const d00 =
+    distance(prev[0].center, list[0].center, aspect) +
+    distance(prev[1].center, list[1].center, aspect);
+  const d01 =
+    distance(prev[0].center, list[1].center, aspect) +
+    distance(prev[1].center, list[0].center, aspect);
+  return d00 <= d01 ? [0, 1] : [1, 0];
+}
+
+function nearestSlot(prev, m, aspect) {
+  if (prev.length < 2) return 0;
+  return distance(prev[0].center, m.center, aspect) <= distance(prev[1].center, m.center, aspect) ? 0 : 1;
+}
+
+/* Mutate an existing smoothed slot in place. The per-sample centre clamp
+   stops a single noisy detection from throwing the model around. The time
+   constants adapt to motion speed: slower when still (suppresses landmark
+   jitter), faster when the hand moves (keeps control responsive). */
+function smoothInto(slot, m, dtSeconds, ax, cfg) {
+  const step = distance(m.center, slot.center, ax);
+  const centerSpeed = dtSeconds > 0 ? step / dtSeconds : 0;
+  const centerTau = adaptiveTau(
+    cfg.centerTauStill,
+    cfg.centerTauFast,
+    centerSpeed,
+    cfg.centerSpeedStill,
+    cfg.centerSpeedFast
+  );
+  let featureDelta = Math.max(
+    Math.abs(m.mean - slot.mean),
+    Math.abs(m.thumbRatio - slot.thumbRatio)
+  );
+  for (let k = 0; k < 4; k += 1) {
+    featureDelta = Math.max(featureDelta, Math.abs(m.fingers[k] - slot.fingers[k]));
+  }
+  const featureSpeed = dtSeconds > 0 ? featureDelta / dtSeconds : 0;
+  const featureTau = adaptiveTau(
+    cfg.featureTauStill,
+    cfg.featureTauFast,
+    featureSpeed,
+    cfg.featureSpeedStill,
+    cfg.featureSpeedFast
+  );
+  const centerA = easeAlpha(dtSeconds, centerTau);
+  const featureA = easeAlpha(dtSeconds, featureTau);
+  const maxStep = cfg.maxCenterStep > 0 ? cfg.maxCenterStep : 0.12;
+  const dx = clamp(m.center.x - slot.center.x, -maxStep, maxStep);
+  const dy = clamp(m.center.y - slot.center.y, -maxStep, maxStep);
+  slot.center.x += dx * centerA;
+  slot.center.y += dy * centerA;
+  slot.mean += (m.mean - slot.mean) * featureA;
+  slot.thumbRatio += (m.thumbRatio - slot.thumbRatio) * featureA;
+  slot.scale += (m.scale - slot.scale) * featureA;
+  for (let k = 0; k < 4; k += 1) {
+    slot.fingers[k] += (m.fingers[k] - slot.fingers[k]) * featureA;
+  }
+  return slot;
 }
 
 export class GestureTracker {
@@ -243,15 +376,24 @@ export class GestureTracker {
 
   _gap(smoothed, aspect) {
     if (smoothed.length < 2) return 0;
-    return distance(smoothed[0].center, smoothed[1].center, aspect);
+    const raw = distance(smoothed[0].center, smoothed[1].center, aspect);
+    const avgScale = (smoothed[0].scale + smoothed[1].scale) * 0.5;
+    if (!(avgScale > 0)) return raw;
+    const factor = clamp(
+      this.config.referenceHandScale / avgScale,
+      this.config.gapScaleMin,
+      this.config.gapScaleMax
+    );
+    return raw * factor;
   }
 
   /**
    * @param {Array<Array<{x:number,y:number}>>} rawHands up to 2 landmark lists
    * @param {number} now monotonically increasing ms timestamp
    * @param {number} aspect videoWidth / videoHeight
+   * @param {number[]} [confidence] per-detection confidence (0..1)
    */
-  update(rawHands, now, aspect) {
+  update(rawHands, now, aspect, confidence) {
     const cfg = this.config;
     const t = Number.isFinite(now) ? now : 0;
     const ax = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
@@ -259,44 +401,49 @@ export class GestureTracker {
     const emit = (action, payload) => commands.push({ action, payload: payload || {} });
 
     const dtMs = this._lastUpdate > 0 ? Math.max(0, Math.min(t - this._lastUpdate, 250)) : 16;
+    const dtSeconds = dtMs / 1000;
     this._lastUpdate = t;
 
     const list = [];
     const raw = Array.isArray(rawHands) ? rawHands : [];
+    const scores = Array.isArray(confidence) ? confidence : null;
     for (let i = 0; i < raw.length && list.length < 2; i += 1) {
       if (!isValidHand(raw[i])) continue;
+      if (scores && Number.isFinite(scores[i]) && scores[i] < cfg.minConfidence) continue;
       const m = handMetrics(raw[i], ax);
       if (m.scale < cfg.minHandScale) continue;
       list.push(m);
     }
-    /* MediaPipe may return two hands in either order; sort before smoothing
-       so the left/right slots never swap between consecutive frames. */
-    list.sort((a, b) => a.center.x - b.center.x || a.center.y - b.center.y);
     const handCount = list.length;
 
     /* --- smoothing ------------------------------------------------------ */
-    const centerA = easeAlpha(dtMs / 1000, cfg.centerTau);
-    const featureA = easeAlpha(dtMs / 1000, cfg.featureTau);
-    if (this._smoothed.length !== handCount) {
-      /* Hand set changed (0->1, 1->2, ...): re-seed from the current frame so
-         a new hand never inherits another hand's history. */
+    const prevSmoothed = this._smoothed;
+    if (handCount === 0) {
+      /* Keep the last smoothed pose during the short grace period below so a
+         masked blink does not jump the particles. */
+    } else if (prevSmoothed.length === 0) {
       this._smoothed = list.map(copyMetrics);
-    } else {
-      for (let i = 0; i < handCount; i += 1) {
-        const s = this._smoothed[i];
-        const m = list[i];
-        s.center.x += (m.center.x - s.center.x) * centerA;
-        s.center.y += (m.center.y - s.center.y) * centerA;
-        s.mean += (m.mean - s.mean) * featureA;
-        s.thumbRatio += (m.thumbRatio - s.thumbRatio) * featureA;
-        s.scale += (m.scale - s.scale) * featureA;
-        for (let k = 0; k < 4; k += 1) {
-          s.fingers[k] += (m.fingers[k] - s.fingers[k]) * featureA;
-        }
+    } else if (prevSmoothed.length === handCount) {
+      if (handCount === 1) {
+        smoothInto(prevSmoothed[0], list[0], dtSeconds, ax, cfg);
+      } else {
+        const order = matchTwoSlots(prevSmoothed, list, ax);
+        smoothInto(prevSmoothed[0], list[order[0]], dtSeconds, ax, cfg);
+        smoothInto(prevSmoothed[1], list[order[1]], dtSeconds, ax, cfg);
       }
+    } else if (prevSmoothed.length === 2 && handCount === 1) {
+      const match = nearestSlot(prevSmoothed, list[0], ax);
+      const updated = smoothInto(prevSmoothed[match], list[0], dtSeconds, ax, cfg);
+      /* During two-hand exit hysteresis the second slot remains as a ghost
+         until the remaining hand is re-seeded below. */
+      this._smoothed = this._twoActive ? [updated, prevSmoothed[1 - match]] : [updated];
+    } else if (prevSmoothed.length === 1 && handCount === 2) {
+      const match = nearestSlot(list, prevSmoothed[0], ax);
+      smoothInto(prevSmoothed[0], list[match], dtSeconds, ax, cfg);
+      this._smoothed = [prevSmoothed[0], copyMetrics(list[1 - match])];
+    } else {
+      this._smoothed = list.map(copyMetrics);
     }
-    /* Stable left/right ordering so "hand 0" never swaps mid-gesture. */
-    this._smoothed.sort((a, b) => a.center.x - b.center.x || a.center.y - b.center.y);
     const smoothed = this._smoothed;
     const centerNow = smoothed.length ? { x: smoothed[0].center.x, y: smoothed[0].center.y } : null;
 
@@ -308,6 +455,25 @@ export class GestureTracker {
 
     /* --- hand lost ------------------------------------------------------ */
     if (handCount === 0) {
+      const lostFor = t - this._lastHandsAt;
+      if (!this._handGone && lostFor < cfg.handLostMs) {
+        /* Hold the last pose/zoom/skeleton state for a brief dropout. */
+        this._prevCenter = null;
+        this._prevHandCount = 0;
+        /* Suppress the first zoom step after reacquisition so a hand that
+           moved during the dropout cannot jump the scale. */
+        this._prevGap = 0;
+        return {
+          handCount: 0,
+          pose: this.pose,
+          mode: 'idle',
+          label: 'none',
+          twoHand: this.twoHand,
+          holding: true,
+          commands
+        };
+      }
+      const wasPresent = !this._handGone;
       this._twoSince = -1;
       this._oneSince = -1;
       this._twoActive = false;
@@ -319,30 +485,24 @@ export class GestureTracker {
       this._sceneLatch = '';
       this._sceneCandidate = '';
       this._sceneCandidateSince = 0;
-      if (!this._handGone && t - this._lastHandsAt >= cfg.handLostMs) {
-        this._handGone = true;
-        this._twoActive = false;
-        this._candidate = 'none';
-        this._candidateSince = t;
-        this._label = 'none';
-        this._lastSwitch = t;
-        if (this._scatterActive || this._poseWasHand) emit('gather', {});
-        this._scatterActive = false;
-        this._scatterLevel = -1;
-        this.pose = 'none';
-        this.mode = 'idle';
-        this.label = 'none';
-        this.firstHand = null;
-        this.twoHand = false;
-      } else {
-        this.mode = 'idle';
-        this.label = 'none';
-        this.firstHand = null;
-        this.twoHand = false;
-      }
+      this._handGone = true;
+      this._smoothed = [];
+      this._candidate = 'none';
+      this._candidateSince = t;
+      this._label = 'none';
+      this._lastSwitch = t;
+      if (wasPresent && (this._scatterActive || this._poseWasHand)) emit('gather', {});
+      this._scatterActive = false;
+      this._scatterLevel = -1;
+      this._poseWasHand = false;
+      this.pose = 'none';
+      this.mode = 'idle';
+      this.label = 'none';
+      this.firstHand = null;
+      this.twoHand = false;
       return {
         handCount: 0,
-        pose: this._handGone ? 'none' : this.pose,
+        pose: 'none',
         mode: 'idle',
         label: 'none',
         twoHand: false,
@@ -389,7 +549,17 @@ export class GestureTracker {
 
       /* active two-hand: zoom is proportional to the smoothed gap change. */
       const rawGap = this._gap(smoothed, ax);
-      const gapA = easeAlpha(dtMs / 1000, cfg.gapTau);
+      const gapRate = this._smoothedGap > 0 && dtSeconds > 0
+        ? Math.abs(rawGap - this._smoothedGap) / this._smoothedGap / dtSeconds
+        : 0;
+      const gapTau = adaptiveTau(
+        cfg.gapTauStill,
+        cfg.gapTauFast,
+        gapRate,
+        cfg.gapSpeedStill,
+        cfg.gapSpeedFast
+      );
+      const gapA = easeAlpha(dtSeconds, gapTau);
       if (!this._smoothedGap) this._smoothedGap = rawGap;
       this._smoothedGap += (rawGap - this._smoothedGap) * gapA;
       /* --- cross-scale arbitration: spread -> next scene, pinch -> prev --- */
@@ -480,7 +650,10 @@ export class GestureTracker {
 
     /* --- single-hand pose: dwell + hysteresis + cooldown ---------------- */
     const s = smoothed[0];
-    const rawLabel = rawPose(s, this._label, cfg);
+    let rawLabel = rawPose(s, this._label, cfg);
+    if (rawLabel !== 'unknown' && poseConfidence(s, rawLabel, this._label, cfg) < cfg.poseConfidenceMin) {
+      rawLabel = 'unknown';
+    }
     if (rawLabel !== this._candidate) {
       this._candidate = rawLabel;
       this._candidateSince = t;
@@ -540,8 +713,17 @@ export class GestureTracker {
     /* Rotation is suppressed while a discrete pose is active so dissolve /
        gather always win the single-hand channel (fast switches never fight). */
     if (!acting && this._prevHandCount === 1 && this._prevCenter) {
-      const dx = s.center.x - this._prevCenter.x;
-      const dy = s.center.y - this._prevCenter.y;
+      /* The camera image is unmirrored while the on-screen preview is CSS
+         mirrored; flip x so rotating turns with the visible hand direction.
+         Motion is normalised by palm scale so a near/far hand turns at the
+         same angular speed for the same visible travel. */
+      const rotateScale = clamp(
+        cfg.referenceHandScale / Math.max(s.scale, 1e-4),
+        cfg.rotateScaleMin,
+        cfg.rotateScaleMax
+      );
+      const dx = -(s.center.x - this._prevCenter.x) * rotateScale;
+      const dy = (s.center.y - this._prevCenter.y) * rotateScale;
       if (Math.abs(dx) >= cfg.rotateDeadzone || Math.abs(dy) >= cfg.rotateDeadzone) {
         emit('rotate', {
           dx: clamp(dx * cfg.rotateGain, -cfg.rotateMaxStep, cfg.rotateMaxStep),

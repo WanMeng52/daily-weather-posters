@@ -9,8 +9,9 @@
  * Visibility contract:
  *   - only `particles` and `camera` modes draw;
  *   - `hidden` mode / setVisible(false) skips every draw;
- *   - frames arrive at the recognition cadence (20 Hz), so drawing is
- *     naturally limited to 20–30 FPS without an extra timer.
+ *   - frames arrive at the recognition cadence (adaptive 12–30 Hz), so drawing
+ *     needs no extra timer; a short dropout keeps the last skeleton fading
+ *     instead of making the hand vanish for one frame.
  */
 
 export const GESTURE_VIEW_MODES = Object.freeze(['particles', 'camera', 'hidden']);
@@ -94,7 +95,7 @@ export function resolveGestureAction(result, lastZoomDirection, scene, hasRegion
 
 /* Cover-fit a normalised landmark into the canvas. The canvas is mirrored by
    CSS (scaleX(-1)), so x stays unflipped here and the mirror stays exact. */
-export function mapFeedbackPoint(pt, aspect, width, height) {
+export function mapFeedbackPointInto(pt, aspect, width, height, out) {
   const a = Number.isFinite(aspect) && aspect > 0 ? aspect : 4 / 3;
   const w = width > 0 ? width : 280;
   const h = height > 0 ? height : 200;
@@ -103,7 +104,13 @@ export function mapFeedbackPoint(pt, aspect, width, height) {
   const dh = scale;
   const ox = (w - dw) / 2;
   const oy = (h - dh) / 2;
-  return { x: ox + (Number(pt && pt.x) || 0) * dw, y: oy + (Number(pt && pt.y) || 0) * dh };
+  out.x = ox + (Number(pt && pt.x) || 0) * dw;
+  out.y = oy + (Number(pt && pt.y) || 0) * dh;
+  return out;
+}
+
+export function mapFeedbackPoint(pt, aspect, width, height) {
+  return mapFeedbackPointInto(pt, aspect, width, height, { x: 0, y: 0 });
 }
 
 function palmCenter(points) {
@@ -133,6 +140,25 @@ export class GestureFeedback {
     this._lastAction = GESTURE_ACTION_LABELS.wait;
     this._cssWidth = 0;
     this._cssHeight = 0;
+    this._mapped = [];
+    this._mappedList = [];
+    this._lastHands = null;
+    this._lastSeenAt = -Infinity;
+    this._lastAspect = 4 / 3;
+    this._holdMs = 320;
+    this._needsResize = true;
+    this._lastResizeAt = 0;
+    this._resizeObserver = null;
+    if (this.canvas && typeof ResizeObserver === 'function') {
+      try {
+        this._resizeObserver = new ResizeObserver(() => {
+          this._needsResize = true;
+        });
+        this._resizeObserver.observe(this.canvas);
+      } catch (err) {
+        this._resizeObserver = null;
+      }
+    }
   }
 
   _ensureContext() {
@@ -147,7 +173,10 @@ export class GestureFeedback {
   }
 
   resize() {
-    if (!this.canvas) return;
+    if (!this.canvas) {
+      this._needsResize = false;
+      return;
+    }
     const rect = typeof this.canvas.getBoundingClientRect === 'function'
       ? this.canvas.getBoundingClientRect()
       : null;
@@ -157,6 +186,7 @@ export class GestureFeedback {
     const h = Math.max(60, Math.round(ch));
     this._w = w;
     this._h = h;
+    this._needsResize = false;
     if (this._cssWidth === w && this._cssHeight === h) return;
     this._cssWidth = w;
     this._cssHeight = h;
@@ -183,6 +213,8 @@ export class GestureFeedback {
 
   clear() {
     this._tracks = [];
+    this._lastHands = null;
+    this._lastSeenAt = -Infinity;
     const ctx = this._ensureContext();
     if (ctx && typeof ctx.clearRect === 'function') {
       ctx.clearRect(0, 0, this._w, this._h);
@@ -196,17 +228,63 @@ export class GestureFeedback {
     return 4 / 3;
   }
 
+  _mapHands(hands, aspect, w, h) {
+    const mapped = this._mappedList;
+    mapped.length = 0;
+    for (let i = 0; i < hands.length && i < 2; i += 1) {
+      const hand = hands[i];
+      if (!Array.isArray(hand) || hand.length < 21) continue;
+      const slot = mapped.length;
+      let pts = this._mapped[slot];
+      if (!pts) {
+        pts = this._mapped[slot] = new Array(21);
+        for (let k = 0; k < 21; k += 1) pts[k] = { x: 0, y: 0 };
+      }
+      for (let k = 0; k < 21; k += 1) {
+        mapFeedbackPointInto(hand[k], aspect, w, h, pts[k]);
+      }
+      mapped.push(pts);
+    }
+    return mapped;
+  }
+
+  /* Keep the last real skeleton for a brief dropout, fading it out. This is
+     only visual; tracking/pose decisions still use the real recognition
+     cadence and the tracker's own 300ms hold. */
+  _paintHeld(ctx, w, h, aspect, fade) {
+    if (!this._lastHands) return;
+    const mapped = this._mapHands(this._lastHands, this._lastAspect || aspect, w, h);
+    ctx.clearRect(0, 0, w, h);
+    if (!mapped.length) return;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+    this._drawTrails(ctx, w, h);
+    for (const pts of mapped) this._drawHand(ctx, pts, w, h);
+    if (mapped.length === 2) this._drawDistance(ctx, mapped, w, h);
+    ctx.restore();
+  }
+
   /* Draw one real recognition result. Returns true when it painted. */
   present(hands, meta) {
     if (!this.visible || this.mode === 'hidden') return false;
     const ctx = this._ensureContext();
     if (!ctx) return false;
-    this.resize();
+    const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+    if (this._needsResize || (!this._resizeObserver && now - this._lastResizeAt > 900)) {
+      this.resize();
+      this._lastResizeAt = now;
+    }
     const w = this._w;
     const h = this._h;
     const aspect = this._aspect(meta);
 
-    if (!Array.isArray(hands) || hands.length === 0) {
+    const list = Array.isArray(hands) ? hands : [];
+    if (list.length === 0) {
+      if (this.mode !== 'camera' && this._lastHands && now - this._lastSeenAt <= this._holdMs) {
+        const fade = 1 - (now - this._lastSeenAt) / this._holdMs;
+        this._paintHeld(ctx, w, h, aspect, fade);
+        return true;
+      }
       this.clear();
       return true;
     }
@@ -216,20 +294,18 @@ export class GestureFeedback {
       /* Clear camera view shows only the raw video; stale skeletons/trails are
          dropped immediately so they can never linger behind the feed. */
       this._tracks = [];
+      this._lastHands = null;
+      this._lastSeenAt = -Infinity;
       return true;
     }
-    const mapped = [];
-    for (let i = 0; i < hands.length && i < 2; i += 1) {
-      const hand = hands[i];
-      if (!Array.isArray(hand) || hand.length < 21) continue;
-      const pts = new Array(21);
-      for (let k = 0; k < 21; k += 1) pts[k] = mapFeedbackPoint(hand[k], aspect, w, h);
-      mapped.push(pts);
-    }
+    const mapped = this._mapHands(list, aspect, w, h);
     if (!mapped.length) {
-      this._tracks = [];
+      this.clear();
       return true;
     }
+    this._lastHands = list;
+    this._lastSeenAt = now;
+    this._lastAspect = aspect;
 
     this._updateTracks(mapped, w, h);
     this._drawTrails(ctx, w, h);
@@ -243,13 +319,14 @@ export class GestureFeedback {
   _updateTracks(mapped, w, h) {
     const nextTracks = [];
     const limit = Math.max(w, h) * 0.28;
-    const used = new Set();
+    let used0 = false;
+    let used1 = false;
     for (const pts of mapped) {
       const center = palmCenter(pts);
       let best = -1;
       let bestD = Infinity;
       for (let i = 0; i < this._tracks.length; i += 1) {
-        if (used.has(i)) continue;
+        if ((i === 0 && used0) || (i === 1 && used1)) continue;
         const d = Math.hypot(this._tracks[i].center.x - center.x, this._tracks[i].center.y - center.y);
         if (d < bestD) {
           bestD = d;
@@ -258,7 +335,8 @@ export class GestureFeedback {
       }
       let trail = [];
       if (best >= 0 && bestD <= limit) {
-        used.add(best);
+        if (best === 0) used0 = true;
+        else if (best === 1) used1 = true;
         trail = this._tracks[best].trail.slice();
       }
       const tips = TIPS.map((i) => ({ x: pts[i].x, y: pts[i].y }));
@@ -400,6 +478,14 @@ export class GestureFeedback {
   }
 
   destroy() {
+    if (this._resizeObserver) {
+      try {
+        this._resizeObserver.disconnect();
+      } catch (err) {
+        /* best effort */
+      }
+      this._resizeObserver = null;
+    }
     this.clear();
     this._ctx = null;
     this._tracks = [];

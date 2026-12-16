@@ -1515,9 +1515,7 @@ button {
   margin: 0;
   padding: 0;
   border: 1px solid var(--line);
-  background: rgba(5, 10, 13, 0.62);
-  backdrop-filter: blur(14px) saturate(115%);
-  -webkit-backdrop-filter: blur(14px) saturate(115%);
+  background: rgba(5, 10, 13, 0.88);
   overflow: hidden;
 }
 

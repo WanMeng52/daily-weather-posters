@@ -7,8 +7,9 @@
  *       preferred: module worker (gesture-worker.js) -> off main thread
  *       fallback : main thread, rate limited to mainThreadHz
  *     if the worker fails for any reason, falls back once to the main thread.
- *   - throttles inference at an adaptive frequency (see recognitionHzFor) and
- *     decouples it from rendering: frames are skipped while one is in flight.
+ *   - schedules inference from its own cadence (independent of the render
+ *     FPS): frames are skipped while one is in flight, and the cadence adapts
+ *     from measured inference latency inside [minHz, maxHz].
  *   - forwards debounced commands from gesture-logic.js to
  *     ParticleEngine.interact(); it never mutates particles directly.
  *   - while active reports isGestureActive=true to the engine, which enables
@@ -20,13 +21,13 @@
  * a camera, WebGL, worker or network.
  */
 
-import { GestureTracker, GESTURE_CONFIG, recognitionHzFor } from './gesture-logic.js?v=8300';
+import { GestureTracker, GESTURE_CONFIG } from './gesture-logic.js?v=8314';
 
 export const DEFAULT_ASSET_URLS = Object.freeze({
   bundle: new URL('../../vendor/mediapipe/tasks-vision/vision_bundle.mjs', import.meta.url).href,
   wasmDir: new URL('../../vendor/mediapipe/tasks-vision/wasm', import.meta.url).href,
   model: new URL('../../vendor/mediapipe/models/hand_landmarker.task', import.meta.url).href,
-  worker: new URL('./gesture-worker.js?v=8300', import.meta.url).href
+  worker: new URL('./gesture-worker.js?v=8314', import.meta.url).href
 });
 
 function stopStream(stream) {
@@ -58,7 +59,9 @@ export function classifyGumError(err) {
 
 function compactHands(result) {
   const hands = [];
+  const scores = [];
   const lists = (result && result.landmarks) || [];
+  const handed = (result && result.handedness) || [];
   for (let h = 0; h < lists.length && hands.length < 2; h += 1) {
     const src = lists[h];
     if (!src || src.length < 21) continue;
@@ -67,8 +70,23 @@ function compactHands(result) {
       out[i] = { x: src[i].x, y: src[i].y };
     }
     hands.push(out);
+    const entry = handed[h] && handed[h][0];
+    scores.push(entry && Number.isFinite(entry.score) ? entry.score : 1);
   }
-  return hands;
+  return { hands, scores };
+}
+
+function meanScore(scores, count) {
+  if (!Array.isArray(scores) || !(count > 0)) return 0;
+  let sum = 0;
+  let n = 0;
+  for (let i = 0; i < scores.length && i < count; i += 1) {
+    if (Number.isFinite(scores[i])) {
+      sum += scores[i];
+      n += 1;
+    }
+  }
+  return n > 0 ? sum / n : 0;
 }
 
 /* Default main-thread recognizer factory (used only if the worker is not
@@ -80,8 +98,8 @@ async function createMainThreadRecognizer(assets) {
     baseOptions: { modelAssetPath: assets.model, delegate },
     runningMode: 'VIDEO',
     numHands: 2,
-    minHandDetectionConfidence: 0.55,
-    minHandPresenceConfidence: 0.55,
+    minHandDetectionConfidence: 0.5,
+    minHandPresenceConfidence: 0.5,
     minTrackingConfidence: 0.5
   });
   try {
@@ -140,7 +158,15 @@ export class GestureController {
     this._backend = null;
     this._hz = this.config.baseHz;
     this._renderFps = 60;
+    this._inferMs = 0;
+    this._slowStreak = 0;
+    this._fastStreak = 0;
+    this._frameStart = 0;
     this._hands = 0;
+    this._detected = 0;
+    this._confidence = 0;
+    this._holding = false;
+    this._delegate = '';
     this._pose = 'none';
     this._mode = 'idle';
 
@@ -155,6 +181,7 @@ export class GestureController {
     this._errors = 0;
     this._lastTs = 0;
     this._lastResultAt = 0;
+    this._lastVideoTime = -1;
     this._paused = false;
     this._stream = null;
     this._track = null;
@@ -182,6 +209,11 @@ export class GestureController {
       backend: this._backend || '',
       hz: this._hz,
       hands: this._hands,
+      detected: this._detected,
+      confidence: this._confidence,
+      inferMs: this._inferMs,
+      holding: this._holding,
+      delegate: this._delegate,
       pose: this._pose,
       mode: this._mode,
       active: this._running,
@@ -202,8 +234,10 @@ export class GestureController {
       snapshot.busy,
       snapshot.hasStream,
       snapshot.hands,
+      snapshot.detected,
       snapshot.pose,
       snapshot.mode,
+      snapshot.holding,
       snapshot.message
     ].join('|');
     if (sig === this._lastSignature) return;
@@ -216,6 +250,9 @@ export class GestureController {
     this._message = message || '';
     if (state !== 'active') {
       this._hands = 0;
+      this._detected = 0;
+      this._confidence = 0;
+      this._holding = false;
       this._pose = 'none';
       this._mode = 'idle';
     }
@@ -223,7 +260,56 @@ export class GestureController {
   }
 
   _intervalMs() {
-    return Math.max(40, 1000 / Math.max(1, this._hz));
+    return Math.max(25, 1000 / Math.max(1, this._hz));
+  }
+
+  _minHz() {
+    const min = this.config.minHz;
+    return this._backend === 'main' ? Math.min(min, this.mainThreadHz) : min;
+  }
+
+  _targetHz() {
+    let hz = this.config.baseHz;
+    if (this._backend === 'main') hz = Math.min(hz, this.mainThreadHz);
+    const lo = this._minHz();
+    const hi = Math.max(lo, this.config.maxHz);
+    return Math.max(lo, Math.min(hi, hz));
+  }
+
+  /* Average inference latency (ms) and adapt the next cadence. A few slow
+     samples lower the rate; a sustained fast window raises it slowly so the
+     controller never oscillates between two rates. */
+  _recordInference(ms) {
+    if (!Number.isFinite(ms) || ms < 0) return;
+    this._inferMs = this._inferMs > 0 ? this._inferMs + (ms - this._inferMs) * 0.2 : ms;
+    const budget = 1000 / Math.max(1, this._hz);
+    let next = this._hz;
+    if (this._inferMs > budget * 1.25) {
+      this._fastStreak = 0;
+      this._slowStreak += 1;
+      if (this._slowStreak >= 3) {
+        next = Math.max(this._minHz(), this._hz - 2);
+        this._slowStreak = 0;
+      }
+    } else if (this._inferMs < budget * 0.45) {
+      this._slowStreak = 0;
+      this._fastStreak += 1;
+      if (this._fastStreak >= 24) {
+        next = Math.min(this.config.maxHz, this._hz + 1);
+        this._fastStreak = 0;
+      }
+    } else {
+      this._slowStreak = 0;
+      this._fastStreak = 0;
+    }
+    const hi = this._backend === 'main'
+      ? Math.min(this.config.maxHz, this.mainThreadHz)
+      : this.config.maxHz;
+    next = Math.max(this._minHz(), Math.min(hi, next));
+    if (next !== this._hz) {
+      this._hz = next;
+      this._notify();
+    }
   }
 
   _aspect() {
@@ -241,23 +327,12 @@ export class GestureController {
     return ts;
   }
 
-  /* Renderer FPS feeds the adaptive recognition cadence. Recognising at
-     18 Hz on a 60 fps display is plenty; slower devices drop to 12/8 Hz,
-     and the main-thread fallback is hard-capped at mainThreadHz. */
+  /* Kept for compatibility. Rendering cadence no longer drives recognition:
+     the recognition loop runs on its own schedule and adapts from measured
+     inference latency, so a slow renderer cannot starve gesture input. */
   setRenderFps(fps) {
     if (!Number.isFinite(fps) || fps <= 0) return;
     this._renderFps = fps;
-    if (!this._running) return;
-    const base = recognitionHzFor(fps, {
-      baseHz: this.config.baseHz,
-      minHz: this.config.minHz,
-      maxHz: this.config.maxHz
-    });
-    const next = this._backend === 'main' ? Math.min(base, this.mainThreadHz) : base;
-    if (next !== this._hz) {
-      this._hz = next;
-      this._notify();
-    }
   }
 
   /* ------------------------------------------------------------ camera */
@@ -271,9 +346,14 @@ export class GestureController {
     this._errors = 0;
     this._lastTs = 0;
     this._lastResultAt = 0;
+    this._lastVideoTime = -1;
     this._paused = false;
     this._backend = null;
+    this._delegate = '';
     this._hands = 0;
+    this._detected = 0;
+    this._confidence = 0;
+    this._holding = false;
     this._pose = 'none';
     this._mode = 'idle';
     this._tracker.reset();
@@ -298,7 +378,7 @@ export class GestureController {
           facingMode: 'user',
           width: { ideal: 640 },
           height: { ideal: 480 },
-          frameRate: { ideal: 24 }
+          frameRate: { ideal: 30, max: 30 }
         }
       });
     } catch (err) {
@@ -390,12 +470,12 @@ export class GestureController {
       this._lastTs = 0;
       this._lastResultAt = 0;
       this._tracker.reset();
-      this._hz = recognitionHzFor(this._renderFps, {
-        baseHz: this.config.baseHz,
-        minHz: this.config.minHz,
-        maxHz: this.config.maxHz
-      });
-      if (backend === 'main') this._hz = Math.min(this._hz, this.mainThreadHz);
+      this._inferMs = 0;
+      this._slowStreak = 0;
+      this._fastStreak = 0;
+      this._frameStart = 0;
+      this._lastVideoTime = -1;
+      this._hz = this._targetHz();
       const engine = this._engine();
       if (engine && typeof engine.setGestureActive === 'function') {
         engine.setGestureActive(true);
@@ -462,6 +542,7 @@ export class GestureController {
         if (msg.type === 'ready') {
           if (settled) return;
           settled = true;
+          this._delegate = typeof msg.delegate === 'string' ? msg.delegate : '';
           this.clearTimer(timer);
           this._abortWorkerInit = null;
           resolve();
@@ -480,7 +561,12 @@ export class GestureController {
         }
         if (msg.type === 'result' && settled) {
           this._pending = false;
-          if (session === this._session) this._handleResult(msg);
+          if (session === this._session) {
+            const latency = this._frameStart ? this._now() - this._frameStart : 0;
+            this._frameStart = 0;
+            this._recordInference(latency);
+            this._handleResult(msg);
+          }
         }
       };
       const onError = (event) => {
@@ -554,6 +640,8 @@ export class GestureController {
       }
     }
     this._pending = false;
+    this._frameStart = 0;
+    this._delegate = '';
   }
 
   _onBackendFailure(backend, err) {
@@ -567,6 +655,9 @@ export class GestureController {
       this._teardownWorker();
       this._backend = null;
       this._hands = 0;
+      this._detected = 0;
+      this._confidence = 0;
+      this._holding = false;
       this._pose = 'none';
       this._mode = 'idle';
       this._setState('loading', 'WORKER_FALLBACK');
@@ -590,14 +681,13 @@ export class GestureController {
           this._lastTs = 0;
           this._lastResultAt = 0;
           this._tracker.reset();
-          this._hz = Math.min(
-            recognitionHzFor(this._renderFps, {
-              baseHz: this.config.baseHz,
-              minHz: this.config.minHz,
-              maxHz: this.config.maxHz
-            }),
-            this.mainThreadHz
-          );
+          this._inferMs = 0;
+          this._slowStreak = 0;
+          this._fastStreak = 0;
+          this._frameStart = 0;
+          this._lastVideoTime = -1;
+          this._delegate = '';
+          this._hz = this._targetHz();
           this._setState('active');
         })
         .catch((e) => {
@@ -635,16 +725,31 @@ export class GestureController {
     if (this._running && !this._disposed && session === this._session) this._schedule();
   }
 
+  /* Avoid posting the same camera frame twice: the worker is async, and
+     camera streams are commonly 24-30fps while our cadence can be higher.
+     Re-reading an identical frame only wastes inference and adds latency. */
+  _videoFrameChanged() {
+    const video = this.video;
+    if (!video) return false;
+    const time = video.currentTime;
+    if (!Number.isFinite(time)) return true;
+    if (time === this._lastVideoTime) return false;
+    this._lastVideoTime = time;
+    return true;
+  }
+
   _sendWorkerFrame(session) {
     const video = this.video;
     if (!video) return;
     if (video.readyState !== undefined && video.readyState < 2) return;
+    if (!this._videoFrameChanged()) return;
     const fn = this._createImageBitmap;
     if (typeof fn !== 'function') {
       this._onBackendFailure('worker', new Error('NO_IMAGE_BITMAP'));
       return;
     }
     this._pending = true;
+    this._frameStart = this._now();
     let pending;
     try {
       pending = fn(video);
@@ -687,11 +792,14 @@ export class GestureController {
 
   _inferMain() {
     try {
+      if (!this._videoFrameChanged()) return;
       const ts = this._nextTimestamp();
+      const started = this._now();
       const res = this._recognizer.detectForVideo(this.video, ts);
-      const hands = compactHands(res);
+      const compact = compactHands(res);
       this._errors = 0;
-      this._handleResult({ hands, ts });
+      this._recordInference(Math.max(0, this._now() - started));
+      this._handleResult({ hands: compact.hands, scores: compact.scores, ts });
     } catch (err) {
       this._errors += 1;
       if (this._errors >= 5) this._onBackendFailure('main', err);
@@ -701,9 +809,14 @@ export class GestureController {
   _handleResult(msg) {
     if (!this._running || this._disposed) return;
     const hands = Array.isArray(msg && msg.hands) ? msg.hands : [];
+    const scores = Array.isArray(msg && msg.scores) ? msg.scores : null;
+    const confidence = meanScore(scores, hands.length);
     if (this._paused) {
       /* Scene transition in progress: keep the authorised camera and model
          alive, pause commands, still refresh landmark feedback. */
+      this._detected = hands.length;
+      this._confidence = confidence;
+      this._holding = false;
       this._hands = hands.length;
       this._pose = 'none';
       this._mode = 'paused';
@@ -717,7 +830,7 @@ export class GestureController {
     const t = this._now();
     if (this._lastResultAt && t - this._lastResultAt > 1000) this._tracker.reset();
     this._lastResultAt = t;
-    const result = this._tracker.update(hands, t, this._aspect());
+    const result = this._tracker.update(hands, t, this._aspect(), scores);
     const engine = this._engine();
     if (engine && typeof engine.interact === 'function') {
       for (const cmd of result.commands) {
@@ -726,6 +839,14 @@ export class GestureController {
         this._hadEngineGesture = true;
       }
     }
+    /* Publish the fresh state before the feedback callback so diagnostics read
+       the same frame as the skeleton, not one frame behind. */
+    this._detected = hands.length;
+    this._confidence = confidence;
+    this._holding = !!result.holding;
+    this._hands = result.handCount;
+    this._pose = result.pose;
+    this._mode = result.mode;
     /* Feedback reads the same landmarks and commands; it never runs inference
        and must never be able to interrupt gesture handling. */
     if (this.onHands) {
@@ -735,9 +856,6 @@ export class GestureController {
         /* feedback is non-critical */
       }
     }
-    this._hands = result.handCount;
-    this._pose = result.pose;
-    this._mode = result.mode;
     this._notify();
   }
 
@@ -748,6 +866,9 @@ export class GestureController {
     this._paused = true;
     this._tracker.reset();
     this._hands = 0;
+    this._detected = 0;
+    this._confidence = 0;
+    this._holding = false;
     this._pose = 'none';
     this._mode = 'idle';
     this._notify();
@@ -760,6 +881,7 @@ export class GestureController {
     this._paused = false;
     this._tracker.reset();
     this._lastResultAt = 0;
+    this._lastVideoTime = -1;
     this._notify();
     return true;
   }
@@ -813,9 +935,18 @@ export class GestureController {
     }
     this._stopStream();
     this._pending = false;
+    this._frameStart = 0;
+    this._lastVideoTime = -1;
     this._errors = 0;
     this._lastResultAt = 0;
     this._lastTs = 0;
+    this._inferMs = 0;
+    this._detected = 0;
+    this._confidence = 0;
+    this._holding = false;
+    this._delegate = '';
+    this._slowStreak = 0;
+    this._fastStreak = 0;
     this._fallingBack = false;
     this._tracker.reset();
     const engine = this._engine();
@@ -859,9 +990,18 @@ export class GestureController {
     this._busy = false;
     this._backend = null;
     this._hands = 0;
+    this._detected = 0;
+    this._confidence = 0;
+    this._holding = false;
     this._pose = 'none';
     this._mode = 'idle';
     this._hz = this.config.baseHz;
+    this._inferMs = 0;
+    this._slowStreak = 0;
+    this._fastStreak = 0;
+    this._frameStart = 0;
+    this._lastVideoTime = -1;
+    this._delegate = '';
     this._setState('idle');
   }
 
