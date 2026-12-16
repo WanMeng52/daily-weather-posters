@@ -744,6 +744,11 @@
   link.rel = 'stylesheet';
   link.href = 'styles/particle-lab.css?v=8314';
   document.head.appendChild(link);
+  var urbanLink = document.createElement('link');
+  urbanLink.id = 'urban-field-css';
+  urbanLink.rel = 'stylesheet';
+  urbanLink.href = 'styles/urban-field.css?v=8400';
+  document.head.appendChild(urbanLink);
 })();
 </script>
 </head>
@@ -800,6 +805,7 @@
           <span id="title-b" class="form-subtitle">FIELD</span>
         </h1>
         <div class="pl-forms" role="group" aria-label="ATMOSPHERIC">
+          <button class="pl-scene-btn" type="button" data-lab-mode="urban" data-needs-engine disabled>URBAN / 长沙 ↗</button>
           <button class="pl-scene-btn" type="button" data-lab-mode="atmosphere" data-needs-engine disabled>ATMOSPHERIC ↗</button>
           <button class="pl-scene-btn" type="button" data-form="helix" data-needs-engine disabled>HELIX</button>
           <button class="pl-scene-btn" type="button" data-form="liquid" data-needs-engine disabled>LIQUID</button>
@@ -828,6 +834,7 @@
             <div class="pl-help-body">
               <p data-i18n="field_help33"><b>手势</b> 张开手掌解构 · 握拳重聚 · 单手移动旋转 · 双手小幅拉开 / 合拢为放大 / 缩小 · 大幅拉开并保持在地球与地形之间切换· 大幅合拢并保持返回上一级 · 手离开画面即回稳。</p>
               <p data-i18n="field_help34"><b>鼠标与键盘</b> 移动扰动 · 拖动旋转 · 长按解构；E 地球，T 地形，↑ / ↓ 双向切换，空格长按解构，1–6 切换天气模拟，L 实时天气，D 开关 HUD。</p>
+              <p><b>URBAN / 长沙</b> 进入后自动打开城市编辑器：单手上抬增高、下压降低；双手展开扩张、合拢收缩并增密；张开手掌解构为流动粒子，握拳恢复并保留当前编辑。城市编辑不触发地形旋转或场景跳转；右侧 HUD 滑块可替代手势，U 可直接进入，HUD 内可随时恢复默认形态。</p>
               <p data-i18n="field_help35"><b>语音</b> 启用后说“返回地球 / 查看地形 / 放大 / 缩小 / 向左旋转 / 向右旋转 / 解构粒子 / 重聚粒子 / 切换城市 / 查看天气 / 重播动画 / 停止语音”。每次主动启用只识别一句，不后台监听。</p>
               <p data-i18n="field_help36"><b>隐私</b> 摄像头仅在你点击“启用手势”后开启，MediaPipe 本地推理，不上传、不录制、不保存画面。关闭手势或离开页面即释放摄像头与识别资源。</p>
               <p data-i18n="field_help37"><b>语音隐私</b> 麦克风仅在你主动启用语音后开启，不保存录音或语音历史。优先使用设备端中文识别；浏览器没有本地语音包时会先征得你的单独同意，才会调用浏览器在线识别服务。</p>
@@ -911,7 +918,30 @@
           <div class="pl-seg pl-mode-seg" role="group" aria-label="粒子模型">
             <button type="button" data-lab-mode="terrain" class="is-active" aria-pressed="true" data-needs-engine disabled data-i18n="field_opt_terrain">地形</button>
             <button type="button" data-lab-mode="atmosphere" aria-pressed="false" data-needs-engine disabled data-i18n="field_opt_atmosphere">形态</button>
+            <button type="button" data-lab-mode="urban" aria-pressed="false" data-needs-engine disabled>URBAN / 长沙</button>
           </div>
+        </div>
+
+        <div id="urban-panel" class="pl-urban-panel" hidden>
+          <div class="pl-urban-head"><span>URBAN EDIT / 城市编辑</span><span class="pl-urban-dot">CITY STATE</span></div>
+          <div class="pl-urban-state">
+            <span class="pl-label">OP / 操作状态</span>
+            <strong id="urban-op">待编辑 · 城市结构稳定</strong>
+          </div>
+          <label class="pl-urban-control" for="urban-height">
+            <span class="pl-urban-label">HEIGHT / 建筑高度 <b id="urban-height-value">1.00×</b></span>
+            <input id="urban-height" class="pl-urban-range" type="range" min="0.60" max="1.68" step="0.01" value="1" data-needs-engine disabled>
+          </label>
+          <label class="pl-urban-control" for="urban-range">
+            <span class="pl-urban-label">SPAN / 城市范围 <b id="urban-range-value">50%</b></span>
+            <input id="urban-range" class="pl-urban-range" type="range" min="0" max="1" step="0.001" value="0.5" data-needs-engine disabled>
+          </label>
+          <p id="urban-span" class="pl-urban-span">SPAN 1.00 · DENSITY 100%</p>
+          <div class="pl-urban-actions">
+            <button id="urban-gather" class="pl-ghost pl-urban-btn" type="button" data-needs-engine disabled>握拳替代 · 重组</button>
+            <button id="urban-reset" class="pl-ghost pl-urban-btn pl-urban-reset" type="button" data-needs-engine disabled>恢复默认形态</button>
+          </div>
+          <p class="pl-panel-note">手势编辑独立于地形旋转；停止手势后保留结果。按住下方“长按解构”为张掌替代，松开即重组。建筑锚定两岸，湘江、橘子洲与桥梁骨架保持受保护。</p>
         </div>
 
         <div class="pl-deck-block">
@@ -3544,6 +3574,8 @@
     });
     var coverCss = document.getElementById('particle-lab-css');
     if (coverCss && coverCss.parentNode) coverCss.parentNode.removeChild(coverCss);
+    var urbanCss = document.getElementById('urban-field-css');
+    if (urbanCss && urbanCss.parentNode) urbanCss.parentNode.removeChild(urbanCss);
     document.body.classList.remove('is-booting', 'boot-open');
     if (wrap) {
       wrap.inert = false;
@@ -3597,7 +3629,7 @@
     if (left) return;
     var script = document.createElement('script');
     script.type = 'module';
-    script.src = 'scripts/particle-lab/page.js?v=8314';
+    script.src = 'scripts/particle-lab/page.js?v=8400';
     script.setAttribute('data-particle-lab', '1');
     document.body.appendChild(script);
   }

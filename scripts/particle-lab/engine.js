@@ -35,6 +35,10 @@ import {
 } from './terrain.js?v=8300';
 import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8310';
 import {
+  sampleUrbanParticles, urbanWeatherProfile, URBAN_CAMERA
+} from './urban.js?v=8400';
+import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8400';
+import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
 } from './scene-source.js?v=8310';
@@ -123,7 +127,9 @@ export class ParticleEngine {
   constructor(canvas, options) {
     this.canvas = canvas;
     this.options = options || {};
-    this.mode = this.options.mode === 'terrain' ? 'terrain' : 'atmosphere';
+    this.mode = this.options.mode === 'urban'
+      ? 'urban'
+      : (this.options.mode === 'terrain' ? 'terrain' : 'atmosphere');
     this.atmosForm = ['liquid','legacy'].includes(this.options.form) ? this.options.form : 'helix';
     this.stage = (canvas && canvas.parentElement) || canvas;
     this.reduced = !!this.options.reduced;
@@ -185,6 +191,10 @@ export class ParticleEngine {
     const initialEarth = initialScene === SCENES.EARTH || initialScene === SCENES.REGION;
     this.yaw = initialEarth ? TERRAIN_CAMERA_YAW : (this.mode === 'terrain' ? TERRAIN_YAW : 0.58);
     this.pitch = initialEarth ? 0.13 : (this.mode === 'terrain' ? TERRAIN_PITCH : 0.10);
+    if (this.mode === 'urban') {
+      this.yaw = URBAN_CAMERA.yaw;
+      this.pitch = URBAN_CAMERA.pitch;
+    }
     this.zoomFactor = initialEarth ? 1 : this._terrainHomeZoom;
     this.terrainVariant = terrainVariantFor(this._terrainCity);
     this._earth = {
@@ -229,6 +239,20 @@ export class ParticleEngine {
     this._lastInteract = 0;
     this._mode = 'FLOW';
     this._gatherUntil = 0;
+    /* V8.4.0 — independent, persistent city-editing state. Recognition stays
+       in the existing gesture controller; this state only receives deltas
+       and maps them to continuous GPU uniforms. */
+    this.urban = {
+      height: 1,
+      heightTarget: 1,
+      range: 0.5,
+      rangeTarget: 0.5,
+      operation: 'idle',
+      operationAt: 0,
+      weather: urbanWeatherProfile(this.options.weather || null),
+      accent: [0.79, 1.0, 0.28],
+      mode: this.reduced ? 'STILL' : 'FLOW'
+    };
 
     this._down = false;
     this._dragging = false;
@@ -305,7 +329,9 @@ export class ParticleEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(this.mode === 'terrain' ? TERRAIN_FOV : 42, 1, 0.1, 80);
+    this.camera = new THREE.PerspectiveCamera(
+      this.mode === 'urban' ? 34 : (this.mode === 'terrain' ? TERRAIN_FOV : 42), 1, 0.1, 80
+    );
     this.camera.position.set(0, 0.6, 7);
 
     this._raycaster = new THREE.Raycaster();
@@ -324,7 +350,12 @@ export class ParticleEngine {
        the default preset. */
     const baseWeather = this._pendingWeather || this.options.weather || presetWeather('clouds');
     this._pendingWeather = null;
-    if (this.mode === 'terrain') {
+    if (this.mode === 'urban') {
+      this.urban.weather = urbanWeatherProfile(baseWeather);
+      this.currentState = null;
+      this.targetState = null;
+      this._initUrbanPipeline();
+    } else if (this.mode === 'terrain') {
       this.currentState = buildTerrainState(baseWeather);
       this.targetState = this.currentState;
       this._initTerrainPipeline();
@@ -551,6 +582,47 @@ export class ParticleEngine {
     this._applyTerrainUniforms(this.currentState.terrain, this.currentState.weather && this.currentState.weather.wx);
   }
 
+  /* V8.4.0 — URBAN FIELD. Same renderer/scene/Points contract as TERRAIN;
+     only the target-point generator and vertex stage are new. */
+  _initUrbanPipeline() {
+    const THREE = this.THREE;
+    const profile = this.urban.weather;
+    this.uniforms = {
+      uTime: { value: 0 },
+      uSize: { value: 1.28 * this.framing.pointScale },
+      uOpacity: { value: 1 },
+      uPixelRatio: { value: 1 },
+      uHeight: { value: this.urban.height },
+      uRange: { value: this.urban.range },
+      uDeconstruct: { value: 0 },
+      uDayMode: { value: this._dayMode ? 1 : 0 },
+      uWeatherMode: { value: profile.mode },
+      uWindDrive: { value: profile.windDrive },
+      uHumidity: { value: profile.humidity },
+      uExit: { value: 0 },
+      uAccent: { value: new THREE.Color(profile.accent[0], profile.accent[1], profile.accent[2]) }
+    };
+    this.material = new THREE.ShaderMaterial({
+      uniforms: this.uniforms,
+      vertexShader: URBAN_VERT,
+      fragmentShader: URBAN_FRAG,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: this._dayMode ? THREE.NormalBlending : THREE.AdditiveBlending,
+      toneMapped: false
+    });
+    this._deviceDpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
+    const initialCount = pickInitialCount({ mobile: this.mobile });
+    this._opacityScale = clamp(Math.sqrt(80000 / initialCount), 0.72, 1.2);
+    this.quality = createQualityState(initialCount, { mobile: this.mobile });
+    this.geometry = this._createUrbanGeometry(initialCount);
+    this.points = new THREE.Points(this.geometry, this.material);
+    this.points.frustumCulled = false;
+    this.scene.add(this.points);
+    this._applyUrbanUniforms();
+  }
+
   /* ------------------------------------------------------------- geometry */
 
   _weatherLayerFailed(err) {
@@ -618,11 +690,28 @@ export class ParticleEngine {
     return g;
   }
 
+  _createUrbanGeometry(count) {
+    const THREE = this.THREE;
+    const data = sampleUrbanParticles(count);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(data.position, 3));
+    g.setAttribute('aKind', new THREE.BufferAttribute(data.aKind, 1));
+    g.setAttribute('aMorph', new THREE.BufferAttribute(data.aMorph, 4));
+    g.setAttribute('aCenter', new THREE.BufferAttribute(data.aCenter, 2));
+    g.setAttribute('aAnchor', new THREE.BufferAttribute(data.aAnchor, 2));
+    g.setAttribute('aSize', new THREE.BufferAttribute(data.aSize, 1));
+    g.setDrawRange(0, data.count);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.38, 0), 6.2);
+    this.data = data;
+    return g;
+  }
+
   _rebuild(count) {
     if (!this.THREE || this._disposed) return;
-    const next = this.mode === 'terrain'
-      ? this._createTerrainGeometry(count)
-      : this._createGeometry(count);
+    let next;
+    if (this.mode === 'urban') next = this._createUrbanGeometry(count);
+    else if (this.mode === 'terrain') next = this._createTerrainGeometry(count);
+    else next = this._createGeometry(count);
     const old = this.geometry;
     this.geometry = next;
     this.points.geometry = next;
@@ -752,6 +841,180 @@ export class ParticleEngine {
     u.uIntro.value = introEase(this._intro);
     if (wx !== undefined && u.uWeatherMode) u.uWeatherMode.value = weatherModeIndex(wx);
     if (wx !== undefined && u.uWeatherIntensity) u.uWeatherIntensity.value = weatherIntensity(wx);
+  }
+
+  /* V8.4.0 — city uniforms. Targets ease a few frames toward the new value,
+     so both held gestures and sliders produce continuous edits. */
+  _applyUrbanUniforms(dt) {
+    if (this.mode !== 'urban' || !this.uniforms) return;
+    const u = this.uniforms;
+    const st = this.urban;
+    const p = st.weather;
+    const step = Number.isFinite(dt) ? clamp(dt, 0, 0.06) : 0;
+    const ease = step > 0 ? 1 - Math.exp(-12 * step) : 1;
+    st.height += (st.heightTarget - st.height) * ease;
+    st.range += (st.rangeTarget - st.range) * ease;
+    if (Math.abs(st.height - st.heightTarget) < 0.0003) st.height = st.heightTarget;
+    if (Math.abs(st.range - st.rangeTarget) < 0.0002) st.range = st.rangeTarget;
+    u.uTime.value = this.time;
+    u.uSize.value = 1.25 * this.framing.pointScale;
+    u.uOpacity.value = 0.98 * this._opacityScale;
+    u.uPixelRatio.value = this.renderer ? this.renderer.getPixelRatio() : 1;
+    u.uHeight.value = st.height;
+    u.uRange.value = st.range;
+    u.uDeconstruct.value = this.deconstruct;
+    u.uDayMode.value = this._dayMode ? 1 : 0;
+    u.uWeatherMode.value = p.mode;
+    u.uWindDrive.value = p.windDrive;
+    u.uHumidity.value = p.humidity;
+    u.uAccent.value.setRGB(p.accent[0], p.accent[1], p.accent[2]);
+    u.uExit.value = this._exit.active ? this._exitEase(this._exit.progress) : 0;
+  }
+
+  /* Public city controls for both the gesture adapter and HUD sliders. */
+  setUrbanEdit(patch) {
+    if (this.mode !== 'urban' || !patch) return false;
+    const st = this.urban;
+    if (Number.isFinite(Number(patch.height))) {
+      st.heightTarget = clamp(Number(patch.height), 0.60, 1.68);
+    }
+    if (Number.isFinite(Number(patch.range))) {
+      st.rangeTarget = clamp(Number(patch.range), 0, 1);
+    }
+    if (Number.isFinite(Number(patch.deconstruct))) {
+      const amount = clamp(Number(patch.deconstruct), 0, 1);
+      this._deconstructTarget = amount;
+      this._longActive = amount > 0.01;
+      if (this.reduced) this.deconstruct = amount;
+    }
+    if (typeof patch.operation === 'string') {
+      st.operation = patch.operation;
+      st.operationAt = this.time;
+    }
+    if (this.reduced) {
+      st.height = st.heightTarget;
+      st.range = st.rangeTarget;
+    }
+    this._requestRender();
+    return true;
+  }
+
+  /* Continuous gesture-slot deltas. The caller supplies elapsed seconds;
+     there is no per-frame city rebuild and no new recognition loop. */
+  nudgeUrban(op, amount) {
+    if (this.mode !== 'urban') return false;
+    const a = Number(amount);
+    if (!Number.isFinite(a) || Math.abs(a) < 0.00001) return false;
+    const st = this.urban;
+    if (op === 'raise') st.heightTarget = clamp(st.heightTarget + a, 0.60, 1.68);
+    else if (op === 'lower') st.heightTarget = clamp(st.heightTarget - a, 0.60, 1.68);
+    else if (op === 'expand') st.rangeTarget = clamp(st.rangeTarget + a, 0, 1);
+    else if (op === 'contract') st.rangeTarget = clamp(st.rangeTarget - a, 0, 1);
+    else return false;
+    st.operation = op;
+    st.operationAt = this.time;
+    if (this.reduced) {
+      st.height = st.heightTarget;
+      st.range = st.rangeTarget;
+    }
+    this._requestRender();
+    return true;
+  }
+
+  /* City gestures share the V8.3.10 tracker output, never the terrain camera
+     or the old single-hand orbit path. Rotation deltas become architecture
+     height edits (up = taller), pinch deltas become urban span/density edits,
+     open/fist keep their deconstruct/reassemble meaning inside city state. */
+  _interactUrban(action, payload) {
+    const p = payload || {};
+    if (action === 'gesture') {
+      const active = p.active !== false;
+      this.gestureActive = active;
+      if (this.quality) this.quality.gesture = active;
+      this._requestRender();
+      return true;
+    }
+    if (action === 'rotate') {
+      const dy = Number(p.dy) || 0;
+      if (Math.abs(dy) < 0.0002) return false;
+      return this.nudgeUrban(dy < 0 ? 'raise' : 'lower', Math.min(0.10, Math.abs(dy) * 1.15));
+    }
+    if (action === 'zoom') {
+      const delta = clamp(Number(p.delta) || 0, -0.4, 0.4);
+      if (Math.abs(delta) < 0.0002) return false;
+      return this.nudgeUrban(delta > 0 ? 'expand' : 'contract', Math.min(0.16, Math.abs(delta) * 0.46));
+    }
+    if (action === 'scatter') {
+      const amount = Number.isFinite(Number(p.amount)) ? clamp(Number(p.amount), 0, 1) : 1;
+      this._deconstructTarget = amount;
+      this._longActive = amount > 0.01;
+      if (amount <= 0.01) this._gatherUntil = this.time + 1.15;
+      if (this.reduced) this.deconstruct = amount;
+      this.urban.operation = amount > 0.01 ? 'dissolve' : 'gather';
+      this.urban.operationAt = this.time;
+      this._lastInteract = this.time;
+      this._requestRender();
+      return true;
+    }
+    if (action === 'gather') {
+      this._longActive = false;
+      this._deconstructTarget = 0;
+      if (this.reduced) this.deconstruct = 0;
+      this._gatherUntil = this.time + 1.15;
+      this.urban.operation = 'gather';
+      this.urban.operationAt = this.time;
+      this._lastInteract = this.time;
+      this._requestRender();
+      return true;
+    }
+    /* At the widest/narrowest spacing the unchanged V8.3.10 tracker emits a
+       one-shot scene command. Inside URBAN those gestures keep editing the
+       city span instead of switching or rebuilding a scene. */
+    if (action === 'sceneNext' || action === 'scenePrev') {
+      return this.nudgeUrban(
+        action === 'sceneNext' ? 'expand' : 'contract',
+        action === 'sceneNext' ? 0.10 : 0.08
+      );
+    }
+    /* Large two-hand sweeps normally request a scene move in EARTH/TERRAIN.
+       URBAN has one protected field, so orbit/disturb fall through as no-ops. */
+    return false;
+  }
+
+  resetUrbanEdit() {
+    if (this.mode !== 'urban') return false;
+    this.urban.heightTarget = 1;
+    this.urban.rangeTarget = 0.5;
+    this._deconstructTarget = 0;
+    this._longActive = false;
+    this.urban.operation = 'idle';
+    this.urban.operationAt = this.time;
+    this._gatherUntil = 0;
+    if (this.reduced) {
+      this.urban.height = 1;
+      this.urban.range = 0.5;
+      this.deconstruct = 0;
+    }
+    this._requestRender();
+    return true;
+  }
+
+  urbanSnapshot() {
+    if (this.mode !== 'urban') return null;
+    const st = this.urban;
+    return {
+      height: st.heightTarget,
+      range: st.rangeTarget,
+      heightNow: st.height,
+      rangeNow: st.range,
+      deconstruct: this.deconstruct,
+      deconstructTarget: this._deconstructTarget || 0,
+      operation: st.operation,
+      operationAge: Math.max(0, this.time - st.operationAt),
+      span: 0.82 + 0.36 * st.rangeTarget,
+      density: (0.28 + 0.64 * st.rangeTarget) / 0.60,
+      weather: st.weather
+    };
   }
 
   /* ---------------------------------------------------------------- public */
@@ -1011,6 +1274,18 @@ export class ParticleEngine {
   setWeather(env) {
     if (this._disposed) return;
     if (!this._initialized) this._pendingWeather = env;
+    if (this.mode === 'urban') {
+      this.urban.weather = urbanWeatherProfile(env || null);
+      if (this.uniforms) {
+        const p = this.urban.weather;
+        this.uniforms.uWeatherMode.value = p.mode;
+        this.uniforms.uWindDrive.value = p.windDrive;
+        this.uniforms.uHumidity.value = p.humidity;
+        this.uniforms.uAccent.value.setRGB(p.accent[0], p.accent[1], p.accent[2]);
+      }
+      this._requestRender();
+      return;
+    }
     if (this.mode === 'terrain') {
       const target = buildTerrainState(env);
       this.targetState = target;
@@ -1054,6 +1329,7 @@ export class ParticleEngine {
   }
 
   _applyDayPalette() {
+    if (this.mode === 'urban') return;
     if (!this._dayMode || !this.uniforms) return;
     const set = (name, r, g, b) => {
       const u = this.uniforms[name];
@@ -1132,6 +1408,10 @@ export class ParticleEngine {
     this._longActive = true;
     this._deconstructTarget = 1;
     if (this.reduced) this.deconstruct = 1;
+    if (this.mode === 'urban') {
+      this.urban.operation = 'dissolve';
+      this.urban.operationAt = this.time;
+    }
     this._lastInteract = this.time;
     this._setMode('DISSOLVE');
     this._requestRender();
@@ -1143,6 +1423,10 @@ export class ParticleEngine {
     this._deconstructTarget = 0;
     if (this.reduced) this.deconstruct = 0;
     this._gatherUntil = this.time + 1.15;
+    if (this.mode === 'urban') {
+      this.urban.operation = 'gather';
+      this.urban.operationAt = this.time;
+    }
     this._setMode('GATHER');
     this._requestRender();
   }
@@ -1161,6 +1445,7 @@ export class ParticleEngine {
      Returns true when the action was recognised. */
   interact(action, payload) {
     if (this._disposed) return false;
+    if (this.mode === 'urban') return this._interactUrban(String(action || ''), payload);
     if (action === 'sceneNext' || action === 'scenePrev') {
       return this._stepScene(action === 'sceneNext' ? 1 : -1, payload);
     }
@@ -1261,11 +1546,13 @@ export class ParticleEngine {
   setGestureActive(active) { return this.interact('gesture', { active: active }); }
 
   _pitchMin() {
+    if (this.mode === 'urban') return URBAN_CAMERA.pitchMin;
     if (this._sceneForPitch() === SCENES.EARTH) return -0.62;
     if (this._sceneForPitch() === SCENES.REGION) return -0.10;
     return this.mode === 'terrain' ? TERRAIN_PITCH_MIN : -0.32;
   }
   _pitchMax() {
+    if (this.mode === 'urban') return URBAN_CAMERA.pitchMax;
     if (this._sceneForPitch() === SCENES.EARTH) return 0.88;
     if (this._sceneForPitch() === SCENES.REGION) return 1.05;
     return this.mode === 'terrain' ? TERRAIN_PITCH_MAX : 0.52;
@@ -1554,6 +1841,10 @@ export class ParticleEngine {
       this._longActive = true;
       this._deconstructTarget = 1;
       if (this.reduced) this.deconstruct = 1;
+      if (this.mode === 'urban') {
+        this.urban.operation = 'dissolve';
+        this.urban.operationAt = this.time;
+      }
       this._setMode('DISSOLVE');
       this._requestRender();
     }, 420);
@@ -1606,6 +1897,10 @@ export class ParticleEngine {
       this._deconstructTarget = 0;
       if (this.reduced) this.deconstruct = 0;
       this._gatherUntil = this.time + 1.15;
+      if (this.mode === 'urban') {
+        this.urban.operation = 'gather';
+        this.urban.operationAt = this.time;
+      }
       this._setMode('GATHER');
     } else {
       this._setMode('FLOW');
@@ -1674,6 +1969,28 @@ export class ParticleEngine {
       if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
       return;
     }
+    if (this.mode === 'urban') {
+      /* The whole Changsha field (west relief, river, island, east skyline)
+         stays in frame at every aspect. Camera pitch owns vertical framing;
+         the fit only follows the projection, never city-edit parameters. */
+      const tanV = Math.tan(fov / 2);
+      const tanH = tanV * Math.max(0.40, this.camera.aspect);
+      const tight = this.camera.aspect < 0.82 || h < 640;
+      this._framingCompact = tight;
+      this._framingZoom = 1;
+      this._terrainLift = 0;
+      /* fitH / fitW below are the desired FULL visible extents in world
+         units; the camera distance to achieve them includes the 2·tan(θ)
+         half-angle factor. Without it the whole city would sit at ~30% of
+         the viewport, so keep this at one half. */
+      const fitV = URBAN_CAMERA.fitH / (2 * tanV);
+      const fitH = URBAN_CAMERA.fitW / (2 * tanH);
+      this.fitDistance = Math.max(fitV, fitH) * (tight ? 1.10 : 1.035);
+      this._earthDistance = this.fitDistance;
+      this._regionDistance = this.fitDistance;
+      if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
+      return;
+    }
     const fitH = 4.8 / (2 * Math.tan(fov / 2));
     const fitW = 4.0 / (2 * Math.tan(fov / 2) * Math.max(0.46, this.camera.aspect));
     /* Visual framing: desktop gets the full +20% close-up; compact/mobile
@@ -1714,6 +2031,27 @@ export class ParticleEngine {
       return;
     }
     const zoom = clamp(this.zoomFactor, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
+    if (this.mode === 'urban') {
+      if (this.reduced) {
+        this.yaw = URBAN_CAMERA.yaw;
+        this.pitch = URBAN_CAMERA.pitch;
+      } else if (!this._down && !this._dragging && this.time - this._lastInteract > 5.2) {
+        /* Bounded, very slow survey drift; a gesture or drag re-centres it. */
+        this.yaw += dt * 0.013 * Math.cos(this.time * 0.085 + 0.25);
+      }
+      const dist = this.fitDistance * (0.992 + Math.sin(this.time * 0.17) * 0.008) / zoom;
+      const cp = Math.cos(this.pitch);
+      const centerY = URBAN_CAMERA.targetY;
+      this.camera.position.set(
+        Math.sin(this.yaw) * cp * dist,
+        centerY + Math.sin(this.pitch) * dist,
+        Math.cos(this.yaw) * cp * dist
+      );
+      this.camera.lookAt(0, centerY, 0);
+      this._viewCenterY = centerY;
+      this._viewDistance = dist;
+      return;
+    }
     if (this.mode === 'terrain') {
       if (this._earth.active && this._earth.mode === 'intro') {
         const zoom = clamp(this.zoomFactor, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
@@ -1879,7 +2217,9 @@ export class ParticleEngine {
       }
     }
 
-    if (this.mode === 'terrain') {
+    if (this.mode === 'urban') {
+      this._applyUrbanUniforms(step);
+    } else if (this.mode === 'terrain') {
       this._applyTerrainUniforms(this.currentState.terrain, this.currentState.weather && this.currentState.weather.wx);
     } else {
       this._applyBodyUniforms(this.currentState);
@@ -1906,12 +2246,14 @@ export class ParticleEngine {
       this.mouseStrength += (0 - this.mouseStrength) * (1 - Math.exp(-8 * step));
     }
 
-    applyPalette(this.uniforms, this.targetState?.weather?.wx, step, this.reduced || !this._paletteReady);
-    this._applyDayPalette();
-    this._paletteReady = true;
+    if (this.mode !== 'urban') {
+      applyPalette(this.uniforms, this.targetState?.weather?.wx, step, this.reduced || !this._paletteReady);
+      this._applyDayPalette();
+      this._paletteReady = true;
+    }
     this.uniforms.uTime.value = this.time;
     this.uniforms.uDeconstruct.value = this.deconstruct;
-    this.uniforms.uMouseStrength.value = this.mouseStrength;
+    if (this.uniforms.uMouseStrength) this.uniforms.uMouseStrength.value = this.mouseStrength;
 
     if (this._exit.active) {
       this._exit.progress = Math.min(1, this._exit.progress + step / this._exit.duration);

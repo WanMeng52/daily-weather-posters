@@ -1,0 +1,226 @@
+/* HJ.FORM V8.4.0 — URBAN FIELD / CHANGSHA
+   Scoped city-editor chrome. Reuses the lab palette, monospace labels and HUD. */
+
+.pl-urban-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(135deg, rgba(201, 255, 79, 0.055), transparent 42%),
+    rgba(255, 255, 255, 0.018);
+  font-family: var(--mono);
+  pointer-events: auto;
+}
+
+.pl-urban-panel[hidden] {
+  display: none !important;
+}
+
+.pl-urban-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 8px;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  color: var(--lime-soft);
+}
+
+.pl-urban-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 7px;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+
+.pl-urban-dot::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 10px rgba(201, 255, 79, 0.55);
+}
+
+.pl-urban-state {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+#urban-op {
+  display: block;
+  font-size: 10px;
+  line-height: 1.55;
+  font-weight: 500;
+  letter-spacing: 0.045em;
+  color: var(--ink);
+}
+
+.pl-urban-control {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.pl-urban-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 8px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+
+.pl-urban-label b {
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--lime-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+input.pl-urban-range {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: ew-resize;
+  pointer-events: auto;
+  accent-color: var(--lime);
+}
+
+input.pl-urban-range:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+input.pl-urban-range:focus-visible {
+  outline: 1px solid var(--lime);
+  outline-offset: 3px;
+}
+
+input.pl-urban-range::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--lime) 0%, var(--lime) var(--v, 50%), rgba(196, 214, 220, 0.2) var(--v, 50%), rgba(196, 214, 220, 0.2) 100%);
+}
+
+input.pl-urban-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px rgba(201, 255, 79, 0.16), 0 0 12px rgba(201, 255, 79, 0.22);
+}
+
+input.pl-urban-range::-moz-range-track {
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(196, 214, 220, 0.2);
+}
+
+input.pl-urban-range::-moz-range-progress {
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lime);
+}
+
+input.pl-urban-range::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.pl-urban-span {
+  margin: -2px 0 0;
+  font-size: 7.5px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-urban-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.pl-urban-btn {
+  flex: 1 1 0;
+  min-height: 31px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 8px;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.pl-urban-btn:hover,
+.pl-urban-btn:focus-visible {
+  border-color: var(--lime-soft);
+  color: var(--ink);
+  outline: none;
+}
+
+.pl-urban-btn:focus-visible {
+  box-shadow: 0 0 0 1px var(--lime);
+}
+
+.pl-urban-reset {
+  border-color: rgba(201, 255, 79, 0.34);
+  color: var(--lime-soft);
+}
+
+.pl-urban-panel .pl-panel-note {
+  margin: 0;
+  font-size: 7.5px;
+  line-height: 1.7;
+  letter-spacing: 0.035em;
+}
+
+html[data-lab-skin="light"] .pl-urban-panel {
+  background: rgba(8, 9, 10, 0.035);
+  border-color: rgba(8, 9, 10, 0.22);
+}
+
+html[data-lab-skin="light"] .pl-urban-head,
+html[data-lab-skin="light"] .pl-urban-label b,
+html[data-lab-skin="light"] .pl-urban-reset {
+  color: #3f5a06;
+}
+
+html[data-lab-skin="light"] #urban-op,
+html[data-lab-skin="light"] .pl-urban-btn {
+  color: #14191c;
+}
+
+html[data-lab-skin="light"] input.pl-urban-range::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, #6f9209 0%, #6f9209 var(--v, 50%), rgba(20, 25, 28, 0.18) var(--v, 50%), rgba(20, 25, 28, 0.18) 100%);
+}

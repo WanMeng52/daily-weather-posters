@@ -6,7 +6,7 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8310';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8400';
 import { EarthIntro } from './earth-transition.js?v=8300';
 import {
   GestureFeedback,
@@ -45,10 +45,23 @@ const MODE_TEXT = {
   DISTURB: 'DISTURB · 局部扰动',
   ORBIT: 'ORBIT · 拖动观察',
   DISSOLVE: 'DISSOLVE · 解构扩散',
-  GATHER: 'GATHER · 重新聚合'
+  GATHER: 'GATHER · 重新聚合',
+  RAISE: 'RAISE · 建筑增高',
+  LOWER: 'LOWER · 建筑降低',
+  EXPAND: 'EXPAND · 范围扩张',
+  CONTRACT: 'CONTRACT · 收缩密织'
 };
 
 const MODE_COPY = {
+  urban: {
+    docTitle: 'URBAN FIELD / CHANGSHA · HJ.FORM V8.4.0',
+    eyebrow: ['CHANGSHA · CITY EDIT', 'URBAN FIELD / 80K', 'PROCEDURAL · NOT SURVEY DATA'],
+    title: ['URBAN', 'FIELD'],
+    lede: '岳麓山脊与湘江洲岛铺开暗场。单手上抬或下压编辑楼群高度，双手展开或合拢延展城市肌理；张掌解构为流，握拳重建编辑后的长沙。',
+    ledeEn: 'Yuelu ridges and the Xiang River frame a procedural city of light. Lift or press one hand to edit building height; spread or close both hands to change urban span. Open palm dissolves the city into flow; a fist rebuilds your edited Changsha.',
+    note: '原创程序化艺术抽象 · 非测绘成果 · 非真实地理边界 · 未使用未经授权地理数据 · 建筑锚定两岸，保护湘江、橘子洲与桥轴',
+    noteEn: 'Original procedural artwork · Not a survey or geographic boundary · No unauthorised geodata used · Buildings stay on both banks; water, the island and bridge axes are protected'
+  },
   terrain: {
   docTitle: 'TERRAIN FIELD · HJ.FORM V8.3.4',
     eyebrow: ['EARTH → TERRAIN', '85% CONTOUR · 10% BODY · 5% FLOW', 'OPEN-METEO'],
@@ -84,7 +97,7 @@ const SCENE_ORDER = ['EARTH', 'REGION', 'TERRAIN'];
 function initialMode() {
   try {
     const mode = new URLSearchParams(window.location.search).get('mode');
-    if (mode === 'atmosphere') return 'atmosphere';
+    if (mode === 'atmosphere' || mode === 'urban') return mode;
   } catch (err) { /* ignore */ }
   return 'terrain';
 }
@@ -202,11 +215,16 @@ function applyModeCopy(mode) {
   setText('eyebrow-c', copy.eyebrow[2]);
   setText('title-a', copy.title[0]);
   setText('title-b', copy.title[1]);
-  setText('lede', english() && mode === 'atmosphere' ? 'Weather shapes three flowing particle streams.' : copy.lede);
+  setText('lede', english()
+    ? (copy.ledeEn || (mode === 'atmosphere' ? 'Weather shapes three flowing particle streams.' : copy.lede))
+    : copy.lede);
   if (mode === 'atmosphere') renderForms();
-  setText('terrain-note', english() ? (mode === 'terrain' ? 'Procedural terrain · No survey data' : 'Atmospheric field') : copy.note);
+  setText('terrain-note', english()
+    ? (copy.noteEn || (mode === 'terrain' ? 'Procedural terrain · No survey data' : 'Atmospheric field'))
+    : copy.note);
   document.documentElement.setAttribute('data-lab-mode', mode);
   renderSceneUi();
+  renderUrbanHud();
 }
 
 function renderForms() {
@@ -226,6 +244,71 @@ function setModeButtons() {
     buttons[i].classList.toggle('is-active', on);
     buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
   }
+}
+
+function renderUrbanHud() {
+  const isUrban = app.mode === 'urban';
+  const panel = $('urban-panel');
+  if (panel) panel.hidden = !isUrban;
+  if (!isUrban || !app.engine || typeof app.engine.urbanSnapshot !== 'function') return null;
+  const snap = app.engine.urbanSnapshot();
+  if (!snap) return null;
+  const flow = Math.max(Number(snap.deconstructTarget) || 0, Number(snap.deconstruct) || 0);
+  const op = snap.operation || 'idle';
+  const recent = snap.operationAge < 1.8;
+  const MAP = {
+    idle: ['待编辑 · 城市结构稳定', 'CITY READY'],
+    raise: ['上抬 · 建筑增高', 'RAISE / HEIGHT +'],
+    lower: ['下压 · 建筑降低', 'PRESS / HEIGHT −'],
+    expand: ['双手展开 · 城市范围扩张', 'SPREAD / SPAN +'],
+    contract: ['双手合拢 · 范围收缩与密织', 'CLOSE / SPAN −'],
+    dissolve: ['张掌 · 解构为流动粒子', 'OPEN PALM / DISSOLVE'],
+    gather: ['握拳 · 重组并保留编辑', 'FIST / REASSEMBLE'],
+    'slider-height': ['手动 · 建筑高度编辑', 'MANUAL / HEIGHT'],
+    'slider-range': ['手动 · 范围与密度编辑', 'MANUAL / SPAN']
+  };
+  let cn;
+  let en;
+  if ((Number(snap.deconstructTarget) || 0) > 0.015) {
+    const pct = Math.round(snap.deconstructTarget * 100);
+    cn = '解构中 · 流动粒子 ' + pct + '%';
+    en = 'DISSOLVING · FLOW ' + pct + '%';
+  } else if ((Number(snap.deconstruct) || 0) > 0.015) {
+    const pct = Math.round(snap.deconstruct * 100);
+    cn = '重组中 · 粒子回流 ' + pct + '%';
+    en = 'REASSEMBLING · ' + pct + '%';
+  } else {
+    const v = MAP[op] || MAP.idle;
+    if (recent) {
+      cn = v[0];
+      en = v[1];
+    } else if (op === 'idle') {
+      cn = v[0];
+      en = v[1];
+    } else {
+      cn = '保持 · 已保留' + v[0] + '后的编辑形态';
+      en = 'EDITS HELD · ' + v[1];
+    }
+  }
+  setText('urban-op', english() ? en : cn);
+  setText('state', 'CITY EDIT · ' + (english() ? en : cn));
+  setText('morph', flow > 0.02
+    ? ((Number(snap.deconstructTarget) || 0) > 0.015 ? 'FLOW ' + Math.round(flow * 100) + '%' : 'GATHER ' + Math.round(flow * 100) + '%')
+    : 'FORM HELD');
+  setText('urban-span', 'SPAN ' + fmt(snap.span, 2) + ' · DENSITY ' + Math.round(snap.density * 100) + '%');
+  setText('urban-height-value', fmt(snap.height, 2) + '×');
+  setText('urban-range-value', Math.round(snap.range * 100) + '%');
+  const hIn = $('urban-height');
+  if (hIn) {
+    hIn.value = fmt(snap.height, 2);
+    hIn.style.setProperty('--v', (((snap.height - 0.60) / (1.68 - 0.60)) * 100).toFixed(1) + '%');
+  }
+  const rIn = $('urban-range');
+  if (rIn) {
+    rIn.value = fmt(snap.range, 3);
+    rIn.style.setProperty('--v', (snap.range * 100).toFixed(1) + '%');
+  }
+  return snap;
 }
 
 function syncTierButtons(count) {
@@ -294,6 +377,7 @@ function onReady(info) {
   enableControls(true);
   if (app.engine) syncTierButtons(app.engine.state.count);
   setModeButtons();
+  renderUrbanHud();
 }
 
 function onStats(s) {
@@ -305,6 +389,7 @@ function onStats(s) {
   setText('gov', qualityLabel(s.quality));
   setText('state', MODE_TEXT[s.mode] || s.mode);
   setText('morph', s.morph > 0.015 ? 'TRANSITION ' + Math.round(s.morph * 100) + '%' : 'STABLE');
+  if (app.mode === 'urban') renderUrbanHud();
   setText('fps-mini', fmt(s.fps, 0));
   const canvas = $('field-canvas');
   if (canvas) setText('res', canvas.width + '×' + canvas.height);
@@ -313,6 +398,7 @@ function onStats(s) {
 
 function onMode(mode) {
   setText('state', MODE_TEXT[mode] || mode);
+  if (app.mode === 'urban') renderUrbanHud();
 }
 
 function onWeather(target) {
@@ -828,8 +914,38 @@ function ensureFeedback() {
 
 function handleGestureHands(hands, result) {
   const feedback = ensureFeedback();
-  const resolved = resolveGestureAction(result, app.gestureZoomDirection, app.scene, app.engine?.hasRegion);
-  app.gestureZoomDirection = result && result.mode === 'zoom' ? resolved.zoomDirection : '';
+  const urbanEditing = app.mode === 'urban' && app.engine && app.engine.mode === 'urban';
+  let resolved;
+  if (urbanEditing) {
+    const r = result || {};
+    const cmds = Array.isArray(r.commands) ? r.commands : [];
+    let direction = app.gestureZoomDirection || '';
+    let rotateDy = null;
+    for (let i = 0; i < cmds.length; i += 1) {
+      const cmd = cmds[i];
+      if (!cmd) continue;
+      if (cmd.action === 'zoom') {
+        const delta = Number(cmd.payload && cmd.payload.delta) || 0;
+        if (delta > 0) direction = 'in';
+        else if (delta < 0) direction = 'out';
+      }
+      if (cmd.action === 'rotate') rotateDy = Number(cmd.payload && cmd.payload.dy) || 0;
+    }
+    let label = '城市编辑 · 待命';
+    if (r.mode === 'scatter') label = '张掌 · 解构 / 流动粒子';
+    else if (r.mode === 'gather') label = '握拳 · 重组 / 保留编辑';
+    else if (r.mode === 'zoom') label = direction === 'in' ? '双手展开 · 城市扩张' : direction === 'out' ? '双手合拢 · 收缩密织' : '双手 · 保持间距';
+    else if (r.mode === 'rotate' && rotateDy != null) label = rotateDy < 0 ? '上抬 · 建筑增高' : '下压 · 建筑降低';
+    else if (r.mode === 'sceneNext') label = '双手展开 · 城市扩张 / 亲水边界受保护';
+    else if (r.mode === 'scenePrev') label = '双手合拢 · 收缩密织 / 亲水边界受保护';
+    else if (r.pose === 'open') label = '张掌 · 解构保持';
+    else if (r.pose === 'fist') label = '握拳 · 重组保持';
+    else if (r.pose === 'transition') label = '手势稳定中…';
+    resolved = { label, zoomDirection: direction };
+  } else {
+    resolved = resolveGestureAction(result, app.gestureZoomDirection, app.scene, app.engine?.hasRegion);
+  }
+  app.gestureZoomDirection = !urbanEditing && result && result.mode === 'zoom' ? resolved.zoomDirection : (urbanEditing ? resolved.zoomDirection : '');
   const label = result && result.paused ? (app.gestureSceneLabel || '过渡中') : resolved.label;
   if (app.gestureUiLabel !== label) {
     app.gestureUiLabel = label;
@@ -851,6 +967,7 @@ function handleGestureHands(hands, result) {
   const video = $('gesture-video');
   const aspect = video && video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : 4 / 3;
   feedback.present(Array.isArray(hands) ? hands : [], { aspect });
+  if (urbanEditing) renderUrbanHud();
   updateGestureDiag();
 }
 
@@ -1370,6 +1487,9 @@ function createApi() {
     },
     interact: (action, payload) => get() ? get().interact(action, payload) : false,
     command: (name, payload) => get() && typeof get().command === 'function' ? get().command(name, payload) : false,
+    urban: () => (get() && typeof get().urbanSnapshot === 'function' ? get().urbanSnapshot() : null),
+    urbanEdit: (patch) => (get() && typeof get().setUrbanEdit === 'function' ? get().setUrbanEdit(patch) : false),
+    urbanReset: () => (get() && typeof get().resetUrbanEdit === 'function' ? get().resetUrbanEdit() : false),
     enterTerrain: () => setScene('TERRAIN'),
     returnEarth: () => setScene('EARTH'),
     toggleScene: () => get()?.command('toggleScene'),
@@ -1592,7 +1712,7 @@ async function switchMode(mode, updateUrl) {
       try { old.resume(); } catch (resumeError) { /* best effort */ }
     }
     const detail = err && err.message ? err.message : 'unknown';
-    setText('tier-note', '切换失败，已恢复 ' + (oldMode === 'terrain' ? 'TERRAIN' : 'ATMOSPHERE') + ' · ' + detail);
+    setText('tier-note', '切换失败，已恢复 ' + (oldMode === 'terrain' ? 'TERRAIN' : (oldMode === 'urban' ? 'URBAN' : 'ATMOSPHERE')) + ' · ' + detail);
     if (window.console && console.warn) console.warn('[particle-lab] model switch failed:', err);
   } finally {
     app.switching = false;
@@ -1607,6 +1727,8 @@ async function switchMode(mode, updateUrl) {
     if (app.gesture) renderGestureUi(app.gesture.getState());
     if (app.mode === 'terrain' && !reduceMotion) setIntroUi(false, true);
     renderSceneUi();
+    renderUrbanHud();
+    if (app.mode === 'urban' && app.engine) setHudOpen(true);
     if (app.engine) enableControls(true);
   }
 }
@@ -1620,6 +1742,7 @@ async function startEngine(count, canvas) {
     if (typeof engine.setDayMode === 'function') engine.setDayMode(app.dayMode);
     if (count && engine.state.count !== count) engine.setCount(count);
     app.lastCount = engine.state.count;
+    renderUrbanHud();
     window.__particleLab = createApi();
     if (app.ready) enableControls(true);
     syncTierButtons(engine.state.count);
@@ -1705,6 +1828,39 @@ function bindControls() {
       if (e.code !== 'Space' && e.code !== 'Enter') return;
       e.preventDefault();
       stop(e);
+    });
+  }
+
+  const urbanHeight = $('urban-height');
+  if (urbanHeight) {
+    urbanHeight.addEventListener('input', () => {
+      if (!app.engine || app.mode !== 'urban') return;
+      app.engine.setUrbanEdit({ height: Number(urbanHeight.value), operation: 'slider-height' });
+      renderUrbanHud();
+    });
+  }
+  const urbanRange = $('urban-range');
+  if (urbanRange) {
+    urbanRange.addEventListener('input', () => {
+      if (!app.engine || app.mode !== 'urban') return;
+      app.engine.setUrbanEdit({ range: Number(urbanRange.value), operation: 'slider-range' });
+      renderUrbanHud();
+    });
+  }
+  const urbanReset = $('urban-reset');
+  if (urbanReset) {
+    urbanReset.addEventListener('click', () => {
+      if (!app.engine || app.mode !== 'urban') return;
+      app.engine.resetUrbanEdit();
+      renderUrbanHud();
+    });
+  }
+  const urbanGather = $('urban-gather');
+  if (urbanGather) {
+    urbanGather.addEventListener('click', () => {
+      if (!app.engine || app.mode !== 'urban') return;
+      app.engine.interact('gather');
+      renderUrbanHud();
     });
   }
 
@@ -1873,6 +2029,7 @@ function bindControls() {
     else if (e.code === 'Digit6') setPreset('fog', true);
     else if (e.code === 'KeyL') loadLive(true);
     else if (e.code === 'KeyM') switchMode(app.mode === 'terrain' ? 'atmosphere' : 'terrain', true);
+    else if (e.code === 'KeyU' && !e.repeat) switchMode('urban', true);
     else if (e.code === 'KeyD') {
       setHudOpen(document.documentElement.getAttribute('data-hud') === 'off');
     }
@@ -1933,6 +2090,8 @@ async function boot() {
      A slow CDN, a pending init or a context failure can no longer leave the
      header, theme, language, city, gesture and voice entries without handlers. */
   bindControls();
+  renderUrbanHud();
+  if (app.mode === 'urban') setHudOpen(true);
 
   if (!window.WebGL2RenderingContext) {
     showFallback('此浏览器没有 WebGL2。粒子雕塑需要硬件 WebGL2 画布。');
