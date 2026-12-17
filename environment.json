@@ -1,14 +1,14 @@
 {
-  "date": "2026-12-16",
+  "date": "2026-12-17",
   "city": "长沙",
   "cityId": "changsha",
   "lat": 28.1941,
   "lon": 112.9823,
   "timezone": "Asia/Shanghai",
-  "wx": "rain",
-  "temp": 0.6,
-  "cond": "小毛毛雨",
-  "hum": 96,
-  "wind": 12,
-  "updated": "2026-12-15T19:36:14.487Z"
+  "wx": "cloudy",
+  "temp": 6.8,
+  "cond": "阴",
+  "hum": 69,
+  "wind": 3,
+  "updated": "2026-12-17T05:57:33.236Z"
 }
