@@ -23,6 +23,10 @@ export const GESTURE_ACTION_LABELS = Object.freeze({
   zoomOut: '缩小',
   enterTerrain: '进入地形',
   returnEarth: '返回地球',
+  vHold: 'V 形 · 保持',
+  vArmed: 'V 形 · 滑动切换',
+  vNext: '下一模型',
+  vPrev: '上一模型',
   wait: '等待识别'
 });
 
@@ -72,6 +76,10 @@ export function resolveGestureAction(result, lastZoomDirection, scene, hasRegion
   if (mode === 'scatter') return { label: GESTURE_ACTION_LABELS.scatter, zoomDirection: direction };
   if (mode === 'gather') return { label: GESTURE_ACTION_LABELS.gather, zoomDirection: direction };
   if (mode === 'rotate') return { label: GESTURE_ACTION_LABELS.rotate, zoomDirection: direction };
+  if (mode === 'vHold') return { label: GESTURE_ACTION_LABELS.vHold, zoomDirection: '' };
+  if (mode === 'vArmed') return { label: GESTURE_ACTION_LABELS.vArmed, zoomDirection: '' };
+  if (mode === 'vNext') return { label: GESTURE_ACTION_LABELS.vNext, zoomDirection: '' };
+  if (mode === 'vPrev') return { label: GESTURE_ACTION_LABELS.vPrev, zoomDirection: '' };
   if (mode === 'sceneNext') {
     return {
       label: hasRegion && scene === 'EARTH' ? '进入区域'
@@ -146,6 +154,13 @@ export class GestureFeedback {
     this._lastSeenAt = -Infinity;
     this._lastAspect = 4 / 3;
     this._holdMs = 320;
+    this._now = typeof o.now === 'function'
+      ? o.now
+      : () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+    this._setTimer = typeof o.setTimer === 'function' ? o.setTimer : (fn, ms) => setTimeout(fn, ms);
+    this._clearTimer = typeof o.clearTimer === 'function' ? o.clearTimer : (id) => clearTimeout(id);
+    this.onExpire = typeof o.onExpire === 'function' ? o.onExpire : null;
+    this._expiryTimer = 0;
     this._needsResize = true;
     this._lastResizeAt = 0;
     this._resizeObserver = null;
@@ -198,7 +213,7 @@ export class GestureFeedback {
 
   setMode(mode) {
     this.mode = normalizeGestureView(mode);
-    if (this.mode === 'hidden') this.clear();
+    if (this.mode !== 'particles') this.clear();
   }
 
   setVisible(visible) {
@@ -212,6 +227,10 @@ export class GestureFeedback {
   }
 
   clear() {
+    if (this._expiryTimer) {
+      this._clearTimer(this._expiryTimer);
+      this._expiryTimer = 0;
+    }
     this._tracks = [];
     this._lastHands = null;
     this._lastSeenAt = -Infinity;
@@ -219,6 +238,37 @@ export class GestureFeedback {
     if (ctx && typeof ctx.clearRect === 'function') {
       ctx.clearRect(0, 0, this._w, this._h);
     }
+  }
+
+  /* The 320 ms dropout grace is driven by a timer, not by the next inference
+     result: if inference stalls or no more frames arrive, the held skeleton
+     must still disappear and the page must still report "no hand detected". */
+  _armExpiry() {
+    if (this._expiryTimer || !this.visible || this.mode !== 'particles' || !this._lastHands) return;
+    const remaining = this._holdMs - (this._now() - this._lastSeenAt);
+    this._expiryTimer = this._setTimer(() => {
+      this._expiryTimer = 0;
+      this._expireIfStale();
+    }, Math.max(0, Math.ceil(remaining) + 1));
+  }
+
+  _notifyExpired() {
+    if (typeof this.onExpire !== 'function') return;
+    try {
+      this.onExpire();
+    } catch (err) {
+      /* diagnostics/feedback must never interrupt gesture processing */
+    }
+  }
+
+  _expireIfStale() {
+    if (!this._lastHands) return;
+    if (this._now() - this._lastSeenAt <= this._holdMs) {
+      this._armExpiry();
+      return;
+    }
+    this.clear();
+    this._notifyExpired();
   }
 
   _aspect(meta) {
@@ -269,7 +319,7 @@ export class GestureFeedback {
     if (!this.visible || this.mode === 'hidden') return false;
     const ctx = this._ensureContext();
     if (!ctx) return false;
-    const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+    const now = this._now();
     if (this._needsResize || (!this._resizeObserver && now - this._lastResizeAt > 900)) {
       this.resize();
       this._lastResizeAt = now;
@@ -283,9 +333,12 @@ export class GestureFeedback {
       if (this.mode !== 'camera' && this._lastHands && now - this._lastSeenAt <= this._holdMs) {
         const fade = 1 - (now - this._lastSeenAt) / this._holdMs;
         this._paintHeld(ctx, w, h, aspect, fade);
+        this._armExpiry();
         return true;
       }
+      const hadHeld = !!this._lastHands;
       this.clear();
+      if (hadHeld && this.mode === 'particles') this._notifyExpired();
       return true;
     }
 
@@ -300,7 +353,9 @@ export class GestureFeedback {
     }
     const mapped = this._mapHands(list, aspect, w, h);
     if (!mapped.length) {
+      const hadHeld = !!this._lastHands;
       this.clear();
+      if (hadHeld) this._notifyExpired();
       return true;
     }
     this._lastHands = list;
@@ -312,6 +367,7 @@ export class GestureFeedback {
     if (this.mode === 'particles') {
       for (const pts of mapped) this._drawHand(ctx, pts, w, h);
       if (mapped.length === 2) this._drawDistance(ctx, mapped, w, h);
+      this._armExpiry();
     }
     return true;
   }

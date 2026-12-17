@@ -522,6 +522,69 @@ button {
   color: var(--dim);
 }
 
+/* Recognition diagnostics live inside the existing HUD (no second panel).
+   Values are painted at a low cadence by updateGestureDiag(), never per frame. */
+.pl-gdiag {
+  padding: 8px 0 9px;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.pl-gdiag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 7.5px;
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pl-gdiag-head span:last-child {
+  color: var(--lime);
+  font-family: var(--mono);
+}
+
+.pl-gdiag[data-active="false"] .pl-gdiag-head span:last-child {
+  color: var(--dim);
+}
+
+.pl-gdiag-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.pl-gdiag-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pl-gdiag-grid i {
+  font-style: normal;
+  font-size: 7px;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.pl-gdiag-grid b {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .pl-panel-note {
   margin: 10px 0 0;
   padding-top: 9px;
@@ -1097,8 +1160,16 @@ button {
 
 /* ------------------------------------------------- V4.9d terrain controls */
 
+.pl-mode-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .pl-mode-seg button {
-  min-width: 64px;
+  min-width: 0;
+  width: 100%;
+  padding: 0 6px;
+  text-align: center;
 }
 
 .pl-mode-seg button span {

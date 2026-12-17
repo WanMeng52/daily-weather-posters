@@ -332,11 +332,15 @@ test('page exposes the lab without replacing the homepage', () => {
   assert.match(html, /data-weather="snow"/);
   assert.match(html, /data-weather="storm"/);
   assert.match(html, /data-weather="fog"/);
-  assert.match(html, /V4\.9b/);
+  assert.match(html, /data-lab-model="mobius"/);
+  assert.match(html, /data-lab-model="legacy"/);
+  assert.match(html, /data-model="V8\.4\.0"/);
   assert.match(html, /data-count="30000"/);
   assert.match(html, /data-count="80000"/);
   assert.match(html, /data-count="150000"/);
   assert.match(html, /id="hold-btn"/);
   assert.match(html, /scripts\/particle-lab\/page\.js/);
-  assert.doesNotMatch(html, /wx3d-canvas|v4-hero|liquid/i);
+  /* The V8.4.0 registry surfaces the legacy liquid form again as a
+     first-class model; the old embedded v4 hero/wx3d canvases stay gone. */
+  assert.doesNotMatch(html, /wx3d-canvas|v4-hero/i);
 });

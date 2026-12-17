@@ -33,7 +33,9 @@ export const EARTH_STORAGE_KEY = 'hjform.particleLab.earthIntro.v1';
 export const TERRAIN_CAMERA_YAW = -0.40;
 export const TERRAIN_CAMERA_PITCH = 0.74;
 export const EARTH_VERSION = '8.3.0';
-export const SCENE_TRANSITION_MS = 1900;
+/* V8.4.0: the earth/terrain hand-off is ~42% shorter. The cinematic ENTER
+   intro (EARTH_DURATION_MS = 5600 above) keeps its own timing. */
+export const SCENE_TRANSITION_MS = 1100;
 
 /* Direct scene blend used by bidirectional switching: p=0 EARTH stable,
    p=1 TERRAIN stable. Camera, size, alpha and colour all use this same p. */

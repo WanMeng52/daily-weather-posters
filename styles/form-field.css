@@ -150,7 +150,27 @@ html[data-lab-mode="atmosphere"] .pl-shell { --plate: "04"; --display: clamp(32p
   #boot-screen .v4-actions { left: auto; right: var(--margin); transform: none; }
 }
 
-.pl-forms { display: flex; flex-wrap: wrap; gap: 0 16px; pointer-events: auto; margin: -6px 0 14px; }
-html:not([data-lab-mode="atmosphere"]) .pl-forms :is([data-form],[data-lab-mode="terrain"]),
-html[data-lab-mode="atmosphere"] :is(#scene-switch,.pl-forms [data-lab-mode="atmosphere"]) { display: none; }
+/* Unified MODEL rail: the left launcher and HUD use one catalogue and always
+   show all six models. Atmosphere forms stay visible beside the other fields. */
+.pl-forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 350px;
+  pointer-events: auto;
+  margin: -6px 0 14px;
+}
+.pl-forms .pl-scene-btn {
+  width: 100%;
+  min-height: 30px;
+  padding: 0 9px;
+  justify-content: flex-start;
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  text-align: left;
+}
+.pl-forms .pl-scene-btn.is-active { color: var(--ink); }
+/* EARTH / TERRAIN are spatial scenes of the terrain renderer; the other
+   catalogue entries have their own HUD and must not show their buttons. */
+html:not([data-lab-mode="terrain"]) #scene-switch { display: none; }
 html[data-lab-mode="atmosphere"] .pl-forms { margin-top: 18px; }

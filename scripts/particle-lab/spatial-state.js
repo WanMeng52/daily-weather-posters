@@ -34,8 +34,8 @@ export const SCENE_BY_COMMAND = Object.freeze({
   enterTerrain: SCENES.TERRAIN
 });
 
-export const DEFAULT_SCENE_DURATION_MS = 1900;
-export const MIN_SCENE_DURATION_MS = 1500;
+export const DEFAULT_SCENE_DURATION_MS = 1100;
+export const MIN_SCENE_DURATION_MS = 900;
 export const MAX_SCENE_DURATION_MS = 2500;
 
 export function normalizeScene(value) {

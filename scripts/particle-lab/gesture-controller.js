@@ -21,7 +21,7 @@
  * a camera, WebGL, worker or network.
  */
 
-import { GestureTracker, GESTURE_CONFIG } from './gesture-logic.js?v=8314';
+import { GestureTracker, GESTURE_CONFIG } from './gesture-logic.js?v=8400';
 
 export const DEFAULT_ASSET_URLS = Object.freeze({
   bundle: new URL('../../vendor/mediapipe/tasks-vision/vision_bundle.mjs', import.meta.url).href,
@@ -122,6 +122,10 @@ export class GestureController {
           : null;
     this.onState = typeof o.onState === 'function' ? o.onState : null;
     this.onHands = typeof o.onHands === 'function' ? o.onHands : null;
+    /* Raw/keypoint presentation is deliberately separate from onHands:
+       the skeleton is drawn as soon as a result arrives, even when the
+       classifier is paused, throws, or has not committed a pose yet. */
+    this.onLandmarks = typeof o.onLandmarks === 'function' ? o.onLandmarks : null;
     this._now =
       typeof o.now === 'function'
         ? o.now
@@ -182,6 +186,7 @@ export class GestureController {
     this._lastTs = 0;
     this._lastResultAt = 0;
     this._lastVideoTime = -1;
+    this._lastDispatchAt = 0;
     this._paused = false;
     this._stream = null;
     this._track = null;
@@ -219,6 +224,7 @@ export class GestureController {
       active: this._running,
       busy: this._busy,
       paused: !!this._paused,
+      pending: !!this._pending,
       hasStream: !!this._stream,
       message: this._message
     };
@@ -242,7 +248,13 @@ export class GestureController {
     ].join('|');
     if (sig === this._lastSignature) return;
     this._lastSignature = sig;
-    if (this.onState) this.onState(snapshot);
+    if (this.onState) {
+      try {
+        this.onState(snapshot);
+      } catch (err) {
+        /* diagnostics must never stop the recognition loop */
+      }
+    }
   }
 
   _setState(state, message) {
@@ -703,26 +715,49 @@ export class GestureController {
 
   /* ------------------------------------------------------------ inference */
 
-  _schedule() {
+  _schedule(delay) {
     if (!this._running || this._disposed) return;
     if (this._timer) this.clearTimer(this._timer);
+    const wait = Number.isFinite(delay) ? Math.max(0, delay) : this._intervalMs();
     this._timer = this.setTimer(() => {
       this._timer = 0;
       this._tick();
-    }, this._intervalMs());
+    }, wait);
+  }
+
+  /* Completion drives the next capture immediately (within the adaptive
+     cadence) instead of waiting for the tail of a fixed polling slot. The
+     single-flight flag still guarantees at most one inference is in flight. */
+  _pumpNext() {
+    if (!this._running || this._disposed) return;
+    const sinceDispatch = this._lastDispatchAt ? this._now() - this._lastDispatchAt : this._intervalMs();
+    this._schedule(Math.max(0, this._intervalMs() - sinceDispatch));
   }
 
   _tick() {
     if (!this._running || this._disposed) return;
     const session = this._session;
-    if (!this._pending) {
-      if (this._backend === 'worker' && this._worker) {
-        this._sendWorkerFrame(session);
-      } else if (this._backend === 'main' && this._recognizer) {
-        this._inferMain();
+    if (this._pending) {
+      /* Safety watchdog only; a result normally reschedules first. */
+      this._schedule(this._intervalMs());
+      return;
+    }
+    if (this._backend === 'worker' && this._worker) {
+      const sent = this._sendWorkerFrame(session);
+      if (this._running && session === this._session) {
+        /* While a frame is in flight this is just a watchdog. When no fresh
+           video frame exists, poll lightly so a newly arrived frame is not
+           forced to wait a whole recognition interval. */
+        this._schedule(sent ? this._intervalMs() : Math.min(8, this._intervalMs()));
+      }
+      return;
+    }
+    if (this._backend === 'main' && this._recognizer) {
+      const ran = this._inferMain();
+      if (!ran && this._running && !this._disposed && session === this._session) {
+        this._schedule(this._intervalMs());
       }
     }
-    if (this._running && !this._disposed && session === this._session) this._schedule();
   }
 
   /* Avoid posting the same camera frame twice: the worker is async, and
@@ -740,23 +775,24 @@ export class GestureController {
 
   _sendWorkerFrame(session) {
     const video = this.video;
-    if (!video) return;
-    if (video.readyState !== undefined && video.readyState < 2) return;
-    if (!this._videoFrameChanged()) return;
+    if (!video) return false;
+    if (video.readyState !== undefined && video.readyState < 2) return false;
+    if (!this._videoFrameChanged()) return false;
     const fn = this._createImageBitmap;
     if (typeof fn !== 'function') {
       this._onBackendFailure('worker', new Error('NO_IMAGE_BITMAP'));
-      return;
+      return false;
     }
     this._pending = true;
     this._frameStart = this._now();
+    this._lastDispatchAt = this._frameStart;
     let pending;
     try {
       pending = fn(video);
     } catch (err) {
       this._pending = false;
       this._onBackendFailure('worker', err);
-      return;
+      return false;
     }
     Promise.resolve(pending)
       .then((bitmap) => {
@@ -788,21 +824,25 @@ export class GestureController {
       .catch(() => {
         this._pending = false;
       });
+    return true;
   }
 
   _inferMain() {
     try {
-      if (!this._videoFrameChanged()) return;
+      if (!this._videoFrameChanged()) return false;
       const ts = this._nextTimestamp();
       const started = this._now();
+      this._lastDispatchAt = started;
       const res = this._recognizer.detectForVideo(this.video, ts);
       const compact = compactHands(res);
       this._errors = 0;
       this._recordInference(Math.max(0, this._now() - started));
       this._handleResult({ hands: compact.hands, scores: compact.scores, ts });
+      return true;
     } catch (err) {
       this._errors += 1;
       if (this._errors >= 5) this._onBackendFailure('main', err);
+      return false;
     }
   }
 
@@ -811,6 +851,23 @@ export class GestureController {
     const hands = Array.isArray(msg && msg.hands) ? msg.hands : [];
     const scores = Array.isArray(msg && msg.scores) ? msg.scores : null;
     const confidence = meanScore(scores, hands.length);
+
+    /* Channel 1 -> 2: publish keypoints before any classification gate. The
+       preview therefore cannot disappear just because V/open/fist has not
+       been confirmed (or because a classifier callback fails this frame). */
+    if (this.onLandmarks) {
+      try {
+        this.onLandmarks(hands, {
+          handCount: hands.length,
+          confidence,
+          ts: Number.isFinite(Number(msg && msg.ts)) ? Number(msg.ts) : 0,
+          paused: !!this._paused
+        });
+      } catch (err) {
+        /* drawing is isolated from recognition and control */
+      }
+    }
+
     if (this._paused) {
       /* Scene transition in progress: keep the authorised camera and model
          alive, pause commands, still refresh landmark feedback. */
@@ -820,6 +877,7 @@ export class GestureController {
       this._hands = hands.length;
       this._pose = 'none';
       this._mode = 'paused';
+      this._pumpNext();
       if (this.onHands) {
         try {
           this.onHands(hands, { handCount: hands.length, pose: 'none', mode: 'idle', label: 'none', twoHand: false, commands: [], paused: true });
@@ -830,13 +888,34 @@ export class GestureController {
     const t = this._now();
     if (this._lastResultAt && t - this._lastResultAt > 1000) this._tracker.reset();
     this._lastResultAt = t;
-    const result = this._tracker.update(hands, t, this._aspect(), scores);
+
+    /* Channel 3: classification/control is isolated. A failed classifier
+       update degrades to "waiting" for this frame without touching channel 2. */
+    let result;
+    try {
+      result = this._tracker.update(hands, t, this._aspect(), scores);
+    } catch (err) {
+      try { this._tracker.reset(); } catch (resetErr) { /* best effort */ }
+      result = {
+        handCount: hands.length,
+        pose: 'none',
+        mode: 'idle',
+        label: 'none',
+        twoHand: false,
+        holding: false,
+        commands: []
+      };
+    }
     const engine = this._engine();
     if (engine && typeof engine.interact === 'function') {
       for (const cmd of result.commands) {
         if (!cmd || !cmd.action) continue;
-        engine.interact(cmd.action, cmd.payload || {});
-        this._hadEngineGesture = true;
+        try {
+          engine.interact(cmd.action, cmd.payload || {});
+          this._hadEngineGesture = true;
+        } catch (err) {
+          /* one rejected edit must not block pose UI or future results */
+        }
       }
     }
     /* Publish the fresh state before the feedback callback so diagnostics read
@@ -847,6 +926,9 @@ export class GestureController {
     this._hands = result.handCount;
     this._pose = result.pose;
     this._mode = result.mode;
+    /* Arm the next capture before external callbacks run. Result-driven
+       scheduling removes the old "wait for the next polling tick" delay. */
+    this._pumpNext();
     /* Feedback reads the same landmarks and commands; it never runs inference
        and must never be able to interrupt gesture handling. */
     if (this.onHands) {
@@ -939,6 +1021,7 @@ export class GestureController {
     this._lastVideoTime = -1;
     this._errors = 0;
     this._lastResultAt = 0;
+    this._lastDispatchAt = 0;
     this._lastTs = 0;
     this._inferMs = 0;
     this._detected = 0;
@@ -1001,6 +1084,7 @@ export class GestureController {
     this._fastStreak = 0;
     this._frameStart = 0;
     this._lastVideoTime = -1;
+    this._lastDispatchAt = 0;
     this._delegate = '';
     this._setState('idle');
   }

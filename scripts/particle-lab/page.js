@@ -22,6 +22,13 @@ import {
 } from './field.js?v=8300';
 import { localVoice, researchButton } from './scene-source.js?v=8310';
 import { mountFreshCanvas } from './canvas-lifecycle.js?v=8300';
+import {
+  DEFAULT_MODEL_ID,
+  modelFor,
+  modelIdForMode,
+  nextModelId,
+  resolveModelId
+} from './model-registry.js?v=8400';
 
 const $ = (id) => document.getElementById(id);
 let reduceMotion = window.matchMedia
@@ -53,6 +60,15 @@ const MODE_TEXT = {
 };
 
 const MODE_COPY = {
+  mobius: {
+    docTitle: 'MÖBIUS FIELD · HJ.FORM V8.4.0',
+    eyebrow: ['MÖBIUS FIELD', 'SEMI-TWISTED PARTICLE BAND', 'OPEN-METEO · ART MAPPING'],
+    title: ['MÖBIUS', 'FIELD'],
+    lede: '粒子沿一条半扭转的闭合带流动，宽面翻入窄脊，又向景深与内缘回卷。V 形手势滑过，模型在手中轮换；风雨只改变流速、密度与辅助色，不拆散带的结构。',
+    ledeEn: 'Particles stream along a single half-twisted closed band: a wide veil folds into a narrow ridge, then turns through depth and back to its inner edge. Swipe a V-sign to change model; wind and rain alter velocity, density and accent only, never the band itself.',
+    note: '原创参数化拓扑 · 非真实材料或物理模拟 · 气象为艺术化数据映射 · V 形手势：保持后左/上滑下一模型，右/下滑上一模型',
+    noteEn: 'Original parametric topology · Not a material or physics simulation · Art-mapped weather · V-sign: hold then swipe left/up for next, right/down for previous'
+  },
   urban: {
     docTitle: 'URBAN FIELD / CHANGSHA · HJ.FORM V8.4.0',
     eyebrow: ['CHANGSHA · CITY EDIT', 'URBAN FIELD / 80K', 'PROCEDURAL · NOT SURVEY DATA'],
@@ -94,12 +110,17 @@ function sceneTransitionLabel(state) {
 
 const SCENE_ORDER = ['EARTH', 'REGION', 'TERRAIN'];
 
-function initialMode() {
+function initialModel() {
   try {
-    const mode = new URLSearchParams(window.location.search).get('mode');
-    if (mode === 'atmosphere' || mode === 'urban') return mode;
+    if (COVER) return 'terrain';
+    const q = new URLSearchParams(window.location.search);
+    const explicit = q.get('model');
+    if (explicit) return resolveModelId(explicit) || DEFAULT_MODEL_ID;
+    const mode = q.get('mode');
+    if (mode === 'atmosphere') return resolveModelId(q.get('form')) || 'helix';
+    if (mode) return resolveModelId(mode) || DEFAULT_MODEL_ID;
   } catch (err) { /* ignore */ }
-  return 'terrain';
+  return DEFAULT_MODEL_ID;
 }
 
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -108,14 +129,17 @@ const previewWx = ['clear','clouds','rain','snow','storm','fog'].find(key => key
    particle-lab.html?cover=1 remains a legacy direct-cover entry. */
 const TOP_COVER = window.parent === window && window.HJ_TOP_COVER === true && window.HJ_TOP_HOME !== true;
 const COVER = query.get('cover') === '1' || TOP_COVER;
+const INITIAL_MODEL_ID = initialModel();
+const INITIAL_MODEL = modelFor(INITIAL_MODEL_ID) || modelFor(DEFAULT_MODEL_ID);
 const app = {
-  form: ['liquid','legacy'].includes(query.get('form')) ? query.get('form') : 'helix',
+  form: INITIAL_MODEL.form || (['liquid','legacy'].includes(query.get('form')) ? query.get('form') : 'helix'),
+  model: INITIAL_MODEL.id,
   engine: null,
   active: 'live',
   live: false,
   ready: false,
   liveSeq: 0,
-  mode: initialMode(),
+  mode: INITIAL_MODEL.mode,
   switching: false,
   lastEnv: null,
   lastCount: null,
@@ -130,6 +154,7 @@ const app = {
   gestureUiLabel: '',
   gestureUiCount: -1,
   gestureFeedbackAt: 0,
+  gestureVisualExpired: false,
   gestureDiagAt: -Infinity,
   gestureView: 'particles',
   gestureZoomDirection: '',
@@ -209,6 +234,9 @@ function onCityChange(event) {
 
 function applyModeCopy(mode) {
   const copy = MODE_COPY[mode] || MODE_COPY.terrain;
+  app.model = mode === 'atmosphere'
+    ? modelIdForMode('atmosphere', app.form)
+    : modelIdForMode(mode, app.form);
   document.title = copy.docTitle;
   setText('eyebrow-a', copy.eyebrow[0]);
   setText('eyebrow-b', copy.eyebrow[1]);
@@ -223,6 +251,7 @@ function applyModeCopy(mode) {
     ? (copy.noteEn || (mode === 'terrain' ? 'Procedural terrain · No survey data' : 'Atmospheric field'))
     : copy.note);
   document.documentElement.setAttribute('data-lab-mode', mode);
+  document.documentElement.setAttribute('data-lab-model', app.model);
   renderSceneUi();
   renderUrbanHud();
 }
@@ -238,9 +267,9 @@ function renderForms() {
 }
 
 function setModeButtons() {
-  const buttons = document.querySelectorAll('button[data-lab-mode]');
+  const buttons = document.querySelectorAll('button[data-lab-model]');
   for (let i = 0; i < buttons.length; i += 1) {
-    const on = buttons[i].getAttribute('data-lab-mode') === app.mode;
+    const on = buttons[i].getAttribute('data-lab-model') === app.model;
     buttons[i].classList.toggle('is-active', on);
     buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
   }
@@ -610,6 +639,7 @@ function engineOptions() {
     onMode,
     onWeather,
     onSceneChange: (state) => onSceneChangeForPage(state),
+    onModelStep: (direction) => switchModel(nextModelId(app.model, direction), true),
     onTier: (t) => setText('tier-note', 'TIER · ' + tierText(t.count))
   };
 }
@@ -784,12 +814,13 @@ function gestureIdleInfo() {
     active: false,
     busy: false,
     hasStream: false,
+    pending: false,
     message: ''
   };
 }
 
 function gestureStatusText(info) {
-  const poseText = { open: '张开', fist: '握拳', two: '双手', transition: '…', none: '—' };
+  const poseText = { open: '张开', fist: '握拳', two: '双手', v: 'V 形', transition: '…', none: '—' };
   switch (info.state) {
     case 'requesting':
       return '等待摄像头授权…';
@@ -799,7 +830,7 @@ function gestureStatusText(info) {
       if (info.holding) return '识别保持 · 手部短暂丢失';
       if (info.detected > 0 && info.hands === 0) return '检测到手部 · 等待稳定识别';
       if (info.hands > 0) return '识别中 · ' + info.hands + ' 手 · ' + (poseText[info.pose] || '—');
-      return '未识别 · 请将手掌置于画面';
+      return '未检测到手部 · 请将手掌置于画面';
     }
     case 'denied':
       return '摄像头未授权 · 鼠标 / 触屏 / 键盘仍可用';
@@ -814,8 +845,41 @@ function gestureStatusText(info) {
   }
 }
 
-const POSE_DIAG = { open: '张开', fist: '握拳', two: '双手', transition: '过渡', none: '未识别' };
-const POSE_DIAG_EN = { open: 'open', fist: 'fist', two: 'two hands', transition: 'transition', none: 'no pose' };
+const POSE_DIAG = { open: '张开', fist: '握拳', two: '双手', v: 'V 形', transition: '过渡', none: '未识别' };
+const POSE_DIAG_EN = { open: 'open', fist: 'fist', two: 'two hands', v: 'V pose', transition: 'transition', none: 'no pose' };
+const GESTURE_MODE_DIAG = {
+  idle: '待命',
+  rotate: '旋转 / 调节',
+  zoom: '双手缩放',
+  scatter: '张掌解构',
+  gather: '握拳重组',
+  vHold: 'V 形待确认',
+  vArmed: 'V 形已确认',
+  vNext: 'V · 下一模型',
+  vPrev: 'V · 上一模型',
+  paused: '过渡暂停'
+};
+const GESTURE_MODE_DIAG_EN = {
+  idle: 'standby',
+  rotate: 'rotate / tune',
+  zoom: 'two-hand zoom',
+  scatter: 'scatter',
+  gather: 'gather',
+  vHold: 'V confirm',
+  vArmed: 'V armed',
+  vNext: 'V next',
+  vPrev: 'V prev',
+  paused: 'paused'
+};
+
+function gestureModeDiagText(info, en) {
+  if (!info || !info.active) return en ? 'Not enabled' : '未启用';
+  if (info.holding) return en ? 'dropout hold' : '丢帧保持';
+  if (info.detected === 0) return en ? 'No hands detected' : '未检测到手部';
+  if (info.hands === 0) return en ? 'stabilizing' : '等待稳定';
+  const table = en ? GESTURE_MODE_DIAG_EN : GESTURE_MODE_DIAG;
+  return table[info.mode] || (en ? POSE_DIAG_EN[info.pose] : POSE_DIAG[info.pose]) || info.mode || (en ? 'tracking' : '识别中');
+}
 
 function gestureDiagText(info, en) {
   const hz = Math.round(info.hz || 0);
@@ -838,17 +902,34 @@ function gestureDiagText(info, en) {
       + ' · 手数 ' + detected + ' · ' + lost + ' · 渲染 ' + fps + 'FPS';
 }
 
-/* Lightweight diagnostics go to the console only (never a new visible UI),
-   at most once per 1.5s. Only readings that actually exist are shown; nothing
-   is fabricated when a field is unavailable. */
-function updateGestureDiag() {
+/* Low-frequency diagnostics reuse the existing HUD block and console. DOM is
+   touched at most once per second, never per recognition/render frame. Only
+   readings that actually exist are shown; unavailable fields stay as dashes. */
+function updateGestureDiag(force) {
   const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
-  if (now - app.gestureDiagAt < 1500) return;
+  if (!force && now - app.gestureDiagAt < 1000) return;
   app.gestureDiagAt = now;
   const info = app.gesture ? app.gesture.getState() : gestureIdleInfo();
-  if (!info.active) return;
+  const en = english();
+  const active = !!info.active;
+  /* The preview timer can expire while inference is stalled, before the
+     controller has another result to publish. Do not let the HUD keep showing
+     the last detected hand as if it were live. */
+  const expired = active && app.gestureVisualExpired;
+  const shown = expired
+    ? { ...info, holding: false, detected: 0, hands: 0, pose: 'none', mode: 'idle' }
+    : info;
+  const root = $('gesture-diag');
+  if (root) {
+    root.setAttribute('data-active', active ? 'true' : 'false');
+    setText('gesture-diag-state', active ? (info.state === 'active' ? 'LIVE' : String(info.state || 'ON').toUpperCase()) : 'OFF');
+    setText('gesture-diag-hz', active ? Math.round(info.hz || 0) + ' Hz' : '— Hz');
+    setText('gesture-diag-infer', active && info.inferMs > 0 ? info.inferMs.toFixed(1) + ' ms' : '— ms');
+    setText('gesture-diag-hands', active ? String(shown.detected || 0) : '0');
+    setText('gesture-diag-pose', gestureModeDiagText(shown, en));
+  }
   if (window.console && typeof console.debug === 'function') {
-    console.debug('[HJ.FORM gesture] ' + gestureDiagText(info, english()));
+    if (active) console.debug('[HJ.FORM gesture] ' + gestureDiagText(shown, en));
   }
 }
 
@@ -873,7 +954,8 @@ function renderGestureUi(info) {
     status.textContent = info.active
       ? (info.holding ? 'Hands briefly lost · holding'
         : info.detected > 0 && info.hands === 0 ? 'Hand detected · stabilizing'
-          : info.hands > 0 ? 'On-device tracking · ' + info.hands + ' hand' : 'Not recognized · show your hand')
+          : info.hands > 0 ? 'On-device tracking · ' + info.hands + ' hand · ' + (POSE_DIAG_EN[info.pose] || 'pose')
+            : 'No hands detected · show your hand')
       : info.busy ? 'Starting camera…'
         : info.state === 'idle' ? 'Camera off · On device only' : 'Camera · ' + info.state;
   }
@@ -907,16 +989,65 @@ function ensureFeedback() {
   app.feedback = new GestureFeedback({
     canvas: $('gesture-canvas'),
     video: $('gesture-video'),
-    mode: app.gestureView
+    mode: app.gestureView,
+    onExpire: () => handleGestureLandmarksExpired()
   });
   return app.feedback;
+}
+
+/* Channel 2 (skeleton preview) receives raw keypoints before classification.
+   It owns only the preview canvas and hand-count readout, never commands. */
+function handleGestureLandmarks(hands, meta) {
+  const feedback = ensureFeedback();
+  const list = Array.isArray(hands) ? hands : [];
+  const count = list.length;
+  const video = $('gesture-video');
+  const aspect = video && video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : 4 / 3;
+  const wasExpired = app.gestureVisualExpired;
+  if (count > 0) app.gestureVisualExpired = false;
+  if (app.gestureUiCount !== count) {
+    app.gestureUiCount = count;
+    setText('gesture-hands', count + ' 手追踪');
+  }
+  feedback.present(list, { aspect });
+  if (count > 0 && wasExpired) {
+    setText('gesture-status', english() ? 'Hand detected · stabilizing' : '检测到手部 · 等待稳定识别');
+  }
+}
+
+/* Fired by the feedback timer after 320 ms without a fresh keypoint result,
+   even if the next inference result never arrives. */
+function handleGestureLandmarksExpired() {
+  if (!app.gesture || !app.gesture.active) return;
+  const label = english() ? 'No hands detected' : '未检测到手部';
+  app.gestureVisualExpired = true;
+  app.gestureUiLabel = label;
+  app.gestureUiCount = 0;
+  const action = $('gesture-action');
+  if (action) {
+    action.textContent = label;
+    action.setAttribute('data-action', label);
+  }
+  if (app.feedback) app.feedback.setAction(label);
+  setText('gesture-hands', '0 手追踪');
+  setText('gesture-status', english() ? 'No hands detected · show your hand' : '未检测到手部 · 请将手掌置于画面');
+  updateGestureDiag(true);
 }
 
 function handleGestureHands(hands, result) {
   const feedback = ensureFeedback();
   const urbanEditing = app.mode === 'urban' && app.engine && app.engine.mode === 'urban';
+  const vLabels = {
+    vHold: 'V 形 · 保持后滑动',
+    vArmed: 'V 形 · 左/上下一模型 · 右/下上一模型',
+    vNext: 'V 形 · 下一模型',
+    vPrev: 'V 形 · 上一模型'
+  };
+  const vMode = result && Object.prototype.hasOwnProperty.call(vLabels, result.mode) ? result.mode : '';
   let resolved;
-  if (urbanEditing) {
+  if (vMode) {
+    resolved = { label: vLabels[vMode], zoomDirection: '' };
+  } else if (urbanEditing) {
     const r = result || {};
     const cmds = Array.isArray(r.commands) ? r.commands : [];
     let direction = app.gestureZoomDirection || '';
@@ -945,8 +1076,12 @@ function handleGestureHands(hands, result) {
   } else {
     resolved = resolveGestureAction(result, app.gestureZoomDirection, app.scene, app.engine?.hasRegion);
   }
-  app.gestureZoomDirection = !urbanEditing && result && result.mode === 'zoom' ? resolved.zoomDirection : (urbanEditing ? resolved.zoomDirection : '');
-  const label = result && result.paused ? (app.gestureSceneLabel || '过渡中') : resolved.label;
+  app.gestureZoomDirection = !vMode && !urbanEditing && result && result.mode === 'zoom'
+    ? resolved.zoomDirection
+    : (urbanEditing && !vMode ? resolved.zoomDirection : '');
+  const lost = !result?.paused && (!Array.isArray(hands) || hands.length === 0) && !(result && result.holding);
+  let label = result && result.paused ? (app.gestureSceneLabel || '过渡中') : resolved.label;
+  if (lost) label = english() ? 'No hands detected' : '未检测到手部';
   if (app.gestureUiLabel !== label) {
     app.gestureUiLabel = label;
     const action = $('gesture-action');
@@ -956,17 +1091,6 @@ function handleGestureHands(hands, result) {
     }
     feedback.setAction(label);
   }
-  const count = Array.isArray(hands) ? hands.length : 0;
-  if (app.gestureUiCount !== count) {
-    app.gestureUiCount = count;
-    setText('gesture-hands', count + ' 手追踪');
-  }
-  /* Paint every real recognition result; the controller already separates
-     recognition cadence from the render loop. A short visual hold in
-     GestureFeedback covers one-frame dropouts without inventing landmarks. */
-  const video = $('gesture-video');
-  const aspect = video && video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : 4 / 3;
-  feedback.present(Array.isArray(hands) ? hands : [], { aspect });
   if (urbanEditing) renderUrbanHud();
   updateGestureDiag();
 }
@@ -975,7 +1099,7 @@ let gestureModulePromise = null;
 
 function loadGestureModule() {
   if (!gestureModulePromise) {
-    gestureModulePromise = import('./gesture-controller.js?v=8314').catch((err) => {
+    gestureModulePromise = import('./gesture-controller.js?v=8400').catch((err) => {
       gestureModulePromise = null;
       throw err;
     });
@@ -1000,9 +1124,11 @@ function ensureGesture() {
       const controller = new GestureController({
         getEngine: () => app.engine,
         video: $('gesture-video'),
+        onLandmarks: (hands, meta) => handleGestureLandmarks(hands, meta),
         onHands: (hands, result) => handleGestureHands(hands, result),
         onState: (info) => {
           renderGestureUi(info);
+          updateGestureDiag();
         }
       });
       app.gesture = controller;
@@ -1023,12 +1149,14 @@ function ensureGesture() {
 
 function disableGesture() {
   if (app.gesture) app.gesture.disable();
+  app.gestureVisualExpired = false;
   app.gestureZoomDirection = '';
   app.gesturePausedByScene = false;
   app.gestureSceneLabel = '';
   app.voicePausedGesture = false;
   if (app.feedback) app.feedback.clear();
   renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
+  updateGestureDiag(true);
 }
 
 function disposeGesture() {
@@ -1037,11 +1165,13 @@ function disposeGesture() {
   app.gesture = null;
   if (app.feedback) app.feedback.destroy();
   app.feedback = null;
+  app.gestureVisualExpired = false;
   app.gestureZoomDirection = '';
   app.gesturePausedByScene = false;
   app.gestureSceneLabel = '';
   app.voicePausedGesture = false;
   renderGestureUi(gestureIdleInfo());
+  updateGestureDiag(true);
 }
 
 /* ------------------------------------------------------------- voice (V8.3.3) */
@@ -1463,15 +1593,19 @@ function handleVoiceTranscript(text) {
 function createApi() {
   const get = () => app.engine;
   return {
-    version: '8.3.8',
+    version: '8.4.0',
     /* live getters: switching model or city swaps / mutates app state, so the
        API must never pin a disposed engine or a stale city snapshot. */
     get mode() { return app.mode; },
+    get model() { return app.model; },
     get city() { return app.city; },
     get engine() { return app.engine; },
     setWeather: (env) => get() && get().setWeather(env),
     setPreset: (key) => setPreset(key, true),
-    setMode: (mode) => switchMode(mode, false),
+    setMode: (mode) => switchModel(mode, false),
+    setModel: (model) => switchModel(model, false),
+    nextModel: () => switchModel(nextModelId(app.model, 1), false),
+    prevModel: () => switchModel(nextModelId(app.model, -1), false),
     setCity: (city) => {
       if (!city) return false;
       if (typeof city === 'string' && window.HJ_CITY && typeof window.HJ_CITY.select === 'function') {
@@ -1645,8 +1779,52 @@ async function enterCover() {
   return true;
 }
 
-async function switchMode(mode, updateUrl) {
-  if (!app.engine || app.switching || mode === app.mode || !MODE_COPY[mode]) return;
+function updateModelUrl(model) {
+  if (!model || !window.history || typeof window.history.replaceState !== 'function') return;
+  try {
+    const u = new URL(window.location.href);
+    u.searchParams.set('model', model.id);
+    u.searchParams.set('mode', model.mode);
+    if (model.mode === 'atmosphere') u.searchParams.set('form', model.form);
+    else u.searchParams.delete('form');
+    window.history.replaceState(window.history.state, '', u);
+  } catch (err) { /* URL sync is best-effort only */ }
+}
+
+async function switchModel(value, updateUrl) {
+  return switchMode(value, updateUrl);
+}
+
+/* Unified catalogue switch. Accepts a model id (or any legacy mode/form value),
+   maps it through model-registry.js and either swaps the shared atmospheric
+   shader form in place or rebuilds the single WebGL canvas for another pipeline. */
+async function switchMode(value, updateUrl) {
+  const wanted = resolveModelId(value);
+  const target = wanted ? modelFor(wanted) : null;
+  if (!app.engine || app.switching || !target) return false;
+
+  /* HELIX / LIQUID / V4.9 are catalogue entries backed by one pipeline: switch
+     them without disposing the renderer, rebuilding buffers or restarting video. */
+  if (app.mode === 'atmosphere' && target.mode === 'atmosphere') {
+    if (app.form === target.form) return true;
+    if (typeof app.engine.setAtmosForm !== 'function' || !app.engine.setAtmosForm(target.form)) return false;
+    app.form = target.form;
+    app.model = target.id;
+    applyModeCopy('atmosphere');
+    setModeButtons();
+    app.gestureZoomDirection = '';
+    if (app.gesture && app.gesture.active) {
+      app.gesture.pause();
+      app.gesture.resume();
+      renderGestureUi(app.gesture.getState());
+    }
+    if (updateUrl) updateModelUrl(target);
+    renderSceneUi();
+    renderUrbanHud();
+    return true;
+  }
+
+  if (target.id === app.model && target.mode === app.mode) return true;
   app.switching = true;
   disposeVoice();
   enableControls(false);
@@ -1669,6 +1847,8 @@ async function switchMode(mode, updateUrl) {
   const count = app.engine.state.count;
   const old = app.engine;
   const oldMode = app.mode;
+  const oldModel = app.model;
+  const oldForm = app.form;
   const oldCanvas = $('field-canvas');
   let mount = null;
   let next = null;
@@ -1681,9 +1861,11 @@ async function switchMode(mode, updateUrl) {
     const aria = oldCanvas.getAttribute('aria-label');
     if (aria) fresh.setAttribute('aria-label', aria);
     mount = mountFreshCanvas(oldCanvas, fresh);
-    app.mode = mode;
+    app.mode = target.mode;
+    app.model = target.id;
+    if (target.form) app.form = target.form;
     app.engine = null;
-    applyModeCopy(mode);
+    applyModeCopy(target.mode);
     setModeButtons();
     await startEngine(count, fresh);
     next = app.engine;
@@ -1692,13 +1874,7 @@ async function switchMode(mode, updateUrl) {
     mount.commit();
     mount = null;
     try { old.dispose(); } catch (err) { /* best effort */ }
-    if (updateUrl && window.history && window.history.replaceState) {
-      try {
-        const u = new URL(window.location.href);
-        u.searchParams.set('mode', mode);
-        window.history.replaceState(null, '', u);
-      } catch (err) { /* ignore */ }
-    }
+    if (updateUrl) updateModelUrl(target);
   } catch (err) {
     if (next) {
       try { next.dispose(); } catch (disposeError) { /* best effort */ }
@@ -1706,13 +1882,16 @@ async function switchMode(mode, updateUrl) {
     if (mount) mount.restore();
     app.engine = old;
     app.mode = oldMode;
+    app.model = oldModel;
+    app.form = oldForm;
     applyModeCopy(oldMode);
     setModeButtons();
     if (typeof old.resume === 'function') {
       try { old.resume(); } catch (resumeError) { /* best effort */ }
     }
     const detail = err && err.message ? err.message : 'unknown';
-    setText('tier-note', '切换失败，已恢复 ' + (oldMode === 'terrain' ? 'TERRAIN' : (oldMode === 'urban' ? 'URBAN' : 'ATMOSPHERE')) + ' · ' + detail);
+    const oldName = modelFor(oldModel)?.label || oldMode.toUpperCase();
+    setText('tier-note', '切换失败，已恢复 ' + oldName + ' · ' + detail);
     if (window.console && console.warn) console.warn('[particle-lab] model switch failed:', err);
   } finally {
     app.switching = false;
@@ -1758,16 +1937,6 @@ async function startEngine(count, canvas) {
 }
 
 function bindControls() {
-  for (const b of document.querySelectorAll('[data-form]')) {
-    b.addEventListener('click', () => {
-      if (app.switching || !app.engine?.setAtmosForm(b.dataset.form)) return;
-      app.form = b.dataset.form;
-      applyModeCopy(app.mode);
-      const url = new URL(window.location.href);
-      url.searchParams.set('form', app.form);
-      window.history.replaceState(window.history.state, '', url);
-    });
-  }
   const weatherButtons = document.querySelectorAll('[data-weather]');
   for (let i = 0; i < weatherButtons.length; i += 1) {
     weatherButtons[i].addEventListener('click', () => {
@@ -1793,10 +1962,10 @@ function bindControls() {
     });
   }
 
-  const modeButtons = document.querySelectorAll('button[data-lab-mode]');
+  const modeButtons = document.querySelectorAll('button[data-lab-model]');
   for (let i = 0; i < modeButtons.length; i += 1) {
     modeButtons[i].addEventListener('click', () => {
-      switchMode(modeButtons[i].getAttribute('data-lab-mode'), true);
+      switchModel(modeButtons[i].getAttribute('data-lab-model'), true);
     });
   }
 
@@ -1898,7 +2067,7 @@ function bindControls() {
         const controller = await ensureGesture();
         if (!controller || !app.engine) return;
         if (controller.active || controller.busy) {
-          controller.disable();
+          disableGesture();
           return;
         }
         const ok = await controller.enable();
@@ -2028,8 +2197,8 @@ function bindControls() {
     else if (e.code === 'Digit5') setPreset('storm', true);
     else if (e.code === 'Digit6') setPreset('fog', true);
     else if (e.code === 'KeyL') loadLive(true);
-    else if (e.code === 'KeyM') switchMode(app.mode === 'terrain' ? 'atmosphere' : 'terrain', true);
-    else if (e.code === 'KeyU' && !e.repeat) switchMode('urban', true);
+    else if (e.code === 'KeyM' && !e.repeat) switchModel(nextModelId(app.model, 1), true);
+    else if (e.code === 'KeyU' && !e.repeat) switchModel('urban', true);
     else if (e.code === 'KeyD') {
       setHudOpen(document.documentElement.getAttribute('data-hud') === 'off');
     }

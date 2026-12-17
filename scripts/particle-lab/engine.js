@@ -39,6 +39,10 @@ import {
 } from './urban.js?v=8400';
 import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8400';
 import {
+  sampleMobiusParticles, mobiusWeatherProfile, MOBIUS_CAMERA
+} from './mobius.js?v=8400';
+import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8400';
+import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
 } from './scene-source.js?v=8310';
@@ -127,9 +131,9 @@ export class ParticleEngine {
   constructor(canvas, options) {
     this.canvas = canvas;
     this.options = options || {};
-    this.mode = this.options.mode === 'urban'
-      ? 'urban'
-      : (this.options.mode === 'terrain' ? 'terrain' : 'atmosphere');
+    this.mode = ['urban', 'terrain', 'mobius'].includes(this.options.mode)
+      ? this.options.mode
+      : 'atmosphere';
     this.atmosForm = ['liquid','legacy'].includes(this.options.form) ? this.options.form : 'helix';
     this.stage = (canvas && canvas.parentElement) || canvas;
     this.reduced = !!this.options.reduced;
@@ -176,6 +180,12 @@ export class ParticleEngine {
     this._dayMode = !!this.options.dayMode;
     this.quality = null;
     this.gestureActive = false;
+    /* Gesture-aware render budget: cap RAF presentation at 60 FPS while
+       camera recognition is active, and remember the pre-gesture quality so
+       closing the camera restores the user's original adaptive settings. */
+    this._gestureFpsCap = 60;
+    this._nextGestureFrameAt = 0;
+    this._gestureQualitySnapshot = null;
 
     this.currentState = null;
     this.targetState = null;
@@ -194,6 +204,9 @@ export class ParticleEngine {
     if (this.mode === 'urban') {
       this.yaw = URBAN_CAMERA.yaw;
       this.pitch = URBAN_CAMERA.pitch;
+    } else if (this.mode === 'mobius') {
+      this.yaw = MOBIUS_CAMERA.yaw;
+      this.pitch = MOBIUS_CAMERA.pitch;
     }
     this.zoomFactor = initialEarth ? 1 : this._terrainHomeZoom;
     this.terrainVariant = terrainVariantFor(this._terrainCity);
@@ -253,6 +266,11 @@ export class ParticleEngine {
       accent: [0.79, 1.0, 0.28],
       mode: this.reduced ? 'STILL' : 'FLOW'
     };
+    this.mobius = {
+      weather: mobiusWeatherProfile(this.options.weather || null),
+      mode: this.reduced ? 'STILL' : 'FLOW'
+    };
+    this._mobiusFlowTime = 0;
 
     this._down = false;
     this._dragging = false;
@@ -330,7 +348,10 @@ export class ParticleEngine {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(
-      this.mode === 'urban' ? 34 : (this.mode === 'terrain' ? TERRAIN_FOV : 42), 1, 0.1, 80
+      this.mode === 'urban'
+        ? 34
+        : (this.mode === 'terrain' ? TERRAIN_FOV : (this.mode === 'mobius' ? 40 : 42)),
+      1, 0.1, 80
     );
     this.camera.position.set(0, 0.6, 7);
 
@@ -350,7 +371,12 @@ export class ParticleEngine {
        the default preset. */
     const baseWeather = this._pendingWeather || this.options.weather || presetWeather('clouds');
     this._pendingWeather = null;
-    if (this.mode === 'urban') {
+    if (this.mode === 'mobius') {
+      this.mobius.weather = mobiusWeatherProfile(baseWeather);
+      this.currentState = null;
+      this.targetState = null;
+      this._initMobiusPipeline();
+    } else if (this.mode === 'urban') {
       this.urban.weather = urbanWeatherProfile(baseWeather);
       this.currentState = null;
       this.targetState = null;
@@ -623,6 +649,49 @@ export class ParticleEngine {
     this._applyUrbanUniforms();
   }
 
+  /* V8.4.0 — MÖBIUS FIELD. A single half-twisted ribbon sampled once into
+     GPU attributes. Woven dust, counterflowing lanes and the single boundary
+     all share this renderer, Points object, quality governor and dispose path. */
+  _initMobiusPipeline() {
+    const THREE = this.THREE;
+    const profile = this.mobius.weather;
+    this.uniforms = {
+      uTime: { value: 0 },
+      uFlowTime: { value: 0 },
+      uSize: { value: 1.18 * this.framing.pointScale },
+      uOpacity: { value: 0.96 },
+      uPixelRatio: { value: 1 },
+      uDeconstruct: { value: 0 },
+      uDayMode: { value: this._dayMode ? 1 : 0 },
+      uWeatherMode: { value: profile.mode },
+      uWindDrive: { value: profile.windDrive },
+      uHumidity: { value: profile.humidity },
+      uExit: { value: 0 },
+      uAccent: { value: new THREE.Color(profile.accent[0], profile.accent[1], profile.accent[2]) },
+      uMouse: { value: new THREE.Vector3(0, 0, 0) },
+      uMouseStrength: { value: 0 }
+    };
+    this.material = new THREE.ShaderMaterial({
+      uniforms: this.uniforms,
+      vertexShader: MOBIUS_VERTEX,
+      fragmentShader: MOBIUS_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: this._dayMode ? THREE.NormalBlending : THREE.AdditiveBlending,
+      toneMapped: false
+    });
+    this._deviceDpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
+    const initialCount = pickInitialCount({ mobile: this.mobile });
+    this._opacityScale = clamp(Math.sqrt(80000 / initialCount), 0.72, 1.2);
+    this.quality = createQualityState(initialCount, { mobile: this.mobile });
+    this.geometry = this._createMobiusGeometry(initialCount);
+    this.points = new THREE.Points(this.geometry, this.material);
+    this.points.frustumCulled = false;
+    this.scene.add(this.points);
+    this._applyMobiusUniforms(0);
+  }
+
   /* ------------------------------------------------------------- geometry */
 
   _weatherLayerFailed(err) {
@@ -706,10 +775,24 @@ export class ParticleEngine {
     return g;
   }
 
+  _createMobiusGeometry(count) {
+    const THREE = this.THREE;
+    const data = sampleMobiusParticles(count);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(data.position, 3));
+    g.setAttribute('aMob', new THREE.BufferAttribute(data.aMob, 4));
+    g.setAttribute('aMobMeta', new THREE.BufferAttribute(data.aMobMeta, 4));
+    g.setDrawRange(0, data.count);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.9);
+    this.data = data;
+    return g;
+  }
+
   _rebuild(count) {
     if (!this.THREE || this._disposed) return;
     let next;
-    if (this.mode === 'urban') next = this._createUrbanGeometry(count);
+    if (this.mode === 'mobius') next = this._createMobiusGeometry(count);
+    else if (this.mode === 'urban') next = this._createUrbanGeometry(count);
     else if (this.mode === 'terrain') next = this._createTerrainGeometry(count);
     else next = this._createGeometry(count);
     const old = this.geometry;
@@ -871,6 +954,32 @@ export class ParticleEngine {
     u.uExit.value = this._exit.active ? this._exitEase(this._exit.progress) : 0;
   }
 
+  /* Möbius flow integrates wind speed into stream phase (no time
+     discontinuities), while humidity thickens the same woven filaments and
+     weather re-tints the restrained accent. This is an artistic mapping. */
+  _applyMobiusUniforms(dt) {
+    if (this.mode !== 'mobius' || !this.uniforms) return;
+    const u = this.uniforms;
+    const p = this.mobius.weather;
+    const step = Number.isFinite(dt) ? clamp(dt, 0, 0.06) : 0;
+    const windRate = 0.78 + p.windDrive * 0.72;
+    this._mobiusFlowTime += step * windRate;
+    u.uTime.value = this.time;
+    u.uFlowTime.value = this._mobiusFlowTime;
+    u.uSize.value = 1.18 * this.framing.pointScale;
+    u.uOpacity.value = 0.96 * this._opacityScale;
+    u.uPixelRatio.value = this.renderer ? this.renderer.getPixelRatio() : 1;
+    u.uDeconstruct.value = this.deconstruct;
+    u.uDayMode.value = this._dayMode ? 1 : 0;
+    u.uWeatherMode.value = p.mode;
+    u.uWindDrive.value = p.windDrive;
+    u.uHumidity.value = p.humidity;
+    u.uAccent.value.setRGB(p.accent[0], p.accent[1], p.accent[2]);
+    u.uMouse.value.copy(this._mouse);
+    u.uMouseStrength.value = this.mouseStrength;
+    u.uExit.value = this._exit.active ? this._exitEase(this._exit.progress) : 0;
+  }
+
   /* Public city controls for both the gesture adapter and HUD sliders. */
   setUrbanEdit(patch) {
     if (this.mode !== 'urban' || !patch) return false;
@@ -928,11 +1037,7 @@ export class ParticleEngine {
   _interactUrban(action, payload) {
     const p = payload || {};
     if (action === 'gesture') {
-      const active = p.active !== false;
-      this.gestureActive = active;
-      if (this.quality) this.quality.gesture = active;
-      this._requestRender();
-      return true;
+      return this._setGestureBudget(p.active !== false);
     }
     if (action === 'rotate') {
       const dy = Number(p.dy) || 0;
@@ -1274,6 +1379,18 @@ export class ParticleEngine {
   setWeather(env) {
     if (this._disposed) return;
     if (!this._initialized) this._pendingWeather = env;
+    if (this.mode === 'mobius') {
+      this.mobius.weather = mobiusWeatherProfile(env || null);
+      if (this.uniforms) {
+        const p = this.mobius.weather;
+        this.uniforms.uWeatherMode.value = p.mode;
+        this.uniforms.uWindDrive.value = p.windDrive;
+        this.uniforms.uHumidity.value = p.humidity;
+        this.uniforms.uAccent.value.setRGB(p.accent[0], p.accent[1], p.accent[2]);
+      }
+      this._requestRender();
+      return;
+    }
     if (this.mode === 'urban') {
       this.urban.weather = urbanWeatherProfile(env || null);
       if (this.uniforms) {
@@ -1329,7 +1446,7 @@ export class ParticleEngine {
   }
 
   _applyDayPalette() {
-    if (this.mode === 'urban') return;
+    if (this.mode === 'urban' || this.mode === 'mobius') return;
     if (!this._dayMode || !this.uniforms) return;
     const set = (name, r, g, b) => {
       const u = this.uniforms[name];
@@ -1445,6 +1562,13 @@ export class ParticleEngine {
      Returns true when the action was recognised. */
   interact(action, payload) {
     if (this._disposed) return false;
+    if (action === 'modelNext' || action === 'modelPrev') {
+      const step = this.options && this.options.onModelStep;
+      if (typeof step !== 'function') return false;
+      const dir = action === 'modelNext' ? 1 : -1;
+      const result = step(dir, payload || {});
+      return result !== false;
+    }
     if (this.mode === 'urban') return this._interactUrban(String(action || ''), payload);
     if (action === 'sceneNext' || action === 'scenePrev') {
       return this._stepScene(action === 'sceneNext' ? 1 : -1, payload);
@@ -1523,11 +1647,7 @@ export class ParticleEngine {
         return true;
       }
       case 'gesture': {
-        const active = p.active !== false;
-        this.gestureActive = active;
-        if (this.quality) this.quality.gesture = active;
-        this._requestRender();
-        return true;
+        return this._setGestureBudget(p.active !== false);
       }
       case 'sceneNext':
         return this._stepScene(1, p);
@@ -1545,14 +1665,61 @@ export class ParticleEngine {
   gather() { return this.interact('gather'); }
   setGestureActive(active) { return this.interact('gesture', { active: active }); }
 
+  _setGestureBudget(active) {
+    const next = active !== false;
+    if (next === this.gestureActive) {
+      if (this.quality) this.quality.gesture = next;
+      return true;
+    }
+    this.gestureActive = next;
+    const q = this.quality;
+    if (next) {
+      if (q) {
+        this._gestureQualitySnapshot = { dprScale: q.dprScale, activeFraction: q.activeFraction };
+        q.gesture = true;
+        q.ema = 16.7;
+        q.elapsed = 0;
+        q.acc = 0;
+        q.slow = 0;
+        q.fast = 0;
+        q.changed = false;
+      }
+      this._nextGestureFrameAt = 0;
+    } else {
+      const snapshot = this._gestureQualitySnapshot;
+      if (q) {
+        q.gesture = false;
+        q.ema = 16.7;
+        q.elapsed = 0;
+        q.acc = 0;
+        q.slow = 0;
+        q.fast = 0;
+        let changed = false;
+        if (snapshot) {
+          changed = q.dprScale !== snapshot.dprScale || q.activeFraction !== snapshot.activeFraction;
+          q.dprScale = snapshot.dprScale;
+          q.activeFraction = snapshot.activeFraction;
+        }
+        q.changed = changed;
+        if (changed) this._applyQuality();
+      }
+      this._gestureQualitySnapshot = null;
+      this._nextGestureFrameAt = 0;
+    }
+    this._requestRender();
+    return true;
+  }
+
   _pitchMin() {
     if (this.mode === 'urban') return URBAN_CAMERA.pitchMin;
+    if (this.mode === 'mobius') return MOBIUS_CAMERA.pitchMin;
     if (this._sceneForPitch() === SCENES.EARTH) return -0.62;
     if (this._sceneForPitch() === SCENES.REGION) return -0.10;
     return this.mode === 'terrain' ? TERRAIN_PITCH_MIN : -0.32;
   }
   _pitchMax() {
     if (this.mode === 'urban') return URBAN_CAMERA.pitchMax;
+    if (this.mode === 'mobius') return MOBIUS_CAMERA.pitchMax;
     if (this._sceneForPitch() === SCENES.EARTH) return 0.88;
     if (this._sceneForPitch() === SCENES.REGION) return 1.05;
     return this.mode === 'terrain' ? TERRAIN_PITCH_MAX : 0.52;
@@ -1991,6 +2158,21 @@ export class ParticleEngine {
       if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
       return;
     }
+    if (this.mode === 'mobius') {
+      const tanV = Math.tan(fov / 2);
+      const tanH = tanV * Math.max(0.40, this.camera.aspect);
+      const tight = this.camera.aspect < 0.86 || h < 650;
+      this._framingCompact = tight;
+      this._framingZoom = 1;
+      this._terrainLift = 0;
+      const fitV = MOBIUS_CAMERA.fitH / (2 * tanV);
+      const fitH = MOBIUS_CAMERA.fitW / (2 * tanH);
+      this.fitDistance = Math.max(fitV, fitH) * (tight ? 1.16 : 1.06);
+      this._earthDistance = this.fitDistance;
+      this._regionDistance = this.fitDistance;
+      if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
+      return;
+    }
     const fitH = 4.8 / (2 * Math.tan(fov / 2));
     const fitW = 4.0 / (2 * Math.tan(fov / 2) * Math.max(0.46, this.camera.aspect));
     /* Visual framing: desktop gets the full +20% close-up; compact/mobile
@@ -2042,6 +2224,27 @@ export class ParticleEngine {
       const dist = this.fitDistance * (0.992 + Math.sin(this.time * 0.17) * 0.008) / zoom;
       const cp = Math.cos(this.pitch);
       const centerY = URBAN_CAMERA.targetY;
+      this.camera.position.set(
+        Math.sin(this.yaw) * cp * dist,
+        centerY + Math.sin(this.pitch) * dist,
+        Math.cos(this.yaw) * cp * dist
+      );
+      this.camera.lookAt(0, centerY, 0);
+      this._viewCenterY = centerY;
+      this._viewDistance = dist;
+      return;
+    }
+    if (this.mode === 'mobius') {
+      if (this.reduced) {
+        this.yaw = MOBIUS_CAMERA.yaw;
+        this.pitch = MOBIUS_CAMERA.pitch;
+      } else if (!this._down && !this._dragging && this.time - this._lastInteract > 4.2) {
+        /* A slow, bounded gallery orbit lets the half-twist reveal itself. */
+        this.yaw += dt * 0.082 * Math.cos(this.time * 0.095 + 0.2);
+      }
+      const dist = this.fitDistance * (0.994 + Math.sin(this.time * 0.21) * 0.006) / zoom;
+      const cp = Math.cos(this.pitch);
+      const centerY = MOBIUS_CAMERA.targetY;
       this.camera.position.set(
         Math.sin(this.yaw) * cp * dist,
         centerY + Math.sin(this.pitch) * dist,
@@ -2217,7 +2420,9 @@ export class ParticleEngine {
       }
     }
 
-    if (this.mode === 'urban') {
+    if (this.mode === 'mobius') {
+      this._applyMobiusUniforms(step);
+    } else if (this.mode === 'urban') {
       this._applyUrbanUniforms(step);
     } else if (this.mode === 'terrain') {
       this._applyTerrainUniforms(this.currentState.terrain, this.currentState.weather && this.currentState.weather.wx);
@@ -2246,7 +2451,7 @@ export class ParticleEngine {
       this.mouseStrength += (0 - this.mouseStrength) * (1 - Math.exp(-8 * step));
     }
 
-    if (this.mode !== 'urban') {
+    if (this.mode !== 'urban' && this.mode !== 'mobius') {
       applyPalette(this.uniforms, this.targetState?.weather?.wx, step, this.reduced || !this._paletteReady);
       this._applyDayPalette();
       this._paletteReady = true;
@@ -2325,13 +2530,39 @@ export class ParticleEngine {
     if (this.reduced && !this._disposed) this._renderFrame(0);
   }
 
+  /* Gate render frames while gestures are active. Returns true when this rAF
+     may draw; otherwise the caller simply queues the next rAF. A small
+     tolerance avoids halving a 60 Hz display because of (16.6 vs 16.67 ms)
+     timestamp jitter. */
+  _allowGestureFrame(now) {
+    const interval = 1000 / Math.max(1, this._gestureFpsCap || 60);
+    if (this._nextGestureFrameAt && now + 0.75 < this._nextGestureFrameAt) return false;
+    if (!this._nextGestureFrameAt) {
+      this._nextGestureFrameAt = now + interval;
+    } else {
+      do {
+        this._nextGestureFrameAt += interval;
+      } while (this._nextGestureFrameAt <= now);
+    }
+    return true;
+  }
+
   _start() {
     if (this._running || this._disposed || this.reduced || !this._enabled || this._contextLost ||
         (typeof document !== 'undefined' && document.hidden)) return;
     this._running = true;
     this._lastFrame = performance.now();
+    this._nextGestureFrameAt = 0;
     const tick = (now) => {
       if (!this._running) return;
+      if (this.gestureActive) {
+        if (!this._allowGestureFrame(now)) {
+          this._raf = requestAnimationFrame(tick);
+          return;
+        }
+      } else {
+        this._nextGestureFrameAt = 0;
+      }
       const dt = clamp((now - this._lastFrame) / 1000, 0.001, 0.05);
       this._lastFrame = now;
       this._renderFrame(dt);

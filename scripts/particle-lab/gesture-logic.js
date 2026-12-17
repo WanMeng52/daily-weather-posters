@@ -108,7 +108,23 @@ export const GESTURE_CONFIG = Object.freeze({
   scenePrevGapEnter: 0.12,
   scenePrevRelease: 0.24,
   sceneConfirmMs: 520,
-  sceneCooldownMs: 1600
+  sceneCooldownMs: 1600,
+
+  /* V8.4.0 — V-sign model navigation. Index + middle extended and spread,
+     ring + pinky folded; hold until armed, then a deliberate swipe chooses
+     the next (up/left) or previous (right/down) registered model. This is
+     read from the same landmarks as pose/scale, never a second recognizer. */
+  vExtendEnter: 1.12,
+  vExtendExit: 1.045,
+  vFoldEnter: 0.98,
+  vFoldExit: 1.045,
+  vSpreadEnter: 0.26,
+  vSpreadExit: 0.20,
+  vHoldMs: 400,
+  vReleaseMs: 170,
+  vSwipeThreshold: 1.02,
+  vAxisDominance: 1.25,
+  vCooldownMs: 560
 });
 
 function clamp(v, lo, hi) {
@@ -206,6 +222,20 @@ export function rawPose(metrics, prev, cfg) {
   if (openCount >= 4 && thumbOpen) return 'open';
   if (closedCount >= 4) return 'fist';
   return 'unknown';
+}
+
+/* V-sign gate with a narrow hysteresis band. The landmark spread keeps a
+   loosely held pair of fingers from being mistaken for a pointing pose. */
+export function isVPose(landmarks, metrics, aspect, prevActive, cfg) {
+  const c = cfg || GESTURE_CONFIG;
+  if (!Array.isArray(landmarks) || landmarks.length < 21 || !metrics || !metrics.fingers) return false;
+  const fingers = metrics.fingers;
+  const extend = prevActive ? c.vExtendExit : c.vExtendEnter;
+  const fold = prevActive ? c.vFoldExit : c.vFoldEnter;
+  if (!(fingers[0] > extend && fingers[1] > extend)) return false;
+  if (!(fingers[2] < fold && fingers[3] < fold)) return false;
+  const spread = distance(landmarks[8], landmarks[12], aspect) / Math.max(metrics.scale, 1e-4);
+  return spread > (prevActive ? c.vSpreadExit : c.vSpreadEnter);
 }
 
 /* Confidence for the *raw* pose classification. Only used to suppress
@@ -372,6 +402,98 @@ export class GestureTracker {
     this.label = 'none';
     this.firstHand = null;
     this.twoHand = false;
+    this._resetVSign();
+  }
+
+  _resetVSign() {
+    this._vActive = false;
+    this._vSeenAt = -Infinity;
+    this._vSince = 0;
+    this._vArmed = false;
+    this._vAnchor = null;
+    this._vSwiped = false;
+    this._vLastSwipeAt = -Infinity;
+    this._vSettleSince = 0;
+  }
+
+  /* Reads the V shape from the same smoothed features used by open/fist.
+     The pointer is the smoothed palm centre in the visible (mirrored) x
+     orientation; displacement is divided by palm scale so near/far hands
+     need the same travel. One completed swipe emits one command. */
+  _updateVSign(landmarks, metrics, t, aspect, cfg, emit) {
+    const idle = { active: false, armed: false, fired: 0, mode: 'idle', progress: 0 };
+    const ok = isVPose(landmarks, metrics, aspect, this._vActive, cfg);
+    if (!ok) {
+      if (this._vActive && t - this._vSeenAt <= cfg.vReleaseMs) {
+        return {
+          active: true,
+          armed: this._vArmed,
+          fired: 0,
+          mode: this._vSwiped ? 'vArmed' : (this._vArmed ? 'vArmed' : 'vHold'),
+          progress: this._vArmed ? 1 : clamp((t - this._vSince) / cfg.vHoldMs, 0, 1),
+          grace: true
+        };
+      }
+      this._resetVSign();
+      return idle;
+    }
+    this._vSeenAt = t;
+    if (!this._vActive) {
+      this._vActive = true;
+      this._vSince = t;
+      this._vArmed = false;
+      this._vSwiped = false;
+      this._vAnchor = { x: metrics.center.x, y: metrics.center.y, scale: metrics.scale };
+      this._vSettleSince = 0;
+      return { active: true, armed: false, fired: 0, mode: 'vHold', progress: 0 };
+    }
+    if (!this._vArmed) {
+      const progress = clamp((t - this._vSince) / Math.max(cfg.vHoldMs, 1), 0, 1);
+      if (t - this._vSince >= cfg.vHoldMs) {
+        this._vArmed = true;
+        this._vAnchor = { x: metrics.center.x, y: metrics.center.y, scale: metrics.scale };
+        this._vSwiped = false;
+        this._vSettleSince = t;
+        return { active: true, armed: true, fired: 0, mode: 'vArmed', progress: 1 };
+      }
+      return { active: true, armed: false, fired: 0, mode: 'vHold', progress };
+    }
+    if (this._vSwiped) {
+      /* One V pose = one swipe. Keep the latch for as long as the V is held;
+         only lowering the pose (release grace expires -> _resetVSign) and
+         making a fresh V re-arms navigation. */
+      return { active: true, armed: true, fired: 0, mode: 'vArmed', progress: 1, swiped: true };
+    }
+    if (t - this._vLastSwipeAt < cfg.vCooldownMs) {
+      return { active: true, armed: true, fired: 0, mode: 'vArmed', progress: 1, cooldown: true };
+    }
+    const scale = Math.max(this._vAnchor.scale || metrics.scale, cfg.minHandScale, 1e-4);
+    const dx = -(metrics.center.x - this._vAnchor.x) * aspect / scale;
+    const dy = (metrics.center.y - this._vAnchor.y) / scale;
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+    const major = Math.max(absX, absY);
+    const minor = Math.min(absX, absY);
+    if (major >= cfg.vSwipeThreshold && major >= minor * cfg.vAxisDominance) {
+      /* Carousel convention: flicking content up or left advances to the next
+         model; down or right returns to the previous one. */
+      const direction = absX >= absY ? (dx < 0 ? 1 : -1) : (dy < 0 ? 1 : -1);
+      emit(direction > 0 ? 'modelNext' : 'modelPrev', { direction });
+      this._vSwiped = true;
+      this._vLastSwipeAt = t;
+      this._vSettleSince = 0;
+      return {
+        active: true,
+        armed: true,
+        fired: direction,
+        mode: direction > 0 ? 'vNext' : 'vPrev',
+        progress: 1,
+        swiped: true,
+        dx,
+        dy
+      };
+    }
+    return { active: true, armed: true, fired: 0, mode: 'vArmed', progress: 1, dx, dy };
   }
 
   _gap(smoothed, aspect) {
@@ -405,6 +527,7 @@ export class GestureTracker {
     this._lastUpdate = t;
 
     const list = [];
+    const detected = [];
     const raw = Array.isArray(rawHands) ? rawHands : [];
     const scores = Array.isArray(confidence) ? confidence : null;
     for (let i = 0; i < raw.length && list.length < 2; i += 1) {
@@ -413,6 +536,7 @@ export class GestureTracker {
       const m = handMetrics(raw[i], ax);
       if (m.scale < cfg.minHandScale) continue;
       list.push(m);
+      detected.push(raw[i]);
     }
     const handCount = list.length;
 
@@ -482,6 +606,7 @@ export class GestureTracker {
       this._prevCenter = null;
       this._prevHandCount = 0;
       this._gatherActive = false;
+      this._resetVSign();
       this._sceneLatch = '';
       this._sceneCandidate = '';
       this._sceneCandidateSince = 0;
@@ -512,6 +637,7 @@ export class GestureTracker {
 
     /* --- two-hand zoom arbitration -------------------------------------- */
     if (handCount === 2) {
+      this._resetVSign();
       this._oneSince = -1;
       if (!this._twoActive) {
         if (this._twoSince < 0) this._twoSince = t;
@@ -648,65 +774,87 @@ export class GestureTracker {
       this._prevCenter = null;
     }
 
-    /* --- single-hand pose: dwell + hysteresis + cooldown ---------------- */
+    /* --- single-hand pose: V first, then open/fist, then rotate -------- */
     const s = smoothed[0];
-    let rawLabel = rawPose(s, this._label, cfg);
-    if (rawLabel !== 'unknown' && poseConfidence(s, rawLabel, this._label, cfg) < cfg.poseConfidenceMin) {
-      rawLabel = 'unknown';
-    }
-    if (rawLabel !== this._candidate) {
-      this._candidate = rawLabel;
-      this._candidateSince = t;
-    }
-    if (rawLabel === 'unknown') {
-      if (this._label !== 'none' && t - this._lastStableAt > cfg.unknownTimeoutMs) {
-        this._label = 'none';
-        this._lastStableAt = t;
-      }
-    } else if (rawLabel === this._label) {
-      this._lastStableAt = t;
-    } else {
-      const confirm = rawLabel === 'open' ? cfg.openConfirmMs : cfg.fistConfirmMs;
-      if (t - this._candidateSince >= confirm && t - this._lastSwitch >= cfg.cooldownMs) {
-        this._label = rawLabel;
-        this._lastSwitch = t;
-        this._lastStableAt = t;
-      }
-    }
-
-    /* --- map stable state to engine commands ---------------------------- */
+    const vState = this._updateVSign(detected[0], s, t, ax, cfg, emit);
+    let rawLabel = 'unknown';
     let acting = false;
     let mode = 'idle';
-    if (this._label === 'open') {
-      const amount = clamp(
-        cfg.scatterMin + cfg.scatterSpan * ((s.mean - cfg.openEnter) / 0.45),
-        0,
-        1
-      );
-      if (!this._scatterActive || Math.abs(amount - this._scatterLevel) > cfg.scatterLevelEpsilon) {
-        emit('scatter', { amount });
-        this._scatterLevel = amount;
-      }
-      this._scatterActive = true;
-      this._gatherActive = false;
-      acting = true;
-      mode = 'scatter';
-    } else if (this._label === 'fist') {
-      if (!this._gatherActive || t - this._lastGatherAt >= cfg.gatherRefreshMs) {
-        emit('gather', {});
-        this._lastGatherAt = t;
-      }
-      this._gatherActive = true;
-      this._scatterActive = false;
-      this._scatterLevel = -1;
-      acting = true;
-      mode = 'gather';
-    } else {
-      this._gatherActive = false;
+    if (vState.armed) {
+      /* Only the *confirmed* V owns the single-hand channel. The 400 ms hold
+         before arming is a confirmation dwell for the V swipe, not a global
+         interaction freeze: rotation and open/fist keep working while a
+         provisional V is forming. After confirmation, V must never also
+         rotate, scatter or gather. */
       if (this._scatterActive) {
         emit('gather', {});
         this._scatterActive = false;
         this._scatterLevel = -1;
+      }
+      this._gatherActive = false;
+      this._label = 'none';
+      this._candidate = 'none';
+      this._candidateSince = t;
+      this._lastStableAt = t;
+      acting = true;
+      mode = vState.mode;
+    } else {
+      rawLabel = rawPose(s, this._label, cfg);
+      if (rawLabel !== 'unknown' && poseConfidence(s, rawLabel, this._label, cfg) < cfg.poseConfidenceMin) {
+        rawLabel = 'unknown';
+      }
+      if (rawLabel !== this._candidate) {
+        this._candidate = rawLabel;
+        this._candidateSince = t;
+      }
+      if (rawLabel === 'unknown') {
+        if (this._label !== 'none' && t - this._lastStableAt > cfg.unknownTimeoutMs) {
+          this._label = 'none';
+          this._lastStableAt = t;
+        }
+      } else if (rawLabel === this._label) {
+        this._lastStableAt = t;
+      } else {
+        const confirm = rawLabel === 'open' ? cfg.openConfirmMs : cfg.fistConfirmMs;
+        if (t - this._candidateSince >= confirm && t - this._lastSwitch >= cfg.cooldownMs) {
+          this._label = rawLabel;
+          this._lastSwitch = t;
+          this._lastStableAt = t;
+        }
+      }
+
+      /* --- map stable state to engine commands -------------------------- */
+      if (this._label === 'open') {
+        const amount = clamp(
+          cfg.scatterMin + cfg.scatterSpan * ((s.mean - cfg.openEnter) / 0.45),
+          0,
+          1
+        );
+        if (!this._scatterActive || Math.abs(amount - this._scatterLevel) > cfg.scatterLevelEpsilon) {
+          emit('scatter', { amount });
+          this._scatterLevel = amount;
+        }
+        this._scatterActive = true;
+        this._gatherActive = false;
+        acting = true;
+        mode = 'scatter';
+      } else if (this._label === 'fist') {
+        if (!this._gatherActive || t - this._lastGatherAt >= cfg.gatherRefreshMs) {
+          emit('gather', {});
+          this._lastGatherAt = t;
+        }
+        this._gatherActive = true;
+        this._scatterActive = false;
+        this._scatterLevel = -1;
+        acting = true;
+        mode = 'gather';
+      } else {
+        this._gatherActive = false;
+        if (this._scatterActive) {
+          emit('gather', {});
+          this._scatterActive = false;
+          this._scatterLevel = -1;
+        }
       }
     }
 
@@ -735,8 +883,9 @@ export class GestureTracker {
 
     this._prevCenter = centerNow;
     this._prevHandCount = 1;
-    this.pose =
-      this._label === 'open'
+    this.pose = vState.active
+      ? 'v'
+      : this._label === 'open'
         ? 'open'
         : this._label === 'fist'
           ? 'fist'
