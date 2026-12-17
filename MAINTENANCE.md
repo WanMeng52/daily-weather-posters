@@ -54,6 +54,15 @@
 - 校验：`node --check scripts/particle-lab/cover.js` 与 `node --check scripts/boot.js` 通过。按用户要求未执行自动截图、浏览器视觉验收或额外回归巡检，最终以线上页面人工检阅为准。
 - 发布：已在 `release/v8.3.4` 分支基于 `391140f` 提交本轮稳定成果（当前 HEAD）；推送 `main` 时本地 Windows 凭据管理器仍报 `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS (0x8009030e)`，故正式站点尚未更新。人工恢复 GitHub 凭据后可在当前 PowerShell 执行“fetch → 快进校验 → push origin release/v8.3.4:main”，禁止强推与历史改写。未安排 AI 回归测试、自动截图与浏览器视觉验收。
 
+## V8.4.0 统一发布整合记录（2026-12-17）
+
+- 基线与提交关系：公开发布目录 `site-release-v840` 的 `release/v8.4.0-publish` 原在 `7269a86`（最后确认的远端 `main`）；研究目录 `release/v8.3.7` 原在 `2ecf288`，其城市编辑补丁与公开线 `34964a4` 内容对应。研究侧仅显式暂存并提交 11 个建模交付文件，生成 `8eab94f`；未重置、覆盖或改写旧研究分支。
+- 整合内容：将研究侧尚未发布的 SPATIAL STUDIO V1.0 六类构件、精确编辑与对象树、吸附/撤销重做、透视与正交视图、JSON 工程及真实 COLLADA 导出，以及 V1.1 手势预选/捏合选择/拖动/Z 轴改高、本地语音与文字确认命令、建筑粒子视图、面板折叠、沉浸模式与教程整合到公开线。交付文件为新模块 `scripts/studio/spatial-*.js`（5 个）、`styles/studio-model.css`、`vendor/three/three.module.js`、`OrbitControls.js`、`TransformControls.js`（Three.js r160），以及 `resources.html`、`scripts/pages/resources-page.js` 的入口、导入映射与按需加载/失败重试修复。
+- 已在线的成果：六种粒子模型及莫比乌斯环、统一模型切换与手势优化、粒子实验室性能与稳定性修复已包含在基线 `7269a86`（研究侧对应文件内容一致），本次不重复改写；`7b3a41d` 的 2026-12-17 每日海报与 `34964a4` 的 URBAN FIELD 城市编辑保留。
+- 保护项：未使用 `git add -A`；每日海报、GitHub Actions、作品集、归档、原有 Studio 及 `research/` 下地理数据均未纳入本轮提交。研究侧未提交的 `marketing/daily_post.txt`、`scripts/ai_team_pipeline.mjs`、其余海报与历史文件继续保留。
+- 静态校验：发布目录中 9 个新增或修改的 JS 文件通过 `node --check`；`resources.html` 的 CSS/JS 引用、导入映射及 9 个模块的静态与动态导入共 58 项路径检查无缺失。仅执行必要语法与资源引用检查，未运行自动浏览器测试、未截图；摄像头、语音及 SketchUp 实机导入待人工验收。
+- 发布状态：本机 `git fetch origin main` 返回 Windows 凭据错误 `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS (0x8009030e)`，按约束未反复重试；本地整合提交就绪但正式站点尚未更新。恢复凭据后在 `E:\Deepseek_wrok\site-release-v840` 执行普通 fetch 与 `git push origin HEAD:main`（必须快进，禁止强推和历史重写），随后核对远端 HEAD 与 GitHub Pages。
+
 ## 回退
 
 - 首页粒子雕塑回退：访问 `index.html?engine=v468` 可临时加载原 V4.6.8 引擎对比；无需删除 V4.9 代码。

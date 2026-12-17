@@ -21,9 +21,13 @@
   var listeners = [];
   var studioModule = null;
   var spatialModule = null;
-  var STUDIO_VERSION = '614';
-  var loadErrors = { studio: null, spatial: null };
+  var modelModule = null;
+  var STUDIO_VERSION = '616';
+  var loadErrors = { studio: null, spatial: null, model: null };
   var pendingSpatial = false;
+  var pendingModel = false;
+  var modelActive = false;
+  var modelReturnMode = 'poster';
 
   /* 动态 import 的说明符必须是可解析的 URL：裸路径（如 'scripts/a.js'）
      在浏览器里会抛 Failed to resolve module specifier，导致挂载静默失败。 */
@@ -159,12 +163,23 @@
       var pending = [];
       if (!studioModule) pending.push(mountStudio(token));
       if (!spatialModule) pending.push(mountSpatial(token));
+      if (loadErrors.model && !modelModule) {
+        pendingModel = true;
+        pending.push(mountModel(token));
+      }
       if (!pending.length) showToast('工作区已就绪 · 如仍无响应请刷新页面');
+      return;
+    }
+
+    var modelEntry = event.target && event.target.closest ? event.target.closest('[data-model-entry]') : null;
+    if (modelEntry && root.contains(modelEntry)) {
+      enterModel();
       return;
     }
 
     var modeBtn = event.target && event.target.closest ? event.target.closest('[data-workspace-mode]') : null;
     if (modeBtn && root.contains(modeBtn)) {
+      pendingModel = false;
       var wanted = modeBtn.getAttribute('data-workspace-mode');
       if (wanted === 'spatial' && loadErrors.spatial) {
         showLoadError('spatial', loadErrors.spatial);
@@ -216,7 +231,7 @@
   function showLoadError(kind, err) {
     loadErrors[kind] = err || new Error('模块加载失败');
     var box = loadErrorBox();
-    var label = kind === 'spatial' ? '空间图解' : '视觉海报';
+    var label = kind === 'model' ? '空间建模' : kind === 'spatial' ? '空间图解' : '视觉海报';
     var detail = '';
     try {
       detail = err && (err.message || String(err));
@@ -229,7 +244,7 @@
     }
     box.querySelector('[data-load-error-text]').textContent =
       label + '模块未能加载' + (detail ? '（' + detail + '）' : '') +
-      '。海报生成不受影响；可点击下方按钮重试，或刷新页面。';
+      '。其他工作区不受影响；可点击下方按钮重试，或刷新页面。';
     box.hidden = false;
     showToast(label + '加载失败 · 请重试');
   }
@@ -246,7 +261,7 @@
       studioModule = mod;
       if (t !== token || !mounted) return;
       clearLoadError('studio');
-      if (mod && mod.mountStudio) mod.mountStudio();
+      if (!modelActive && mod && mod.mountStudio) mod.mountStudio();
     }).catch(function (err) {
       console.error('[ STUDIO ] module load failed', err);
       if (t !== token || !mounted) return;
@@ -260,11 +275,13 @@
       spatialModule = mod;
       if (t !== token || !mounted) return;
       clearLoadError('spatial');
-      if (mod && mod.mountSpatialStudio) mod.mountSpatialStudio();
+      if (!modelActive && mod && mod.mountSpatialStudio) mod.mountSpatialStudio();
       if (pendingSpatial) {
         pendingSpatial = false;
-        var btn = document.querySelector('#panel-studio [data-workspace-mode="spatial"]');
-        if (btn) btn.click();
+        if (!modelActive) {
+          var btn = document.querySelector('#panel-studio [data-workspace-mode="spatial"]');
+          if (btn) btn.click();
+        }
       }
     }).catch(function (err) {
       console.error('[ SPATIAL ] module load failed', err);
@@ -272,6 +289,128 @@
       if (t !== token || !mounted) return;
       showLoadError('spatial', err);
     });
+  }
+
+  /* ------------------------------ 空间建模 ------------------------------ */
+
+  function mountModel(t) {
+    return import(versioned('scripts/studio/spatial-studio.js')).then(function (mod) {
+      modelModule = mod;
+      if (t !== token || !mounted) return;
+      clearLoadError('model');
+      if (pendingModel && !modelActive) {
+        pendingModel = false;
+        activateModel();
+      }
+    }).catch(function (err) {
+      console.error('[ SPATIAL STUDIO ] module load failed', err);
+      pendingModel = false;
+      if (t !== token || !mounted) return;
+      showLoadError('model', err);
+    });
+  }
+
+  function enterModel() {
+    if (modelActive) return;
+    if (loadErrors.model) {
+      showLoadError('model', loadErrors.model);
+      return;
+    }
+    if (!modelModule) {
+      pendingModel = true;
+      showToast('空间建模引擎加载中…');
+      mountModel(token);
+      return;
+    }
+    activateModel();
+  }
+
+  function resumeBaseWorkspaces(target) {
+    var t = token;
+    var first = studioModule ? Promise.resolve() : mountStudio(t);
+    var second = spatialModule ? Promise.resolve() : mountSpatial(t);
+    Promise.all([first, second]).then(function () {
+      if (!mounted || modelActive || t !== token) return;
+      var section = document.querySelector('#studio');
+      var btn = section ? section.querySelector('[data-workspace-mode="' + target + '"]') : null;
+      if (btn) btn.click();
+    });
+  }
+
+  function activateModel() {
+    if (!modelModule || modelActive || !mounted) return;
+    var section = document.querySelector('#studio');
+    if (!section) return;
+    var previous = section.getAttribute('data-studio-mode');
+    modelReturnMode = previous === 'spatial' ? 'spatial' : 'poster';
+    modelActive = true;
+    pendingModel = false;
+    unmountStudio();
+    section.setAttribute('data-studio-mode', 'model');
+    var modes = section.querySelectorAll('[data-workspace-mode]');
+    for (var i = 0; i < modes.length; i++) {
+      modes[i].classList.remove('is-active');
+      modes[i].setAttribute('aria-pressed', 'false');
+    }
+    var entry = section.querySelector('[data-model-entry]');
+    if (entry) {
+      entry.classList.add('is-active');
+      entry.setAttribute('aria-pressed', 'true');
+    }
+    var posters = section.querySelectorAll('[data-studio-art="poster"]');
+    for (var j = 0; j < posters.length; j++) posters[j].hidden = true;
+    var spatialRoot = section.querySelector('[data-spatial-root]');
+    if (spatialRoot) spatialRoot.hidden = true;
+    try {
+      modelModule.mountSpatialModel({ onExit: exitModel });
+    } catch (err) {
+      console.error('[ SPATIAL STUDIO ] mount failed', err);
+      modelActive = false;
+      modelModule = null;
+      var failedSection = document.querySelector('#studio');
+      if (failedSection) {
+        failedSection.setAttribute('data-studio-mode', modelReturnMode);
+        if (entry) {
+          entry.classList.remove('is-active');
+          entry.setAttribute('aria-pressed', 'false');
+        }
+      }
+      resumeBaseWorkspaces(modelReturnMode);
+      showLoadError('model', err);
+    }
+  }
+
+  function exitModel() {
+    if (!modelActive) return;
+    var target = modelReturnMode === 'spatial' ? 'spatial' : 'poster';
+    try {
+      if (modelModule && modelModule.unmountSpatialModel) modelModule.unmountSpatialModel();
+    } catch (err) { /* 模型资源清理失败不阻断返回 */ }
+    modelActive = false;
+    pendingModel = false;
+    var section = document.querySelector('#studio');
+    if (section) {
+      section.setAttribute('data-studio-mode', target);
+      var entry = section.querySelector('[data-model-entry]');
+      if (entry) {
+        entry.classList.remove('is-active');
+        entry.setAttribute('aria-pressed', 'false');
+      }
+      var posters = section.querySelectorAll('[data-studio-art="poster"]');
+      for (var i = 0; i < posters.length; i++) posters[i].hidden = target === 'spatial';
+      var spatialRoot = section.querySelector('[data-spatial-root]');
+      if (spatialRoot) spatialRoot.hidden = target !== 'spatial';
+    }
+    resumeBaseWorkspaces(target);
+    showToast('已退出空间建模 · GPU 与事件资源已释放');
+  }
+
+  function unmountModel() {
+    if (modelModule && modelModule.unmountSpatialModel) {
+      try { modelModule.unmountSpatialModel(); } catch (err) { /* 单个控件清理失败不阻断切换 */ }
+    }
+    modelActive = false;
+    pendingModel = false;
   }
 
   /* 模块已加载时同步释放，避免异步 import 在新页面挂载后才销毁新实例 */
@@ -295,7 +434,10 @@
     var t = token;
     loadErrors.studio = null;
     loadErrors.spatial = null;
+    loadErrors.model = null;
     pendingSpatial = false;
+    pendingModel = false;
+    modelActive = false;
 
     root = document.querySelector('.wrap') || document.body;
     toast = document.getElementById('rs-toast');
@@ -337,6 +479,7 @@
     toastMsg = null;
     root = null;
 
+    unmountModel();
     unmountStudio();
   }
 
