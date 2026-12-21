@@ -26,6 +26,10 @@ uniform float uWeatherMode;
 uniform float uWindDrive;
 uniform float uHumidity;
 uniform float uExit;
+uniform float uExplode;
+uniform float uPartFocus;
+uniform float uPartIsolate;
+uniform float uPartMode;
 uniform vec3 uAccent;
 
 varying vec3 vColor;
@@ -266,6 +270,24 @@ void main() {
     alphaBase *= 1.0 - smoothstep(0.30, 0.96, ex);
   }
 
+  /* V1.2 — structural decomposition: base drawing, relief, water, building
+     mass, road network, bridges and the native island separate as layers. */
+  float part = 6.0;
+  if (isContour > 0.5) part = 0.0;
+  else if (isTerrain > 0.5) part = 1.0;
+  else if (isWater > 0.5) part = 2.0;
+  else if (isBuilding > 0.5) part = 3.0;
+  else if (isNetwork > 0.5) part = 4.0;
+  else if (isBridge > 0.5) part = 5.0;
+  vec3 partExp = vec3(0.0, 0.14, 0.0);
+  if (part < 0.5) partExp = vec3(0.0, -0.42, 0.0);
+  else if (part < 1.5) partExp = vec3(0.0, -0.16, 0.0);
+  else if (part < 2.5) partExp = vec3(0.0, -0.18, 0.0);
+  else if (part < 3.5) partExp = vec3(0.0, 0.26 + 0.26 * clamp(p.y, 0.0, 2.4), 0.0);
+  else if (part < 4.5) partExp = vec3(0.0, 0.18, 0.0);
+  else if (part < 5.5) partExp = vec3(0.0, 0.56, 0.0);
+  p += partExp * clamp(uExplode, 0.0, 1.0);
+
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   float depth = max(0.0, -mv.z);
   gl_Position = projectionMatrix * mv;
@@ -286,7 +308,13 @@ void main() {
   float alpha = uOpacity * alphaBase * present * depthFade * mood;
   alpha *= 1.0 + 0.06 * (0.5 - 0.5 * cos(uTime * 0.33 + depth * 0.5));
 
-  vColor = outCol;
+  float decomFocus = (uPartFocus > -0.5) ? 1.0 - step(0.5, abs(part - uPartFocus)) : 0.0;
+  float decomOther = (uPartFocus > -0.5) ? 1.0 - decomFocus : 0.0;
+  vec3 decomCol = mix(outCol, uAccent * 1.12, decomFocus * 0.94);
+  decomCol *= mix(1.0, 0.24, uPartIsolate * decomOther);
+  alpha *= mix(1.0, 0.065, uPartIsolate * decomOther);
+
+  vColor = decomCol;
   vAlpha = alpha;
   vKind = kind;
 }

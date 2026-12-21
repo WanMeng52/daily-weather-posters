@@ -187,9 +187,9 @@ test('Möbius engine path reuses one renderer and one Points object with GPU-onl
   assert.doesNotMatch(src, /new THREE\.WebGLRenderer\([\s\S]*_initMobiusPipeline[\s\S]*new THREE\.WebGLRenderer\(/);
 });
 
-test('model registry drives one six-entry catalogue and legacy URLs resolve', () => {
-  assert.deepEqual([...MODEL_IDS], ['mobius', 'urban', 'terrain', 'helix', 'liquid', 'legacy']);
-  assert.equal(MODEL_REGISTRY.length, 6);
+test('model registry drives one seven-entry catalogue and legacy URLs resolve', () => {
+  assert.deepEqual([...MODEL_IDS], ['pavilion', 'mobius', 'urban', 'terrain', 'helix', 'liquid', 'legacy']);
+  assert.equal(MODEL_REGISTRY.length, 7);
   assert.equal(DEFAULT_MODEL_ID, 'terrain');
   assert.equal(resolveModelId('MÖBIUS FIELD'), 'mobius');
   assert.equal(resolveModelId('v4.9'), 'legacy');
@@ -200,12 +200,15 @@ test('model registry drives one six-entry catalogue and legacy URLs resolve', ()
   assert.equal(modelIdForMode('atmosphere', 'wat'), 'helix');
   assert.equal(modelIdForMode('mobius', null), 'mobius');
   assert.equal(modelFor('not-a-model'), null);
+  assert.equal(resolveModelId('pavilion'), 'pavilion');
+  assert.equal(modelFor('pavilion').mode, 'pavilion');
   assert.deepEqual(modelEngineOptions('legacy'), { mode: 'atmosphere', form: 'legacy' });
   let cur = 'mobius';
   const forward = [];
-  for (let i = 0; i < 6; i += 1) { cur = nextModelId(cur, 1); forward.push(cur); }
-  assert.deepEqual(forward, ['urban', 'terrain', 'helix', 'liquid', 'legacy', 'mobius']);
-  assert.equal(nextModelId('mobius', -1), 'legacy');
+  for (let i = 0; i < 7; i += 1) { cur = nextModelId(cur, 1); forward.push(cur); }
+  assert.deepEqual(forward, ['urban', 'terrain', 'helix', 'liquid', 'legacy', 'pavilion', 'mobius']);
+  assert.equal(nextModelId('mobius', -1), 'pavilion');
+  assert.equal(nextModelId('legacy', 1), 'pavilion');
 });
 
 /*

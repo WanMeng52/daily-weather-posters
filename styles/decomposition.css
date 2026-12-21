@@ -1,0 +1,274 @@
+/* HJ.FORM V1.2 — restrained decomposition dock. Thin rules, cold ink and one
+   signal lime. It sits above the forecast strip and never replaces the
+   existing controls or HUD. */
+
+.pl-spatial-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  z-index: 46;
+  width: min(1160px, calc(100vw - 8vw));
+  transform: translateX(-50%);
+  padding: 9px 14px 7px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--lime);
+  background: rgba(5, 10, 13, 0.94);
+  color: var(--ink-soft);
+  font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, "Noto Sans SC", monospace;
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+  max-height: min(38svh, 250px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.pl-spatial-dock[hidden],
+.pl-part-controls[hidden],
+.pl-command-confirm[hidden],
+.pl-command-cancel[hidden] {
+  display: none;
+}
+
+.pl-part-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.pl-part-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.pl-part-kicker {
+  color: var(--lime-soft);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+.pl-part-state {
+  color: var(--muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.pl-part-explode {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  color: var(--ink-soft);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.pl-part-explode input[type="range"] {
+  width: 88px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--lime);
+  cursor: ew-resize;
+}
+
+.pl-part-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.pl-part-btn,
+.pl-part-reset,
+.pl-command-run,
+.pl-command-confirm,
+.pl-command-cancel {
+  min-height: 25px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.pl-part-btn:hover,
+.pl-part-btn:focus-visible,
+.pl-part-reset:hover,
+.pl-part-reset:focus-visible,
+.pl-command-run:hover,
+.pl-command-run:focus-visible,
+.pl-command-confirm:hover,
+.pl-command-confirm:focus-visible,
+.pl-command-cancel:hover,
+.pl-command-cancel:focus-visible {
+  border-color: var(--lime);
+  color: var(--ink);
+  outline: none;
+}
+
+.pl-part-btn.is-active,
+.pl-part-btn[aria-pressed="true"] {
+  border-color: var(--lime);
+  background: rgba(201, 255, 79, 0.12);
+  color: var(--lime-soft);
+}
+
+.pl-part-isolate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  color: var(--ink-soft);
+  font-size: 9px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pl-part-isolate input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--lime);
+}
+
+.pl-part-reset {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.pl-command {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 7px;
+}
+
+.pl-command-label {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.pl-command-input {
+  flex: 1 1 auto;
+  min-width: 80px;
+  height: 27px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: rgba(4, 7, 10, 0.6);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.pl-command-input::placeholder {
+  color: var(--muted);
+  opacity: 0.86;
+}
+
+.pl-command-input:focus {
+  border-color: var(--lime);
+  outline: none;
+}
+
+.pl-command-run,
+.pl-command-confirm {
+  border-color: var(--lime-soft);
+  color: var(--lime-soft);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.pl-command-confirm {
+  background: rgba(201, 255, 79, 0.14);
+}
+
+.pl-command-cancel {
+  color: var(--muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.pl-command-status {
+  min-height: 13px;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pl-command-status[data-state="pending"] {
+  color: var(--lime-soft);
+}
+
+.pl-command-status[data-state="error"] {
+  color: #ffb39a;
+}
+
+html[data-lab-skin="light"] .pl-spatial-dock {
+  background: rgba(244, 246, 240, 0.96);
+}
+
+@media (max-width: 940px) {
+  .pl-spatial-dock {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    width: calc(100vw - 24px);
+    max-height: 44svh;
+  }
+
+  .pl-part-kicker {
+    display: none;
+  }
+}
+
+@media (max-width: 660px) {
+  .pl-spatial-dock {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    padding: 7px 9px 6px;
+  }
+
+  .pl-part-buttons {
+    flex-basis: 100%;
+    order: 4;
+  }
+
+  .pl-command {
+    flex-wrap: wrap;
+  }
+
+  .pl-command-label {
+    flex-basis: 100%;
+  }
+
+  .pl-part-explode input[type="range"] {
+    width: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-part-btn,
+  .pl-part-reset,
+  .pl-command-run,
+  .pl-command-confirm,
+  .pl-command-cancel {
+    transition: none;
+  }
+}

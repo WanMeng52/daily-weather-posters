@@ -87,3 +87,11 @@
 - 每日 ZIP：目前为重建式 `products/all_posters_bundle.zip`（约 1.85 MB），随作品数增长而变大；未发现按日堆叠多个独立 ZIP 的情况，暂无需改动。
 - 重复资源：按内容哈希统计，`assets/` 等目录存在 19 个重复文件，额外占用约 1.3 MB（主要是跨日期复用的海报底图与 `archive/` 到 `products/` 的自包含副本）；占比很小，建议保持现状，未来若继续增长再引入内容寻址/哈希去重。
 - 归档规模：manifest 当前 63 条、14 天、3 个流派/日量级（含每日多槽位）；保持“每日 3 张 + 历史不可变”策略，容量增长可控。
+
+## SPATIAL STUDIO V1.2 + TIMBER FIELD 手工发布候选（2026-12-21）
+
+- 基线：本候选分支 `release/v8.4.1-spatial-voice` 基于已确认远端 `main` 的 `d38a952 poster: 2026-12-18 daily update`；原研究工作区 `release/v8.3.7`（`8eab94f`）及其全部未提交／未跟踪文件保持不动。
+- 交付范围：V1.2 精确塑形（拉伸／弯曲／扭转、雕塑基础体、形变网格粒子、JSON/DAE 与语音／文字命令）及 Timber Field 修复（真实构件采样、稳定投影、金属屋面／木构着色、EXPLODE 解构及按构件独显）。未纳入 `research/`、`scripts/build/`、`marketing/daily_post.txt`、`scripts/ai_team_pipeline.mjs` 或研究区预览临时文件。
+- 海报：只追加 2026-12-20、2026-12-21 的 6 件海报、对应资产、下载包与首页展示；已有 12-01 至 12-18 的历史 manifest 条目保持公开线原样，未纳入研究区对旧海报元数据的改写。
+- 推送状态：预检 `git ls-remote --heads origin` 无法连接 GitHub（代理 `127.0.0.1` 连接失败），按“失败立即切换手动推送、不要反复尝试”终止联网，未执行 `git push`。凭据／网络恢复后在 `E:\Deepseek_wrok\site-release-v841` 先 `git fetch origin main`，确认远端 HEAD 仍为 `d38a952`（或人工 rebase／合并）后仅快进执行 `git push origin HEAD:main`；禁止强推或历史改写。
+- 验证边界：仅做必要静态检查与清单／资源引用核对；未运行自动浏览器测试、未自动截图。

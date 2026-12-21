@@ -75,6 +75,10 @@ uniform float uEarthRadius;
 uniform int uEarthMode;
 uniform float uStage;
 uniform float uExit;
+uniform float uExplode;
+uniform float uPartFocus;
+uniform float uPartIsolate;
+uniform float uPartMode;
 uniform float uWeatherMode;
 uniform float uLegacyWeather;
 uniform float uWeatherIntensity;
@@ -429,6 +433,35 @@ void main() {
     p.y += ex * ex * 0.35;
   }
 
+  /* V1.2 — display-only part decomposition. uPartMode selects the current
+     field: 0 EARTH, 1 REGION, 2 TERRAIN. */
+  float part = 2.0;
+  vec3 partExp = vec3(0.0);
+  if (uPartMode < 0.5) {
+    /* The existing Earth pass draws weather arcs from every sixth vertex.
+       Keep those authored arcs as their own abstract-flow layer instead of
+       folding them into a land or ocean class. */
+    bool earthArc = gl_VertexID % 6 == 0;
+    part = earthArc ? 3.0 : ((aEarthCoast > 0.5) ? 2.0 : ((aEarthLand < 0.5) ? 0.0 : 1.0));
+    if (part < 0.5) partExp = vec3(0.0, -0.26, 0.0);
+    else if (part < 1.5) partExp = vec3(0.0, 0.08, 0.0);
+    else if (part < 2.5) partExp = vec3(0.0, 0.36, 0.0);
+    else partExp = vec3(0.0, 1.02, 0.0);
+  } else if (uPartMode < 1.5) {
+    part = floor(aRegionKind + 0.5);
+    if (part < 0.5) partExp = vec3(0.0, -0.30, 0.0);
+    else if (part < 1.5) partExp = vec3(0.0, -0.10, 0.0);
+    else if (part < 2.5) partExp = vec3(0.0, 0.14, 0.0);
+    else partExp = vec3(0.0, 0.42, 0.0);
+  } else {
+    part = isContour > 0.5 ? 0.0 : (isFlow > 0.5 ? 1.0 : (aElev < 0.42 ? 2.0 : 3.0));
+    if (part < 0.5) partExp = vec3(0.0, 0.34, 0.0);
+    else if (part < 1.5) partExp = vec3(0.0, 0.70, 0.0);
+    else if (part < 2.5) partExp = vec3(0.0, -0.12, 0.0);
+    else partExp = vec3(0.0, 0.46, 0.0);
+  }
+  p += partExp * clamp(uExplode, 0.0, 1.0);
+
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   float depth = max(0.0, -mv.z);
   gl_Position = projectionMatrix * mv;
@@ -620,6 +653,14 @@ void main() {
       col = mix(earthCol, terrCol, earthForm);
     }
   }
+
+  /* Selected construction part → signal lime. Isolate dims context, not the
+     actual geometry or the existing weather/contour behaviour. */
+  float decomFocus = (uPartFocus > -0.5) ? 1.0 - step(0.5, abs(part - uPartFocus)) : 0.0;
+  float decomOther = (uPartFocus > -0.5) ? 1.0 - decomFocus : 0.0;
+  col = mix(col, uColorAccent, decomFocus * 0.94);
+  col *= mix(1.0, 0.26, uPartIsolate * decomOther);
+  alpha *= mix(1.0, 0.075, uPartIsolate * decomOther);
 
   vColor = col;
   vAlpha = clamp(alpha, 0.0, 0.92) * (1.0 - smoothstep(0.04, 0.90, uExit));

@@ -21,7 +21,7 @@
  * a camera, WebGL, worker or network.
  */
 
-import { GestureTracker, GESTURE_CONFIG } from './gesture-logic.js?v=8400';
+import { GestureTracker, GESTURE_CONFIG } from './gesture-logic.js?v=8500';
 
 export const DEFAULT_ASSET_URLS = Object.freeze({
   bundle: new URL('../../vendor/mediapipe/tasks-vision/vision_bundle.mjs', import.meta.url).href,
@@ -345,6 +345,21 @@ export class GestureController {
   setRenderFps(fps) {
     if (!Number.isFinite(fps) || fps <= 0) return;
     this._renderFps = fps;
+  }
+
+  /* The recognizer and inference loop are untouched; this only selects how
+     two-hand gap deltas are interpreted for the PAVILION FIELD EXPLODE mode.
+     Resetting the tracker drops any in-flight reference so re-entry cannot
+     jump the decomposition amount. */
+  setExplodeMode(on) {
+    const next = !!on;
+    if (this._tracker.explodeMode === next) return;
+    this._tracker.setExplodeMode(next);
+    if (this._mode === 'explodeTwo' || this._mode === 'explodeWait') this._mode = 'idle';
+  }
+
+  getExplodeMode() {
+    return !!this._tracker.explodeMode;
   }
 
   /* ------------------------------------------------------------ camera */

@@ -22,7 +22,7 @@
   var studioModule = null;
   var spatialModule = null;
   var modelModule = null;
-  var STUDIO_VERSION = '616';
+  var STUDIO_VERSION = '617';
   var loadErrors = { studio: null, spatial: null, model: null };
   var pendingSpatial = false;
   var pendingModel = false;

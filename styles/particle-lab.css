@@ -1397,6 +1397,17 @@ button {
   outline: none;
 }
 
+#gesture-explode[aria-pressed="true"] {
+  color: var(--lime);
+  border-color: var(--lime-soft);
+  background: rgba(190, 255, 72, 0.08);
+}
+
+#gesture-explode:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .pl-gesture-help {
   margin: 8px 0 0;
   font-size: 10.5px;
@@ -2827,6 +2838,11 @@ html[data-lab-skin="light"] .pl-help-body,
 html[data-lab-skin="light"] .pl-help-body p,
 html[data-lab-skin="light"] .pl-help-body b {
   color: #424B55;
+}
+html[data-lab-skin="light"] #gesture-explode[aria-pressed="true"] {
+  color: #183FBC;
+  border-color: #183FBC;
+  background: rgba(24, 63, 188, 0.12);
 }
 html[data-lab-skin="light"] .pl-help {
   border-left-color: #A8B0B8;

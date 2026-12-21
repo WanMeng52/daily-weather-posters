@@ -1,5 +1,5 @@
 /**
- * HJ.FORM · SPATIAL STUDIO V1.1 — serialisable geometry model (pure)
+ * HJ.FORM · SPATIAL STUDIO V1.2 — serialisable geometry model (pure)
  *
  * The project document is the single source of truth for both the WebGL
  * viewport and file exchange. Engineering coordinates are millimetres, Z-up,
@@ -15,7 +15,10 @@ export const MODEL_VERSION = 1;
 export const MODEL_MAX_OBJECTS = 300;
 export const MODEL_MAX_FILE_CHARS = 2000000;
 
-export const PRIMITIVE_TYPES = ['block', 'cylinder', 'wall', 'column', 'beam', 'slab'];
+import { SCULPT_TYPES, SCULPT_DEFS, DEFAULT_DEFORM, isSculptType, normalizeDeform, solveSculptHeight, deformationAnchorDelta, buildSculptBuffers } from './spatial-sculpt.js';
+
+export const PRIMITIVE_TYPES = ['block', 'cylinder', 'wall', 'column', 'beam', 'slab', ...SCULPT_TYPES];
+export const STRUCTURE_TYPES = ['block', 'cylinder', 'wall', 'column', 'beam', 'slab'];
 
 export const PRIMITIVE_DEFS = Object.freeze({
   block: { label: '矩形体块', en: 'BLOCK', size: { width: 2000, depth: 2000, height: 2000 }, color: '#B8C3C6' },
@@ -23,7 +26,8 @@ export const PRIMITIVE_DEFS = Object.freeze({
   wall: { label: '墙体', en: 'WALL', size: { width: 3600, depth: 200, height: 2800 }, color: '#E4E8E8' },
   column: { label: '建筑柱', en: 'COLUMN', size: { width: 600, depth: 600, height: 3600 }, color: '#E4E8E8' },
   beam: { label: '梁', en: 'BEAM', size: { width: 3600, depth: 300, height: 450 }, color: '#B8C3C6' },
-  slab: { label: '楼板', en: 'SLAB', size: { width: 6000, depth: 5000, height: 200 }, color: '#8B989D' }
+  slab: { label: '楼板', en: 'SLAB', size: { width: 6000, depth: 5000, height: 200 }, color: '#8B989D' },
+  ...SCULPT_DEFS
 });
 
 export const MODEL_SWATCHES = Object.freeze([
@@ -107,7 +111,7 @@ export function createBlankProject(name = '未命名空间') {
 }
 
 function cloneObject(object) {
-  return {
+  const next = {
     id: object.id,
     name: object.name,
     type: object.type,
@@ -116,6 +120,8 @@ function cloneObject(object) {
     rotation: { ...object.rotation },
     color: object.color
   };
+  if (isSculptType(object.type) || object.deform) next.deform = normalizeDeform(object.deform);
+  return next;
 }
 
 export function cloneProject(project) {
@@ -181,7 +187,7 @@ export function normalizeProject(raw) {
     const size = readVec(entry.size, ['width', 'depth', 'height'], DIM_MIN, DIM_MAX, `${at} 尺寸`, def.size);
     const position = readVec(entry.position, ['x', 'y', 'z'], -POS_LIMIT, POS_LIMIT, `${at} 坐标`, { x: 0, y: 0, z: 0 });
     const rotation = readVec(entry.rotation, ['x', 'y', 'z'], -360, 360, `${at} 旋转`, { x: 0, y: 0, z: 0 });
-    return {
+    const object = {
       id,
       name: cleanName(entry.name, `${def.label} ${String(index + 1).padStart(2, '0')}`),
       type: entry.type,
@@ -190,6 +196,8 @@ export function normalizeProject(raw) {
       rotation,
       color: normalizeColor(entry.color, def.color)
     };
+    if (isSculptType(entry.type)) object.deform = normalizeDeform(entry.deform);
+    return object;
   });
   return {
     format: MODEL_FORMAT,
@@ -318,6 +326,7 @@ export function addPrimitive(project, type, placement = {}) {
     rotation: { x: 0, y: 0, z: 0 },
     color: def.color
   };
+  if (isSculptType(type)) object.deform = normalizeDeform(placement.deform);
   const next = cloneProject(project);
   next.objects.push(object);
   return { project: next, object };
@@ -328,6 +337,7 @@ export function updateObject(project, id, patch = {}) {
   if (index < 0) return { project, object: null, changed: false };
   const current = project.objects[index];
   const next = cloneObject(current);
+  if (isSculptType(next.type) && !next.deform) next.deform = normalizeDeform();
   let changed = false;
   const assign = (target, key, value) => {
     if (value !== target[key]) {
@@ -340,10 +350,53 @@ export function updateObject(project, id, patch = {}) {
     assign(next, 'name', name);
   }
   if (patch.type != null && PRIMITIVE_TYPES.includes(patch.type)) assign(next, 'type', patch.type);
+  if (isSculptType(next.type) && !next.deform) next.deform = normalizeDeform();
+  if (!isSculptType(next.type) && next.deform != null) {
+    delete next.deform;
+    changed = true;
+  }
+  const originalType = current.type;
+  const originalDeform = isSculptType(originalType) ? JSON.stringify(normalizeDeform(current.deform)) : null;
+  const originalSculptSize = isSculptType(originalType) ? JSON.stringify(next.size) : null;
+  if (patch.deform != null && isSculptType(next.type) && patch.deform && typeof patch.deform === 'object') {
+    const incoming = patch.deform;
+    const beforeDeform = JSON.stringify(next.deform);
+    for (const group of ['stretch', 'bend', 'twist']) {
+      if (!incoming[group] || typeof incoming[group] !== 'object') continue;
+      for (const key of Object.keys(incoming[group])) {
+        if (next.deform[group] && Object.prototype.hasOwnProperty.call(next.deform[group], key)) {
+          next.deform[group][key] = incoming[group][key];
+        }
+      }
+    }
+    next.deform = normalizeDeform(next.deform);
+    if (JSON.stringify(next.deform) !== beforeDeform) changed = true;
+  }
   if (isObject(patch.size)) {
     for (const key of ['width', 'depth', 'height']) {
       if (patch.size[key] == null) continue;
       assign(next.size, key, clamp(round(Number(patch.size[key]) || 1, 4), DIM_MIN, DIM_MAX));
+    }
+  }
+  if (isSculptType(next.type)) {
+    // Internal rollback passes solveHeight:false so a saved base height and
+    // stretch value can be restored verbatim, without re-fitting the stretch.
+    const explicitHeight = patch.solveHeight !== false &&
+      (patch.targetHeight != null || (isObject(patch.size) && patch.size.height != null));
+    if (explicitHeight) {
+      const requestedHeight = Number(patch.targetHeight != null ? patch.targetHeight : next.size.height);
+      const wantedHeight = clamp(Number.isFinite(requestedHeight) ? requestedHeight : next.size.height, 100, 200000);
+      const beforeSolve = JSON.stringify(next.deform);
+      next.deform = solveSculptHeight(next.type, next.size, next.deform, wantedHeight);
+      if (JSON.stringify(next.deform) !== beforeSolve) changed = true;
+    }
+    const geometryChanged = next.type !== originalType || JSON.stringify(next.deform) !== originalDeform || JSON.stringify(next.size) !== originalSculptSize;
+    if (patch.anchor !== false && geometryChanged && isSculptType(originalType) && isSculptType(next.type)) {
+      const d = deformationAnchorDelta(current.type, current.size, current.deform, next.deform, next.size);
+      const r = rotationMatrix(next.rotation);
+      next.position.x = clamp(round(next.position.x + r[0][0] * d.x + r[0][1] * d.y + r[0][2] * d.z, 4), -POS_LIMIT, POS_LIMIT);
+      next.position.y = clamp(round(next.position.y + r[1][0] * d.x + r[1][1] * d.y + r[1][2] * d.z, 4), -POS_LIMIT, POS_LIMIT);
+      next.position.z = clamp(round(next.position.z + r[2][0] * d.x + r[2][1] * d.y + r[2][2] * d.z, 4), -POS_LIMIT, POS_LIMIT);
     }
   }
   if (isObject(patch.position)) {
@@ -598,15 +651,18 @@ function cylinderMesh(size, segments = CYLINDER_SEGMENTS) {
 }
 
 /** Local, centred, Z-up mesh in millimetres. Cylinder has 32 smooth sides. */
-export function buildLocalMesh(type, size) {
+export function buildLocalMesh(type, size, deform) {
   if (!PRIMITIVE_TYPES.includes(type)) throw new Error('未知的构件类型');
+  if (isSculptType(type)) {
+    return buildSculptBuffers(type, size, deform);
+  }
   if (type === 'cylinder') return cylinderMesh(size);
   return boxMesh(size);
 }
 
 /** World-space mesh after applying the object's rotation and centre position. */
 export function buildWorldMesh(object) {
-  const local = buildLocalMesh(object.type, object.size);
+  const local = buildLocalMesh(object.type, object.size, object.deform);
   const r = rotationMatrix(object.rotation);
   const p = object.position;
   const positions = new Array(local.positions.length);
@@ -695,7 +751,7 @@ export function exportCollada(project, { created, modified } = {}) {
   lines.push('<?xml version="1.0" encoding="utf-8"?>');
   lines.push('<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">');
   lines.push('  <asset>');
-  lines.push('    <contributor><authoring_tool>HJ.FORM SPATIAL STUDIO V1.1</authoring_tool></contributor>');
+  lines.push('    <contributor><authoring_tool>HJ.FORM SPATIAL STUDIO V1.2</authoring_tool></contributor>');
   lines.push(`    <created>${escapeXml(createdIso)}</created>`);
   lines.push(`    <modified>${escapeXml(modifiedIso)}</modified>`);
   lines.push('    <unit meter="0.001" name="millimeter"/>');
@@ -732,7 +788,7 @@ export function exportCollada(project, { created, modified } = {}) {
   lines.push('  <library_geometries>');
   safe.objects.forEach((object, index) => {
     const tag = `obj-${String(index + 1).padStart(4, '0')}`;
-    const mesh = buildLocalMesh(object.type, object.size);
+    const mesh = buildLocalMesh(object.type, object.size, object.deform);
     const vertexCount = mesh.positions.length / 3;
     const triCount = mesh.indices.length / 3;
     const p = [];

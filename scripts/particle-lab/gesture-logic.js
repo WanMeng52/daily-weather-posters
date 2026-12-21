@@ -364,6 +364,17 @@ function smoothInto(slot, m, dtSeconds, ax, cfg) {
 export class GestureTracker {
   constructor(overrides) {
     this.config = mergeConfig(overrides);
+    this.explodeMode = false;
+    this.reset();
+  }
+
+  /* Pavilion-only EXPLODE mode. It is deliberately a tracker mode rather than
+     a second recognizer: the existing landmarks, pose classifier, smoothing
+     and loss timers remain the single source of truth. */
+  setExplodeMode(on) {
+    const next = !!on;
+    if (this.explodeMode === next) return;
+    this.explodeMode = next;
     this.reset();
   }
 
@@ -616,7 +627,7 @@ export class GestureTracker {
       this._candidateSince = t;
       this._label = 'none';
       this._lastSwitch = t;
-      if (wasPresent && (this._scatterActive || this._poseWasHand)) emit('gather', {});
+      if (wasPresent && !this.explodeMode && (this._scatterActive || this._poseWasHand)) emit('gather', {});
       this._scatterActive = false;
       this._scatterLevel = -1;
       this._poseWasHand = false;
@@ -633,6 +644,77 @@ export class GestureTracker {
         twoHand: false,
         commands
       };
+    }
+
+    /* --- pavilion EXPLODE: two hands own only the decomposition amount.
+       No zoom, scene dwell, scatter or gather is emitted in this mode, so a
+       single spread cannot mix camera travel with structural separation. */
+    if (handCount === 2 && this.explodeMode) {
+      this._resetVSign();
+      this._oneSince = -1;
+      this._scatterActive = false;
+      this._scatterLevel = -1;
+      this._gatherActive = false;
+      this._sceneLatch = '';
+      this._sceneCandidate = '';
+      this._sceneCandidateSince = 0;
+      if (!this._twoActive) {
+        if (this._twoSince < 0) this._twoSince = t;
+        if (t - this._twoSince < cfg.twoHandEnterMs) {
+          this.pose = 'transition';
+          this.mode = 'idle';
+          this.label = 'none';
+          this.firstHand = null;
+          this.twoHand = false;
+          this._prevGap = 0;
+          this._prevCenter = null;
+          this._prevHandCount = 2;
+          return { handCount: 2, pose: 'transition', mode: 'idle', label: 'none', twoHand: false, commands };
+        }
+        this._twoActive = true;
+        this._label = 'none';
+        this._candidate = 'none';
+        this._candidateSince = t;
+        this._lastSwitch = t;
+        this._smoothedGap = this._gap(smoothed, ax);
+        this._prevGap = this._smoothedGap;
+      } else {
+        const rawGap = this._gap(smoothed, ax);
+        const gapRate = this._smoothedGap > 0 && dtSeconds > 0
+          ? Math.abs(rawGap - this._smoothedGap) / this._smoothedGap / dtSeconds
+          : 0;
+        const gapTau = adaptiveTau(
+          cfg.gapTauStill,
+          cfg.gapTauFast,
+          gapRate,
+          cfg.gapSpeedStill,
+          cfg.gapSpeedFast
+        );
+        if (!this._smoothedGap) this._smoothedGap = rawGap;
+        this._smoothedGap += (rawGap - this._smoothedGap) * easeAlpha(dtSeconds, gapTau);
+        if (this._prevGap > 1e-4) {
+          const rel = (this._smoothedGap - this._prevGap) / this._prevGap;
+          if (Math.abs(rel) > cfg.gapDeadzoneRel) {
+            const delta = clamp(Math.log(this._smoothedGap / this._prevGap) / Math.log(1.30), -0.32, 0.32);
+            if (Math.abs(delta) > 1e-4) {
+              emit('decomposeGap', { delta });
+              this._prevGap = this._smoothedGap;
+            }
+          }
+        } else {
+          /* First stable frame (and the first frame after tracker loss):
+             seed the reference only. There is never a jump on reacquisition. */
+          this._prevGap = this._smoothedGap;
+        }
+      }
+      this.pose = 'two';
+      this.mode = 'explodeTwo';
+      this.label = 'none';
+      this.firstHand = null;
+      this.twoHand = true;
+      this._prevCenter = null;
+      this._prevHandCount = 2;
+      return { handCount: 2, pose: 'two', mode: 'explodeTwo', label: 'none', twoHand: true, commands };
     }
 
     /* --- two-hand zoom arbitration -------------------------------------- */
@@ -751,6 +833,30 @@ export class GestureTracker {
       this._prevCenter = null;
       this._prevHandCount = 2;
       return { handCount: 2, pose: 'two', mode: 'zoom', label: 'none', twoHand: true, commands };
+    }
+
+    /* Pavilion EXPLODE is intentionally two-hand only. One hand waits in the
+       same tracker, with the pose pipeline still running but no command. */
+    if (this.explodeMode) {
+      this._twoSince = -1;
+      this._twoActive = false;
+      this._oneSince = -1;
+      this._prevGap = 0;
+      this._prevCenter = null;
+      this._prevHandCount = 1;
+      this._scatterActive = false;
+      this._scatterLevel = -1;
+      this._gatherActive = false;
+      this._resetVSign();
+      this._label = 'none';
+      this._candidate = 'none';
+      this._candidateSince = t;
+      this.pose = 'transition';
+      this.mode = 'explodeWait';
+      this.label = 'none';
+      this.firstHand = null;
+      this.twoHand = false;
+      return { handCount: 1, pose: 'transition', mode: 'explodeWait', label: 'none', twoHand: false, commands };
     }
 
     /* handCount === 1 */

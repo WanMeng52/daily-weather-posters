@@ -1,4 +1,4 @@
-/* HJ.FORM · SPATIAL STUDIO V1.1
+/* HJ.FORM · SPATIAL STUDIO V1.2
    Workspace skin. Loaded on resources.html after studio.css. All rules are
    scoped to the model root or to the model workspace mode on #studio. */
 
@@ -554,6 +554,7 @@
   .sm-primitives { grid-template-columns: repeat(3, 1fr); }
   .sm-primitive:nth-child(2n) { border-right: 1px solid var(--sm-line); }
   .sm-primitive:nth-child(3n) { border-right: 0; }
+  .sm-primitive[data-primitive-scope="sculpt"]:nth-child(3n+1) { border-right: 1px solid var(--sm-line); }
   .sm-primitive:nth-last-child(-n+2) { border-bottom: 1px solid var(--sm-line); }
   .sm-primitive:nth-last-child(-n+3) { border-bottom: 0; }
   .sm-primitive { padding: 0 7px; gap: 5px; }
@@ -568,3 +569,16 @@
 @media (max-width: 960px) {
   .studio-mode-btn--model em { letter-spacing: .035em; }
 }
+
+/* V1.2 · sculpt control mode */
+.sm-seg--mode { display:grid; grid-template-columns:1fr 1fr; margin:0 0 10px; }
+.sm-seg--mode button { min-height:30px; padding:0 10px; border:1px solid var(--sm-line); background:transparent; color:var(--sm-muted); font:600 11px/1 var(--sm-sans); letter-spacing:.08em; }
+.sm-seg--mode button + button { border-left:0; }
+.sm-seg--mode button:hover { color:var(--sm-ink); border-color:var(--sm-line-2); }
+.sm-seg--mode button.is-active { background:var(--sm-accent); color:var(--sm-accent-ink); border-color:var(--sm-accent); font-weight:700; }
+.sm-sculpt-fields { border-left:2px solid var(--sm-accent); padding-left:10px; }
+.sm-sculpt-fields .sm-grid--2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.sm-sculpt-fields select { width:100%; min-width:0; height:32px; background:#0d1012; color:var(--sm-ink); border:1px solid var(--sm-line); font:11px/1 var(--sm-sans); padding:0 6px; }
+.sm-sculpt-note { display:flex; flex-direction:column; justify-content:center; gap:4px; min-width:0; padding:3px 0; }
+.sm-sculpt-note b { color:var(--sm-accent); font:600 10px/1.4 var(--sm-sans); letter-spacing:.02em; }
+.sm-sculpt-note span { color:var(--sm-muted); font:9px/1.5 var(--sm-sans); }

@@ -33,15 +33,17 @@ import {
   sampleTerrainParticles,
   terrainVariantFor
 } from './terrain.js?v=8300';
-import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8310';
+import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8500';
 import {
   sampleUrbanParticles, urbanWeatherProfile, URBAN_CAMERA
-} from './urban.js?v=8400';
-import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8400';
+} from './urban.js?v=8500';
+import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8500';
 import {
   sampleMobiusParticles, mobiusWeatherProfile, MOBIUS_CAMERA
-} from './mobius.js?v=8400';
-import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8400';
+} from './mobius.js?v=8500';
+import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8500';
+import { pavilionModelFor } from './particle-pavilion-models.js?v=8600';
+import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8600';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -52,14 +54,42 @@ import {
   cameraRigAt,
   TERRAIN_CAMERA_PITCH,
   TERRAIN_CAMERA_YAW
-} from './earth-transition.js?v=8300';
+} from './earth-transition.js?v=8500';
 import {
   SpatialMachine, SCENES, SPATIAL_VERSION, normalizeScene
-} from './spatial-state.js?v=8300';
+} from './spatial-state.js?v=8500';
 import { createWeatherLayer } from './weather-layer.js?v=8300';
 
 const THREE_VERSION = '0.160.1';
 const TERRAIN_FOV = 30;
+const PAVILION_FOV = 36;
+/* V1.2 visual fix — Timber-only look. The procedural pavilion keeps its
+   original framing, palette, blending and point program defaults. */
+const TIMBER_LOOK = Object.freeze({
+  yaw: 0.72,
+  pitch: 0.50,
+  centerY: 1.12,
+  fill: 0.93,
+  palette: Object.freeze({
+    night: Object.freeze({
+      accent: [0.64, 1.00, 0.23], roof: [0.82, 0.91, 1.00], frame: [0.80, 0.62, 0.40],
+      wall: [0.56, 0.74, 0.94], base: [0.88, 0.70, 0.44], core: [0.58, 0.49, 0.38],
+      stair: [0.58, 0.82, 0.86], site: [0.18, 0.27, 0.37]
+    }),
+    day: Object.freeze({
+      accent: [0.27, 0.52, 0.04], roof: [0.11, 0.24, 0.38], frame: [0.40, 0.26, 0.12],
+      wall: [0.09, 0.25, 0.42], base: [0.46, 0.29, 0.11], core: [0.25, 0.19, 0.13],
+      stair: [0.10, 0.34, 0.37], site: [0.34, 0.40, 0.46]
+    })
+  })
+});
+const TIMBER_POINT = Object.freeze({
+  opacity: 0.86,
+  brightness: 1.07,
+  scale: 1.48,
+  minCssPx: 1.55,
+  maxScale: 1.35
+});
 const TERRAIN_YAW = -0.40;
 const TERRAIN_PITCH = 0.74;
 const TERRAIN_TARGET_Y = 0.30;
@@ -131,9 +161,10 @@ export class ParticleEngine {
   constructor(canvas, options) {
     this.canvas = canvas;
     this.options = options || {};
-    this.mode = ['urban', 'terrain', 'mobius'].includes(this.options.mode)
+    this.mode = ['urban', 'terrain', 'mobius', 'pavilion'].includes(this.options.mode)
       ? this.options.mode
       : 'atmosphere';
+    this.pavilionModel = pavilionModelFor(this.options.pavilionModel);
     this.atmosForm = ['liquid','legacy'].includes(this.options.form) ? this.options.form : 'helix';
     this.stage = (canvas && canvas.parentElement) || canvas;
     this.reduced = !!this.options.reduced;
@@ -207,6 +238,9 @@ export class ParticleEngine {
     } else if (this.mode === 'mobius') {
       this.yaw = MOBIUS_CAMERA.yaw;
       this.pitch = MOBIUS_CAMERA.pitch;
+    } else if (this.mode === 'pavilion') {
+      this.yaw = this.pavilionModel && this.pavilionModel.id === 'timber' ? TIMBER_LOOK.yaw : 0.62;
+      this.pitch = this.pavilionModel && this.pavilionModel.id === 'timber' ? TIMBER_LOOK.pitch : 0.34;
     }
     this.zoomFactor = initialEarth ? 1 : this._terrainHomeZoom;
     this.terrainVariant = terrainVariantFor(this._terrainCity);
@@ -271,6 +305,16 @@ export class ParticleEngine {
       mode: this.reduced ? 'STILL' : 'FLOW'
     };
     this._mobiusFlowTime = 0;
+    /* V1.2 — display-only decomposition state, independent of the exported
+       construction geometry and its numeric parameters. */
+    this.decompose = {
+      value: 0,
+      target: 0,
+      focus: -1,
+      isolate: false,
+      profile: this.mode === 'pavilion' ? 'pavilion' : 'none',
+      lastEmit: ''
+    };
 
     this._down = false;
     this._dragging = false;
@@ -350,7 +394,7 @@ export class ParticleEngine {
     this.camera = new THREE.PerspectiveCamera(
       this.mode === 'urban'
         ? 34
-        : (this.mode === 'terrain' ? TERRAIN_FOV : (this.mode === 'mobius' ? 40 : 42)),
+        : (this.mode === 'terrain' ? TERRAIN_FOV : (this.mode === 'mobius' ? 40 : (this.mode === 'pavilion' ? PAVILION_FOV : 42))),
       1, 0.1, 80
     );
     this.camera.position.set(0, 0.6, 7);
@@ -381,6 +425,10 @@ export class ParticleEngine {
       this.currentState = null;
       this.targetState = null;
       this._initUrbanPipeline();
+    } else if (this.mode === 'pavilion') {
+      this.currentState = null;
+      this.targetState = null;
+      this._initPavilionPipeline();
     } else if (this.mode === 'terrain') {
       this.currentState = buildTerrainState(baseWeather);
       this.targetState = this.currentState;
@@ -557,6 +605,10 @@ export class ParticleEngine {
       uWeatherMode: { value: 1 },
       uLegacyWeather: { value: 0 },
       uExit: { value: 0 },
+      uExplode: { value: 0 },
+      uPartFocus: { value: -1 },
+      uPartIsolate: { value: 0 },
+      uPartMode: { value: 2 },
       uDayMode: { value: this._dayMode ? 1 : 0 },
 
       uColorCore: { value: new THREE.Color(0.88, 0.93, 0.97) },
@@ -608,6 +660,221 @@ export class ParticleEngine {
     this._applyTerrainUniforms(this.currentState.terrain, this.currentState.weather && this.currentState.weather.wx);
   }
 
+  /* V1.2 — PAVILION FIELD. One more sampling law on the same renderer,
+     scene, quality governor and Points lifecycle; no second WebGL context. */
+  _initPavilionPipeline() {
+    const THREE = this.THREE;
+    const model = this.pavilionModel || pavilionModelFor('procedural');
+    const colors = model.colors || [];
+    const swatch = (i, fallback) => {
+      const c = colors[i] || fallback;
+      return new THREE.Color(c[0], c[1], c[2]);
+    };
+    this.uniforms = {
+      uTime: { value: 0 },
+      uSize: { value: 1.14 },
+      uPixelRatio: { value: 1 },
+      uOpacity: { value: 1 },
+      uBrightness: { value: 1 },
+      uPointScale: { value: 1 },
+      uMinCssPx: { value: 0 },
+      uMaxScale: { value: 1 },
+      uExit: { value: 0 },
+      uDayMode: { value: this._dayMode ? 1 : 0 },
+      uExplode: { value: 0 },
+      uPartFocus: { value: -1 },
+      uPartIsolate: { value: 0 },
+      uPartMode: { value: 3 },
+      uColorAccent: { value: new THREE.Color(0.64, 1.00, 0.23) },
+      uColorRoof: { value: swatch(0, [0.63, 0.78, 0.98]) },
+      uColorFrame: { value: swatch(1, [0.37, 0.52, 0.69]) },
+      uColorWall: { value: swatch(2, [0.49, 0.61, 0.72]) },
+      uColorBase: { value: swatch(3, [0.23, 0.34, 0.45]) },
+      uColorCore: { value: swatch(4, [0.82, 0.70, 0.53]) },
+      uColorStair: { value: swatch(5, [0.36, 0.74, 0.82]) },
+      uColorSite: { value: new THREE.Color(...(model.siteColor || [0.25, 0.36, 0.44])) }
+    };
+    this.material = new THREE.ShaderMaterial({
+      uniforms: this.uniforms,
+      vertexShader: PAVILION_VERT,
+      fragmentShader: PAVILION_FRAG,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: this._dayMode ? THREE.NormalBlending : THREE.AdditiveBlending,
+      toneMapped: false
+    });
+    if (model.id === 'timber') {
+      this.uniforms.uOpacity.value = TIMBER_POINT.opacity;
+      this.uniforms.uBrightness.value = TIMBER_POINT.brightness;
+      this.uniforms.uPointScale.value = TIMBER_POINT.scale;
+      this.uniforms.uMinCssPx.value = TIMBER_POINT.minCssPx;
+      this.uniforms.uMaxScale.value = TIMBER_POINT.maxScale;
+    }
+    this._deviceDpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
+    const initialCount = pickInitialCount({ mobile: this.mobile });
+    this._opacityScale = clamp(Math.sqrt(80000 / initialCount), 0.72, 1.2);
+    this.quality = createQualityState(initialCount, { mobile: this.mobile });
+    this.geometry = this._createPavilionGeometry(initialCount);
+    this.points = new THREE.Points(this.geometry, this.material);
+    this.points.frustumCulled = false;
+    this.scene.add(this.points);
+    if (this._isTimber()) this._applyDayPalette();
+    this._applyPavilionUniforms(0);
+  }
+
+  _isTimber() {
+    return this.mode === 'pavilion' && !!this.pavilionModel && this.pavilionModel.id === 'timber';
+  }
+
+  _applyPavilionUniforms(dt) {
+    if (!this.uniforms || this.mode !== 'pavilion') return;
+    this.uniforms.uTime.value = this.time;
+    if (this.uniforms.uSize) this.uniforms.uSize.value = 1.14 * this.framing.pointScale;
+    if (this.uniforms.uOpacity) {
+      this.uniforms.uOpacity.value = this._isTimber() ? TIMBER_POINT.opacity : 1;
+    }
+  }
+
+  /* Timber-only framing. The field spans from assembled to fully separated
+     parts, so both extremes are included in the same camera fit. */
+  _timberFitSamples() {
+    if (this._timberSamples) return this._timberSamples;
+    const d = this.data;
+    if (!d || !d.position || !d.aExplode) return null;
+    const stride = Math.max(1, Math.floor(d.count / 720));
+    const pts = [];
+    for (let i = 0; i < d.count; i += stride) {
+      const j = i * 3;
+      for (let e = 0; e <= 1; e += 1) {
+        pts.push(
+          d.position[j] + d.aExplode[j] * e,
+          d.position[j + 1] + d.aExplode[j + 1] * e - TIMBER_LOOK.centerY,
+          d.position[j + 2] + d.aExplode[j + 2] * e
+        );
+      }
+    }
+    this._timberSamples = new Float32Array(pts);
+    return this._timberSamples;
+  }
+
+  _timberFitRect(rect, width, height) {
+    const pts = this._timberFitSamples();
+    if (!pts) return null;
+    const fov = (this.camera.fov * Math.PI) / 180;
+    const tanV = Math.tan(fov / 2);
+    const tanH = tanV * Math.max(0.40, width / height);
+    const yaw = TIMBER_LOOK.yaw, pitch = TIMBER_LOOK.pitch;
+    const sy = Math.sin(yaw), cy = Math.cos(yaw);
+    const sp = Math.sin(pitch), cp = Math.cos(pitch);
+    /* Camera-space right, up and toward-camera vectors for the home rig. */
+    const dx = sy * cp, dy = sp, dz = cy * cp;
+    const rx = cy, rz = -sy;
+    const ux = -sy * sp, uy = cp, uz = -cy * sp;
+    const fill = TIMBER_LOOK.fill;
+    const kx = tanH * Math.max(0.05, rect.w / width) * fill;
+    const ky = tanV * Math.max(0.05, rect.h / height) * fill;
+    let need = 0;
+    for (let i = 0; i < pts.length; i += 3) {
+      const x = pts[i], y = pts[i + 1], z = pts[i + 2];
+      const off = x * dx + y * dy + z * dz;
+      const lat = x * rx + z * rz;
+      const vert = x * ux + y * uy + z * uz;
+      need = Math.max(need, off + Math.max(Math.abs(lat) / kx, Math.abs(vert) / ky));
+    }
+    const distance = need * 1.012 + 0.01;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < pts.length; i += 3) {
+      const x = pts[i], y = pts[i + 1], z = pts[i + 2];
+      const off = x * dx + y * dy + z * dz;
+      const den = Math.max(0.05, distance - off) * tanV;
+      const nx = (x * rx + z * rz) / (den * Math.max(0.40, width / height));
+      const ny = (x * ux + y * uy + z * uz) / den;
+      if (nx < minX) minX = nx;
+      if (nx > maxX) maxX = nx;
+      if (ny < minY) minY = ny;
+      if (ny > maxY) maxY = ny;
+    }
+    /* setViewOffset shifts the optical axis, not the orbit pivot: dragging
+       still rotates the pavilion about its own centre. */
+    const currentX = width * 0.5 + (minX + maxX) * width * 0.25;
+    const currentY = height * 0.5 - (minY + maxY) * height * 0.25;
+    return {
+      distance,
+      offsetX: -((rect.x + rect.w * 0.5) - currentX),
+      offsetY: -((rect.y + rect.h * 0.5) - currentY)
+    };
+  }
+
+  _timberViewRects(width, height) {
+    const doc = (this.canvas && this.canvas.ownerDocument) ||
+      (typeof document !== 'undefined' ? document : null);
+    const measure = (selector) => {
+      if (!doc) return null;
+      const el = doc.querySelector(selector);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return r.width > 1 && r.height > 1
+        ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+        : null;
+    };
+    const header = measure('.pl-head');
+    const intro = measure('.pl-intro');
+    const side = measure('.pl-side');
+    const deck = measure('.pl-forecast-deck');
+    const pad = 14;
+    const top = Math.max(header ? header.bottom + 10 : pad, pad);
+    const bottom = deck ? Math.min(height - pad, deck.top - 12) : height - pad;
+    const rects = [];
+    /* First choice: the central column between the title and weather notes. */
+    const x1 = intro ? intro.right + 16 : pad;
+    const x2 = side ? side.left - 16 : width - pad;
+    if (x2 - x1 >= 210 && bottom - top >= 180) {
+      rects.push({ x: x1, y: top, w: x2 - x1, h: bottom - top });
+    }
+    /* Second choice on short/wide screens: the clear band below both notes. */
+    const below = Math.max(top, intro ? intro.bottom + 12 : top, side ? side.bottom + 12 : top);
+    if (bottom - below >= 150) {
+      rects.push({ x: pad, y: below, w: width - 2 * pad, h: bottom - below });
+    }
+    /* Narrow stacks (the existing <=940px layout scrolls its notes) still
+       get a fitted, unclipped default camera inside the safe viewport band. */
+    if (!rects.length) {
+      rects.push({ x: pad, y: top, w: width - 2 * pad, h: Math.max(120, bottom - top) });
+    }
+    return rects;
+  }
+
+  _applyDecomposeUniforms(step) {
+    if (!this.uniforms) return;
+    const d = this.decompose;
+    const profile = this._decomposeProfile();
+    const limit = this._decomposeLimit(profile);
+    let structural = false;
+    if (profile !== d.profile) {
+      d.profile = profile;
+      d.focus = -1;
+      d.isolate = false;
+      structural = true;
+    }
+    if (d.focus >= limit) {
+      d.focus = -1;
+      d.isolate = false;
+      structural = true;
+    }
+    if (this.reduced) d.value = d.target;
+    else {
+      d.value += (d.target - d.value) * (1 - Math.exp(-6.4 * step));
+      if (Math.abs(d.target - d.value) < 0.0008) d.value = d.target;
+    }
+    const u = this.uniforms;
+    if (u.uExplode) u.uExplode.value = d.value;
+    if (u.uPartFocus) u.uPartFocus.value = d.focus;
+    if (u.uPartIsolate) u.uPartIsolate.value = d.isolate ? 1 : 0;
+    if (u.uPartMode) u.uPartMode.value = profile === 'earth' ? 0 : (profile === 'region' ? 1 : (profile === 'terrain' ? 2 : 3));
+    if (structural) this._emitDecompose(true);
+  }
+
   /* V8.4.0 — URBAN FIELD. Same renderer/scene/Points contract as TERRAIN;
      only the target-point generator and vertex stage are new. */
   _initUrbanPipeline() {
@@ -626,6 +893,10 @@ export class ParticleEngine {
       uWindDrive: { value: profile.windDrive },
       uHumidity: { value: profile.humidity },
       uExit: { value: 0 },
+      uExplode: { value: 0 },
+      uPartFocus: { value: -1 },
+      uPartIsolate: { value: 0 },
+      uPartMode: { value: 4 },
       uAccent: { value: new THREE.Color(profile.accent[0], profile.accent[1], profile.accent[2]) }
     };
     this.material = new THREE.ShaderMaterial({
@@ -759,6 +1030,22 @@ export class ParticleEngine {
     return g;
   }
 
+  _createPavilionGeometry(count) {
+    const THREE = this.THREE;
+    const model = this.pavilionModel || pavilionModelFor('procedural');
+    const data = model.sample(count);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(data.position, 3));
+    g.setAttribute('aPart', new THREE.BufferAttribute(data.aPart, 1));
+    g.setAttribute('aExplode', new THREE.BufferAttribute(data.aExplode, 3));
+    g.setAttribute('aSeed', new THREE.BufferAttribute(data.aSeed, 1));
+    g.setAttribute('aSize', new THREE.BufferAttribute(data.aSize, 1));
+    g.setDrawRange(0, data.count);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.08, 0), 5.6);
+    this.data = data;
+    return g;
+  }
+
   _createUrbanGeometry(count) {
     const THREE = this.THREE;
     const data = sampleUrbanParticles(count);
@@ -791,7 +1078,8 @@ export class ParticleEngine {
   _rebuild(count) {
     if (!this.THREE || this._disposed) return;
     let next;
-    if (this.mode === 'mobius') next = this._createMobiusGeometry(count);
+    if (this.mode === 'pavilion') next = this._createPavilionGeometry(count);
+    else if (this.mode === 'mobius') next = this._createMobiusGeometry(count);
     else if (this.mode === 'urban') next = this._createUrbanGeometry(count);
     else if (this.mode === 'terrain') next = this._createTerrainGeometry(count);
     else next = this._createGeometry(count);
@@ -1446,6 +1734,49 @@ export class ParticleEngine {
   }
 
   _applyDayPalette() {
+    if (this.mode === 'pavilion' && this.uniforms) {
+      /* The pavilion is a drawing first: night uses cold luminous minerals on
+         graphite, day switches to dense ink colours for the paper surface.
+         The same uniforms and point sprites are reused; no second material. */
+      const set = (name, r, g, b) => {
+        const u = this.uniforms[name];
+        if (u && u.value && typeof u.value.setRGB === 'function') u.value.setRGB(r, g, b);
+      };
+      if (this._isTimber()) {
+        /* Timber study: cold crisp roof, warm joinery and a cooler structural
+           frame. Day uses deep inks on paper; night is drawn on graphite. */
+        const p = TIMBER_LOOK.palette[this._dayMode ? 'day' : 'night'];
+        set('uColorAccent', ...p.accent);
+        set('uColorRoof', ...p.roof);
+        set('uColorFrame', ...p.frame);
+        set('uColorWall', ...p.wall);
+        set('uColorBase', ...p.base);
+        set('uColorCore', ...p.core);
+        set('uColorStair', ...p.stair);
+        set('uColorSite', ...p.site);
+        return;
+      }
+      if (this._dayMode) {
+        set('uColorAccent', 0.27, 0.46, 0.06);
+        set('uColorRoof', 0.10, 0.22, 0.38);
+        set('uColorFrame', 0.12, 0.27, 0.43);
+        set('uColorWall', 0.21, 0.31, 0.41);
+        set('uColorBase', 0.08, 0.14, 0.21);
+        set('uColorCore', 0.47, 0.31, 0.11);
+        set('uColorStair', 0.07, 0.35, 0.44);
+        set('uColorSite', 0.42, 0.47, 0.52);
+      } else {
+        set('uColorAccent', 0.64, 1.00, 0.23);
+        set('uColorRoof', 0.63, 0.78, 0.98);
+        set('uColorFrame', 0.37, 0.52, 0.69);
+        set('uColorWall', 0.49, 0.61, 0.72);
+        set('uColorBase', 0.23, 0.34, 0.45);
+        set('uColorCore', 0.82, 0.70, 0.53);
+        set('uColorStair', 0.36, 0.74, 0.82);
+        set('uColorSite', 0.25, 0.36, 0.44);
+      }
+      return;
+    }
     if (this.mode === 'urban' || this.mode === 'mobius') return;
     if (!this._dayMode || !this.uniforms) return;
     const set = (name, r, g, b) => {
@@ -1548,6 +1879,160 @@ export class ParticleEngine {
     this._requestRender();
   }
 
+  /* V1.2 — unified decomposition API. Display only; nothing here changes the
+     project geometry, named construction parts or DAE/JSON export paths. */
+  _decomposeProfile(scene) {
+    if (this.mode === 'pavilion') return 'pavilion';
+    if (this.mode === 'urban') return 'urban';
+    if (this.mode !== 'terrain') return 'none';
+    const s = scene || (this._spatial && (this._spatial.transitioning ? this._spatial.target : this._spatial.scene));
+    return s === SCENES.EARTH ? 'earth' : s === SCENES.REGION ? 'region' : 'terrain';
+  }
+
+  _decomposeLimit(profile) {
+    return { pavilion: 6, terrain: 4, urban: 7, earth: 4, region: 4 }[profile] || 0;
+  }
+
+  _decomposeLabels(profile) {
+    if (profile === 'pavilion') return (this.pavilionModel || pavilionModelFor('procedural')).parts.map((p) => p.label);
+    if (profile === 'terrain') return ['等高线', '气象流', '低地体素', '高地层'];
+    if (profile === 'earth') return ['海洋底网', '陆地轮廓', '海岸亮线', '气象流线'];
+    if (profile === 'region') return ['城市光晕', '腹地网格', '行政边界', '城市标点'];
+    if (profile === 'urban') return ['基底线', '山体', '水系', '建筑体量', '路网', '桥梁', '原生岛'];
+    return [];
+  }
+
+  decomposeInfo() {
+    const d = this.decompose;
+    const profile = this._decomposeProfile();
+    return {
+      profile,
+      label: { pavilion: 'PAVILION', terrain: 'TERRAIN', urban: 'URBAN', earth: 'EARTH', region: 'REGION', none: '' }[profile] || '',
+      labels: this._decomposeLabels(profile),
+      limit: this._decomposeLimit(profile),
+      amount: d.target,
+      progress: d.value,
+      focus: d.focus,
+      isolate: d.isolate
+    };
+  }
+
+  _emitDecompose(force) {
+    const info = this.decomposeInfo();
+    const key = [info.profile, info.amount.toFixed(3), info.focus, info.isolate ? 1 : 0].join('|');
+    if (!force && key === this.decompose.lastEmit) return;
+    this.decompose.lastEmit = key;
+    this.options.onDecompose && this.options.onDecompose(info);
+  }
+
+  setDecompose(patch) {
+    if (this._disposed) return false;
+    const p = patch || {};
+    const profile = this._decomposeProfile();
+    const limit = this._decomposeLimit(profile);
+    if (!limit) return false;
+    const d = this.decompose;
+    if (p.profile && p.profile !== d.profile) {
+      d.focus = -1;
+      d.isolate = false;
+    }
+    let amount = d.target;
+    const raw = p.amount != null ? p.amount : (p.value != null ? p.value : p.explode);
+    if (raw != null && Number.isFinite(Number(raw))) amount = clamp(Number(raw), 0, 1);
+    if (p.delta != null && Number.isFinite(Number(p.delta))) amount = clamp(amount + Number(p.delta) * 0.92, 0, 1);
+    if (amount !== d.target) {
+      d.target = amount;
+      if (this.reduced) d.value = amount;
+    }
+    if (p.focus !== undefined || p.part !== undefined) {
+      const rawFocus = p.focus !== undefined ? p.focus : p.part;
+      const n = rawFocus == null || rawFocus === '' ? -1 : Math.round(Number(rawFocus));
+      d.focus = Number.isFinite(n) && n >= 0 && n < limit ? n : -1;
+      if (d.focus < 0) d.isolate = false;
+      if (d.focus >= 0 && p.autoExplode !== false && d.target < 0.52) {
+        d.target = 0.66;
+        if (this.reduced) d.value = d.target;
+      }
+    }
+    if (p.isolate !== undefined) d.isolate = d.focus >= 0 && p.isolate !== false;
+    d.profile = profile;
+    this._requestRender();
+    this._emitDecompose();
+    return true;
+  }
+
+  explodeBy(delta) {
+    return this.setDecompose({ delta: Number(delta) || 0 });
+  }
+
+  clearDecomposeSelection() {
+    return this.setDecompose({ focus: -1, isolate: false });
+  }
+
+  /* Screen-space nearest sample pick. The point cloud is already the model,
+     so no hidden proxy mesh or second picking scene is needed. */
+  pickPartAt(clientX, clientY, threshold) {
+    if (this._disposed || this.mode !== 'pavilion' || !this.data || !this.camera || !this.geometry) return -1;
+    const r = this.canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return -1;
+    const px = Number(clientX) - r.left;
+    const py = Number(clientY) - r.top;
+    const limit = Number(threshold) > 0 ? Number(threshold) : 30;
+    const maxCount = Math.min(this.data.count, this.geometry.drawRange ? this.geometry.drawRange.count : this.data.count);
+    const d = this.data;
+    const e = this.decompose.value;
+    const vec = this._pickVec || (this._pickVec = new this.THREE.Vector3());
+    let best = -1;
+    let bestD2 = limit * limit;
+    for (let i = 0; i < maxCount; i += 1) {
+      const part = Math.round(d.aPart[i]);
+      if (part >= 6) continue;
+      const j = i * 3;
+      vec.set(
+        d.position[j] + d.aExplode[j] * e,
+        d.position[j + 1] + d.aExplode[j + 1] * e,
+        d.position[j + 2] + d.aExplode[j + 2] * e
+      ).project(this.camera);
+      if (vec.z < -1 || vec.z > 1) continue;
+      const dx = (vec.x * 0.5 + 0.5) * r.width - px;
+      const dy = (-vec.y * 0.5 + 0.5) * r.height - py;
+      const dist2 = dx * dx + dy * dy;
+      if (dist2 < bestD2) {
+        bestD2 = dist2;
+        best = part;
+      }
+    }
+    return best;
+  }
+
+  selectPartAt(clientX, clientY, threshold) {
+    const part = this.pickPartAt(clientX, clientY, threshold);
+    if (part >= 0) this.setDecompose({ focus: part });
+    else if (this.decompose.focus >= 0) this.clearDecomposeSelection();
+    return part;
+  }
+
+  _handleDecomposeAction(action, payload) {
+    const p = payload || {};
+    switch (action) {
+      case 'explode': case 'decompose': {
+        if (p.amount != null || p.value != null || p.explode != null || p.delta != null) return this.setDecompose(p);
+        const d = this.decompose;
+        return this.setDecompose({ amount: d.target > 0.5 ? 0 : 1, focus: d.target > 0.5 ? d.focus : -1 });
+      }
+      case 'decomposeGap': case 'explodeGap':
+        return this.setDecompose({ delta: Number(p.delta) || 0 });
+      case 'focusPart': case 'selectPart': {
+        const part = p.part != null ? p.part : p.focus;
+        return this.setDecompose({ focus: part, isolate: p.isolate });
+      }
+      case 'isolatePart': return this.setDecompose({ isolate: p.isolate !== false });
+      case 'clearParts': return this.setDecompose({ focus: -1, isolate: false });
+      case 'resetDecompose': return this.setDecompose({ amount: 0, focus: -1, isolate: false });
+      default: return null;
+    }
+  }
+
   /* V4.9d · unified interaction surface, reserved for the next-round
      MediaPipe gesture layer. No camera is opened in this round.
        rotate  { dx, dy }            radians
@@ -1569,7 +2054,18 @@ export class ParticleEngine {
       const result = step(dir, payload || {});
       return result !== false;
     }
-    if (this.mode === 'urban') return this._interactUrban(String(action || ''), payload);
+    const named = String(action || '');
+    const decomp = this._handleDecomposeAction(named, payload);
+    if (decomp !== null) return decomp;
+    /* In PAVILION FIELD the existing open-palm / fist vocabulary speaks the
+       same language as the parts slider. Open palm enters decomposition
+       continuously; fist or release gathers smoothly back to 0%. EXPLODE mode
+       is a separate, explicitly enabled two-hand channel in the tracker. */
+    if (this.mode === 'pavilion' && (named === 'scatter' || named === 'gather')) {
+      const p = payload || {};
+      return this.setDecompose({ amount: named === 'gather' ? 0 : clamp(Number(p.amount) || 0, 0, 1) });
+    }
+    if (this.mode === 'urban') return this._interactUrban(named, payload);
     if (action === 'sceneNext' || action === 'scenePrev') {
       return this._stepScene(action === 'sceneNext' ? 1 : -1, payload);
     }
@@ -1711,6 +2207,7 @@ export class ParticleEngine {
   }
 
   _pitchMin() {
+    if (this.mode === 'pavilion') return -0.08;
     if (this.mode === 'urban') return URBAN_CAMERA.pitchMin;
     if (this.mode === 'mobius') return MOBIUS_CAMERA.pitchMin;
     if (this._sceneForPitch() === SCENES.EARTH) return -0.62;
@@ -1718,6 +2215,7 @@ export class ParticleEngine {
     return this.mode === 'terrain' ? TERRAIN_PITCH_MIN : -0.32;
   }
   _pitchMax() {
+    if (this.mode === 'pavilion') return 1.25;
     if (this.mode === 'urban') return URBAN_CAMERA.pitchMax;
     if (this.mode === 'mobius') return MOBIUS_CAMERA.pitchMax;
     if (this._sceneForPitch() === SCENES.EARTH) return 0.88;
@@ -2054,12 +2552,16 @@ export class ParticleEngine {
     try { this.canvas.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
 
     const wasLong = this._longActive;
+    const wasDragging = this._dragging;
     this._down = false;
     this._dragging = false;
     this._longActive = false;
     this._dragId = null;
     this._lastInteract = this.time;
 
+    if (!wasLong && !wasDragging && !this.gestureActive && e.type === 'pointerup' && this._decomposeLimit(this._decomposeProfile()) > 0) {
+      this.selectPartAt(e.clientX, e.clientY, 30);
+    }
     if (wasLong) {
       this._deconstructTarget = 0;
       if (this.reduced) this.deconstruct = 0;
@@ -2105,6 +2607,9 @@ export class ParticleEngine {
     this.renderer.setSize(w, h, false);
 
     this.camera.aspect = w / h;
+    if (this.camera.view && this.camera.view.enabled && typeof this.camera.clearViewOffset === 'function') {
+      this.camera.clearViewOffset();
+    }
     this.camera.updateProjectionMatrix();
 
     const fov = (this.camera.fov * Math.PI) / 180;
@@ -2153,6 +2658,36 @@ export class ParticleEngine {
       const fitV = URBAN_CAMERA.fitH / (2 * tanV);
       const fitH = URBAN_CAMERA.fitW / (2 * tanH);
       this.fitDistance = Math.max(fitV, fitH) * (tight ? 1.10 : 1.035);
+      this._earthDistance = this.fitDistance;
+      this._regionDistance = this.fitDistance;
+      if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
+      return;
+    }
+    if (this.mode === 'pavilion') {
+      const tanV = Math.tan(fov / 2);
+      const tanH = tanV * Math.max(0.40, this.camera.aspect);
+      const tight = this.camera.aspect < 0.84 || h < 640;
+      this._framingCompact = tight;
+      this._framingZoom = 1;
+      this._terrainLift = 0;
+      if (this._isTimber()) {
+        let best = null;
+        for (const rect of this._timberViewRects(w, h)) {
+          const fit = this._timberFitRect(rect, w, h);
+          if (fit && (!best || fit.distance < best.distance)) best = fit;
+        }
+        if (best) {
+          this.fitDistance = best.distance;
+          this.camera.setViewOffset(w, h, best.offsetX, best.offsetY, w, h);
+          this._earthDistance = this.fitDistance;
+          this._regionDistance = this.fitDistance;
+          if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
+          return;
+        }
+      }
+      const fitV = 4.7 / (2 * tanV);
+      const fitH = 5.9 / (2 * tanH);
+      this.fitDistance = Math.max(fitV, fitH) * (tight ? 1.14 : 1.04);
       this._earthDistance = this.fitDistance;
       this._regionDistance = this.fitDistance;
       if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
@@ -2213,6 +2748,42 @@ export class ParticleEngine {
       return;
     }
     const zoom = clamp(this.zoomFactor, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
+    if (this.mode === 'pavilion') {
+      if (this._isTimber()) {
+        /* Fixed drawing rig: an immediate, slowable drag still owns yaw/pitch
+           and wheel/zoom is untouched. No unattended orbit or breathing. */
+        const dist = this.fitDistance / zoom;
+        const cp = Math.cos(this.pitch);
+        const centerY = TIMBER_LOOK.centerY;
+        this.camera.position.set(
+          Math.sin(this.yaw) * cp * dist,
+          centerY + Math.sin(this.pitch) * dist,
+          Math.cos(this.yaw) * cp * dist
+        );
+        this.camera.lookAt(0, centerY, 0);
+        this._viewCenterY = centerY;
+        this._viewDistance = dist;
+        return;
+      }
+      if (this.reduced) {
+        this.yaw = 0.62;
+        this.pitch = 0.34;
+      } else if (!this._down && !this._dragging && this.time - this._lastInteract > 5.8) {
+        this.yaw += dt * 0.023 * Math.cos(this.time * 0.075 + 0.3);
+      }
+      const dist = this.fitDistance * (0.995 + Math.sin(this.time * 0.19) * 0.005) / zoom;
+      const cp = Math.cos(this.pitch);
+      const centerY = 1.08;
+      this.camera.position.set(
+        Math.sin(this.yaw) * cp * dist,
+        centerY + Math.sin(this.pitch) * dist,
+        Math.cos(this.yaw) * cp * dist
+      );
+      this.camera.lookAt(0, centerY, 0);
+      this._viewCenterY = centerY;
+      this._viewDistance = dist;
+      return;
+    }
     if (this.mode === 'urban') {
       if (this.reduced) {
         this.yaw = URBAN_CAMERA.yaw;
@@ -2424,6 +2995,8 @@ export class ParticleEngine {
       this._applyMobiusUniforms(step);
     } else if (this.mode === 'urban') {
       this._applyUrbanUniforms(step);
+    } else if (this.mode === 'pavilion') {
+      this._applyPavilionUniforms(step);
     } else if (this.mode === 'terrain') {
       this._applyTerrainUniforms(this.currentState.terrain, this.currentState.weather && this.currentState.weather.wx);
     } else {
@@ -2436,6 +3009,7 @@ export class ParticleEngine {
       this.uniforms.uOpen.value *= ie;
       this.uniforms.uGather.value = 1 + (this.uniforms.uGather.value - 1) * ie;
     }
+    this._applyDecomposeUniforms(step);
 
     const dk = 1 - Math.exp(-7 * step);
     this.deconstruct += (this._deconstructTarget - this.deconstruct) * dk;
@@ -2451,13 +3025,15 @@ export class ParticleEngine {
       this.mouseStrength += (0 - this.mouseStrength) * (1 - Math.exp(-8 * step));
     }
 
-    if (this.mode !== 'urban' && this.mode !== 'mobius') {
+    if (this.mode !== 'urban' && this.mode !== 'mobius' && this.mode !== 'pavilion') {
       applyPalette(this.uniforms, this.targetState?.weather?.wx, step, this.reduced || !this._paletteReady);
       this._applyDayPalette();
       this._paletteReady = true;
     }
     this.uniforms.uTime.value = this.time;
-    this.uniforms.uDeconstruct.value = this.deconstruct;
+    /* PAVILION carries its own part-focus decomposition uniforms and has no
+       shared uDeconstruct slot. Other fields keep the shared drive. */
+    if (this.uniforms.uDeconstruct) this.uniforms.uDeconstruct.value = this.deconstruct;
     if (this.uniforms.uMouseStrength) this.uniforms.uMouseStrength.value = this.mouseStrength;
 
     if (this._exit.active) {

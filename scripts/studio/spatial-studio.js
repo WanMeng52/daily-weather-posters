@@ -1,5 +1,5 @@
 /**
- * HJ.FORM · SPATIAL STUDIO V1.1 — workspace controller
+ * HJ.FORM · SPATIAL STUDIO V1.2 — workspace controller
  *
  * Lazily imported only while the model workspace is open. One renderer, one
  * scene, on-demand frames, real triangle geometry and COLLADA exchange are
@@ -13,6 +13,7 @@ import { createHistory } from './history.js';
 import { PinchTracker } from './spatial-gesture.js';
 import { sampleParticleCloud } from './spatial-particles.js';
 import { commandFromIntent, parseSpatialCommand } from './spatial-command.js';
+import { isSculptType, cloneDeform, normalizeDeform, sculptBounds, DEFORM_LIMITS } from './spatial-sculpt.js';
 import {
   MODEL_MAX_OBJECTS,
   MODEL_SWATCHES,
@@ -64,6 +65,9 @@ const GEO_ICONS = {
   column: '<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M14 8h12v18H14zM11 5h18v3H11zM11 26h18v3H11z"/><path d="M17 10v13M23 10v13"/></svg>',
   beam: '<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M3 14 22 5l15 8-19 9Z"/><path d="M3 14v6l19 9 15-9v-6M22 22v6"/></svg>',
   slab: '<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M3 16 22 7l15 8-19 9Z"/><path d="M3 16v3l19 9 15-9v-3"/></svg>'
+  , 'sculpt-block': '<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M8 26C8 10 17 20 24 5c5 9 7 13 8 21Z"/><path d="M13 26c3-8 7-2 11-11"/></svg>'
+  , 'sculpt-cylinder': '<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M11 26c1-15 5-18 12-21 6 4 7 11 6 21ZM12 15c5 3 10 2 15-3M15 25c4-8 7-9 12-15"/></svg>'
+  , 'sculpt-sphere': '<svg viewBox="0 0 40 32" aria-hidden="true"><circle cx="20" cy="16" r="11"/><path d="M9 16c6 4 13-4 22 0M20 5c-6 6-4 14 0 22"/></svg>'
 };
 const ACTION_ICONS = {
   undo: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 7.2H5L3 9l2 1.8h1.5M4.5 9h7.2a4.3 4.3 0 0 1 0 8.6H9.2"/></svg>',
@@ -75,7 +79,7 @@ const ACTION_ICONS = {
 function buildTemplate() {
   const primitiveButtons = PRIMITIVE_TYPES.map((type) => {
     const def = PRIMITIVE_DEFS[type];
-    return `<button type="button" class="sm-primitive" data-model-add="${type}" title="创建${def.label}（默认 ${def.size.width} × ${def.size.depth} × ${def.size.height} mm）">
+    return `<button type="button" class="sm-primitive" data-model-add="${type}" data-primitive-scope="${isSculptType(type) ? 'sculpt' : 'structure'}"${isSculptType(type) ? ' hidden' : ''} title="创建${def.label}（默认 ${def.size.width} × ${def.size.depth} × ${def.size.height} mm）">
       <span class="sm-primitive__icon">${GEO_ICONS[type]}</span>
       <span class="sm-primitive__copy"><b>${def.label}</b><em>${def.en}</em></span>
       <span class="sm-primitive__plus" aria-hidden="true">+</span>
@@ -93,9 +97,9 @@ function buildTemplate() {
   return `
   <header class="sm-bar">
     <div class="sm-id">
-      <div class="sm-brand" aria-label="HJ.FORM Spatial Studio 1.1">
+      <div class="sm-brand" aria-label="HJ.FORM Spatial Studio 1.2">
         <span class="sm-brand__logo">HJ<span>.</span>FORM</span>
-        <span class="sm-brand__edition">SPATIAL STUDIO <b>V1.1</b></span>
+        <span class="sm-brand__edition">SPATIAL STUDIO <b>V1.2</b></span>
       </div>
       <label class="sm-name">
         <span>项目 / PROJECT</span>
@@ -131,6 +135,10 @@ function buildTemplate() {
     <aside class="sm-left" aria-label="构件与对象树">
       <section class="sm-panel sm-create">
         <div class="sm-panel__head"><div><span>01</span><h2>创建构件</h2></div><em>PRIMITIVES</em></div>
+        <div class="sm-seg sm-seg--mode" role="group" aria-label="工作模式">
+          <button type="button" class="is-active" data-model-mode="structure" aria-pressed="true">结构</button>
+          <button type="button" data-model-mode="sculpt" aria-pressed="false">塑形</button>
+        </div>
         <div class="sm-primitives" role="group" aria-label="创建基础构件">${primitiveButtons}</div>
       </section>
 
@@ -187,7 +195,7 @@ function buildTemplate() {
             <li><b>01</b><div><strong>张开手掌 · 食指定位</strong><span>手掌进入摄像头画面，食指指尖在视口中移动，悬停预选构件。</span></div></li>
             <li><b>02</b><div><strong>捏合 · 选择编辑对象</strong><span>观察模式下捏合选中预选构件；再次捏合可取消选择。</span></div></li>
             <li><b>03</b><div><strong>捏合拖动 · 移动构件</strong><span>进入编辑模式后，保持捏合并移动手掌；松开会写入历史并同步参数。</span></div></li>
-            <li><b>04</b><div><strong>捏住 Z 轴控制柄 · 修改高度</strong><span>拖动顶部荧光控制柄，沿竖直轴修改真实高度；张手或丢失追踪会自动取消。</span></div></li>
+            <li><b>04</b><div><strong>捏住控制柄 · 改高 / 弯曲 / 扭转</strong><span>结构模式拖顶部 Z 轴改高；塑形模式拖 Z↑ 拉伸柄、X→ 弯曲柄、顶部圆环扭转柄。张手或丢失追踪自动取消。</span></div></li>
           </ol>
           <footer><span>观察：仅预选与选择</span><span>编辑：移动 / Z 轴改高</span><span>Esc 可随时取消</span></footer>
         </div>
@@ -217,8 +225,26 @@ function buildTemplate() {
           <div class="sm-grid sm-grid--3">
             <label class="sm-field"><span><b>长</b> W <em>X</em></span><input data-model-field="size.width" type="number" inputmode="decimal" min="1" max="200000" step="10"></label>
             <label class="sm-field"><span><b>宽</b> D <em>Y</em></span><input data-model-field="size.depth" type="number" inputmode="decimal" min="1" max="200000" step="10"></label>
-            <label class="sm-field"><span><b>高</b> H <em>Z</em></span><input data-model-field="size.height" type="number" inputmode="decimal" min="1" max="200000" step="10"></label>
+            <label class="sm-field"><span><b>高</b> H <em>Z · 实际</em></span><input data-model-field="size.height" type="number" inputmode="decimal" min="1" max="200000" step="10"></label>
           </div>
+        </section>
+
+        <section class="sm-param sm-sculpt-fields" data-model-sculpt-fields hidden>
+          <header><h3><i>05</i> 塑形参数</h3><span>SCULPT · RIG</span></header>
+          <div class="sm-grid sm-grid--3">
+            <label class="sm-field"><span>拉伸 X</span><input data-model-field="deform.stretch.x" type="number" inputmode="decimal" min="0.1" max="4" step="0.05"></label>
+            <label class="sm-field"><span>拉伸 Y</span><input data-model-field="deform.stretch.y" type="number" inputmode="decimal" min="0.1" max="4" step="0.05"></label>
+            <label class="sm-field"><span>拉伸 Z</span><input data-model-field="deform.stretch.z" type="number" inputmode="decimal" min="0.1" max="4" step="0.05"></label>
+          </div>
+          <div class="sm-grid sm-grid--2">
+            <label class="sm-field"><span>弯曲轴 / BEND AXIS</span><select data-model-field="deform.bend.axis"><option value="x">X · 沿 X 弯曲</option><option value="y">Y · 沿 Y 弯曲</option></select></label>
+            <label class="sm-field"><span>弯曲 / BEND °</span><input data-model-field="deform.bend.angle" type="number" inputmode="decimal" min="-75" max="75" step="5"></label>
+          </div>
+          <div class="sm-grid sm-grid--2">
+            <label class="sm-field"><span>扭转 / TWIST °</span><input data-model-field="deform.twist.angle" type="number" inputmode="decimal" min="-180" max="180" step="5"></label>
+            <div class="sm-sculpt-note"><b>Z↑ 改高 · X→ 弯曲 · ◯ 扭转</b><span>拖动荧光控制柄，松手写入撤销历史。</span></div>
+          </div>
+          <button type="button" class="sm-quiet-btn sm-quiet-btn--wide" data-model-action="sculpt-reset">重置塑形 · 保留基础尺寸与底面标高</button>
         </section>
 
         <section class="sm-param">
@@ -376,6 +402,9 @@ function createModelWorkspace(root) {
     gesturePreview: $('[data-gesture-preview]'),
     gestureHudLabel: $('[data-gesture-hud-label]'),
     gestureVideo: $('[data-gesture-video]'),
+    sculptFields: $('[data-model-sculpt-fields]'),
+    modeButtons: $$('[data-model-mode]'),
+    primitiveButtons: $$('[data-model-add]'),
     guide: $('[data-guide]'),
     guideClose: $('[data-guide-close]'),
     guideOpened: false,
@@ -397,6 +426,7 @@ function createModelWorkspace(root) {
       view: 'persp',
       display: 'shaded',
       snap: true,
+      mode: '',
       isDragging: false,
       leftCollapsed: false,
       rightCollapsed: false,
@@ -466,6 +496,7 @@ function createModelWorkspace(root) {
   let gestureLoadToken = 0;
   let gestureTracker = new PinchTracker();
   let gestureSession = null;
+  let sculptSession = null;
   let gestureLastLandmarkAt = 0;
   let gesturePreviewRaf = 0;
   let gestureLastPreviewFrame = 0;
@@ -555,7 +586,8 @@ function createModelWorkspace(root) {
   /* ---------------------------------------------------------------------- */
 
   function geometryKey(object) {
-    return `${object.type}|${formatNumber(object.size.width)}|${formatNumber(object.size.depth)}|${formatNumber(object.size.height)}`;
+    const base = `${object.type}|${formatNumber(object.size.width)}|${formatNumber(object.size.depth)}|${formatNumber(object.size.height)}`;
+    return isSculptType(object.type) ? `${base}|${JSON.stringify(normalizeDeform(object.deform))}` : base;
   }
 
   function acquireGeometry(object) {
@@ -576,7 +608,7 @@ function createModelWorkspace(root) {
 
   function buildLocalGeometry(object) {
     // Same pure mesh generator as the COLLADA exporter: one geometry contract.
-    const buffers = buildLocalMesh(object.type, object.size);
+    const buffers = buildLocalMesh(object.type, object.size, object.deform);
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(buffers.positions, 3));
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(buffers.normals, 3));
@@ -584,7 +616,7 @@ function createModelWorkspace(root) {
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     // 8° keeps every 32-side cylinder silhouette visible; box edges are 90°.
-    const edges = new THREE.EdgesGeometry(geometry, 8);
+    const edges = isSculptType(object.type) ? new THREE.WireframeGeometry(geometry) : new THREE.EdgesGeometry(geometry, 8);
     return { geometry, edges };
   }
 
@@ -762,8 +794,8 @@ function createModelWorkspace(root) {
 
   function gestureHandleVisible(record, objectId) {
     return !!three && Object.prototype.hasOwnProperty.call(record, 'handle') &&
-      state.gestureActive && state.gestureEdit && state.tool === 'select' &&
-      state.selectedId === objectId && !state.isDragging && !gestureSession;
+      state.mode === 'structure' && state.gestureActive && state.gestureEdit && state.tool === 'select' &&
+      state.selectedId === objectId && !state.isDragging && !gestureSession && !sculptSession;
   }
 
   function updateGestureHandle(record, object) {
@@ -771,6 +803,52 @@ function createModelWorkspace(root) {
     // S maps engineering local +Z to Three local +Y, so the handle rises vertically.
     record.handle.position.set(0, object.size.height / 2, 0);
     record.handle.visible = gestureHandleVisible(record, object.id);
+  }
+
+  function sculptRigVisible(object) {
+    return !!three && state.mode === 'sculpt' && isSculptType(object.type) &&
+      state.selectedId === object.id && state.tool === 'select' && !state.isDragging &&
+      !gestureSession && (!sculptSession || sculptSession.id === object.id) &&
+      (!state.gestureActive || state.gestureEdit);
+  }
+
+  function updateSculptRig(record, object) {
+    if (!record.sculptRig) return;
+    const rig = record.sculptRig;
+    rig.group.visible = sculptRigVisible(object);
+    if (!rig.group.visible) return;
+    const bounds = sculptBounds(object.type, object.size, object.deform);
+    const { width: w, depth: d, height: h } = bounds.size;
+    const center = bounds.center;
+    const pad = Math.max(220, Math.min(760, Math.max(w, d, h) * 0.16));
+    const g = rig.grips;
+    // Engineering local (x, y, z) -> Three local (x, z, -y). Place every grip
+    // against the deformed bounding box so handles stay visible and meaningful
+    // after stretching, bending or twisting.
+    const cx = center.x, cz = center.z, cy = -center.y;
+    const setSegment = (line, ax, ay, az, bx, by, bz) => {
+      const positions = line.geometry.attributes.position;
+      positions.setXYZ(0, ax, ay, az);
+      positions.setXYZ(1, bx, by, bz);
+      positions.needsUpdate = true;
+    };
+    g.stretch.position.set(cx, bounds.max.z + pad, cy);
+    setSegment(g.stretchLine, cx, bounds.max.z, cy, g.stretch.position.x, g.stretch.position.y, g.stretch.position.z);
+    const axis = object.deform && object.deform.bend && object.deform.bend.axis === 'y' ? 'y' : 'x';
+    g.bend.position.set(axis === 'x' ? bounds.max.x + pad : cx, cz, axis === 'y' ? -(bounds.max.y + pad) : cy);
+    setSegment(
+      g.bendLine,
+      axis === 'x' ? bounds.max.x : cx, cz, axis === 'y' ? -bounds.max.y : cy,
+      g.bend.position.x, g.bend.position.y, g.bend.position.z
+    );
+    g.twistRing.position.set(cx, bounds.max.z + pad * 0.58, cy);
+    const radius = Math.max(w, d) * 0.38 + pad * 0.12;
+    g.twistRing.scale.setScalar(radius);
+    g.twist.position.set(cx + radius, g.twistRing.position.y, cy);
+    g.stretch.scale.setScalar(1.7);
+    g.bend.scale.setScalar(1.7);
+    g.twist.scale.setScalar(1.7);
+    rig.axis = axis;
   }
 
   function applyTransform(group, object) {
@@ -816,7 +894,7 @@ function createModelWorkspace(root) {
     record.mesh.material = meshMaterial(object.color, selected, hovered);
     record.mesh.castShadow = true;
     record.mesh.receiveShadow = true;
-    record.edges.visible = !particles;
+    record.edges.visible = !particles && (!isSculptType(object.type) || wire);
     record.edges.material = edgeMaterial(selected, wire, hovered);
     record.edges.renderOrder = 2;
     if (particles) ensureParticles(record, object);
@@ -826,6 +904,7 @@ function createModelWorkspace(root) {
       record.points.material.uniforms.uDrift.value = record.particleDrift || 24;
     }
     updateGestureHandle(record, object);
+    updateSculptRig(record, object);
   }
 
   function removeRecord(id) {
@@ -835,6 +914,13 @@ function createModelWorkspace(root) {
     if (three && three.scene) three.scene.remove(record.group);
     removeRecordParticles(record);
     if (record.handle) record.group.remove(record.handle);
+    if (record.sculptRig) {
+      for (const key of ['stretchLine', 'bendLine', 'twistRing']) {
+        const line = record.sculptRig.grips[key];
+        if (line) line.geometry.dispose();
+      }
+      record.group.remove(record.sculptRig.group);
+    }
     record.group.remove(record.mesh, record.edges);
     releaseGeometry(record.key);
     records.delete(id);
@@ -861,8 +947,10 @@ function createModelWorkspace(root) {
         group.add(mesh, edges);
         const handle = three.createGestureHandle(object.id);
         group.add(handle);
+        const sculptRig = three.createSculptRig(object.id);
+        group.add(sculptRig.group);
         three.scene.add(group);
-        record = { key: acquired.key, group, mesh, edges, handle, points: null, particleKey: null, particleDrift: 0 };
+        record = { key: acquired.key, group, mesh, edges, handle, sculptRig, points: null, particleKey: null, particleDrift: 0 };
         records.set(object.id, record);
       } else if (record.key !== key) {
         removeRecordParticles(record);
@@ -1070,7 +1158,9 @@ function createModelWorkspace(root) {
 
   function setTool(tool) {
     if (!(tool in TOOL_NAMES) || state.isDragging) return;
+    if (state.mode === 'sculpt' && tool !== 'select') setMode('structure');
     if (gestureSession) finishGestureSession(false, '工具切换');
+    if (sculptSession) finishSculptSession(false, '工具切换');
     if (state.gestureEdit && tool !== 'select') setGestureEdit(false, { quiet: true });
     state.tool = tool;
     for (const node of ui.tools) {
@@ -1088,6 +1178,14 @@ function createModelWorkspace(root) {
 
   function updateHint() {
     if (!ui.hint) return;
+    if (state.mode === 'sculpt') {
+      ui.hint.textContent = state.gestureActive
+        ? (state.gestureEdit
+          ? '手势塑形 · 捏住 Z↑ 改高 / X→ 弯曲 / ◯ 扭转 · 松手写入历史 · 张手取消'
+          : '手势观察 · 食指预选并捏合选择雕塑 · 切到「编辑」后捏住控制柄塑形')
+        : '塑形模式 · 选中雕塑后拖动 Z↑ 拉伸柄 / X→ 弯曲柄 / ◯ 扭转柄 · 空白处环绕观察';
+      return;
+    }
     if (state.gestureActive && state.gestureEdit) {
       ui.hint.textContent = state.display === 'wire'
         ? '手势编辑 · 捏合拖动移动构件 · 捏住 Z 轴控制柄修改高度 · 张手或丢失追踪取消'
@@ -1291,7 +1389,50 @@ function createModelWorkspace(root) {
         return group;
       }
 
-      three = { renderer, canvas, scene, persp, ortho, perspControls, orthoControls, transform, gridMinor, gridMajor, handleAssets, createGestureHandle };
+      function createSculptRig(objectId) {
+        const rig = new THREE.Group();
+        rig.name = `sculpt-rig:${objectId}`;
+        rig.visible = false;
+        const grips = {};
+        const makeGrip = (kind) => {
+          const mesh = new THREE.Mesh(handleAssets.gripGeometry, handleAssets.gripMaterial);
+          mesh.name = `sculpt-${kind}:${objectId}`;
+          mesh.frustumCulled = false;
+          mesh.renderOrder = 21;
+          rig.add(mesh);
+          grips[kind] = mesh;
+          return mesh;
+        };
+        const makeLine = (kind) => {
+          const line = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+            handleAssets.shaftMaterial
+          );
+          line.name = `sculpt-${kind}-line:${objectId}`;
+          line.frustumCulled = false;
+          line.renderOrder = 19;
+          rig.add(line);
+          grips[`${kind}Line`] = line;
+          return line;
+        };
+        makeLine('stretch'); makeLine('bend');
+        makeGrip('stretch'); makeGrip('bend'); makeGrip('twist');
+        const twistLine = new THREE.LineLoop(
+          new THREE.BufferGeometry().setFromPoints(Array.from({ length: 48 }, (_, i) => {
+            const a = (i / 48) * Math.PI * 2;
+            return new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+          })),
+          handleAssets.shaftMaterial
+        );
+        twistLine.name = `sculpt-twist-ring:${objectId}`;
+        twistLine.frustumCulled = false;
+        twistLine.renderOrder = 19;
+        rig.add(twistLine);
+        grips.twistRing = twistLine;
+        return { group: rig, grips };
+      }
+
+      three = { renderer, canvas, scene, persp, ortho, perspControls, orthoControls, transform, gridMinor, gridMajor, handleAssets, createGestureHandle, createSculptRig };
 
       resizeObserver = new ResizeObserver(() => resizeViewport());
       resizeObserver.observe(ui.viewport);
@@ -1396,7 +1537,7 @@ function createModelWorkspace(root) {
   /* ---------------------------------------------------------------------- */
 
   function dispatch(command, { record = true, label = '', save = true } = {}) {
-    if (record && gestureSession) abortGestureInteraction('新的编辑操作');
+    if (record && (gestureSession || sculptSession)) abortGestureInteraction('新的编辑操作');
     const result = applyModelCommand(state, command);
     if (!result.ok) {
       setStatus(result.error || '操作未完成', 'error');
@@ -1434,7 +1575,12 @@ function createModelWorkspace(root) {
     const result = dispatch({ type: 'select', id: id || null }, { record: false, label: '' });
     if (!result.ok) return;
     if (!quiet) {
-      if (state.selectedId) setStatus(`已选择 · ${objectName(state.selectedId)}`, 'ok');
+      const selected = currentObject();
+      if (state.selectedId) {
+        setStatus(state.mode === 'sculpt' && selected && !isSculptType(selected.type)
+          ? `已选择结构构件 · ${selected.name} · 切换「结构」模式后可编辑`
+          : `已选择 · ${objectName(state.selectedId)}`, 'ok');
+      }
       else setStatus('已取消选择', 'idle');
     }
   }
@@ -1460,6 +1606,7 @@ function createModelWorkspace(root) {
     const result = dispatch({ type: 'create', primitive: type, placement }, { label: '' });
     if (result.ok) {
       const object = result.result;
+      if (isSculptType(object.type)) setMode('sculpt');
       setStatus(`已创建 · ${object.name} · 落地 Z ${formatNumber(object.position.z)} mm，使用移动工具定位`, 'ok');
     }
   }
@@ -1593,7 +1740,8 @@ function createModelWorkspace(root) {
     }
     try {
       const text = exportCollada(state.project, { created: state.createdAt, modified: new Date().toISOString() });
-      const triangles = state.project.objects.reduce((sum, object) => sum + (object.type === 'cylinder' ? 128 : 12), 0);
+      const triangles = state.project.objects.reduce((sum, object) =>
+        sum + buildLocalMesh(object.type, object.size, object.deform).indices.length / 3, 0);
       downloadBlob(new Blob([text], { type: 'model/vnd.collada+xml;charset=utf-8' }), `${fileBaseName(state.project.name)}.dae`);
       setStatus(`DAE 1.4.1 已导出 · ${state.project.objects.length} 个命名节点 / ${triangles} 个三角面 · mm · Z_UP`, 'ok');
       showToast('DAE 几何模型已导出');
@@ -1688,7 +1836,7 @@ function createModelWorkspace(root) {
       const nameEl = document.createElement('b');
       nameEl.textContent = object.name;
       const meta = document.createElement('em');
-      meta.textContent = `${def.en} · ${formatNumber(object.size.width)} × ${formatNumber(object.size.depth)} × ${formatNumber(object.size.height)}`;
+      meta.textContent = `${def.en} · ${formatNumber(object.size.width)} × ${formatNumber(object.size.depth)} × ${formatNumber(actualHeight(object))}`;
       copy.append(nameEl, meta);
       const typeMark = document.createElement('span');
       typeMark.className = 'sm-tree__type';
@@ -1713,20 +1861,31 @@ function createModelWorkspace(root) {
     return state.selectedId ? state.project.objects.find((object) => object.id === state.selectedId) || null : null;
   }
 
-  function fillInspector(object) {
+  function actualHeight(object) {
+    if (!object) return 0;
+    return isSculptType(object.type) ? sculptBounds(object.type, object.size, object.deform).size.height : object.size.height;
+  }
+
+  function fillInspector(object, { force = false } = {}) {
     if (!object) return;
     const def = PRIMITIVE_DEFS[object.type];
     if (ui.typeZh) ui.typeZh.textContent = def.label;
     if (ui.typeCode) ui.typeCode.textContent = `${def.en} / ${object.type}`;
     const active = document.activeElement;
     for (const [field, input] of ui.fields.entries()) {
-      if (input === active) continue;
+      if (input === active && !force) continue;
       if (field === 'name') {
         input.value = object.name;
         continue;
       }
-      const [group, key] = field.split('.');
-      const value = object[group] && object[group][key];
+      const parts = field.split('.');
+      let value = object;
+      for (const part of parts) value = value && value[part];
+      if (field === 'deform.bend.axis') {
+        input.value = value === 'y' ? 'y' : 'x';
+        continue;
+      }
+      if (field === 'size.height' && isSculptType(object.type)) value = actualHeight(object);
       input.value = formatNumber(value);
     }
     if (ui.colorChip) ui.colorChip.style.setProperty('--c', object.color);
@@ -1743,11 +1902,39 @@ function createModelWorkspace(root) {
     if (object) fillInspector(object);
   }
 
-  function renderInspector() {
+  function renderInspector({ force = false } = {}) {
     const object = currentObject();
     if (ui.inspectorEmpty) ui.inspectorEmpty.hidden = !!object;
     if (ui.inspectorBody) ui.inspectorBody.hidden = !object;
-    if (object) fillInspector(object);
+    if (ui.sculptFields) ui.sculptFields.hidden = !(state.mode === 'sculpt' && object && isSculptType(object.type));
+    if (object) fillInspector(object, { force });
+  }
+
+  function setMode(mode) {
+    const next = mode === 'sculpt' ? 'sculpt' : 'structure';
+    if (state.mode === next) return;
+    if (gestureSession) finishGestureSession(false, '工作模式切换');
+    if (sculptSession) finishSculptSession(false, '工作模式切换');
+    if (state.gestureActive && state.gestureEdit) setGestureEdit(false, { quiet: true });
+    state.mode = next;
+    for (const node of ui.modeButtons) {
+      const active = node.dataset.modelMode === next;
+      node.classList.toggle('is-active', active);
+      node.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    for (const node of ui.primitiveButtons) {
+      node.hidden = node.dataset.primitiveScope !== next;
+    }
+    if (next === 'sculpt' && state.display !== 'shaded') setDisplay('shaded');
+    if (next === 'sculpt' && state.tool !== 'select') setTool('select');
+    updateHoverVisuals();
+    updateTransformAttachment();
+    updateHint();
+    renderInspector();
+    setStatus(next === 'sculpt'
+      ? '塑形模式 · 创建或选中雕塑构件后，拖动荧光控制柄改高、弯曲或扭转'
+      : '结构模式 · 矩形体块、圆柱、墙、柱、梁、楼板与精确参数编辑', 'ok');
+    requestRender();
   }
 
   function onFieldChange(input) {
@@ -1760,34 +1947,73 @@ function createModelWorkspace(root) {
       renderInspector();
       return;
     }
+    if (field.startsWith('deform.')) {
+      if (!isSculptType(object.type)) {
+        failed('当前构件不支持塑形参数');
+        return;
+      }
+      const parts = field.split('.');
+      const value = parts[1] === 'bend' && parts[2] === 'axis' ? input.value : Number(input.value);
+      const limit = parts[1] === 'stretch' ? DEFORM_LIMITS.stretch
+        : parts[1] === 'bend' ? DEFORM_LIMITS.bend : DEFORM_LIMITS.twist;
+      if (parts[1] !== 'bend' || parts[2] !== 'axis') {
+        if (!Number.isFinite(value) || value < limit.min || value > limit.max) {
+          failed(`塑形参数需在 ${limit.min} – ${limit.max} 范围内`);
+          fillInspector(object);
+          return;
+        }
+      }
+      const patch = parts[1] === 'stretch'
+        ? { deform: { stretch: { [parts[2]]: value } } }
+        : parts[1] === 'bend'
+          ? { deform: { bend: { [parts[2]]: value } } }
+          : { deform: { twist: { [parts[2]]: value } } };
+      const result = dispatch({ type: 'update', id: object.id, patch }, { label: '' });
+      if (result.ok) setStatus(`塑形已更新 · ${object.name} · ${parts.slice(1).join(' / ')} = ${value}`, 'ok');
+      renderInspector();
+      return;
+    }
     const [group, key] = field.split('.');
     const raw = input.value.trim();
     const value = Number(raw);
+    const geometryField = group === 'size' && isSculptType(object.type);
+    const resetValue = field === 'size.height' && geometryField ? actualHeight(object) : object[group][key];
     if (raw === '' || !Number.isFinite(value)) {
       failed('请输入有效数字');
       fillInspector(object);
-      input.value = formatNumber(object[group][key]);
+      input.value = formatNumber(resetValue);
       return;
     }
-    const limits = group === 'size' ? [1, 200000] : group === 'position' ? [-10000000, 10000000] : [-360, 360];
+    const limits = group === 'size'
+      ? (field === 'size.height' && geometryField ? [100, 200000] : [1, 200000])
+      : group === 'position' ? [-10000000, 10000000] : [-360, 360];
     if (value < limits[0] || value > limits[1]) {
       failed(`${group === 'size' ? '尺寸' : group === 'position' ? '坐标' : '旋转'}需在 ${limits[0]} – ${limits[1]} 范围内`);
       fillInspector(object);
-      input.value = formatNumber(object[group][key]);
+      input.value = formatNumber(resetValue);
       return;
     }
     const rounded = Math.round(value * (group === 'rotation' ? 1000 : 10000)) / (group === 'rotation' ? 1000 : 10000);
-    if (rounded === object[group][key]) {
+    if (Math.abs(rounded - resetValue) < 1e-6) {
       input.value = formatNumber(rounded);
       return;
     }
     const patch = {};
-    patch[group] = { [key]: rounded };
+    if (field === 'size.height' && geometryField) {
+      // The visible sculpt "H" is the formed height. Keep the base size and let
+      // the solver adjust Z stretch, exactly as the voice/text command does.
+      patch.targetHeight = rounded;
+    } else {
+      patch[group] = { [key]: rounded };
+    }
     const result = dispatch({ type: 'update', id: object.id, patch }, { label: '' });
     if (result.ok) {
       const labels = { width: '长 W', depth: '宽 D', height: '高 H', x: 'X', y: 'Y', z: 'Z' };
       const units = group === 'rotation' ? '°' : ' mm';
-      setStatus(`已更新 · ${object.name} · ${group === 'size' ? '尺寸' : group === 'position' ? '坐标' : '旋转'} ${labels[key] || key} = ${formatNumber(rounded)}${units}`, 'ok');
+      setStatus(field === 'size.height' && isSculptType(object.type)
+        ? `塑形已更新 · ${object.name} · 实际高度 H = ${formatNumber(result.result ? actualHeight(result.result) : rounded)} mm`
+        : `已更新 · ${object.name} · ${group === 'size' ? '尺寸' : group === 'position' ? '坐标' : '旋转'} ${labels[key] || key} = ${formatNumber(rounded)}${units}`, 'ok');
+      renderInspector();
     }
   }
 
@@ -1839,7 +2065,12 @@ function createModelWorkspace(root) {
       return false;
     }
     if (ui.commandInput) ui.commandInput.value = text;
-    const parsed = parseSpatialCommand(text, { selectedId: state.selectedId, hasSelection: !!state.selectedId });
+    const selectedForCommand = currentObject();
+    const parsed = parseSpatialCommand(text, {
+      selectedId: state.selectedId,
+      hasSelection: !!state.selectedId,
+      selectedType: selectedForCommand ? selectedForCommand.type : null
+    });
     if (!parsed.ok) {
       clearPendingCommand();
       const message = parsed.error || '未识别该命令';
@@ -1881,7 +2112,10 @@ function createModelWorkspace(root) {
       return true;
     }
     const targetId = pending.targetId || state.selectedId || null;
-    const command = commandFromIntent(intent, targetId);
+    const command = commandFromIntent(intent, targetId, (id, axis) => {
+      const item = state.project.objects.find((object) => object.id === id);
+      return item && item.deform && item.deform.stretch ? Number(item.deform.stretch[axis]) || 1 : 1;
+    });
     if (!command) {
       setCommandResult('未执行 · 命令目标不受支持', 'error');
       setStatus('命令未执行 · 目标不受支持', 'error');
@@ -1906,6 +2140,7 @@ function createModelWorkspace(root) {
     }
     if (ui.commandInput) ui.commandInput.value = '';
     const object = result.result && typeof result.result === 'object' ? result.result : null;
+    if (command.type === 'create' && object) setMode(isSculptType(object.type) ? 'sculpt' : 'structure');
     const label = command.type === 'create' && object
       ? `创建 · ${object.name} · ${formatNumber(object.size.width)} × ${formatNumber(object.size.depth)} × ${formatNumber(object.size.height)} mm`
       : target
@@ -2154,7 +2389,7 @@ function createModelWorkspace(root) {
   ];
 
   function gestureModeName() {
-    return state.gestureEdit ? '编辑' : '观察';
+    return state.gestureEdit ? (state.mode === 'sculpt' ? '塑形编辑' : '移动编辑') : '观察';
   }
 
   function defaultGestureReadout() {
@@ -2212,6 +2447,7 @@ function createModelWorkspace(root) {
     if (!state.gestureActive) return false;
     if (want === state.gestureEdit) return true;
     if (gestureSession) finishGestureSession(false, '模式切换');
+    if (sculptSession) finishSculptSession(false, '模式切换');
     gestureTracker.cancel('mode-switch');
     state.hoverId = null;
     state.gestureEdit = want;
@@ -2232,7 +2468,9 @@ function createModelWorkspace(root) {
     setGestureReadout(defaultGestureReadout());
     if (!quiet) {
       setStatus(want
-        ? '手势编辑模式 · 捏合拖动已选构件移动；捏住顶部 Z 轴控制柄修改真实高度'
+        ? state.mode === 'sculpt'
+          ? '手势塑形编辑 · 捏住 Z↑ 拉伸柄 / X→ 弯曲柄 / ◯ 扭转柄后拖动 · 松手写入历史'
+          : '手势编辑模式 · 捏合拖动已选构件移动；捏住顶部 Z 轴控制柄修改真实高度'
         : '手势观察模式 · 仅预选与选择构件 · 不会移动或缩放', 'ok');
     }
     requestRender();
@@ -2385,6 +2623,149 @@ function createModelWorkspace(root) {
     return Math.hypot(client.x - screen.x, client.y - screen.y) <= radius;
   }
 
+  function sculptHandleHit(record, client) {
+    if (!record || !record.sculptRig || !record.sculptRig.group.visible || sculptSession || gestureSession) return null;
+    const rig = record.sculptRig;
+    const temp = new THREE.Vector3();
+    let best = null;
+    let bestDist = Infinity;
+    for (const kind of ['stretch', 'bend', 'twist']) {
+      const mesh = rig.grips[kind];
+      if (!mesh) continue;
+      mesh.updateWorldMatrix(true, false);
+      mesh.getWorldPosition(temp);
+      const p = worldToClient(temp);
+      const dist = Math.hypot(client.x - p.x, client.y - p.y);
+      if (dist <= 34 && dist < bestDist) { best = kind; bestDist = dist; }
+    }
+    return best;
+  }
+
+  function startSculptSession(object, kind, client, { gesture = false } = {}) {
+    if (!object || !isSculptType(object.type) || !kind) return false;
+    const bendAxis = object.deform && object.deform.bend && object.deform.bend.axis === 'y' ? 'y' : 'x';
+    sculptSession = {
+      kind,
+      gesture,
+      id: object.id,
+      startClient: { ...client },
+      start: { deform: cloneDeform(object.deform), position: { ...object.position }, size: { ...object.size } },
+      startHeight: actualHeight(object),
+      changed: false,
+      bendAxis
+    };
+    state.hoverId = null;
+    if (!gesture && three) {
+      activeOrbit().enabled = false;
+      if (typeof state.pointerId === 'number') {
+        try { three.canvas.setPointerCapture(state.pointerId); } catch (err) { /* optional */ }
+      }
+    }
+    updateHoverVisuals();
+    setStatus(`塑形拖动 · ${kind === 'stretch' ? 'Z 方向拉伸与真实高度' : kind === 'bend' ? `${bendAxis.toUpperCase()} 轴弯曲` : '水平扭转'} · 松手写入历史`, 'idle');
+    requestRender();
+    return true;
+  }
+
+  function previewSculptState(id, patch) {
+    const result = applyModelCommand(state, { type: 'update', id, patch });
+    if (!result.ok) return false;
+    state.project = result.project;
+    state.selectedId = result.selectedId;
+    syncSceneObjects();
+    updateInspectorValues();
+    updateEmptyState();
+    updateHistoryUi();
+    requestRender();
+    return true;
+  }
+
+  function updateSculptSession(client, pointer = false) {
+    const session = sculptSession;
+    if (!session) return;
+    let object = state.project.objects.find((item) => item.id === session.id);
+    if (!object) { finishSculptSession(false, '构件已不存在'); return; }
+    const dx = client.x - session.startClient.x;
+    const dy = client.y - session.startClient.y;
+    if (session.kind === 'stretch') {
+      const delta = -dy * (state.snap ? 3.2 : 1.8);
+      let height = session.startHeight + delta;
+      height = state.snap ? Math.round(height / SNAP_MM) * SNAP_MM : Math.round(height);
+      height = Math.min(200000, Math.max(100, height));
+      if (Math.abs(height - actualHeight(object)) < 0.5) return;
+      if (!previewSculptState(session.id, { size: { height }, targetHeight: height })) return;
+      session.changed = true;
+      object = state.project.objects.find((item) => item.id === session.id) || object;
+      setStatus(`塑形拖动 · ${object.name} · 实际高度 ${formatNumber(actualHeight(object))} mm`, 'idle');
+    } else if (session.kind === 'bend') {
+      let angle = session.start.deform.bend.angle + dx * 0.42;
+      angle = state.snap ? Math.round(angle / 5) * 5 : Math.round(angle * 10) / 10;
+      angle = Math.min(75, Math.max(-75, angle));
+      if (angle === object.deform.bend.angle) return;
+      if (!previewSculptState(session.id, { deform: { bend: { axis: session.bendAxis, angle } } })) return;
+      session.changed = true;
+      object = state.project.objects.find((item) => item.id === session.id) || object;
+      setStatus(`塑形拖动 · ${object.name} · 沿 ${session.bendAxis.toUpperCase()} 轴弯曲 ${angle}°`, 'idle');
+    } else if (session.kind === 'twist') {
+      let angle = session.start.deform.twist.angle + dx * 0.75;
+      angle = state.snap ? Math.round(angle / 5) * 5 : Math.round(angle * 10) / 10;
+      angle = Math.min(180, Math.max(-180, angle));
+      if (angle === object.deform.twist.angle) return;
+      if (!previewSculptState(session.id, { deform: { twist: { angle } } })) return;
+      session.changed = true;
+      object = state.project.objects.find((item) => item.id === session.id) || object;
+      setStatus(`塑形拖动 · ${object.name} · 扭转 ${angle}°`, 'idle');
+    }
+    if (pointer) setGestureReadout(`塑形 · ${object.name} · ${session.kind === 'stretch' ? `${formatNumber(actualHeight(object))} mm` : session.kind === 'bend' ? `${formatNumber(object.deform.bend.angle)}°` : `${formatNumber(object.deform.twist.angle)}°`}`);
+  }
+
+  function finishSculptSession(commit, reason = '') {
+    const session = sculptSession;
+    if (!session) return false;
+    sculptSession = null;
+    if (!session.gesture && three) activeOrbit().enabled = true;
+    if (!commit) {
+      const restored = applyModelCommand(state, {
+        type: 'update',
+        id: session.id,
+        patch: {
+          deform: session.start.deform,
+          size: session.start.size,
+          position: session.start.position,
+          solveHeight: false,
+          anchor: false
+        }
+      });
+      if (restored.ok) {
+        state.project = restored.project;
+        state.selectedId = restored.selectedId;
+        syncSceneObjects();
+      }
+      setStatus(`塑形操作已取消${reason ? ` · ${reason}` : ''} · 已恢复原始形变`, 'idle');
+      if (state.gestureActive) { setGestureReadout(defaultGestureReadout()); setGestureHudText('手势已取消 · 形变已恢复'); }
+    } else if (session.changed) {
+      const object = state.project.objects.find((item) => item.id === session.id);
+      pushHistory();
+      if (object) {
+        setStatus(`塑形完成 · ${object.name} · H ${formatNumber(actualHeight(object))} mm · 弯曲 ${formatNumber(object.deform.bend.angle)}° · 扭转 ${formatNumber(object.deform.twist.angle)}° · 已写入撤销历史`, 'ok');
+      }
+      if (state.gestureActive) { setGestureReadout(defaultGestureReadout()); setGestureHudText('塑形完成 · 已写入历史'); }
+    } else {
+      const object = state.project.objects.find((item) => item.id === session.id);
+      setStatus(`塑形操作未改变${object ? ` · ${object.name}` : ''}`, 'idle');
+      if (state.gestureActive) { setGestureReadout(defaultGestureReadout()); setGestureHudText('塑形未改变'); }
+    }
+    syncSceneObjects();
+    renderTree();
+    renderInspector({ force: true });
+    updateHistoryUi();
+    updateActionStates();
+    updateEmptyState();
+    updateHint();
+    requestRender();
+    return true;
+  }
+
   function startMoveGesture(object, client) {
     if (!object) return;
     gestureSession = {
@@ -2402,8 +2783,9 @@ function createModelWorkspace(root) {
   }
 
   function startResizeGesture(object, client) {
+    if (!object) return;
     const record = records.get(object.id);
-    if (!object || !record || !record.handle) return;
+    if (!record || !record.handle) return;
     record.handle.updateWorldMatrix(true, true);
     const base = new THREE.Vector3(0, 0, 0).applyMatrix4(record.handle.matrixWorld);
     const tip = new THREE.Vector3(0, HANDLE_LENGTH, 0).applyMatrix4(record.handle.matrixWorld);
@@ -2412,7 +2794,8 @@ function createModelWorkspace(root) {
     gestureSession = {
       kind: 'resize',
       id: object.id,
-      start: { position: { ...object.position }, size: { ...object.size } },
+      start: { position: { ...object.position }, size: { ...object.size }, deform: isSculptType(object.type) ? cloneDeform(object.deform) : null },
+      startHeight: actualHeight(object),
       startClient: { ...client },
       axisX: b.x - a.x,
       axisY: b.y - a.y,
@@ -2511,10 +2894,10 @@ function createModelWorkspace(root) {
       // vertical screen fallback so the grip still remains operable.
       deltaHeight = -dyPx * 8;
     }
-    let height = session.start.size.height + deltaHeight;
+    let height = session.startHeight + deltaHeight;
     height = state.snap ? Math.round(height / SNAP_MM) * SNAP_MM : Math.round(height);
     height = Math.min(200000, Math.max(100, height));
-    if (height === object.size.height) return;
+    if (Math.abs(height - actualHeight(object)) < 0.5) return;
     if (!previewGestureState(session.id, { size: { height } })) return;
     session.changed = true;
     setGestureReadout(`编辑 · 改高 ${object.name} · H ${formatNumber(height)} mm`);
@@ -2533,17 +2916,19 @@ function createModelWorkspace(root) {
     }
     gestureSession = null;
     if (!commit) {
+      const restorePatch = { size: { ...session.start.size }, position: { ...session.start.position } };
+      if (session.start.deform) Object.assign(restorePatch, { deform: session.start.deform, solveHeight: false, anchor: false });
       const restored = applyModelCommand(state, {
         type: 'update',
         id: session.id,
-        patch: { size: { ...session.start.size }, position: { ...session.start.position } }
+        patch: restorePatch
       });
       if (restored.ok) {
         state.project = restored.project;
         state.selectedId = restored.selectedId;
         syncSceneObjects();
         renderTree();
-        renderInspector();
+        renderInspector({ force: true });
         updateHistoryUi();
         updateActionStates();
         updateEmptyState();
@@ -2560,14 +2945,14 @@ function createModelWorkspace(root) {
     if (session.changed) {
       pushHistory();
       renderTree();
-      renderInspector();
+      renderInspector({ force: true });
       updateHistoryUi();
       updateActionStates();
       updateEmptyState();
       updateTransformAttachment();
       const detail = object
         ? session.kind === 'resize'
-          ? `高度 ${formatNumber(object.size.height)} mm`
+          ? `高度 ${formatNumber(actualHeight(object))} mm`
           : `X ${formatNumber(object.position.x)} / Y ${formatNumber(object.position.y)} mm`
         : '';
       setStatus(`${session.kind === 'resize' ? '手势改高' : '手势移动'}完成${object ? ` · ${object.name} · ${detail}` : ''} · 已写入撤销历史`, 'ok');
@@ -2580,6 +2965,7 @@ function createModelWorkspace(root) {
 
   function abortGestureInteraction(reason = '操作已接管') {
     if (gestureSession) finishGestureSession(false, reason);
+    if (sculptSession) finishSculptSession(false, reason);
     const cancelled = gestureTracker.cancel(reason);
     if (cancelled) {
       state.hoverId = null;
@@ -2600,6 +2986,26 @@ function createModelWorkspace(root) {
     if (!three) return;
     const client = gesturePointerClient(pointer);
     state.hoverId = null;
+    if (state.gestureEdit && state.mode === 'sculpt') {
+      const selected = currentObject();
+      const selectedRecord = selected ? records.get(selected.id) : null;
+      const kind = sculptHandleHit(selectedRecord, client);
+      if (selected && kind) {
+        startSculptSession(selected, kind, client, { gesture: true });
+        return;
+      }
+      const hitId = raycastAtClient(client.x, client.y);
+      if (hitId) selectObject(hitId, { quiet: true });
+      updateHoverVisuals();
+      requestRender();
+      const hitObject = hitId ? state.project.objects.find((item) => item.id === hitId) : null;
+      setGestureReadout(hitId
+        ? hitObject && !isSculptType(hitObject.type)
+          ? `塑形编辑 · ${objectName(hitId)} 是结构构件 · 切回「结构」模式后可编辑`
+          : `塑形编辑 · 已选择 ${objectName(hitId)} · 捏住 Z↑ / X→ / ◯ 控制柄塑形`
+        : '塑形编辑 · 请捏合预选雕塑或拖动荧光控制柄');
+      return;
+    }
     if (state.gestureEdit) {
       const selected = currentObject();
       const selectedRecord = selected ? records.get(selected.id) : null;
@@ -2639,18 +3045,23 @@ function createModelWorkspace(root) {
       if (event.type === 'hover') handleGestureHover(event.pointer);
       else if (event.type === 'start') handleGestureStart(event.pointer);
       else if (event.type === 'move') {
-        if (gestureSession && gestureSession.kind === 'move') updateGestureMove(event.pointer);
+        if (sculptSession) updateSculptSession(gesturePointerClient(event.pointer), true);
+        else if (gestureSession && gestureSession.kind === 'move') updateGestureMove(event.pointer);
         else if (gestureSession && gestureSession.kind === 'resize') updateGestureResize(event.pointer);
-      } else if (event.type === 'end') finishGestureSession(true);
+      } else if (event.type === 'end') {
+        if (sculptSession) finishSculptSession(true);
+        else finishGestureSession(true);
+      }
       else if (event.type === 'cancel') {
-        finishGestureSession(false, event.reason === 'lost' ? '追踪丢失' : '手势取消');
+        if (sculptSession) finishSculptSession(false, event.reason === 'lost' ? '追踪丢失' : '手势取消');
+        else finishGestureSession(false, event.reason === 'lost' ? '追踪丢失' : '手势取消');
         state.hoverId = null;
         updateHoverVisuals();
         setGestureHudText('追踪丢失 · 已取消当前操作');
         requestRender();
       }
     }
-    if (!gestureSession) {
+    if (!gestureSession && !sculptSession) {
       if (result.pointer) {
         const hoveredName = state.hoverId ? objectName(state.hoverId) : '';
         if (hoveredName) setGestureReadout(`${gestureModeName()} · 预选 ${hoveredName}${gestureTracker.pinching ? ' · 捏合' : ''}`);
@@ -2709,6 +3120,7 @@ function createModelWorkspace(root) {
     state.gestureEdit = false;
     state.hoverId = null;
     gestureSession = null;
+    sculptSession = null;
     gestureTracker.reset();
     disposeGestureController();
     updateGestureButtons();
@@ -2730,6 +3142,7 @@ function createModelWorkspace(root) {
       state.gestureActive = false;
       state.gestureEdit = false;
       state.hoverId = null;
+      sculptSession = null;
       gestureTracker.reset();
       gestureLoadToken += 1;
       disposeGestureController();
@@ -2822,6 +3235,17 @@ function createModelWorkspace(root) {
 
   function onCanvasPointerDown(event) {
     if (event.button !== 0 || !three) return;
+    state.pointerId = event.pointerId;
+    if (state.mode === 'sculpt' && state.tool === 'select' && !sculptSession && !(state.gestureActive && !state.gestureEdit)) {
+      const object = currentObject();
+      const record = object ? records.get(object.id) : null;
+      const kind = sculptHandleHit(record, { x: event.clientX, y: event.clientY });
+      if (kind && startSculptSession(object, kind, { x: event.clientX, y: event.clientY })) {
+        pointerStart = null;
+        event.preventDefault();
+        return;
+      }
+    }
     if (three.transform.dragging || three.transform.axis !== null) {
       pointerStart = null;
       return;
@@ -2829,8 +3253,18 @@ function createModelWorkspace(root) {
     pointerStart = { x: event.clientX, y: event.clientY };
   }
 
+  function onCanvasPointerMove(event) {
+    if (!sculptSession || sculptSession.gesture) return;
+    updateSculptSession({ x: event.clientX, y: event.clientY });
+  }
+
   function onCanvasPointerUp(event) {
     if (event.button !== 0) return;
+    if (sculptSession && !sculptSession.gesture) {
+      pointerStart = null;
+      finishSculptSession(true);
+      return;
+    }
     const start = pointerStart;
     pointerStart = null;
     if (!start || !three || three.transform.dragging) return;
@@ -2843,6 +3277,8 @@ function createModelWorkspace(root) {
     if (!target) return;
     const add = target.closest('[data-model-add]');
     if (add) { createPrimitive(add.dataset.modelAdd); return; }
+    const mode = target.closest('[data-model-mode]');
+    if (mode) { setMode(mode.dataset.modelMode); return; }
     const tool = target.closest('[data-model-tool]');
     if (tool) { setTool(tool.dataset.modelTool); return; }
     const view = target.closest('[data-model-view]');
@@ -2886,6 +3322,13 @@ function createModelWorkspace(root) {
       case 'toggle-right': togglePanel('right'); break;
       case 'immersive': toggleImmersive(); break;
       case 'toggle-immersive': toggleImmersive(false); break;
+      case 'sculpt-reset': {
+        const object = currentObject();
+        if (!object || !isSculptType(object.type)) break;
+        const result = dispatch({ type: 'update', id: object.id, patch: { deform: cloneDeform(null) } }, { label: '' });
+        if (result.ok) setStatus(`塑形已重置 · ${object.name} · 拉伸 1× / 弯曲 0° / 扭转 0°，恢复基础外形，底面标高保持不变`, 'ok');
+        break;
+      }
       default: break;
     }
   }
@@ -2937,6 +3380,13 @@ function createModelWorkspace(root) {
     const mod = event.ctrlKey || event.metaKey;
     const key = (event.key || '').toLowerCase();
 
+    if (sculptSession || gestureSession) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        abortGestureInteraction('Esc');
+      }
+      return;
+    }
     if (target === ui.commandInput) {
       if (event.key === 'Enter') {
         event.preventDefault();
@@ -2985,8 +3435,8 @@ function createModelWorkspace(root) {
 
     switch (key) {
       case 'v': setTool('select'); break;
-      case 'g': setTool('translate'); break;
-      case 'r': setTool('rotate'); break;
+      case 'g': if (state.mode === 'sculpt') setMode('structure'); setTool('translate'); break;
+      case 'r': if (state.mode === 'sculpt') setMode('structure'); setTool('rotate'); break;
       case 'f': if (three) { fitView(); setStatus('视图已适配全部可见几何', 'ok'); } break;
       case '1': setView('persp'); break;
       case '2': setView('top'); break;
@@ -3002,7 +3452,6 @@ function createModelWorkspace(root) {
         if (state.isDragging) return;
         if (ui.guideOpened) showGuide(false);
         else if (pendingCommand) cancelPendingCommand();
-        else if (gestureSession) abortGestureInteraction('Esc');
         else if (state.immersive) toggleImmersive(false);
         else selectObject(null);
         break;
@@ -3011,7 +3460,9 @@ function createModelWorkspace(root) {
   }
 
   function onVisibilityChange() {
-    if (document.visibilityState === 'hidden' && (saveQueued || !state.saveError)) saveLocal({ quiet: true });
+    if (document.visibilityState !== 'hidden') return;
+    if (gestureSession || sculptSession) abortGestureInteraction('页面隐藏');
+    if (saveQueued || !state.saveError) saveLocal({ quiet: true });
   }
 
   function bindUi() {
@@ -3021,7 +3472,13 @@ function createModelWorkspace(root) {
     window.addEventListener('keydown', onKeyDown, { signal });
     document.addEventListener('fullscreenchange', onFullscreenChange, { signal });
     document.addEventListener('visibilitychange', onVisibilityChange, { signal });
-    window.addEventListener('pagehide', () => { if (saveQueued) saveLocal({ quiet: true }); }, { signal });
+    window.addEventListener('pagehide', () => {
+      if (gestureSession || sculptSession) abortGestureInteraction('页面离开');
+      if (saveQueued) saveLocal({ quiet: true });
+    }, { signal });
+    window.addEventListener('blur', () => {
+      if (sculptSession && !sculptSession.gesture) abortGestureInteraction('窗口失焦');
+    }, { signal });
   }
 
   let onExit = null;
@@ -3035,12 +3492,17 @@ function createModelWorkspace(root) {
   viewportReady = initViewport();
   if (three) {
     three.canvas.addEventListener('pointerdown', onCanvasPointerDown, { signal });
+    three.canvas.addEventListener('pointermove', onCanvasPointerMove, { signal });
     three.canvas.addEventListener('pointerup', onCanvasPointerUp, { signal });
+    three.canvas.addEventListener('pointercancel', (event) => {
+      if (sculptSession && !sculptSession.gesture) finishSculptSession(false, '指针取消');
+    }, { signal });
     three.canvas.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
   }
   renderProjectName();
   setTool('select');
   setDisplay('shaded');
+  setMode('structure');
   // setView sets active button styling and frames with the current aspect.
   state.view = 'front'; // force the next call to update state from a known value
   setView('persp');
@@ -3061,10 +3523,12 @@ function createModelWorkspace(root) {
   const controller = {
     destroy() {
       gestureLoadToken += 1;
+      if (gestureSession || sculptSession) abortGestureInteraction('离开工作区');
       state.gestureActive = false;
       state.gestureEdit = false;
       state.hoverId = null;
       gestureSession = null;
+      sculptSession = null;
       gestureTracker.reset();
       disposeGestureController();
       stopVoice();

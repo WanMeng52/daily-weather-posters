@@ -1,5 +1,5 @@
 /**
- * HJ.FORM · SPATIAL STUDIO V1.1 — deterministic local command language.
+ * HJ.FORM · SPATIAL STUDIO V1.2 — deterministic local command language.
  *
  * Pure text → intent parser. No speech, network, DOM or model access here:
  * voice recognition and the command bar both feed the same function.
@@ -7,6 +7,7 @@
  */
 
 import { PRIMITIVE_DEFS, PRIMITIVE_TYPES } from './spatial-model.js';
+import { isSculptType } from './spatial-sculpt.js';
 
 const CN_DIGIT = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 const CN_UNIT = { 十: 10, 百: 100, 千: 1000, 万: 10000, 亿: 100000000 };
@@ -18,6 +19,9 @@ const DIM_MAX = 200000;
 const POS_LIMIT = 10000000;
 
 const TYPE_WORDS = [
+  ['sculpt-sphere', /球形雕塑体|雕塑球|球形雕塑|sculpt\s*sphere|sphere/],
+  ['sculpt-cylinder', /雕塑圆柱体|雕塑圆柱|雕塑柱体|sculpt\s*cylinder/],
+  ['sculpt-block', /雕塑(?:矩形)?体块|雕塑块|雕塑方体|sculpt\s*block/],
   ['cylinder', /圆柱体|圆柱|cylinder/],
   ['block', /矩形体块|长方体|立方体|体块|方块|box|block/],
   ['wall', /墙体|墙|wall/],
@@ -241,19 +245,75 @@ function parseDisplay(text) {
   return null;
 }
 
+export function parseAngleText(input) {
+  const n = parseNumberText(String(input == null ? '' : input).replace(/(?:度|°|deg(?:rees?)?)$/i, ''));
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function parseSculpt(text, context) {
+  const mentionsSculpt = /(?:雕塑|塑形|变形|弯曲|弯折|bend|扭转|扭曲|拧转|twist|拉伸|stretch|实际高度|成形高度|外形高度|净高|总高|actual\s*height)/i.test(text);
+  // An edit sentence about a structural wall/column stays an error instead of
+  // silently succeeding as a no-op. Older API callers that do not pass a type
+  // retain the previous shape-agnostic behavior.
+  if (mentionsSculpt && context.selectedType && !isSculptType(context.selectedType)) {
+    return { ok: false, error: '当前所选为结构构件 · 塑形命令仅适用于雕塑体块、雕塑圆柱与球形雕塑' };
+  }
+  // Sculpt operations always act on the selected object and never create one.
+  if (/(?:重置|恢复|清除).{0,8}(?:雕塑|塑形|变形)|(?:reset).{0,8}(?:sculpt|deform)/i.test(text)) {
+    if (!context.hasSelection) return { ok: false, error: '请先选择雕塑构件，再重置塑形' };
+    return { ok: true, intent: { type: 'sculpt-reset' }, label: '塑形 · 重置拉伸、弯曲与扭转' };
+  }
+  if (/(?:实际高度|成形高度|外形高度|净高|总高|actual\s*height)/i.test(text)) {
+    if (!context.hasSelection) return { ok: false, error: '请先选择雕塑构件，再设置实际高度' };
+    const m = new RegExp(`(?:实际高度|成形高度|外形高度|净高|总高|actual\\s*height)[^-\\d零〇一二两三四五六七八九十百千万亿点]*?(${NUMBER_TOKEN})\\s*(${UNIT_TOKEN})?`, 'i').exec(text);
+    const value = m ? toMillimetres(m[1], m[2]) : NaN;
+    if (!Number.isFinite(value) || value < 100 || value > 200000) {
+      return { ok: false, error: '实际高度需为 100–200000 mm · 示例：实际高度改为 3.2米' };
+    }
+    return { ok: true, intent: { type: 'sculpt-height', height: value }, label: `塑形 · 实际高度 ${value} mm` };
+  }
+  if (/(?:弯曲|弯折|bend)/i.test(text)) {
+    if (!context.hasSelection) return { ok: false, error: '请先选择雕塑构件，再设置弯曲' };
+    const axis = /(?<![a-z])y(?![a-z])|纵向|y轴|y向/i.test(text) ? 'y' : 'x';
+    const m = new RegExp(`(?:弯曲|弯折|bend)[^-\\d零〇一二两三四五六七八九十百千万亿点]*?(${NUMBER_TOKEN})\\s*(?:度|°|deg)?`, 'i').exec(text);
+    const angle = m ? parseAngleText(m[1]) : NaN;
+    if (!Number.isFinite(angle) || Math.abs(angle) > 75) return { ok: false, error: '弯曲角度需为 -75° 至 75° · 示例：沿X轴弯曲45度' };
+    return { ok: true, intent: { type: 'sculpt-bend', axis, angle }, label: `塑形 · 沿 ${axis.toUpperCase()} 轴弯曲 ${angle}°` };
+  }
+  if (/(?:扭转|扭曲|拧转|twist)/i.test(text)) {
+    if (!context.hasSelection) return { ok: false, error: '请先选择雕塑构件，再设置扭转' };
+    const m = new RegExp(`(?:扭转|扭曲|拧转|twist)[^-\\d零〇一二两三四五六七八九十百千万亿点]*?(${NUMBER_TOKEN})\\s*(?:度|°|deg)?`, 'i').exec(text);
+    const angle = m ? parseAngleText(m[1]) : NaN;
+    if (!Number.isFinite(angle) || Math.abs(angle) > 180) return { ok: false, error: '扭转角度需为 -180° 至 180° · 示例：扭转 60度' };
+    return { ok: true, intent: { type: 'sculpt-twist', angle }, label: `塑形 · 绕竖轴扭转 ${angle}°` };
+  }
+  if (/(?:拉伸|拉伸轴|stretch)/i.test(text)) {
+    if (!context.hasSelection) return { ok: false, error: '请先选择雕塑构件，再设置拉伸' };
+    const m = /(?<![a-z])([xyz])(?![a-z])|(长度|宽度|高度|长|宽|高)/i.exec(text);
+    const axis = !m ? null : m[1] ? m[1].toLowerCase() : m[2] === '长度' || m[2] === '长' ? 'x' : m[2] === '宽度' || m[2] === '宽' ? 'y' : 'z';
+    const n = /(?:倍|×|\*)/.test(text) ? new RegExp(`(?:拉伸|stretch)[^-\\d零〇一二两三四五六七八九十百千万亿点]*?(${NUMBER_TOKEN})`, 'i').exec(text) : null;
+    if (!axis || !n) return { ok: false, error: '未识别拉伸 · 示例：X方向拉伸1.4倍' };
+    const factor = parseNumberText(n[1]);
+    if (!Number.isFinite(factor) || factor < 0.1 || factor > 4) return { ok: false, error: '拉伸倍率需为 0.1 至 4 · 示例：Z方向拉伸1.5倍' };
+    return { ok: true, intent: { type: 'sculpt-stretch', axis, factor }, label: `塑形 · ${axis.toUpperCase()} 方向拉伸 ${factor}×` };
+  }
+  return null;
+}
+
 function getContext(selectedOrContext) {
   if (selectedOrContext && typeof selectedOrContext === 'object') {
     return {
       hasSelection: !!selectedOrContext.hasSelection || !!selectedOrContext.selectedId,
-      selectedId: selectedOrContext.selectedId || null
+      selectedId: selectedOrContext.selectedId || null,
+      selectedType: selectedOrContext.selectedType || null
     };
   }
-  return { hasSelection: !!selectedOrContext, selectedId: selectedOrContext || null };
+  return { hasSelection: !!selectedOrContext, selectedId: selectedOrContext || null, selectedType: null };
 }
 
 /**
  * @param {string} raw Recognised or typed command.
- * @param {{selectedId?: string|null, hasSelection?: boolean}|string|null} selectedOrContext
+ * @param {{selectedId?: string|null, hasSelection?: boolean, selectedType?: string|null}|string|null} selectedOrContext
  * @returns {{ok: boolean, intent?: object, label?: string, error?: string}}
  */
 export function parseSpatialCommand(raw, selectedOrContext = null) {
@@ -267,6 +327,9 @@ export function parseSpatialCommand(raw, selectedOrContext = null) {
   const creating = parseCreate(text);
   if (creating) return creating;
 
+  const sculpt = parseSculpt(text, context);
+  if (sculpt) return sculpt;
+
   const move = parseMove(text, context);
   if (move) return move;
 
@@ -278,11 +341,21 @@ export function parseSpatialCommand(raw, selectedOrContext = null) {
 }
 
 /** Convert a parsed intent to the unified applyModelCommand contract. */
-export function commandFromIntent(intent, selectedId = null) {
+export function commandFromIntent(intent, selectedId = null, stretchFor = null) {
   if (!intent || typeof intent !== 'object') return null;
   if (intent.type === 'create') return { type: 'create', primitive: intent.primitive, placement: { ...(intent.placement || {}) } };
   if (intent.type === 'resize') return { type: 'update', id: selectedId, patch: { size: { ...intent.size } } };
   if (intent.type === 'move') return { type: 'update', id: selectedId, patch: { position: { ...intent.position } } };
+  if (intent.type === 'sculpt-reset') return { type: 'update', id: selectedId, patch: { deform: { stretch: { x: 1, y: 1, z: 1 }, bend: { axis: 'x', angle: 0 }, twist: { angle: 0 } } } };
+  if (intent.type === 'sculpt-bend') return { type: 'update', id: selectedId, patch: { deform: { bend: { axis: intent.axis, angle: intent.angle } } } };
+  if (intent.type === 'sculpt-twist') return { type: 'update', id: selectedId, patch: { deform: { twist: { angle: intent.angle } } } };
+  if (intent.type === 'sculpt-height') return { type: 'update', id: selectedId, patch: { targetHeight: intent.height } };
+  if (intent.type === 'sculpt-stretch') {
+    const factor = (typeof stretchFor === 'function' ? stretchFor(selectedId, intent.axis) : 1) * intent.factor;
+    const rounded = Math.round(factor * 10000) / 10000;
+    if (!Number.isFinite(rounded) || rounded < 0.1 || rounded > 4) return null;
+    return { type: 'update', id: selectedId, patch: { deform: { stretch: { [intent.axis]: rounded } } } };
+  }
   return null;
 }
 
@@ -295,5 +368,10 @@ export const SPATIAL_COMMAND_EXAMPLES = Object.freeze([
   '高度改为 3.2米',
   '长 4.2米 宽 200毫米 高 2.8米',
   '移动到 X 2米 Y 3米 Z 1.5米',
+  '创建 球形雕塑体',
+  '实际高度改为 3.2米',
+  '沿X轴弯曲 45度',
+  '扭转 60度',
+  'Z方向拉伸1.4倍',
   '切换到 粒子视图'
 ]);

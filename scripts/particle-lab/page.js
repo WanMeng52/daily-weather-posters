@@ -6,15 +6,15 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8400';
-import { EarthIntro } from './earth-transition.js?v=8300';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8600';
+import { EarthIntro } from './earth-transition.js?v=8500';
 import {
   GestureFeedback,
   nextGestureView,
   normalizeGestureView,
   resolveGestureAction,
   viewLabel
-} from './gesture-feedback.js?v=8314';
+} from './gesture-feedback.js?v=8500';
 import {
   normalizeWeather,
   wxOf,
@@ -28,7 +28,8 @@ import {
   modelIdForMode,
   nextModelId,
   resolveModelId
-} from './model-registry.js?v=8400';
+} from './model-registry.js?v=8500';
+import { parseSpatialVoiceCommand } from './voice-commands.js?v=1200';
 
 const $ = (id) => document.getElementById(id);
 let reduceMotion = window.matchMedia
@@ -56,10 +57,21 @@ const MODE_TEXT = {
   RAISE: 'RAISE · 建筑增高',
   LOWER: 'LOWER · 建筑降低',
   EXPAND: 'EXPAND · 范围扩张',
-  CONTRACT: 'CONTRACT · 收缩密织'
+  CONTRACT: 'CONTRACT · 收缩密织',
+  DECOMPOSE: 'DECOMPOSE · 构件分解',
+  RECOMPOSE: 'RECOMPOSE · 恢复装配'
 };
 
 const MODE_COPY = {
+  pavilion: {
+    docTitle: 'PAVILION FIELD · HJ.FORM V1.2',
+    eyebrow: ['PAVILION FIELD', 'CURVED CANOPY / PORTAL FRAMES / 276K POINTS', 'SURFACE → PARTS → FLOW'],
+    title: ['PAVILION', 'FIELD'],
+    lede: '连续曲线折板雨棚、四榀门式刚架、竖向格栅与圆形展陈台构成一座建筑展亭。张掌连续分解，握拳平滑重组；开启 EXPLODE 后以双手开合控制同一分解量。',
+    ledeEn: 'A continuous curved canopy, four portal frames, vertical screens and a circular exhibition core form one architectural pavilion. Open palm to decompose, make a fist to reassemble; enable EXPLODE to drive the same amount with two hands.',
+    note: '原创程序化建筑展亭 · 构件位移仅用于粒子分解视图 · 不改变展厅工程几何与导出 · 张掌分解 / 握拳重组 / EXPLODE 双手模式',
+    noteEn: 'Original procedural architectural pavilion · Part displacement is a display-only particle view · Not structural calculation'
+  },
   mobius: {
     docTitle: 'MÖBIUS FIELD · HJ.FORM V8.4.0',
     eyebrow: ['MÖBIUS FIELD', 'SEMI-TWISTED PARTICLE BAND', 'OPEN-METEO · ART MAPPING'],
@@ -94,6 +106,18 @@ const MODE_COPY = {
   }
 };
 
+/* V1.2 third-party pavilion preview. The procedural PAVILION above remains
+   the default; this copy is used only by the independent Timber preview. */
+const TIMBER_COPY = {
+  docTitle: 'TIMBER PAVILION · HJ.FORM × INNERSCENE',
+  eyebrow: ['TIMBER PAVILION', 'CC0 IFC · 27 BODIES · 276K PARTICLES', 'SURFACE → PARTS → STRUCTURE'],
+  title: ['TIMBER', 'PAVILION'],
+    lede: '十根木柱、九根椽条与两道边梁托起一块独立屋面板，三步踏步与后侧栏板构成完整入口。粒子采自真实 IFC 构件的表面与边线；张掌分解，握拳重组，开启 EXPLODE 后以双手开合控制同一分解量。',
+    ledeEn: 'Ten timber posts, nine rafters and two edge beams carry a separate roof, with three steps and a rear rail completing the entrance. Particles are sampled from real IFC surfaces and edges. Open palm to decompose, make a fist to reassemble; enable EXPLODE to drive separation with two hands.',
+  note: '第三方建筑模型：Innerscene《Timber Pavilion》· CC0 1.0 · 非 HJ.FORM 原创建筑。HJ.FORM 原创贡献为 IFC 坐标转换、表面与边缘粒子采样、着色与交互设计；构件位移仅为粒子展示，非结构计算。',
+  noteEn: 'Third-party architecture: Innerscene Timber Pavilion, CC0 1.0 — not an HJ.FORM original building. HJ.FORM authorship covers IFC coordinate conversion, surface/edge particle sampling, shading and interaction. Part displacement is a display view, not structural analysis.'
+};
+
 const SCENE_COPY = {
   EARTH: {
     title: ['EARTH', 'FIELD'],
@@ -113,9 +137,11 @@ const SCENE_ORDER = ['EARTH', 'REGION', 'TERRAIN'];
 function initialModel() {
   try {
     if (COVER) return 'terrain';
+    if (window.HJ_PAVILION_VARIANT === 'timber') return 'pavilion';
     const q = new URLSearchParams(window.location.search);
     const explicit = q.get('model');
     if (explicit) return resolveModelId(explicit) || DEFAULT_MODEL_ID;
+    if (q.get('pavilion') === 'timber') return 'pavilion';
     const mode = q.get('mode');
     if (mode === 'atmosphere') return resolveModelId(q.get('form')) || 'helix';
     if (mode) return resolveModelId(mode) || DEFAULT_MODEL_ID;
@@ -124,6 +150,7 @@ function initialModel() {
 }
 
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+const PAVILION_VARIANT = window.HJ_PAVILION_VARIANT === 'timber' || query.get('pavilion') === 'timber' ? 'timber' : 'procedural';
 const previewWx = ['clear','clouds','rain','snow','storm','fog'].find(key => key === query.get('weather'));
 /* V8.3.8 SINGLE FIELD: index.html embeds this exact lab at the top level.
    particle-lab.html?cover=1 remains a legacy direct-cover entry. */
@@ -158,6 +185,7 @@ const app = {
   gestureDiagAt: -Infinity,
   gestureView: 'particles',
   gestureZoomDirection: '',
+  gestureExplode: false,
   scene: COVER ? 'EARTH' : 'TERRAIN',
   cover: COVER,
   dayMode: false,
@@ -173,6 +201,8 @@ const app = {
   voicePreview: '',
   voiceActionAt: -Infinity,
   voicePausedGesture: false,
+  spatialInfo: null,
+  spatialPending: null,
   intro: null,
   introPlaying: false,
   lastFps: 0,
@@ -233,7 +263,7 @@ function onCityChange(event) {
 }
 
 function applyModeCopy(mode) {
-  const copy = MODE_COPY[mode] || MODE_COPY.terrain;
+  const copy = mode === 'pavilion' && PAVILION_VARIANT === 'timber' ? TIMBER_COPY : (MODE_COPY[mode] || MODE_COPY.terrain);
   app.model = mode === 'atmosphere'
     ? modelIdForMode('atmosphere', app.form)
     : modelIdForMode(mode, app.form);
@@ -407,6 +437,7 @@ function onReady(info) {
   if (app.engine) syncTierButtons(app.engine.state.count);
   setModeButtons();
   renderUrbanHud();
+  renderDecomposeUi();
 }
 
 function onStats(s) {
@@ -428,6 +459,7 @@ function onStats(s) {
 function onMode(mode) {
   setText('state', MODE_TEXT[mode] || mode);
   if (app.mode === 'urban') renderUrbanHud();
+  if (app.mode === 'pavilion') renderDecomposeUi();
 }
 
 function onWeather(target) {
@@ -623,6 +655,7 @@ function engineOptions() {
     reduced: reduceMotion,
     form: app.form,
     mode: app.mode,
+    pavilionModel: PAVILION_VARIANT,
     scene: app.scene,
     city: app.city || currentCity(),
     weather: app.lastEnv || {source:'pending'},
@@ -640,7 +673,8 @@ function engineOptions() {
     onWeather,
     onSceneChange: (state) => onSceneChangeForPage(state),
     onModelStep: (direction) => switchModel(nextModelId(app.model, direction), true),
-    onTier: (t) => setText('tier-note', 'TIER · ' + tierText(t.count))
+    onTier: (t) => setText('tier-note', 'TIER · ' + tierText(t.count)),
+    onDecompose: (info) => renderDecomposeUi(info)
   };
 }
 
@@ -939,6 +973,7 @@ function renderGestureUi(info) {
   const status = $('gesture-status');
   const preview = $('gesture-preview');
   const toggle = $('gesture-preview-toggle');
+  const explode = $('gesture-explode');
   if (!root) return;
   root.setAttribute('data-state', info.state);
   if (btn) {
@@ -973,6 +1008,14 @@ function renderGestureUi(info) {
     toggle.textContent = '视图 · ' + (view === 'particles' ? '粒子' : view === 'camera' ? '实拍' : '隐藏');
     toggle.setAttribute('aria-pressed', view !== 'hidden' ? 'true' : 'false');
     toggle.title = '切换 ' + viewLabel(view) + '（粒子 / 实拍 / 隐藏）';
+  }
+  if (explode) {
+    const available = !!(app.engine && app.mode === 'pavilion');
+    explode.hidden = !available;
+    explode.disabled = !available || app.introPlaying;
+    explode.setAttribute('aria-pressed', app.gestureExplode ? 'true' : 'false');
+    explode.textContent = app.gestureExplode ? 'EXPLODE · 已开启' : 'EXPLODE · 解构模式';
+    explode.title = '独立解构模式：仅双手拉开 / 合拢调整分解；关闭后恢复原有手势';
   }
   setText('gesture-view-note', viewLabel(view));
   if (!info.active || !info.hasStream) {
@@ -1044,9 +1087,15 @@ function handleGestureHands(hands, result) {
     vPrev: 'V 形 · 上一模型'
   };
   const vMode = result && Object.prototype.hasOwnProperty.call(vLabels, result.mode) ? result.mode : '';
+  const explodeMode = app.mode === 'pavilion' && app.gestureExplode === true;
   let resolved;
   if (vMode) {
     resolved = { label: vLabels[vMode], zoomDirection: '' };
+  } else if (explodeMode) {
+    let label = 'EXPLODE · 等待双手';
+    if (result && result.holding) label = 'EXPLODE · 手部暂失 · 保持分解';
+    else if (result && result.mode === 'explodeTwo') label = 'EXPLODE · 双手拉开分解 / 合拢重组';
+    resolved = { label, zoomDirection: '' };
   } else if (urbanEditing) {
     const r = result || {};
     const cmds = Array.isArray(r.commands) ? r.commands : [];
@@ -1099,7 +1148,7 @@ let gestureModulePromise = null;
 
 function loadGestureModule() {
   if (!gestureModulePromise) {
-    gestureModulePromise = import('./gesture-controller.js?v=8400').catch((err) => {
+      gestureModulePromise = import('./gesture-controller.js?v=8500').catch((err) => {
       gestureModulePromise = null;
       throw err;
     });
@@ -1131,6 +1180,7 @@ function ensureGesture() {
           updateGestureDiag();
         }
       });
+      controller.setExplodeMode(!!app.gestureExplode);
       app.gesture = controller;
       return controller;
     } catch (err) {
@@ -1340,6 +1390,8 @@ function ensureVoice() {
         },
         onInterim: (text) => {
           app.voicePreview = String(text || '').slice(0, 32);
+          const bar = $('command-input');
+          if (bar && !app.spatialPending) bar.value = app.voicePreview;
           renderVoiceUi();
         },
         onFinal: (text) => handleVoiceTranscript(text),
@@ -1513,6 +1565,186 @@ function voiceBlocked() {
   return '';
 }
 
+/* V1.2 — decomposition controls and the local command bar. The bar is always
+   available for text, while the part row appears only for pipelines that
+   expose named parts (PAVILION / URBAN / TERRAIN / EARTH / REGION). */
+function commandDefaultText() {
+  return english()
+    ? 'Text backup ready · Spoken commands wait for confirmation'
+    : '文字命令备用中 · 语音识别结果显示于此，确认后才执行';
+}
+
+function setCommandStatus(message, state) {
+  const node = $('command-status');
+  if (!node) return;
+  node.textContent = message;
+  if (state) node.setAttribute('data-state', state);
+  else node.removeAttribute('data-state');
+}
+
+function syncCommandButtons() {
+  const pending = !!app.spatialPending;
+  const run = $('command-run');
+  const confirm = $('command-confirm');
+  const cancel = $('command-cancel');
+  if (run) run.hidden = pending;
+  if (confirm) confirm.hidden = !pending;
+  if (cancel) cancel.hidden = !pending;
+}
+
+function clearSpatialPending(message) {
+  if (!app.spatialPending) return;
+  app.spatialPending = null;
+  syncCommandButtons();
+  if (message) setCommandStatus(message);
+}
+
+function renderDecomposeUi(info) {
+  const dock = $('spatial-dock');
+  if (!dock) return;
+  const engine = app.engine;
+  if (!engine || typeof engine.decomposeInfo !== 'function') {
+    dock.hidden = true;
+    return;
+  }
+  const d = info && Object.prototype.hasOwnProperty.call(info, 'profile') ? info : engine.decomposeInfo();
+  if (!d) {
+    dock.hidden = true;
+    return;
+  }
+  const previous = app.spatialInfo;
+  app.spatialInfo = d;
+  dock.hidden = false;
+  const controls = $('part-controls');
+  const hasParts = d.profile !== 'none' && d.limit > 0 && Array.isArray(d.labels) && d.labels.length > 0;
+  if (controls) controls.hidden = !hasParts;
+  if (previous && previous.profile !== d.profile) {
+    if (app.spatialPending) clearSpatialPending();
+    setCommandStatus(commandDefaultText());
+  }
+  if (!hasParts) return;
+
+  const pct = Math.round(Math.max(0, Math.min(1, Number(d.amount) || 0)) * 100);
+  const range = $('decomp-range');
+  const value = $('decomp-value');
+  const state = $('decomp-state');
+  if (range && document.activeElement !== range) range.value = String(pct);
+  if (value) value.textContent = pct + '%';
+  if (state) {
+    if (d.focus >= 0 && d.labels[d.focus]) {
+      state.textContent = d.labels[d.focus] + ' · ' + (d.isolate ? '独显' : '高亮') + ' · ' + pct + '%';
+    } else {
+      state.textContent = (pct > 1 ? '已分解' : '完整装配') + ' · ' + pct + '%';
+    }
+  }
+  const parts = $('decomp-parts');
+  if (parts) {
+    const sig = d.profile + '|' + d.labels.join('|');
+    if (parts.dataset.sig !== sig) {
+      parts.dataset.sig = sig;
+      parts.textContent = '';
+      for (let i = 0; i < d.labels.length; i += 1) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pl-part-btn';
+        btn.dataset.part = String(i);
+        btn.textContent = d.labels[i];
+        btn.setAttribute('aria-pressed', 'false');
+        parts.appendChild(btn);
+      }
+    }
+    const buttons = parts.querySelectorAll('.pl-part-btn');
+    for (let i = 0; i < buttons.length; i += 1) {
+      const on = Number(buttons[i].dataset.part) === d.focus;
+      buttons[i].classList.toggle('is-active', on);
+      buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  const isolate = $('decomp-isolate');
+  if (isolate) {
+    isolate.checked = !!d.isolate;
+    isolate.disabled = d.focus < 0;
+  }
+}
+
+function dispatchSpatialCommand(command) {
+  const engine = app.engine;
+  if (!engine) return { ok: false, message: '粒子场尚未就绪' };
+  const action = command && command.action;
+  if (action === 'error') return { ok: false, message: (command && command.message) || '无法识别该命令' };
+  let ok = false;
+  if (action === 'explode') {
+    const amount = Number.isFinite(Number(command.amount)) ? Math.max(0, Math.min(1, Number(command.amount))) : 1;
+    ok = engine.setDecompose({ amount });
+  }
+  else if (action === 'assemble') ok = engine.setDecompose({ amount: 0, focus: -1, isolate: false });
+  else if (action === 'focus') ok = engine.setDecompose({ focus: command.part, isolate: false });
+  else if (action === 'isolate') ok = engine.setDecompose({ focus: command.part, isolate: true });
+  else if (action === 'isolateOff') ok = engine.setDecompose({ isolate: false });
+  else if (action === 'clear') ok = engine.clearDecomposeSelection();
+  else if (action === 'reset') ok = engine.interact('resetDecompose');
+  if (ok) renderDecomposeUi();
+  return { ok, message: ok ? command.message : '当前模型不支持该构件分解操作' };
+}
+
+function executeSpatialCommand(command) {
+  clearSpatialPending();
+  const result = dispatchSpatialCommand(command);
+  setCommandStatus(result.message, result.ok ? '' : 'error');
+  return result;
+}
+
+function setSpatialPending(raw, command) {
+  app.spatialPending = { raw, command };
+  const input = $('command-input');
+  if (input) input.value = raw;
+  syncCommandButtons();
+  setCommandStatus('语音识别：' + raw + ' · ' + command.message + ' · 请确认或取消', 'pending');
+}
+
+function confirmSpatialPending() {
+  const pending = app.spatialPending;
+  if (!pending) return false;
+  const result = executeSpatialCommand(pending.command);
+  app.voiceUi.message = (result.ok ? '确认：' : '未执行：') + pending.command.message;
+  renderVoiceUi();
+  return result.ok;
+}
+
+function cancelSpatialPending() {
+  const pending = app.spatialPending;
+  if (!pending) return false;
+  clearSpatialPending('已取消 · 未执行');
+  const input = $('command-input');
+  if (input) input.value = '';
+  app.voiceUi.message = '已取消 · 语音命令未执行';
+  renderVoiceUi();
+  return true;
+}
+
+function runCommandText(text) {
+  const raw = String(text == null ? '' : text).trim();
+  const input = $('command-input');
+  if (input) input.value = raw;
+  if (!raw) {
+    setCommandStatus('请输入构件名称或分解命令', 'error');
+    return false;
+  }
+  if (app.spatialPending) clearSpatialPending();
+  syncCommandButtons();
+  const info = app.engine && typeof app.engine.decomposeInfo === 'function' ? app.engine.decomposeInfo() : null;
+  const spatial = parseSpatialVoiceCommand(raw, info);
+  if (spatial) return executeSpatialCommand(spatial).ok;
+  const command = (app.voiceCommand ? app.voiceCommand(raw) : null) || localVoice(raw);
+  if (command) {
+    const result = dispatchVoiceCommand(command);
+    setCommandStatus((result.ok ? '命令：' : '未执行：') + raw + ' · ' + result.message, result.ok ? '' : 'error');
+    return result.ok;
+  }
+  setCommandStatus('未识别该命令 · 示例：分解模型 / 独显框架 / 取消独显 / 重组模型', 'error');
+  return false;
+}
+
 function dispatchVoiceCommand(command) {
   const id = command.id;
   if (id === 'stopVoice') {
@@ -1577,15 +1809,33 @@ function dispatchVoiceCommand(command) {
 
 function handleVoiceTranscript(text) {
   app.voicePreview = '';
-  const command = (app.voiceCommand ? app.voiceCommand(text) : null) || localVoice(text);
   const spoken = String(text || '').slice(0, 24);
+  const info = app.engine && typeof app.engine.decomposeInfo === 'function' ? app.engine.decomposeInfo() : null;
+  const spatial = parseSpatialVoiceCommand(text, info);
+  if (spatial) {
+    if (spatial.action === 'error') {
+      clearSpatialPending();
+      const failed = executeSpatialCommand(spatial);
+      app.voiceUi.message = '识别：' + spoken + ' · ' + failed.message;
+      renderVoiceUi();
+      return false;
+    }
+    setSpatialPending(String(text || '').trim(), spatial);
+    app.voiceUi.message = '识别：' + spoken + ' · ' + spatial.message + ' · 等待确认';
+    renderVoiceUi();
+    return true;
+  }
+  clearSpatialPending();
+  const command = (app.voiceCommand ? app.voiceCommand(text) : null) || localVoice(text);
   if (!command) {
     app.voiceUi.message = '识别：' + spoken + ' · 暂不支持，未执行';
+    setCommandStatus('语音识别：' + spoken + ' · 暂不支持，未执行', 'error');
     renderVoiceUi();
     return false;
   }
   const result = dispatchVoiceCommand(command);
   app.voiceUi.message = '识别：' + spoken + ' · ' + result.message;
+  setCommandStatus('语音识别：' + spoken + ' · ' + result.message, result.ok ? '' : 'error');
   renderVoiceUi();
   return result.ok;
 }
@@ -1634,6 +1884,18 @@ function createApi() {
     voiceEnable: () => onVoiceButton(),
     voiceDisable: () => { if (app.voice) app.voice.stop(); },
     voiceDispose: () => disposeVoice(),
+    /* V1.2 — display-only decomposition surface, safe for voice, gesture and
+       future spatial-control modules. Engineering geometry is never changed. */
+    decompose: () => (get() && typeof get().decomposeInfo === 'function' ? get().decomposeInfo() : null),
+    setDecompose: (patch) => (get() && typeof get().setDecompose === 'function' ? get().setDecompose(patch) : false),
+    explode: (delta) => (get() && typeof get().explodeBy === 'function' ? get().explodeBy(delta == null ? 1 : delta) : false),
+    focusPart: (part, isolate) => (get() && typeof get().setDecompose === 'function'
+      ? get().setDecompose({ focus: part, isolate: isolate === true }) : false),
+    clearParts: () => (get() && typeof get().clearDecomposeSelection === 'function' ? get().clearDecomposeSelection() : false),
+    commandText: (text) => runCommandText(text),
+    commandPending: () => (app.spatialPending ? { text: app.spatialPending.raw, message: app.spatialPending.command.message } : null),
+    commandConfirm: () => confirmSpatialPending(),
+    commandCancel: () => cancelSpatialPending(),
     scene: () => app.scene,
     sceneState: () => (get() && get().sceneState ? get().sceneState : null),
     cancelSceneTransition: () => (get() && typeof get().cancelSceneTransition === 'function' ? get().cancelSceneTransition() : false),
@@ -1799,9 +2061,16 @@ async function switchModel(value, updateUrl) {
    maps it through model-registry.js and either swaps the shared atmospheric
    shader form in place or rebuilds the single WebGL canvas for another pipeline. */
 async function switchMode(value, updateUrl) {
+  /* The independent third-party preview is deliberately single-scene. */
+  if (PAVILION_VARIANT === 'timber' && value !== 'pavilion') return false;
   const wanted = resolveModelId(value);
   const target = wanted ? modelFor(wanted) : null;
   if (!app.engine || app.switching || !target) return false;
+  if (app.spatialPending) {
+    clearSpatialPending(commandDefaultText());
+    const commandInput = $('command-input');
+    if (commandInput) commandInput.value = '';
+  }
 
   /* HELIX / LIQUID / V4.9 are catalogue entries backed by one pipeline: switch
      them without disposing the renderer, rebuilding buffers or restarting video. */
@@ -1895,6 +2164,10 @@ async function switchMode(value, updateUrl) {
     if (window.console && console.warn) console.warn('[particle-lab] model switch failed:', err);
   } finally {
     app.switching = false;
+    if (app.mode !== 'pavilion') {
+      app.gestureExplode = false;
+      if (app.gesture && typeof app.gesture.setExplodeMode === 'function') app.gesture.setExplodeMode(false);
+    }
     if (gestureWasActive && app.gesture && app.gesture.active) {
       if (app.engine && typeof app.engine.setGestureActive === 'function') {
         app.engine.setGestureActive(true);
@@ -1907,6 +2180,7 @@ async function switchMode(value, updateUrl) {
     if (app.mode === 'terrain' && !reduceMotion) setIntroUi(false, true);
     renderSceneUi();
     renderUrbanHud();
+    renderDecomposeUi();
     if (app.mode === 'urban' && app.engine) setHudOpen(true);
     if (app.engine) enableControls(true);
   }
@@ -1922,6 +2196,7 @@ async function startEngine(count, canvas) {
     if (count && engine.state.count !== count) engine.setCount(count);
     app.lastCount = engine.state.count;
     renderUrbanHud();
+    renderDecomposeUi();
     window.__particleLab = createApi();
     if (app.ready) enableControls(true);
     syncTierButtons(engine.state.count);
@@ -2087,6 +2362,25 @@ function bindControls() {
       setGestureView(nextGestureView(app.gestureView));
     });
   }
+  const explodeToggle = $('gesture-explode');
+  if (explodeToggle) {
+    explodeToggle.addEventListener('click', () => {
+      if (!app.engine || app.mode !== 'pavilion' || app.introPlaying) return;
+      app.gestureExplode = !app.gestureExplode;
+      if (app.gesture && typeof app.gesture.setExplodeMode === 'function') {
+        app.gesture.setExplodeMode(app.gestureExplode);
+      }
+      const latest = app.gesture ? app.gesture.getState() : gestureIdleInfo();
+      renderGestureUi(latest);
+      if (app.engine && typeof app.engine.setDecompose === 'function') {
+        app.gestureZoomDirection = '';
+        renderDecomposeUi();
+      }
+      setCommandStatus(app.gestureExplode
+        ? 'EXPLODE 解构模式已开启 · 仅双手拉开分解 / 合拢重组；关闭后恢复原有手势'
+        : 'EXPLODE 解构模式已关闭 · 已恢复原有手势，分解状态保持不变');
+    });
+  }
   if (voiceBtn) voiceBtn.addEventListener('click', () => { onVoiceButton(); });
   if (voiceConsentOk) voiceConsentOk.addEventListener('click', () => { confirmVoiceConsent(); });
   if (voiceConsentCancel) voiceConsentCancel.addEventListener('click', cancelVoiceConsent);
@@ -2138,6 +2432,69 @@ function bindControls() {
       }
     }
   }, { signal: app.lifecycle.signal });
+  /* V1.2 — decomposition controls + command bar. All listeners live on the
+     page lifecycle signal and vanish when the particle lab unmounts. */
+  const partControls = $('part-controls');
+  if (partControls) {
+    partControls.addEventListener('click', (event) => {
+      if (!app.engine) return;
+      const target = event.target instanceof Element ? event.target.closest('button[data-part]') : null;
+      if (!target) return;
+      const part = Number(target.dataset.part);
+      const info = app.engine.decomposeInfo();
+      if (Number(info.focus) === part) app.engine.clearDecomposeSelection();
+      else app.engine.setDecompose({ focus: part, isolate: info.isolate });
+      renderDecomposeUi();
+    }, { signal: app.lifecycle.signal });
+  }
+  const decompRange = $('decomp-range');
+  if (decompRange) {
+    decompRange.addEventListener('input', () => {
+      if (!app.engine) return;
+      app.engine.setDecompose({ amount: Number(decompRange.value) / 100 });
+      setText('decomp-value', Math.round(Number(decompRange.value)) + '%');
+      renderDecomposeUi();
+    }, { signal: app.lifecycle.signal });
+  }
+  const decompIsolate = $('decomp-isolate');
+  if (decompIsolate) {
+    decompIsolate.addEventListener('change', () => {
+      if (!app.engine) return;
+      app.engine.setDecompose({ isolate: decompIsolate.checked });
+      renderDecomposeUi();
+    }, { signal: app.lifecycle.signal });
+  }
+  const decompReset = $('decomp-reset');
+  if (decompReset) {
+    decompReset.addEventListener('click', () => {
+      if (!app.engine) return;
+      app.engine.interact('resetDecompose');
+      renderDecomposeUi();
+    }, { signal: app.lifecycle.signal });
+  }
+  const commandForm = $('command-form');
+  const commandInput = $('command-input');
+  if (commandForm && commandInput) {
+    commandForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      runCommandText(commandInput.value);
+    }, { signal: app.lifecycle.signal });
+    commandInput.addEventListener('input', () => {
+      if (app.spatialPending) clearSpatialPending();
+      syncCommandButtons();
+    }, { signal: app.lifecycle.signal });
+  }
+  const commandConfirm = $('command-confirm');
+  if (commandConfirm) {
+    commandConfirm.addEventListener('click', () => confirmSpatialPending(), { signal: app.lifecycle.signal });
+  }
+  const commandCancel = $('command-cancel');
+  if (commandCancel) {
+    commandCancel.addEventListener('click', () => cancelSpatialPending(), { signal: app.lifecycle.signal });
+  }
+  setCommandStatus(commandDefaultText());
+  syncCommandButtons();
+
   renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
   renderVoiceUi();
 

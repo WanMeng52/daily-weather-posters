@@ -1,5 +1,5 @@
 /**
- * HJ.FORM · SPATIAL STUDIO V1.1 — architectural particle sampling (pure).
+ * HJ.FORM · SPATIAL STUDIO V1.2 — architectural + sculpt particle sampling (pure).
  *
  * Particles are a display layer only. Sampling uses the same local triangle
  * mesh as the solid geometry and COLLADA exporter: area-weighted surface
@@ -8,6 +8,7 @@
  */
 
 import { buildLocalMesh } from './spatial-model.js';
+import { isSculptType } from './spatial-sculpt.js';
 
 export const PARTICLE_DEFAULTS = Object.freeze({
   density: 84,       // surface points per m²
@@ -66,8 +67,9 @@ function normalize3(v) {
  * @param {{density?:number, maxSurface?:number, maxEdges?:number, minSpacingMm?:number}} options
  */
 export function sampleParticleCloud(object, options = {}) {
-  const config = { ...PARTICLE_DEFAULTS, ...options };
-  const mesh = buildLocalMesh(object.type, object.size);
+  const sculpt = isSculptType(object.type);
+  const config = { ...PARTICLE_DEFAULTS, ...(sculpt ? { minSurface: 1100, maxSurface: 6400, maxEdges: 3000 } : {}), ...options };
+  const mesh = buildLocalMesh(object.type, object.size, object.deform);
   const pos = mesh.positions;
   const idx = mesh.indices;
   const triangleCount = Math.floor(idx.length / 3);
@@ -102,7 +104,7 @@ export function sampleParticleCloud(object, options = {}) {
   const vertices = [];
   const directions = [];
   const phases = [];
-  const random = mulberry32(hashString(`${object.type}|${object.size.width}|${object.size.depth}|${object.size.height}`));
+  const random = mulberry32(hashString(`${object.type}|${object.size.width}|${object.size.depth}|${object.size.height}|${sculpt ? JSON.stringify(object.deform || {}) : ''}`));
 
   // Area-weighted barycentric samples on every real triangle (cylinder caps included).
   const prefix = [];
@@ -172,7 +174,9 @@ export function sampleParticleCloud(object, options = {}) {
   }
 
   const count = phases.length;
-  const drift = clamp(Math.max(object.size.width, object.size.depth, object.size.height) * 0.0065, 14, 62);
+  const drift = sculpt
+    ? clamp(Math.max(object.size.width, object.size.depth, object.size.height) * 0.0028, 6, 16)
+    : clamp(Math.max(object.size.width, object.size.depth, object.size.height) * 0.0065, 14, 62);
   return {
     positions: new Float32Array(vertices),
     directions: new Float32Array(directions),
