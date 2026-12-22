@@ -10,7 +10,7 @@
    old canvas and engine are restored untouched.
    ========================================================================== */
 
-export function mountFreshCanvas(oldCanvas, newCanvas) {
+export function mountFreshCanvas(oldCanvas, newCanvas, options) {
   if (!oldCanvas || !oldCanvas.parentNode || !newCanvas) {
     throw new Error('CANVAS_MOUNT_INVALID');
   }
@@ -22,7 +22,8 @@ export function mountFreshCanvas(oldCanvas, newCanvas) {
   };
   const id = oldCanvas.id || 'field-canvas';
   oldCanvas.removeAttribute('id');
-  if (oldCanvas.style) oldCanvas.style.visibility = 'hidden';
+  const keepOldVisible = !!(options && options.keepOldVisible);
+  if (!keepOldVisible && oldCanvas.style) oldCanvas.style.visibility = 'hidden';
   if (oldCanvas.setAttribute) oldCanvas.setAttribute('aria-hidden', 'true');
   newCanvas.id = id;
   if (newCanvas.removeAttribute) newCanvas.removeAttribute('aria-hidden');

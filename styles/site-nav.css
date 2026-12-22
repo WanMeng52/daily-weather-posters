@@ -1,6 +1,7 @@
 /* ==========================================================================
-   SITE NAV · 全站常驻极简导航
-   半透明黑底 + 毛玻璃 + 荧光绿选中线
+   SITE NAV v8813 · 全站统一导航（对齐 index.html 封面顶栏）
+   深色底 + 毛玻璃 + 荧光绿选中下划线；由 scripts/site-nav.js 渲染唯一 6 项导航。
+   仅修改本文件即可统一根页面；particle-lab / 封面只叠加 shell 偏移。
    ========================================================================== */
 
 :root {
@@ -8,7 +9,7 @@
   --site-nav-mono: "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
 }
 
-/* 颜色令牌全部走皮肤变量；声明在 body 上，才能随 body[data-theme] 实时解析 */
+/* 颜色令牌走皮肤变量；声明在 body 上，才能随 body[data-theme] 实时解析 */
 body {
   --site-nav-accent: var(--accent-color, #CCFF00);
   --site-nav-ink: var(--text-color, #F5F5F5);
@@ -43,18 +44,37 @@ html {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 0 max(18px, calc((100vw - 1280px) / 2 + 40px));
-  background: var(--panel-color);
-  background: color-mix(in srgb, var(--panel-color) 72%, transparent);
+  gap: 18px;
+  padding: 0 clamp(14px, 3vw, 44px);
+  background: var(--sn-bg, rgba(4, 7, 10, .9));
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   backdrop-filter: blur(18px) saturate(150%);
-  border-bottom: 1px solid var(--site-nav-line);
-  color: var(--site-nav-ink);
+  border-bottom: 1px solid var(--sn-border, rgba(232, 255, 220, .14));
+  box-shadow: var(--sn-shadow, 0 8px 26px rgba(0, 0, 0, .18));
+  color: var(--sn-ink, #f4f8f9);
   font-family: var(--site-nav-mono);
   letter-spacing: .16em;
   text-transform: uppercase;
   -webkit-font-smoothing: antialiased;
+  --sn-accent: var(--lime, var(--accent-color, #c9ff4f));
+  --sn-ink: #f4f8f9;
+  --sn-link: #b8c5ca;
+  --sn-sub: #8fa1a8;
+  --sn-bg: rgba(4, 7, 10, .9);
+  --sn-border: rgba(232, 255, 220, .14);
+  --sn-shadow: 0 8px 26px rgba(0, 0, 0, .18);
+  --sn-mark-bg: rgba(201, 255, 79, .07);
+  --sn-mark-bg: color-mix(in srgb, var(--sn-accent) 8%, transparent);
+  --sn-mark-border: rgba(201, 255, 79, .6);
+  --sn-mark-border: color-mix(in srgb, var(--sn-accent) 60%, transparent);
+  --sn-hover-bg: rgba(201, 255, 79, .06);
+  --sn-hover-bg: color-mix(in srgb, var(--sn-accent) 7%, transparent);
+}
+
+.site-nav *,
+.site-nav *::before,
+.site-nav *::after {
+  box-sizing: border-box;
 }
 
 /* 顶部一条极细高光，强化机能风边界 */
@@ -65,7 +85,7 @@ html {
   right: 0;
   bottom: -1px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--site-nav-accent), transparent);
+  background: linear-gradient(90deg, transparent, var(--sn-accent), transparent);
   opacity: .28;
   pointer-events: none;
 }
@@ -73,28 +93,86 @@ html {
 .site-nav__brand {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 10px;
   flex: 0 0 auto;
-  color: var(--site-nav-ink);
-  font-size: 14px;
+  min-width: 0;
+  color: var(--sn-ink);
+  font-family: var(--site-nav-mono);
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.5;
-  letter-spacing: .14em;
+  letter-spacing: .06em;
   text-decoration: none;
   white-space: nowrap;
+  transition: color .2s ease;
 }
 
+.site-nav__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--sn-mark-border);
+  border-radius: 2px;
+  color: var(--sn-accent);
+  background: var(--sn-mark-bg);
+  box-shadow: 0 0 18px rgba(201, 255, 79, .10);
+  transition: background-color .2s ease;
+}
+
+.site-nav__mark svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+
+.site-nav__brand-txt {
+  color: var(--sn-ink);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  line-height: 1.5;
+  transition: color .2s ease;
+}
+
+.site-nav__brand-txt span {
+  color: var(--sn-accent);
+}
+
+.site-nav__brand-sub {
+  margin-left: 4px;
+  color: var(--sn-sub);
+  font-family: var(--site-nav-mono);
+  font-size: 7px;
+  font-weight: 400;
+  letter-spacing: .18em;
+  line-height: 1.5;
+}
+
+.site-nav__brand:hover .site-nav__brand-txt,
+.site-nav__brand:focus-visible .site-nav__brand-txt,
+.site-nav__brand.is-active .site-nav__brand-txt {
+  color: var(--sn-accent);
+}
+
+.site-nav__brand.is-active .site-nav__mark {
+  background: var(--sn-hover-bg);
+}
+
+/* 旧版静态导航品牌（about.html 等兼容）：i 为圆点、em 为点号 */
 .site-nav__brand i {
   display: inline-block;
-  flex: 0 0 5px;
-  width: 5px;
-  height: 5px;
-  background: var(--site-nav-accent);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--site-nav-accent) 80%, transparent);
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  background: var(--sn-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--sn-accent) 80%, transparent);
 }
 
 .site-nav__brand em {
-  color: var(--site-nav-mute);
+  color: var(--sn-accent);
   font-style: normal;
   font-weight: 400;
 }
@@ -102,65 +180,129 @@ html {
 .site-nav__links {
   display: flex;
   align-items: stretch;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
+  margin-left: clamp(8px, 2.4vw, 32px);
 }
 
 .site-nav__link {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
   height: var(--site-nav-h);
-  padding: 0 12px;
-  color: var(--site-nav-mute);
-  font-size: 14px;
+  padding: 0 13px;
+  color: var(--sn-link);
+  font-family: var(--site-nav-mono);
+  font-size: 10px;
+  font-weight: 500;
   line-height: 1.5;
-  letter-spacing: .1em;
+  letter-spacing: .11em;
   text-decoration: none;
+  text-transform: none;
   white-space: nowrap;
-  background-image: linear-gradient(var(--site-nav-accent), var(--site-nav-accent));
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  background-size: 0 2px;
-  transition: color .22s ease, background-size .28s cubic-bezier(.2, .8, .2, 1), opacity .22s ease;
+  border-bottom: 2px solid transparent;
+  transition: color .2s ease, background-color .2s ease, border-color .2s ease;
 }
 
-.site-nav__link:hover,
+.site-nav__link:hover {
+  color: var(--sn-accent);
+  background: var(--sn-hover-bg);
+}
+
 .site-nav__link:focus-visible {
-  color: var(--site-nav-ink);
-  background-size: 42% 2px;
-  outline: none;
+  color: var(--sn-accent);
+  background: var(--sn-hover-bg);
+  outline: 1px solid var(--sn-accent);
+  outline-offset: -4px;
 }
 
 .site-nav__link.is-active {
-  color: var(--site-nav-ink);
-  background-size: 100% 2px;
+  color: var(--sn-accent);
+  background: var(--sn-hover-bg);
+  border-bottom-color: var(--sn-accent);
 }
 
 .site-nav__en {
-  font-weight: 700;
+  font-weight: 500;
 }
 
-@media (max-width: 900px) {
+.site-nav__link--today {
+  display: inline-flex;
+  align-items: center;
+}
+
+.site-nav__new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 5px;
+  padding: 1px 4px;
+  border: 1px solid var(--sn-accent);
+  border-radius: 2px;
+  color: var(--sn-accent);
+  background: var(--sn-mark-bg);
+  font-family: var(--site-nav-mono);
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.site-nav__link.is-active .site-nav__new {
+  background: var(--sn-accent);
+  color: #04070A;
+}
+
+/* 浅色主题 / 浅色实验室皮肤（浅色背景上保持可读） */
+html[data-theme="light"] .site-nav,
+body[data-theme="light"] .site-nav,
+html[data-mode="light"] .site-nav,
+body[data-mode="light"] .site-nav,
+html[data-theme="silver"] .site-nav,
+body[data-theme="silver"] .site-nav,
+html[data-lab-skin="light"] .site-nav,
+body[data-lab-skin="light"] .site-nav {
+  --sn-ink: #141719;
+  --sn-link: #4d565c;
+  --sn-sub: #5d686f;
+  --sn-bg: rgba(240, 241, 238, .96);
+  --sn-border: #A8B0B8;
+  --sn-shadow: 0 8px 26px rgba(0, 0, 0, .08);
+  --sn-mark-bg: #F0F1EE;
+  --sn-mark-border: #A8B0B8;
+  --sn-hover-bg: rgba(24, 63, 188, .07);
+}
+
+html[data-theme="light"] .site-nav .site-nav__new,
+body[data-theme="light"] .site-nav .site-nav__new,
+html[data-mode="light"] .site-nav .site-nav__new,
+body[data-mode="light"] .site-nav .site-nav__new,
+html[data-theme="silver"] .site-nav .site-nav__new,
+body[data-theme="silver"] .site-nav .site-nav__new,
+html[data-lab-skin="light"] .site-nav .site-nav__new,
+body[data-lab-skin="light"] .site-nav .site-nav__new {
+  color: var(--sn-accent);
+}
+
+/* ---- 响应式：≤960 收起英文副标与字距；≤720 换 56px 高度；≤560 只留品牌标 ---- */
+@media (max-width: 960px) {
   .site-nav {
-    gap: 12px;
-    padding: 0 14px;
+    gap: 10px;
   }
 
-  .site-nav__brand {
-    font-size: 14px;
-  }
-
-  .site-nav__brand em {
+  .site-nav__brand-sub {
     display: none;
   }
 
+  .site-nav__links {
+    margin-left: 10px;
+  }
+
   .site-nav__link {
-    gap: 5px;
-    padding: 0 8px;
-    font-size: 14px;
-    letter-spacing: .07em;
+    padding: 0 9px;
+    font-size: 9.5px;
+    letter-spacing: .08em;
   }
 }
 
@@ -169,42 +311,120 @@ html {
     --site-nav-h: 56px;
   }
 
-  .site-nav__brand {
-    font-size: 14px;
-    letter-spacing: .1em;
+  .site-nav {
+    gap: 8px;
+    padding: 0 clamp(12px, 3vw, 22px);
   }
 
-  .site-nav__link {
-    padding: 0 6px;
-    font-size: 14px;
-  }
-}
-
-@media (max-width: 460px) {
   .site-nav__brand {
-    display: none;
+    gap: 8px;
+  }
+
+  .site-nav__mark {
+    width: 26px;
+    height: 26px;
+  }
+
+  .site-nav__mark svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .site-nav__brand-txt {
+    font-size: 13px;
   }
 
   .site-nav__links {
-    width: 100%;
-    justify-content: space-between;
+    margin-left: 4px;
+  }
+
+  .site-nav__link {
+    padding: 0 7px;
+    font-size: 9px;
+    letter-spacing: .05em;
+  }
+
+  .site-nav__new {
+    margin-right: 4px;
+    padding: 1px 3px;
+    font-size: 6.5px;
+    letter-spacing: .06em;
+  }
+}
+
+@media (max-width: 560px) {
+  .site-nav {
+    gap: 6px;
+    padding: 0 12px;
+  }
+
+  .site-nav__brand {
     gap: 0;
+  }
+
+  .site-nav__brand-txt,
+  .site-nav__brand-sub {
+    display: none;
+  }
+
+  .site-nav__mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .site-nav__mark svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .site-nav__links {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    margin-left: 2px;
+  }
+
+  .site-nav__link {
+    padding: 0 4px;
+    font-size: 9px;
+    letter-spacing: .02em;
+  }
+
+  .site-nav__new {
+    margin-right: 3px;
+    padding: 1px 3px;
+    font-size: 6.5px;
+    letter-spacing: .04em;
+  }
+}
+
+@media (max-width: 380px) {
+  .site-nav__mark {
+    width: 22px;
+    height: 22px;
   }
 
   .site-nav__link {
     padding: 0 3px;
-    font-size: 14px;
-    letter-spacing: .01em;
+    font-size: 8.5px;
+  }
+
+  .site-nav__new {
+    font-size: 6px;
+    padding: 1px 2px;
+    margin-right: 2px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-nav__link {
+  .site-nav__link,
+  .site-nav__brand,
+  .site-nav__mark,
+  .site-nav__brand-txt {
     transition: none;
   }
 }
 
-/* 详情页：常驻导航下移浮动控件，并扣回导航占位，避免出现多余滚动 */
+/* ---- 详情页：常驻导航下移浮动控件，并扣回导航占位，避免出现多余滚动 ---- */
 body.detail-page.has-site-nav .viewer {
   height: calc(100vh - var(--site-nav-h));
   height: calc(100dvh - var(--site-nav-h));
@@ -225,6 +445,41 @@ body.detail-page.has-site-nav .skin-switch {
   }
 }
 
+/* ---- 实验室 / 封面：固定 shell 从导航下沿开始，旧 pl-head 品牌隐藏，HUD 下移 ---- */
+body.lab-nav-page.has-site-nav {
+  padding-top: 0 !important;
+}
+
+body.lab-nav-page.has-site-nav .pl-shell,
+html[data-hj-cover="1"] body.has-site-nav .pl-shell {
+  top: var(--site-nav-h) !important;
+  height: calc(100vh - var(--site-nav-h)) !important;
+  height: calc(100svh - var(--site-nav-h)) !important;
+}
+
+body.lab-nav-page.has-site-nav .pl-shell .pl-head,
+html[data-hj-cover="1"] body.has-site-nav .pl-shell .pl-head {
+  top: var(--site-nav-h) !important;
+}
+
+body.lab-nav-page.has-site-nav .pl-shell .pl-head .pl-brand,
+html[data-hj-cover="1"] body.has-site-nav .pl-shell .pl-head .pl-brand {
+  display: none !important;
+}
+
+body.lab-nav-page.has-site-nav .pl-shell #pl-hud.pl-hud,
+html[data-hj-cover="1"] body.has-site-nav .pl-shell #pl-hud.pl-hud,
+body.lab-nav-page.has-site-nav .pl-shell #urban-panel.pl-urban-panel,
+html[data-hj-cover="1"] body.has-site-nav .pl-shell #urban-panel.pl-urban-panel {
+  top: calc(var(--site-nav-h) + 66px) !important;
+  max-height: calc(100svh - var(--site-nav-h) - 144px) !important;
+}
+
+body.lab-nav-page.has-site-nav .pl-shell #pl-hud .pl-hud-scroll,
+html[data-hj-cover="1"] body.has-site-nav .pl-shell #pl-hud .pl-hud-scroll {
+  max-height: calc(100svh - var(--site-nav-h) - 212px) !important;
+}
+
 /* V8.3.5 — 封面退出后站点导航必须始终可见，避免被其它层级覆盖 */
 body.has-site-nav:not(.gal-viewing) > .site-nav {
   display: flex !important;
@@ -238,5 +493,161 @@ body.has-site-nav:not(.gal-viewing) > .site-nav {
   transform: none !important;
   clip-path: none !important;
   pointer-events: auto !important;
-  color: var(--site-nav-ink, #F5F5F5);
+  color: var(--sn-ink, #F5F5F5) !important;
+}
+
+/* V8.13 — 封面态下 particle-lab.css 有更高权重的隐藏规则，这里以更高特异性放行唯一导航 */
+html[data-hj-cover="1"] body.has-site-nav:not(.gal-viewing) > .site-nav[data-site-nav] {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 1000 !important;
+  transform: none !important;
+  clip-path: none !important;
+  pointer-events: auto !important;
+  color: var(--sn-ink, #f4f8f9) !important;
+}
+
+/* ---- v41.css 在本文件之后加载（index.html）—— 用更高特异性锁定封面顶栏标准 ----
+   v41 的旧规则（11px sans 链接、max() 内边距、浅色半透明底）在同等特异性下会更晚生效，
+   这里仅针对它声明过的属性做定向覆盖，并同步响应式取值，避免把统一导航拉回旧版外观。 */
+body.has-site-nav .site-nav {
+  height: var(--site-nav-h);
+  padding: 0 clamp(14px, 3vw, 44px);
+  background: var(--sn-bg, rgba(4, 7, 10, .9));
+  border-bottom: 1px solid var(--sn-border, rgba(232, 255, 220, .14));
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+body.has-site-nav .site-nav::after {
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--sn-accent), transparent);
+  opacity: .28;
+}
+
+body.has-site-nav .site-nav .site-nav__brand {
+  gap: 10px;
+  font-family: var(--site-nav-mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+body.has-site-nav .site-nav .site-nav__brand i {
+  width: 6px;
+  height: 6px;
+  flex-basis: 6px;
+  background: var(--sn-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--sn-accent) 80%, transparent);
+}
+
+body.has-site-nav .site-nav .site-nav__brand em {
+  color: var(--sn-accent);
+}
+
+body.has-site-nav .site-nav .site-nav__link {
+  height: var(--site-nav-h);
+  padding: 0 13px;
+  color: var(--sn-link);
+  font-family: var(--site-nav-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .11em;
+  text-transform: none;
+  background-size: auto;
+}
+
+body.has-site-nav .site-nav .site-nav__link:hover,
+body.has-site-nav .site-nav .site-nav__link:focus-visible {
+  color: var(--sn-accent);
+  background: var(--sn-hover-bg);
+  background-size: auto;
+}
+
+body.has-site-nav .site-nav .site-nav__link.is-active {
+  color: var(--sn-accent);
+  background: var(--sn-hover-bg);
+  background-size: auto;
+}
+
+body.has-site-nav .site-nav .site-nav__en {
+  font-weight: 500;
+}
+
+html[data-theme="light"] body.has-site-nav .site-nav,
+body[data-theme="light"].has-site-nav .site-nav,
+html[data-mode="light"] body.has-site-nav .site-nav,
+body[data-mode="light"].has-site-nav .site-nav,
+html[data-theme="silver"] body.has-site-nav .site-nav,
+body[data-theme="silver"].has-site-nav .site-nav,
+html[data-lab-skin="light"] body.has-site-nav .site-nav,
+body[data-lab-skin="light"].has-site-nav .site-nav {
+  background: var(--sn-bg, rgba(240, 241, 238, .96));
+}
+
+@media (max-width: 960px) {
+  body.has-site-nav .site-nav {
+    gap: 10px;
+  }
+
+  body.has-site-nav .site-nav .site-nav__link {
+    padding: 0 9px;
+    font-size: 9.5px;
+    letter-spacing: .08em;
+  }
+}
+
+@media (max-width: 720px) {
+  body.has-site-nav .site-nav {
+    gap: 8px;
+    padding: 0 clamp(12px, 3vw, 22px);
+  }
+
+  body.has-site-nav .site-nav .site-nav__brand {
+    gap: 8px;
+    font-size: 13px;
+    letter-spacing: .06em;
+  }
+
+  body.has-site-nav .site-nav .site-nav__link {
+    padding: 0 7px;
+    font-size: 9px;
+    letter-spacing: .05em;
+  }
+}
+
+@media (max-width: 560px) {
+  body.has-site-nav .site-nav {
+    gap: 6px;
+    padding: 0 12px;
+  }
+
+  body.has-site-nav .site-nav .site-nav__brand {
+    gap: 0;
+  }
+
+  body.has-site-nav .site-nav .site-nav__links {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    margin-left: 2px;
+  }
+
+  body.has-site-nav .site-nav .site-nav__link {
+    padding: 0 4px;
+    font-size: 9px;
+    letter-spacing: .02em;
+  }
+}
+
+@media (max-width: 380px) {
+  body.has-site-nav .site-nav .site-nav__link {
+    padding: 0 3px;
+    font-size: 8.5px;
+  }
 }

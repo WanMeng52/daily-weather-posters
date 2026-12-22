@@ -4231,3 +4231,1053 @@ html[data-lab-skin="light"] .pl-xmas-fallback-badge { background: rgba(255, 247,
     font-size: 7.5px;
   }
 }
+
+/* ==========================================================================
+   v8.11 — FIELD CONTROLS 卡片式网格 / HUD 手势观察窗 / 星云切换过渡
+   ========================================================================== */
+
+/* --- A. 展开态底栏：按行分卡、单一网格，禁止内部滚动条与裁切 --------------- */
+html[data-dock="open"] .pl-shell .pl-mode-dock {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  max-height: calc(100svh - 64px) !important;
+  overflow: hidden !important;
+  padding: 10px clamp(12px, 2.4vw, 34px) calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  pointer-events: auto !important;
+}
+html[data-dock="open"] .pl-shell .pl-mode-dock > .pl-dock-head { order: 0; }
+html[data-dock="open"] .pl-shell .pl-mode-dock > #weather-rail { order: 1; }
+html[data-dock="open"] .pl-shell .pl-mode-dock > #pl-gesture { order: 2; }
+html[data-dock="open"] .pl-shell .pl-mode-dock > #spatial-dock { order: 3; }
+html[data-dock="open"] .pl-shell .pl-mode-dock > #christmas-panel { order: 4; }
+html[data-dock="open"] .pl-shell .pl-dock-head {
+  flex: 0 0 auto;
+  min-height: 24px;
+  align-items: center;
+}
+html[data-dock="open"] .pl-shell .pl-dock-head .pl-dock-title { font-size: 9px; letter-spacing: .16em; }
+html[data-dock="open"] .pl-shell #dock-toggle { min-height: 26px; height: 26px; padding: 0 11px; font-size: 8.5px; }
+
+/* 天气摘要卡：温度/湿度/风速/城市一行对齐，预报按钮在右侧同排 */
+html[data-dock="open"] .pl-shell #weather-rail {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 6px 14px !important;
+  width: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  border: 1px solid rgba(201, 255, 79, .16) !important;
+  border-radius: 4px !important;
+  background: rgba(5, 10, 13, .55) !important;
+  transform: none !important;
+  inset: auto !important;
+}
+html[data-dock="open"] .pl-shell #weather-rail .pl-weather-summary {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: baseline !important;
+  gap: 2px 10px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  grid-template-columns: none !important;
+  border: 0 !important;
+  background: none !important;
+}
+html[data-dock="open"] .pl-shell #weather-rail #wx-city {
+  font-size: 9px !important;
+  line-height: 1.3 !important;
+  letter-spacing: .08em !important;
+  white-space: nowrap !important;
+  color: #b9c8ce !important;
+}
+html[data-dock="open"] .pl-shell #weather-rail #wx-temp {
+  font-size: 23px !important;
+  line-height: 1.02 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  clip-path: none !important;
+  white-space: nowrap !important;
+  color: #c9ff4f !important;
+  display: inline-block !important;
+}
+html[data-dock="open"] .pl-shell #weather-rail #wx-name {
+  display: inline !important;
+  font-size: 9px !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+  color: #d7efc2 !important;
+}
+html[data-dock="open"] .pl-shell #weather-rail .pl-weather-meta {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: baseline !important;
+  gap: 1px 9px !important;
+  font-size: 8px !important;
+  line-height: 1.45 !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+  color: #9fb3ba !important;
+}
+html[data-dock="open"] .pl-shell #weather-rail .pl-weather-meta strong { color: #e8f2f4 !important; font-weight: 500; }
+html[data-dock="open"] .pl-shell #weather-rail #wx-time { display: inline !important; }
+html[data-dock="open"] .pl-shell #weather-rail #wx-source {
+  display: inline !important;
+  font-size: 7px !important;
+  line-height: 1.3 !important;
+  letter-spacing: .1em !important;
+  color: #77898f !important;
+  white-space: nowrap !important;
+}
+html[data-dock="open"] .pl-shell #weather-rail .pl-weather-seg {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 0 !important;
+  width: auto !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(201, 255, 79, .2) !important;
+  border-radius: 3px !important;
+}
+html[data-dock="open"] .pl-shell #weather-rail .pl-weather-seg button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 0 9px !important;
+  font-size: 8px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* 手势 / 语音卡：按钮与状态按行对齐，状态可换行不挤压 */
+html[data-dock="open"] .pl-shell #pl-gesture {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px 12px !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  border: 1px solid rgba(201, 255, 79, .14) !important;
+  border-radius: 4px !important;
+  background: rgba(5, 10, 13, .45) !important;
+  text-align: left !important;
+  transform: none !important;
+  inset: auto !important;
+}
+html[data-dock="open"] .pl-shell #pl-gesture .pl-gesture-head {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+html[data-dock="open"] .pl-shell #pl-gesture .pl-gesture-head button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-height: 28px !important;
+  height: 28px !important;
+  padding: 0 11px !important;
+  font-size: 8.5px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+html[data-dock="open"] .pl-shell #pl-gesture [hidden] { display: none !important; }
+html[data-dock="open"] .pl-shell #pl-gesture #gesture-status {
+  flex: 1 1 240px !important;
+  min-width: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  font-size: 8px !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  text-align: left !important;
+  color: #a9bcc2 !important;
+}
+html[data-dock="open"] .pl-shell #pl-gesture #voice-status {
+  flex: 1 1 200px !important;
+  min-width: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  font-size: 8px !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  text-align: left !important;
+  color: #a9bcc2 !important;
+}
+html[data-dock="open"] .pl-shell #pl-gesture #voice-consent {
+  flex: 1 0 100% !important;
+  width: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  overflow: visible !important;
+  margin: 0 !important;
+  padding: 8px 10px !important;
+}
+html[data-dock="open"] .pl-shell #pl-gesture #voice-consent[hidden] { display: none !important; }
+html[data-dock="open"] .pl-shell #pl-gesture .pl-help {
+  flex: 1 0 100% !important;
+  width: 100% !important;
+  max-height: none !important;
+  overflow: visible !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 8px !important;
+  line-height: 1.55 !important;
+  border: 0 !important;
+  background: none !important;
+}
+html[data-dock="open"] .pl-shell #pl-gesture .pl-help summary { min-height: 22px; font-size: 8px; line-height: 22px; color: #9fe870; }
+html[data-dock="open"] .pl-shell #pl-gesture .pl-help[open] > *:not(summary),
+html[data-dock="open"] .pl-shell #pl-gesture .pl-help-body {
+  max-height: none !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+}
+
+/* FIELD TOOLS 卡：分解滑杆 / 构件按钮 / 单行命令输入 */
+html[data-dock="open"] .pl-shell #spatial-dock {
+  display: block !important;
+  position: static !important;
+  order: 3;
+  inset: auto !important;
+  width: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  border: 1px solid rgba(201, 255, 79, .18) !important;
+  border-radius: 4px !important;
+  background: rgba(5, 10, 13, .5) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html[data-lab-group="christmas"] #spatial-dock { display: none !important; }
+html[data-dock="open"] .pl-shell #spatial-dock[hidden] { display: none !important; }
+html[data-dock="open"] .pl-shell #spatial-dock .pl-spatial-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  min-height: 22px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-size: 8.5px !important;
+  line-height: 1.3 !important;
+  letter-spacing: .12em !important;
+  color: #c9ff4f !important;
+}
+html[data-dock="open"] .pl-shell #spatial-dock #spatial-toggle {
+  flex: 0 0 auto;
+  min-height: 24px !important;
+  height: 24px !important;
+  padding: 0 10px !important;
+  font-size: 8px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+html[data-dock="open"] .pl-shell #spatial-dock .pl-spatial-body {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  max-height: none !important;
+  overflow: visible !important;
+  margin: 0 !important;
+  padding: 6px 0 0 !important;
+}
+html[data-dock="open"] .pl-shell #spatial-dock .pl-spatial-body[hidden] { display: none !important; }
+html[data-dock="open"] .pl-shell #part-controls {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  max-height: none !important;
+  overflow: visible !important;
+  margin: 0 0 4px !important;
+  padding: 0 0 8px !important;
+  border: 0 !important;
+  border-bottom: 1px dashed rgba(201, 255, 79, .16) !important;
+  background: none !important;
+}
+html[data-dock="open"] .pl-shell #part-controls[hidden] { display: none !important; }
+html[data-dock="open"] .pl-shell #part-controls .pl-part-title {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  font-size: 8px !important;
+  line-height: 1.3 !important;
+  letter-spacing: .1em !important;
+}
+html[data-dock="open"] .pl-shell #part-controls .pl-part-state { font-size: 8px; color: #d7efc2; white-space: normal; text-align: right; }
+html[data-dock="open"] .pl-shell #part-controls .pl-part-explode {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 8.5px !important;
+  line-height: 1.3 !important;
+}
+html[data-dock="open"] .pl-shell #part-controls .pl-part-explode label { flex: 0 0 auto; white-space: nowrap; }
+html[data-dock="open"] .pl-shell #part-controls #decomp-range {
+  flex: 1 1 160px !important;
+  height: 24px !important;
+  min-width: 80px !important;
+  margin: 0 !important;
+  accent-color: #c9ff4f !important;
+}
+html[data-dock="open"] .pl-shell #part-controls #decomp-parts {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px 6px !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+html[data-dock="open"] .pl-shell #part-controls #decomp-parts button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-height: 24px !important;
+  height: 24px !important;
+  padding: 0 9px !important;
+  font-size: 8px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+html[data-dock="open"] .pl-shell #part-controls .pl-part-isolate {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: auto !important;
+  margin: 0 !important;
+  font-size: 8.5px !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+}
+html[data-dock="open"] .pl-shell #part-controls #decomp-reset {
+  align-self: flex-start;
+  min-height: 24px !important;
+  height: 24px !important;
+  padding: 0 10px !important;
+  font-size: 8px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+/* 命令 form：单行不换行输入，执行 / 确认 / 取消 / 状态各归其位 */
+.pl-shell #command-form {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto !important;
+  align-items: center !important;
+  gap: 6px 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  flex-wrap: nowrap !important;
+}
+.pl-shell .pl-command-label {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 7.5px !important;
+  line-height: 1.2 !important;
+  letter-spacing: .08em !important;
+  white-space: nowrap !important;
+  color: #9fe870 !important;
+}
+.pl-shell .pl-command-input {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 10px !important;
+  font-size: 11px !important;
+  line-height: 30px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  resize: none !important;
+  border: 1px solid rgba(201, 255, 79, .28) !important;
+  border-radius: 3px !important;
+  background: rgba(4, 8, 10, .72) !important;
+  color: #eef5f6 !important;
+  box-shadow: none !important;
+  text-align: left !important;
+}
+.pl-shell .pl-command-input::placeholder { color: rgba(214, 229, 232, .48) !important; font-size: 10px !important; }
+.pl-shell .pl-command-input:focus-visible { outline: 1px solid rgba(201, 255, 79, .6) !important; outline-offset: 1px; }
+.pl-shell #command-run,
+.pl-shell #command-confirm,
+.pl-shell #command-cancel {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  font-size: 9px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  border-radius: 3px !important;
+}
+.pl-shell #command-form [hidden] { display: none !important; }
+.pl-shell .pl-command-status {
+  grid-column: 1 / -1 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  font-size: 8px !important;
+  line-height: 1.45 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  color: #9fb0b6 !important;
+}
+
+/* XMAS：展开仍保持紧凑、无内部滚动条 */
+html[data-lab-group="christmas"][data-dock="open"] .pl-shell .pl-mode-dock {
+  max-height: none !important;
+  overflow: hidden !important;
+  gap: 6px !important;
+}
+html[data-lab-group="christmas"][data-dock="open"] .pl-shell #pl-gesture {
+  padding: 6px 10px !important;
+  border: 0 !important;
+  background: none !important;
+}
+
+/* 窄屏：卡片折行但保持不裁切；HUD 抽屉内预览自适应 */
+@media (max-width: 760px) {
+  html[data-dock="open"] .pl-shell #weather-rail { grid-template-columns: minmax(0, 1fr) !important; gap: 6px !important; }
+  html[data-dock="open"] .pl-shell #weather-rail .pl-weather-seg { justify-self: start; flex-wrap: wrap !important; overflow: visible !important; }
+  html[data-dock="open"] .pl-shell #pl-gesture .pl-gesture-head { width: 100% !important; }
+  html[data-dock="open"] .pl-shell #pl-gesture #gesture-status,
+  html[data-dock="open"] .pl-shell #pl-gesture #voice-status { flex: 1 1 100% !important; }
+  .pl-shell #command-form { grid-template-columns: minmax(0, 1fr) auto auto auto !important; }
+  .pl-shell .pl-command-label { grid-column: 1 / -1 !important; }
+  #pl-hud .pl-gesture-preview .pl-gf-stage { aspect-ratio: 16 / 10; min-height: 120px; max-height: 168px; }
+  html[data-dock="open"] .pl-shell .pl-mode-dock { padding-left: 10px !important; padding-right: 10px !important; }
+}
+@media (max-height: 520px) {
+  html[data-dock="open"] .pl-shell .pl-mode-dock { overflow-y: auto !important; max-height: calc(100svh - 66px) !important; }
+}
+
+/* --- B. 手势观察窗：LIVE TELEMETRY 正下方同宽卡片，默认隐藏 ---------------- */
+#pl-hud .pl-gesture-preview {
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: auto !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 12px 12px !important;
+  padding: 0 !important;
+  border: 1px solid rgba(201, 255, 79, .28) !important;
+  border-radius: 4px !important;
+  background: rgba(4, 9, 12, .78) !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  z-index: auto !important;
+  transform: none !important;
+}
+#pl-hud .pl-gesture-preview[hidden] { display: none !important; }
+html[data-hud="off"] #pl-hud .pl-gesture-preview { display: none !important; }
+#pl-hud .pl-gesture-preview .pl-gf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  padding: 6px 9px;
+  border-bottom: 1px solid rgba(201, 255, 79, .16);
+  font-size: 8px;
+  line-height: 1.3;
+  letter-spacing: .12em;
+}
+#pl-hud .pl-gesture-preview .pl-gf-title { font-size: 8px; letter-spacing: .14em; color: #c9ff4f; white-space: nowrap; }
+#pl-hud .pl-gesture-preview .pl-gf-action {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 8px;
+  line-height: 1.3;
+  letter-spacing: .06em;
+  color: #dff7c8;
+  text-align: right;
+}
+#pl-hud .pl-gesture-preview .pl-gf-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 7 / 5;
+  height: auto;
+  max-height: 220px;
+  min-height: 132px;
+  overflow: hidden;
+  background: #04080a;
+  display: block;
+}
+#pl-hud .pl-gesture-preview .pl-gf-stage video {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  background: #04080a;
+  filter: saturate(.88) contrast(1.03);
+}
+#pl-hud .pl-gesture-preview .pl-gf-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none;
+  transform: scaleX(-1);
+}
+#pl-hud .pl-gesture-preview[data-view="particles"] .pl-gf-stage video { opacity: .34; filter: saturate(.6) contrast(1.04) brightness(.92); }
+#pl-hud .pl-gesture-preview[data-view="particles"] .pl-gf-canvas { opacity: 1; }
+#pl-hud .pl-gesture-preview[data-view="camera"] .pl-gf-stage video { opacity: .96; filter: none; }
+#pl-hud .pl-gesture-preview[data-view="camera"] .pl-gf-canvas { opacity: 0; }
+#pl-hud .pl-gesture-preview .pl-gf-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+  padding: 5px 9px;
+  border-top: 1px solid rgba(201, 255, 79, .12);
+  font-size: 8px;
+  line-height: 1.35;
+  letter-spacing: .06em;
+  color: #9fb3ba;
+}
+#pl-hud .pl-gesture-preview .pl-gf-meta { color: #dff7c8; white-space: nowrap; }
+#pl-hud .pl-gesture-preview .pl-gf-mode-note { color: #8fa2a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 959px) {
+  #pl-hud .pl-gesture-preview { margin: 0 10px 10px !important; }
+  #pl-hud .pl-gesture-preview .pl-gf-stage { aspect-ratio: 16 / 10; min-height: 106px; max-height: 168px; }
+}
+
+/* --- C. 模型切换：星云星系 + 轻微翻页，CSS 过渡只由状态机驱动 -------------- */
+.pl-transition {
+  position: fixed;
+  inset: var(--pl-top-h, 56px) 0 0 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  contain: strict;
+  transition: opacity .1s linear, visibility .1s linear;
+}
+html[data-model-transition="out"] .pl-transition,
+html[data-model-transition="hold"] .pl-transition,
+html[data-model-transition="in"] .pl-transition { opacity: 1; visibility: visible; }
+.pl-tx-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 46%, transparent 0%, transparent 36%, rgba(3, 9, 12, .34) 72%, rgba(2, 6, 8, .68) 100%);
+  opacity: 0;
+  transition: opacity .18s linear;
+}
+html[data-model-transition="out"] .pl-tx-vignette,
+html[data-model-transition="hold"] .pl-tx-vignette,
+html[data-model-transition="in"] .pl-tx-vignette { opacity: 1; }
+.pl-tx-nebula {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(150vmin, 1500px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(0deg) scale(.6);
+  background:
+    conic-gradient(from 0deg,
+      transparent 0deg, rgba(201, 255, 79, .22) 26deg, rgba(201, 255, 79, .05) 48deg, transparent 64deg,
+      transparent 92deg, rgba(104, 196, 255, .20) 126deg, rgba(104, 196, 255, .05) 156deg, transparent 176deg,
+      transparent 204deg, rgba(167, 120, 255, .18) 238deg, rgba(167, 120, 255, .04) 262deg, transparent 280deg,
+      transparent 302deg, rgba(201, 255, 79, .20) 330deg, rgba(201, 255, 79, .05) 350deg, transparent 360deg),
+    radial-gradient(circle, rgba(201, 255, 79, .16) 0%, rgba(104, 196, 255, .10) 16%, rgba(40, 90, 110, .10) 30%, transparent 52%);
+  -webkit-mask-image: radial-gradient(circle, transparent 0%, rgba(0, 0, 0, .95) 16%, rgba(0, 0, 0, .78) 36%, rgba(0, 0, 0, .3) 56%, transparent 69%);
+  mask-image: radial-gradient(circle, transparent 0%, rgba(0, 0, 0, .95) 16%, rgba(0, 0, 0, .78) 36%, rgba(0, 0, 0, .3) 56%, transparent 69%);
+  filter: blur(9px) saturate(1.15);
+  opacity: 0;
+  animation: none;
+}
+html[data-model-transition="out"] .pl-tx-nebula { animation: pl-tx-spin-out .4s cubic-bezier(.4, 0, .7, 1) both; }
+html[data-model-transition="hold"] .pl-tx-nebula { opacity: .42; transform: translate(-50%, -50%) rotate(64deg) scale(1.06); }
+html[data-model-transition="in"] .pl-tx-nebula { animation: pl-tx-spin-in .52s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes pl-tx-spin-out {
+  0% { transform: translate(-50%, -50%) rotate(0deg) scale(.38); opacity: 0; }
+  28% { opacity: .92; }
+  100% { transform: translate(-50%, -50%) rotate(168deg) scale(1.28); opacity: 0; }
+}
+@keyframes pl-tx-spin-in {
+  0% { transform: translate(-50%, -50%) rotate(-160deg) scale(1.36); opacity: 0; }
+  26% { opacity: .9; }
+  100% { transform: translate(-50%, -50%) rotate(0deg) scale(.46); opacity: 0; }
+}
+.pl-tx-scan {
+  position: absolute;
+  left: -10%;
+  top: 0;
+  width: 120%;
+  height: 26%;
+  background: linear-gradient(180deg, transparent 0%, rgba(160, 235, 220, .05) 30%, rgba(201, 255, 79, .30) 50%, rgba(104, 196, 255, .16) 62%, transparent 100%);
+  filter: blur(3px);
+  opacity: 0;
+  mix-blend-mode: screen;
+  animation: none;
+}
+html[data-model-transition="out"] .pl-tx-scan { animation: pl-tx-scan-out .4s cubic-bezier(.35, 0, .3, 1) both; }
+html[data-model-transition="in"] .pl-tx-scan { animation: pl-tx-scan-in .52s cubic-bezier(.35, 0, .3, 1) both; }
+@keyframes pl-tx-scan-out {
+  0% { top: -28%; opacity: 0; }
+  20% { opacity: .85; }
+  100% { top: 102%; opacity: 0; }
+}
+@keyframes pl-tx-scan-in {
+  0% { top: 102%; opacity: 0; }
+  20% { opacity: .6; }
+  100% { top: -28%; opacity: 0; }
+}
+html[data-model-transition="out"] .pl-shell .pl-canvas-layer,
+html[data-model-transition="hold"] .pl-shell .pl-canvas-layer,
+html[data-model-transition="in"] .pl-shell .pl-canvas-layer {
+  pointer-events: none !important;
+  will-change: transform, opacity, filter;
+  transform-origin: 50% 46%;
+  backface-visibility: hidden;
+}
+html[data-model-transition="out"] .pl-shell .pl-canvas-layer { animation: pl-tx-page-out .4s cubic-bezier(.45, 0, .7, 1) both; }
+html[data-model-transition="in"] .pl-shell .pl-canvas-layer { animation: pl-tx-page-in .52s cubic-bezier(.2, .72, .25, 1) both; }
+html[data-model-transition="hold"] .pl-shell .pl-canvas-layer { transform: perspective(1200px) rotateY(-20deg) scale(.9) translateY(-4px); opacity: .42; filter: blur(4px); }
+@keyframes pl-tx-page-out {
+  0% { transform: perspective(1200px) rotateY(0deg) scale(1) translateY(0); opacity: 1; filter: blur(0); }
+  58% { transform: perspective(1200px) rotateY(-13deg) scale(.972) translateY(-2px); opacity: .94; filter: blur(1px); }
+  100% { transform: perspective(1200px) rotateY(-22deg) scale(.9) translateY(-5px); opacity: .42; filter: blur(4px); }
+}
+@keyframes pl-tx-page-in {
+  0% { transform: perspective(1200px) rotateY(17deg) scale(.91) translateY(4px); opacity: .36; filter: blur(4px); }
+  55% { transform: perspective(1200px) rotateY(-2.5deg) scale(1.012) translateY(-1px); opacity: .98; filter: blur(.4px); }
+  100% { transform: perspective(1200px) rotateY(0deg) scale(1) translateY(0); opacity: 1; filter: blur(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-transition { transition: none; }
+  .pl-tx-nebula, html[data-model-transition="out"] .pl-tx-nebula, html[data-model-transition="hold"] .pl-tx-nebula, html[data-model-transition="in"] .pl-tx-nebula {
+    animation: none !important;
+    opacity: .22;
+    transform: translate(-50%, -50%) scale(.9);
+    filter: blur(12px);
+  }
+  html[data-model-transition="out"] .pl-tx-scan, html[data-model-transition="in"] .pl-tx-scan { animation: none !important; opacity: 0; }
+  html[data-model-transition="out"] .pl-shell .pl-canvas-layer,
+  html[data-model-transition="hold"] .pl-shell .pl-canvas-layer,
+  html[data-model-transition="in"] .pl-shell .pl-canvas-layer { animation: none !important; transform: none; filter: none; opacity: 1; }
+}
+
+/* v8.11 — the HUD is a fixed-height flex column: telemetry scrolls, the live
+   gesture window keeps its own aspect ratio underneath and is never clipped. */
+#pl-hud .pl-hud-scroll { min-height: 0; }
+#pl-hud:has(.pl-gesture-preview:not([hidden])) .pl-hud-scroll { max-height: calc(100svh - 514px); }
+@media (max-width: 959px) {
+  #pl-hud:has(.pl-gesture-preview:not([hidden])) .pl-hud-scroll { max-height: calc(100svh - 500px); }
+}
+
+/* ==========================================================================
+   v8.12 — black landmark preview, vertex-only model morphs, Christmas night
+   ========================================================================== */
+
+/* 1 · Gesture window: the video is capture-only and never painted. The canvas
+   stays visible for every data-view (including a stale camera preference). */
+#pl-hud .pl-gesture-preview .pl-gf-stage,
+html[data-lab-skin="light"] #pl-hud .pl-gesture-preview .pl-gf-stage {
+  background: #000 !important;
+  background-image: none !important;
+}
+#pl-hud .pl-gesture-preview .pl-gf-stage video,
+html[data-lab-skin="light"] .pl-gesture-preview video {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  filter: none !important;
+  pointer-events: none !important;
+}
+#pl-hud .pl-gesture-preview[data-view="particles"] .pl-gf-canvas,
+#pl-hud .pl-gesture-preview[data-view="camera"] .pl-gf-canvas {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 2 !important;
+  transform: scaleX(-1);
+}
+
+/* 2 · Morphs live in the particle vertices. The old alpha/nebula/page-turn
+   overlay must never masquerade as a model transition. */
+#model-transition,
+html[data-model-transition] .pl-transition {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  animation: none !important;
+}
+.pl-shell .pl-canvas-layer {
+  z-index: 2;
+  opacity: 1 !important;
+  animation: none !important;
+  transform: none !important;
+  filter: none !important;
+  will-change: auto !important;
+}
+.pl-shell .pl-grid { z-index: 3; }
+.pl-shell .pl-vignette { z-index: 3; }
+
+/* 3 · Christmas local background. The GLSL canvas is the live version; these
+   gradients/stars are the automatic no-WebGL fallback. Display is toggled by
+   the group only, so in-group tree morphs never restart this fade. */
+#christmas-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  background:
+    radial-gradient(ellipse 90% 42% at 24% 48%, rgba(34, 135, 108, .20), transparent 72%),
+    radial-gradient(ellipse 75% 36% at 78% 42%, rgba(38, 106, 143, .17), transparent 74%),
+    linear-gradient(180deg, #07112a 0%, #0a2030 46%, #10343b 72%, #0b2429 100%);
+}
+#christmas-sky::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 26% 0;
+  z-index: 1;
+  opacity: .55;
+  background-image:
+    radial-gradient(circle at 14% 22%, rgba(232, 241, 255, .8) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 68% 38%, rgba(232, 241, 255, .62) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 38% 66%, rgba(187, 230, 220, .60) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 86% 12%, rgba(255, 236, 196, .72) 0 1px, transparent 1.5px);
+  background-size: 197px 173px, 263px 219px, 311px 247px, 353px 283px;
+}
+#christmas-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    radial-gradient(ellipse 110% 65% at 50% 47%, transparent 38%, rgba(2, 7, 15, .40) 100%),
+    linear-gradient(180deg, rgba(3, 8, 18, .16), transparent 35%, rgba(3, 13, 18, .30));
+}
+#christmas-sky-gl {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+html[data-lab-group="christmas"] #christmas-sky {
+  display: block;
+  animation: christmasSkyIn 2.8s cubic-bezier(.22, .61, .36, 1) both;
+}
+html[data-lab-group="christmas"] .pl-backdrop { display: none; }
+html[data-lab-group="christmas"] .pl-grid { opacity: .34; }
+html[data-lab-group="christmas"] .pl-vignette {
+  background:
+    radial-gradient(ellipse 64% 62% at 55% 45%, transparent 46%, rgba(2, 7, 12, .36) 100%),
+    linear-gradient(180deg, rgba(3, 7, 14, .20) 0%, transparent 20%, transparent 76%, rgba(3, 9, 14, .38) 100%);
+}
+@keyframes christmasSkyIn { from { opacity: 0; } to { opacity: .88; } }
+
+/* 4 · Theme echo: pine + warm gold + frost; technical lime tags are retained
+   and technical lime tags remain the dominant labels. */
+html:not([data-lab-skin="light"])[data-lab-group="christmas"] #title-b { color: #e8bd7d; }
+html[data-lab-skin="light"][data-lab-group="christmas"] #title-b { color: #76501b; }
+html[data-lab-group="christmas"] #pl-hud .pl-gesture-preview {
+  border-color: rgba(232, 184, 106, .40) !important;
+  background: linear-gradient(180deg, rgba(5, 14, 18, .86), rgba(5, 10, 13, .86)) !important;
+}
+html:not([data-lab-skin="light"])[data-lab-group="christmas"] .pl-shell #pl-hud.pl-hud {
+  border-color: rgba(232, 184, 106, .34) !important;
+  background-image: linear-gradient(180deg, rgba(10, 35, 36, .88), rgba(5, 10, 13, .93));
+}
+html:not([data-lab-skin="light"])[data-lab-group="christmas"] .pl-shell .pl-mode-dock { border-top-color: rgba(232, 184, 106, .32) !important; }
+html:not([data-lab-skin="light"])[data-lab-group="christmas"] .pl-shell .pl-mode-dock .pl-xmas-modes button.is-active {
+  background: linear-gradient(135deg, #105942, #123d35) !important;
+  border-color: #e8b86a !important;
+  color: #fff0cf !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 241, 238, .10), 0 0 16px rgba(232, 184, 106, .14);
+}
+html:not([data-lab-skin="light"])[data-lab-group="christmas"] .pl-shell .pl-mode-dock .pl-xmas-modes button.is-active b { color: #ffe5ad !important; }
+html:not([data-lab-skin="light"])[data-lab-group="christmas"] .pl-sub-btn.is-active {
+  border-color: rgba(232, 184, 106, .62);
+  background: rgba(16, 89, 66, .34);
+  color: #ffe5ad;
+}
+#pl-hud .pl-gesture-preview .pl-gf-meta { color: #e5efea; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-lab-group="christmas"] #christmas-sky { animation: none; opacity: .88; }
+}
+
+/* ==========================================================================
+   v8.13 — Christmas Limited: one-timeline title + postcard drawer + horizon
+   ========================================================================== */
+@font-face {
+  font-family: "HJ Christmas Script";
+  src: url("../assets/fonts/christmas-display.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* The opening sky is controlled by engine.christmasTimeline(), not keyframes. */
+html[data-lab-group="christmas"] #christmas-sky {
+  display: block;
+  animation: none;
+  opacity: 0;
+  transition: opacity .08s linear;
+  will-change: opacity;
+}
+html[data-lab-skin="light"][data-lab-group="christmas"] #christmas-sky {
+  display: block;
+  animation: none;
+}
+#christmas-landscape {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(190px, 39vh, 440px);
+  z-index: 1;
+  pointer-events: none;
+  filter: saturate(.9) brightness(.92);
+}
+#christmas-landscape svg { display: block; width: 100%; height: 100%; }
+
+/* Decorative script sits in the quiet air above the crown; never a control. */
+.pl-christmas-story {
+  position: fixed;
+  top: clamp(72px, 9.2vh, 104px);
+  left: 50%;
+  z-index: 30;
+  display: none;
+  width: min(520px, 44vw);
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+  color: #f6f0dd;
+  transform: translateX(-50%);
+  -webkit-font-smoothing: antialiased;
+}
+html[data-lab-group="christmas"] .pl-christmas-story { display: flex; }
+.pl-christmas-kicker {
+  color: #cfe5d4;
+  font: 700 8px/1.45 var(--mono, Consolas, monospace);
+  letter-spacing: .22em;
+  opacity: calc(.16 + .84 * var(--xmas-reveal, 0));
+}
+.pl-christmas-merry {
+  display: block;
+  color: #fff4dc;
+  font-family: "HJ Christmas Script", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-size: clamp(40px, 5.2vw, 78px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: 0;
+  white-space: nowrap;
+  opacity: var(--xmas-title, 0);
+  transform: translateY(calc((1 - var(--xmas-title, 0)) * 14px)) rotate(-2deg);
+  text-shadow: 0 2px 18px rgba(2, 10, 16, .6), 0 0 44px rgba(240, 190, 108, .20);
+  will-change: opacity, transform;
+}
+.pl-christmas-sub {
+  color: #b9cec6;
+  font: 400 9px/1.7 var(--mono, Consolas, monospace);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  opacity: calc(var(--xmas-title, 0) * .86);
+}
+.pl-christmas-phase {
+  min-height: 25px;
+  margin-top: 6px;
+  padding: 5px 11px;
+  border: 1px solid rgba(232, 184, 106, .34);
+  border-radius: 2px;
+  color: #f6e1b6;
+  background: rgba(5, 18, 23, .58);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 219, .05);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  font: 600 9px/1.45 var(--mono, Consolas, monospace);
+  letter-spacing: .08em;
+  white-space: nowrap;
+  opacity: calc(.35 + .65 * var(--xmas-reveal, 0));
+}
+.pl-christmas-story.is-ready .pl-christmas-phase {
+  color: #d5ff73;
+  border-color: rgba(201, 255, 79, .30);
+  box-shadow: inset 0 0 12px rgba(201, 255, 79, .05);
+}
+
+/* Soft timeline-driven warm echo on live panels (never changes layout). */
+html[data-lab-group="christmas"] .pl-shell #pl-hud.pl-hud {
+  box-shadow: 0 18px 46px rgba(0, 0, 0, .28), inset 0 0 0 1px rgba(232, 184, 106, calc(.03 + .08 * var(--xmas-theme, 0)));
+}
+
+/* Postcard / gift-tag drawer: paper warmth, perforation and postmark. */
+.pl-xmas-board {
+  border-color: rgba(232, 184, 106, .46);
+  border-radius: 7px 3px 7px 3px;
+  background:
+    radial-gradient(120% 62% at 100% 0%, rgba(232, 184, 106, .15), transparent 58%),
+    linear-gradient(155deg, rgba(18, 35, 33, .975), rgba(7, 16, 19, .985));
+  box-shadow: 0 30px 78px rgba(0, 0, 0, .58), inset 0 1px 0 rgba(255, 235, 200, .12), inset 0 0 44px rgba(232, 184, 106, .035);
+}
+.pl-xmas-board::before {
+  content: "DEC\A 25";
+  white-space: pre;
+  position: absolute;
+  top: 19px;
+  right: 58px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgba(232, 184, 106, .50);
+  border-radius: 50%;
+  color: rgba(244, 208, 146, .82);
+  background: transparent;
+  font: 700 7px/1.25 var(--mono, Consolas, monospace);
+  letter-spacing: .12em;
+  text-align: center;
+  transform: rotate(8deg);
+  pointer-events: none;
+}
+.pl-xmas-board-head { padding-right: 44px; }
+.pl-xmas-board-kicker { color: #eac07e; }
+.pl-xmas-board-title { color: #fff2d8; font-weight: 500; letter-spacing: -.015em; }
+.pl-xmas-board-note { color: #a9b5a9; font-style: italic; }
+.pl-xmas-field { color: #d8c8ab; }
+.pl-xmas-input {
+  border-color: rgba(232, 184, 106, .26);
+  border-radius: 3px;
+  background: rgba(255, 241, 213, .055);
+  color: #fff5e6;
+}
+.pl-xmas-input::placeholder { color: #8b8e82; }
+.pl-xmas-input:focus { border-color: #eac07e; box-shadow: 0 0 0 2px rgba(232, 184, 106, .14); }
+.pl-xmas-wish-count { color: #b6b5a0; }
+.pl-xmas-submit {
+  border-color: #eac07e;
+  border-radius: 3px;
+  color: #1d1709;
+  background: linear-gradient(135deg, #f7dba2, #e2b267);
+  box-shadow: 0 5px 18px rgba(232, 176, 96, .18);
+}
+.pl-xmas-submit:hover,
+.pl-xmas-submit:focus-visible { background: linear-gradient(135deg, #ffe9bd, #efc27b); }
+.pl-xmas-wish-list { gap: 9px; }
+.pl-xmas-wish {
+  position: relative;
+  padding: 12px 14px 11px 19px;
+  border: 1px solid rgba(232, 184, 106, .23);
+  border-left: 2px solid #e8b86a;
+  border-radius: 3px 9px 9px 3px;
+  background:
+    linear-gradient(135deg, rgba(244, 220, 174, .115), rgba(244, 220, 174, .035));
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 244, 219, .07);
+}
+.pl-xmas-wish::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 15px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #09181b;
+  box-shadow: inset 0 0 0 1px rgba(232, 184, 106, .42);
+}
+.pl-xmas-wish-nick { color: #eac07e; }
+.pl-xmas-wish-text { color: #f0eadf; font-family: "Palatino Linotype", Georgia, "Noto Serif SC", serif; font-size: 12.5px; }
+.pl-xmas-blessing {
+  border-color: rgba(232, 184, 106, .62);
+  border-radius: 7px 3px 7px 3px;
+  background:
+    radial-gradient(120% 130% at 50% 0%, rgba(232, 184, 106, .19), transparent 56%),
+    linear-gradient(180deg, rgba(15, 29, 29, .98), rgba(5, 14, 18, .99));
+  box-shadow: 0 28px 86px rgba(0, 0, 0, .62), inset 0 0 38px rgba(232, 184, 106, .055);
+}
+.pl-xmas-blessing-kicker { color: #eac07e; }
+.pl-xmas-blessing-note { color: #aab5aa; }
+html[data-lab-skin="light"] .pl-xmas-board {
+  border-color: rgba(128, 87, 28, .44);
+  background:
+    radial-gradient(120% 62% at 100% 0%, rgba(196, 146, 64, .15), transparent 58%),
+    linear-gradient(160deg, rgba(255, 250, 237, .99), rgba(245, 235, 213, .99));
+  box-shadow: 0 26px 70px rgba(35, 25, 9, .20), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+html[data-lab-skin="light"] .pl-xmas-board::before { color: rgba(135, 90, 27, .8); border-color: rgba(135, 90, 27, .5); background: transparent; }
+html[data-lab-skin="light"] .pl-xmas-board-kicker,
+html[data-lab-skin="light"] .pl-xmas-wish-nick { color: #845710; }
+html[data-lab-skin="light"] .pl-xmas-board-title { color: #261d0f; }
+html[data-lab-skin="light"] .pl-xmas-board-note,
+html[data-lab-skin="light"] .pl-xmas-field,
+html[data-lab-skin="light"] .pl-xmas-wish-count { color: #665944; }
+html[data-lab-skin="light"] .pl-xmas-input { color: #241c11; background: rgba(255, 253, 247, .85); border-color: rgba(128, 87, 28, .3); color-scheme: light; }
+html[data-lab-skin="light"] .pl-xmas-wish { border-color: rgba(128, 87, 28, .22); border-left-color: #a06717; background: linear-gradient(135deg, rgba(255, 250, 233, .85), rgba(247, 235, 211, .56)); }
+html[data-lab-skin="light"] .pl-xmas-wish::before { background: #f5ecd9; box-shadow: inset 0 0 0 1px rgba(128, 87, 28, .4); }
+html[data-lab-skin="light"] .pl-xmas-wish-text { color: #2b2419; }
+html[data-lab-skin="light"] .pl-xmas-submit { color: #261b09; background: linear-gradient(135deg, #f3d18f, #d9a85e); border-color: #94651d; }
+
+@media (max-width: 760px) {
+  .pl-christmas-story { top: calc(var(--site-nav-h, 58px) + 7px); width: min(92vw, 430px); }
+  .pl-christmas-merry { font-size: clamp(30px, 9.4vw, 43px); }
+  .pl-christmas-sub { display: none; }
+  .pl-christmas-phase { margin-top: 3px; padding: 4px 8px; font-size: 8px; }
+  #christmas-landscape { height: 29vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-lab-group="christmas"] #christmas-sky { transition: none; }
+  .pl-christmas-merry { transform: none; }
+}

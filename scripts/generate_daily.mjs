@@ -1521,6 +1521,108 @@ function checked(html, where) {
   return html;
 }
 
+/* ---------------------------- 统一站点导航注入（v8813） ----------------------------
+ * 每日海报是自包含 HTML（内联 CSS/图片）。为让新产出的 archive/poster_*.html 与
+ * products/YYYY-MM-DD/poster*.html 也带上与根页面一致的全站导航，这里在写盘前把
+ * 导航标记与内联样式注入页面：不依赖外部脚本/样式/字体，不影响既有海报画面。
+ * 仅注入本次新生成的内容；历史海报保持原样。archive/ 激活「归档」，products/ 激活「今日海报」。
+ * ------------------------------------------------------------------------------- */
+const POSTER_NAV_CSS = `<style data-hj-poster-nav="8813">
+:root{--pnav-h:60px}
+body.has-site-nav{padding-top:var(--pnav-h)!important}
+.site-nav{position:fixed;inset:0 0 auto 0;z-index:2147483000;height:var(--pnav-h);display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 clamp(14px,3vw,44px);background:rgba(4,7,10,.94);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid rgba(232,255,220,.14);box-shadow:0 8px 26px rgba(0,0,0,.22);color:#f4f8f9;font-family:"JetBrains Mono","SF Mono",Consolas,"Liberation Mono",monospace;letter-spacing:.16em;text-transform:uppercase;line-height:normal;text-align:left;-webkit-font-smoothing:antialiased}
+.site-nav *{box-sizing:border-box}
+.site-nav::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,#c9ff4f,transparent);opacity:.28;pointer-events:none}
+.site-nav a{text-decoration:none}
+.site-nav__brand{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;min-width:0;color:#f4f8f9;font-family:inherit;font-size:15px;font-weight:700;letter-spacing:.06em;line-height:1.5;white-space:nowrap}
+.site-nav__mark{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 auto;border:1px solid rgba(201,255,79,.6);border-radius:2px;color:#c9ff4f;background:rgba(201,255,79,.07);box-shadow:0 0 18px rgba(201,255,79,.10)}
+.site-nav__mark svg{display:block;width:17px;height:17px}
+.site-nav__brand-txt{color:#f4f8f9;font-size:15px;font-weight:700;letter-spacing:.06em;line-height:1.5}
+.site-nav__brand-txt span{color:#c9ff4f}
+.site-nav__brand-sub{margin-left:4px;color:#8fa1a8;font-size:7px;font-weight:400;letter-spacing:.18em;line-height:1.5}
+.site-nav__links{display:flex;align-items:stretch;gap:0;min-width:0;margin-left:clamp(8px,2.4vw,32px)}
+.site-nav__link{position:relative;display:inline-flex;align-items:center;height:var(--pnav-h);padding:0 13px;color:#b8c5ca;font-family:inherit;font-size:10px;font-weight:500;line-height:1.5;letter-spacing:.11em;text-decoration:none;text-transform:none;white-space:nowrap;border-bottom:2px solid transparent}
+.site-nav__link:visited{color:#b8c5ca}
+.site-nav__link:hover,.site-nav__link:focus-visible{color:#c9ff4f;background:rgba(201,255,79,.06);outline:none}
+.site-nav__link.is-active,.site-nav__link.is-active:visited{color:#c9ff4f;background:rgba(201,255,79,.06);border-bottom-color:#c9ff4f}
+.site-nav__new{display:inline-flex;align-items:center;justify-content:center;margin-right:5px;padding:1px 4px;border:1px solid #c9ff4f;border-radius:2px;color:#c9ff4f;background:rgba(201,255,79,.07);font-size:7px;font-weight:700;line-height:1.5;letter-spacing:.08em;text-transform:uppercase}
+@media(max-width:960px){
+.site-nav{gap:10px}
+.site-nav__brand-sub{display:none}
+.site-nav__links{margin-left:10px}
+.site-nav__link{padding:0 9px;font-size:9.5px;letter-spacing:.08em}
+}
+@media(max-width:720px){
+:root{--pnav-h:56px}
+.site-nav{gap:8px;padding:0 clamp(12px,3vw,22px)}
+.site-nav__brand{gap:8px}
+.site-nav__mark{width:26px;height:26px}
+.site-nav__mark svg{width:15px;height:15px}
+.site-nav__brand-txt{font-size:13px}
+.site-nav__links{margin-left:4px}
+.site-nav__link{padding:0 7px;font-size:9px;letter-spacing:.05em}
+.site-nav__new{margin-right:4px;padding:1px 3px;font-size:6.5px;letter-spacing:.06em}
+}
+@media(max-width:560px){
+.site-nav{gap:6px;padding:0 12px}
+.site-nav__brand{gap:0}
+.site-nav__brand-txt,.site-nav__brand-sub{display:none}
+.site-nav__mark{width:24px;height:24px}
+.site-nav__mark svg{width:14px;height:14px}
+.site-nav__links{flex:1 1 auto;justify-content:space-between;margin-left:2px}
+.site-nav__link{padding:0 4px;font-size:9px;letter-spacing:.02em}
+.site-nav__new{margin-right:3px;padding:1px 3px;font-size:6.5px;letter-spacing:.04em}
+}
+@media(max-width:380px){
+.site-nav__mark{width:22px;height:22px}
+.site-nav__link{padding:0 3px;font-size:8.5px}
+.site-nav__new{font-size:6px;padding:1px 2px;margin-right:2px}
+}
+@media print{.site-nav{display:none!important}body.has-site-nav{padding-top:0!important}}
+</style>`;
+
+function posterNavHTML(kind, dateStr) {
+  const isProduct = kind === 'product';
+  const up = isProduct ? '../../' : '../';
+  const activeKey = isProduct ? 'today' : 'archive';
+  const todayHref = isProduct ? 'poster.html' : `../products/${dateStr}/poster.html`;
+  const brandMark = '<span class="site-nav__mark" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M12 7H18V20H30V7H36V31L26 41H21V35H24L30 29V26H18V41H12Z" fill="currentColor"/></svg></span>';
+  const items = [
+    ['lab', 'particle-lab.html', '粒子实验室'],
+    ['projects', 'projects.html', '作品集'],
+    ['archive', 'archive.html', '归档'],
+    ['resources', 'resources.html', '工作室'],
+  ];
+  let h = '<nav class="site-nav" data-site-nav aria-label="全站导航 / Site navigation">'
+    + `<a class="site-nav__brand" href="${up}index.html" aria-label="HJ.FORM 首页 / Home" translate="no">${brandMark}<span class="site-nav__brand-txt">HJ<span>.</span>FORM</span><span class="site-nav__brand-sub">COMPUTATIONAL ART</span></a>`
+    + '<div class="site-nav__links">';
+  for (const [key, file, label] of items) {
+    const on = key === activeKey;
+    h += `<a class="site-nav__link${on ? ' is-active' : ''}" data-nav="${key}" href="${up}${file}"${on ? ' aria-current="page"' : ''}><span class="site-nav__en">${label}</span></a>`;
+  }
+  const todayOn = activeKey === 'today';
+  h += `<a class="site-nav__link site-nav__link--today${todayOn ? ' is-active' : ''}" data-nav="today" href="${todayHref}"${todayOn ? ' aria-current="page"' : ''}><span class="site-nav__new" aria-hidden="true">NEW</span><span class="site-nav__en">今日海报</span></a>`;
+  return h + '</div></nav>';
+}
+
+function injectPosterNav(html, kind, dateStr) {
+  const src = String(html || '');
+  if (src.includes('data-site-nav')) return src;
+  if (!/<\/head\s*>/i.test(src) || !/<body(?:\s[^>]*)?>/i.test(src)) {
+    throw new Error(`[NAV-INJECT] ${kind}/${dateStr} 海报缺少 </head> 或 <body>，无法注入统一导航`);
+  }
+  const nav = posterNavHTML(kind, dateStr);
+  let out = src.replace(/<\/head\s*>/i, (m) => `${POSTER_NAV_CSS}\n${m}`);
+  out = out.replace(/<body([^>]*)>/i, (m, attrs) => {
+    const cls = /\bclass\s*=\s*(["'])([^"']*)\1/i.exec(attrs);
+    let nextAttrs = attrs;
+    if (cls) nextAttrs = attrs.replace(cls[0], `class="${cls[2]} has-site-nav"`);
+    else nextAttrs = `${attrs} class="has-site-nav"`;
+    return `<body${nextAttrs}>\n${nav}`;
+  });
+  return out;
+}
+
 /* ---------------------------- 图库与产物 ---------------------------- */
 
 function catOf(mod) {
@@ -2040,7 +2142,7 @@ async function main() {
 
     mkdirSync(ARCDIR, { recursive: true });
     try {
-      writeFileSync(join(ARCDIR, file), checked(chosen.html, file), { encoding: 'utf8', flag: 'wx' });
+      writeFileSync(join(ARCDIR, file), checked(injectPosterNav(chosen.html, 'archive', dateStr), file), { encoding: 'utf8', flag: 'wx' });
     } catch (err) {
       if (err && err.code === 'EEXIST') {
         skipped.push({ file, slot: plan.slot, reason: '排他创建发现同名档案 — 跳过，不覆盖旧作' });
@@ -2124,7 +2226,7 @@ async function main() {
     if (!existsSync(join(pdir, pfile))) {
       mkdirSync(pdir, { recursive: true });
       try {
-        writeFileSync(join(pdir, pfile), checked(chosen.html, pfile), { encoding: 'utf8', flag: 'wx' });
+        writeFileSync(join(pdir, pfile), checked(injectPosterNav(chosen.html, 'product', dateStr), pfile), { encoding: 'utf8', flag: 'wx' });
       } catch (err) {
         if (!(err && err.code === 'EEXIST')) throw err;
       }

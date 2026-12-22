@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas tree field sampler (v=8809).
+/* HJ.FORM — Christmas tree field sampler (v=8813).
    Astral-noel inspired layered sampling, still deterministic pure CPU:
    drooping tiered boughs, winding ribbons, ornament clusters on the shared
    raycast anchors, a five-arm crown star and the original gift boxes.
@@ -19,14 +19,14 @@ const TREE_H = 4.08;
 const RADIUS = 1.34;
 const STAR_Y = 4.96;
 
-/* Canopy, snow, halo, garlands, gifts, low mist, aurora motes, ornaments,
-   trunk, then the rest is crown star. The total is always exactly n points. */
+/* Canopy, halo, garlands, gifts, aurora motes, ornaments, trunk, crown.
+   v8810 removes local snowfall and low mist: the tree itself must read. */
 const RECIPES = [
-  { tree: 0.690, snow: 0.070, halo: 0.032, lights: 0.064, gift: 0.035, mist: 0.035, aurora: 0, ornaments: 0.030, trunk: 0.026, star: 0.018 },
-  { tree: 0.700, snow: 0.075, halo: 0.030, lights: 0.058, gift: 0.034, mist: 0.030, aurora: 0, ornaments: 0.028, trunk: 0.029, star: 0.016 },
-  { tree: 0.670, snow: 0.065, halo: 0.032, lights: 0.090, gift: 0.035, mist: 0.032, aurora: 0, ornaments: 0.031, trunk: 0.027, star: 0.018 },
-  { tree: 0.620, snow: 0.060, halo: 0.033, lights: 0.060, gift: 0.108, mist: 0.030, aurora: 0, ornaments: 0.043, trunk: 0.029, star: 0.017 },
-  { tree: 0.580, snow: 0.102, halo: 0.030, lights: 0.056, gift: 0.035, mist: 0.035, aurora: 0.088, ornaments: 0.030, trunk: 0.027, star: 0.017 },
+  { tree: 0.780, snow: 0, halo: 0.025, lights: 0.075, gift: 0.040, mist: 0, aurora: 0, ornaments: 0.035, trunk: 0.026, star: 0.019 },
+  { tree: 0.795, snow: 0, halo: 0.022, lights: 0.070, gift: 0.038, mist: 0, aurora: 0, ornaments: 0.030, trunk: 0.028, star: 0.017 },
+  { tree: 0.750, snow: 0, halo: 0.025, lights: 0.105, gift: 0.040, mist: 0, aurora: 0, ornaments: 0.035, trunk: 0.027, star: 0.018 },
+  { tree: 0.697, snow: 0, halo: 0.025, lights: 0.070, gift: 0.115, mist: 0, aurora: 0, ornaments: 0.048, trunk: 0.028, star: 0.017 },
+  { tree: 0.695, snow: 0, halo: 0.022, lights: 0.075, gift: 0.036, mist: 0, aurora: 0.090, ornaments: 0.035, trunk: 0.027, star: 0.020 },
 ];
 
 const GIFTS = [
@@ -149,7 +149,7 @@ export function sampleChristmasParticles(count, modeValue = 0) {
 
     /* ---- Layered Astral-style boughs: whorled tiers, drooping tips ------- */
     if (i < treeEnd) {
-      const spiralMode = mode === 0 && rng() < 0.42;
+      const spiralMode = mode === 0 && rng() < 0.34;
       let t;
       let angle;
       let radialFrac;
@@ -185,8 +185,8 @@ export function sampleChristmasParticles(count, modeValue = 0) {
         write(i, Math.cos(ribbonAngle) * ribbonRad, BASE_Y + t * TREE_H + 0.015, Math.sin(ribbonAngle) * ribbonRad,
           1, seed, 0.72 + rng() * 0.40);
       } else {
-        const highFrost = mode === 4 && seed < 0.48;
-        const frost = highFrost || (radialFrac > 0.72 && seed < 0.25) || seed < 0.035;
+        const highFrost = mode === 4 && seed < 0.22;
+        const frost = highFrost || (radialFrac > 0.78 && seed < 0.14) || seed < 0.018;
         const kind = frost ? 9 : 0;
         write(i, Math.cos(angle) * rad, y, Math.sin(angle) * rad,
           kind, seed, (frost ? 0.66 : 0.50) + rng() * (mode === 4 ? 0.34 : 0.46));
@@ -289,10 +289,11 @@ export function sampleChristmasParticles(count, modeValue = 0) {
 
     /* ---- Five-arm crown star with dense warm core ------------------------- */
     if (i < starStart) {
-      const arm = Math.floor(rng() * 5);
+      const arm = Math.floor(rng() * 8);
       const core = rng() < 0.34;
-      const rad = core ? Math.pow(rng(), 1.3) * 0.17 : Math.pow(rng(), 1.42) * 0.45;
-      const angle = arm * (TAU / 5) + Math.PI / 2 + (rng() - 0.5) * 0.11;
+      const ray = (arm % 2 === 0) ? 0.46 : 0.28;
+      const rad = core ? Math.pow(rng(), 1.3) * 0.16 : Math.pow(rng(), 1.42) * ray;
+      const angle = arm * (TAU / 8) + Math.PI / 2 + (rng() - 0.5) * 0.085;
       write(i, Math.cos(angle) * rad + (rng() - 0.5) * 0.022, STAR_Y + Math.sin(angle) * rad, (rng() - 0.5) * 0.070,
         4, seed, (core ? 1.65 : 1.88) + rng() * 0.95);
       continue;

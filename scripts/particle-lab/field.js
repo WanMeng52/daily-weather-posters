@@ -376,8 +376,8 @@ export function buildParticleData(count, seed) {
 
 export const PARTICLE_TIERS = Object.freeze([
   Object.freeze({ count: 30000, label: '30K', role: 'mobile' }),
+  Object.freeze({ count: 48000, label: '48K', role: 'balanced' }),
   Object.freeze({ count: 80000, label: '80K', role: 'standard' }),
-  Object.freeze({ count: 150000, label: '150K', role: 'high' })
 ]);
 
 export function pickInitialCount(opts) {
@@ -389,7 +389,7 @@ export function createQualityState(count, opts) {
   const o = opts || {};
   return {
     count: Math.max(1, Math.floor(count)),
-    maxDpr: o.mobile ? 1.75 : 2,
+    maxDpr: o.mobile ? 1.25 : 1.5,
     dprScale: 1,
     activeFraction: 1,
     ema: 16.7,

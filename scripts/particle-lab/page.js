@@ -6,22 +6,22 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8809';
-import { EarthIntro } from './earth-transition.js?v=8500';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8813';
+import { EarthIntro } from './earth-transition.js?v=8813';
 import {
   GestureFeedback,
   nextGestureView,
   normalizeGestureView,
   resolveGestureAction,
   viewLabel
-} from './gesture-feedback.js?v=8700';
+} from './gesture-feedback.js?v=8813';
 import {
   normalizeWeather,
   wxOf,
   qualityLabel
-} from './field.js?v=8300';
-import { localVoice, researchButton } from './scene-source.js?v=8310';
-import { mountFreshCanvas } from './canvas-lifecycle.js?v=8300';
+} from './field.js?v=8813';
+import { localVoice, researchButton } from './scene-source.js?v=8813';
+import { mountFreshCanvas } from './canvas-lifecycle.js?v=8813';
 import {
   DEFAULT_MODEL_ID,
   modelFor,
@@ -31,8 +31,9 @@ import {
   nextTopModelId,
   nextGroupModelId,
   resolveModelId
-} from './model-registry.js?v=8809';
-import { parseSpatialVoiceCommand } from './voice-commands.js?v=1200';
+} from './model-registry.js?v=8813';
+import { parseSpatialVoiceCommand } from './voice-commands.js?v=8813';
+import { createChristmasSky } from './christmas-sky.js?v=8813';
 
 const $ = (id) => document.getElementById(id);
 let reduceMotion = window.matchMedia
@@ -192,6 +193,7 @@ const app = {
   gestureLoading: null,
   gestureToken: 0,
   gestureBusy: false,
+  gestureResumePending: false,
   gestureUiRaf: 0,
   feedback: null,
   gestureUiLabel: '',
@@ -288,9 +290,10 @@ function onCityChange(event) {
 function applyModeCopy(mode) {
   const copy = mode === 'pavilion' && PAVILION_VARIANT === 'timber' ? TIMBER_COPY : (MODE_COPY[mode] || MODE_COPY.terrain);
   if (mode !== 'urban') app.urbanPanelOpen = false;
+  const sameModeModel = app.model && modelFor(app.model)?.mode === mode ? app.model : null;
   app.model = mode === 'atmosphere'
     ? modelIdForMode('atmosphere', app.form)
-    : modelIdForMode(mode, app.form);
+    : (sameModeModel || modelIdForMode(mode, app.form));
   const group = modelGroup(app.model);
   document.title = copy.docTitle;
   setText('eyebrow-a', copy.eyebrow[0]);
@@ -331,7 +334,9 @@ function renderForms() {
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
   for (const el of document.querySelectorAll('[data-subgroup]')) {
-    el.hidden = el.dataset.subgroup !== group.id;
+    /* V8810: sibling forms are reached by morph gestures/keys, not a button row. */
+    el.hidden = true;
+    el.setAttribute('aria-hidden', 'true');
   }
   if (group.id === 'fluid' && app.form !== 'legacy') {
     setText('lede', english() ? 'Weather bends a spiral ribbon into a liquid shell. Hold to scatter, release to gather.'
@@ -356,6 +361,7 @@ function renderChristmasHud() {
   }
   const engine = app.engine;
   const snap = engine && typeof engine.christmasSnapshot === 'function' ? engine.christmasSnapshot() : null;
+  if (snap) app.autoTour = !!snap.auto;
   const treeButtons = document.querySelectorAll('[data-tree-mode]');
   for (let i = 0; i < treeButtons.length; i += 1) {
     const btn = treeButtons[i];
@@ -487,8 +493,8 @@ function ensureChristmasSocialUi() {
     board.setAttribute('aria-labelledby', 'christmas-board-title');
     const head = xmasNode('div', 'pl-xmas-board-head');
     const titles = xmasNode('div', 'pl-xmas-board-titles');
-    titles.appendChild(xmasNode('span', 'pl-xmas-board-kicker', 'WISHES / 许愿墙'));
-    const title = xmasNode('h2', 'pl-xmas-board-title', '挂一个愿望在树上');
+    titles.appendChild(xmasNode('span', 'pl-xmas-board-kicker', 'POSTCARDS / 冬日明信片'));
+    const title = xmasNode('h2', 'pl-xmas-board-title', '写一张圣诞明信片');
     title.id = 'christmas-board-title';
     titles.appendChild(title);
     const close = xmasNode('button', 'pl-xmas-icon-btn', '×');
@@ -497,7 +503,7 @@ function ensureChristmasSocialUi() {
     close.setAttribute('aria-label', '关闭留言板');
     head.append(titles, close);
     board.appendChild(head);
-    board.appendChild(xmasNode('p', 'pl-xmas-board-note', '本地预览留言 · 不会上传；后续再接入留言板后端。'));
+    board.appendChild(xmasNode('p', 'pl-xmas-board-note', '礼物签式本地预览 · 仅保存在这台设备，不会上传；已预留留言板后端接口。'));
     const form = xmasNode('form', 'pl-xmas-wish-form');
     form.id = 'christmas-wish-form';
     form.setAttribute('novalidate', '');
@@ -551,6 +557,25 @@ function ensureChristmasSocialUi() {
     close.setAttribute('aria-label', '关闭祝福卡片');
     blessing.appendChild(close);
     document.body.appendChild(blessing);
+  }
+  if (!$('christmas-story')) {
+    const story = xmasNode('div', 'pl-christmas-story');
+    story.id = 'christmas-story';
+    story.setAttribute('aria-label', 'Christmas Limited opening');
+    const kicker = xmasNode('span', 'pl-christmas-kicker', 'CHRISTMAS LIMITED · WINTER SOLSTICE');
+    kicker.setAttribute('aria-hidden', 'true');
+    const merry = xmasNode('span', 'pl-christmas-merry', 'Merry Christmas');
+    merry.id = 'christmas-merry';
+    merry.lang = 'en';
+    merry.setAttribute('aria-hidden', 'true');
+    const sub = xmasNode('span', 'pl-christmas-sub', 'A quiet promise, written in light.');
+    sub.setAttribute('aria-hidden', 'true');
+    const phase = xmasNode('span', 'pl-christmas-phase', '01 · 极光苏醒');
+    phase.id = 'christmas-phase';
+    phase.setAttribute('role', 'status');
+    phase.setAttribute('aria-live', 'polite');
+    story.append(kicker, merry, sub, phase);
+    document.body.appendChild(story);
   }
 }
 
@@ -640,6 +665,19 @@ function showChristmasBlessing(info) {
 
 function bindChristmasSocialUi() {
   ensureChristmasSocialUi();
+  /* Browsers only allow audible playback inside a user gesture. Unlock the
+     local sleigh bell once here; before that the opening is silent and the
+     synthesized ornament/gift chimes remain available after this same unlock. */
+  const unlockChristmasAudio = () => {
+    if (app.disposed || app.mode !== 'christmas' || !app.engine) return;
+    if (typeof app.engine.unlockChristmasAudio === 'function') app.engine.unlockChristmasAudio();
+  };
+  document.addEventListener('pointerdown', unlockChristmasAudio, {
+    capture: true, passive: true, signal: app.lifecycle.signal
+  });
+  document.addEventListener('keydown', unlockChristmasAudio, {
+    capture: true, signal: app.lifecycle.signal
+  });
   const introBtn = $('christmas-intro');
   if (introBtn) {
     introBtn.addEventListener('click', () => {
@@ -670,12 +708,21 @@ function bindChristmasSocialUi() {
   const BlessingClose = $('christmas-blessing-close');
   if (BlessingClose) BlessingClose.addEventListener('click', dismissChristmasBlessing, { signal: app.lifecycle.signal });
   const form = $('christmas-wish-form');
+  const nickInput = $('christmas-wish-nick');
+  const textInput = $('christmas-wish-text');
+  const updateWishCounter = () => {
+    const count = $('christmas-wish-count');
+    if (!count) return;
+    const nickLen = Array.from(String(nickInput && nickInput.value || '').trim()).slice(0, 20).length;
+    const textLen = Array.from(String(textInput && textInput.value || '').trim()).slice(0, 140).length;
+    count.textContent = '昵称 ' + nickLen + '/20 · 留言 ' + textLen + '/140';
+  };
+  nickInput?.addEventListener('input', updateWishCounter, { signal: app.lifecycle.signal });
+  textInput?.addEventListener('input', updateWishCounter, { signal: app.lifecycle.signal });
   if (form) {
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (app.disposed) return;
-      const nickInput = $('christmas-wish-nick');
-      const textInput = $('christmas-wish-text');
       const clean = (value) => String(value || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().normalize('NFC');
       const nick = Array.from(clean(nickInput && nickInput.value)).slice(0, 20).join('');
       const text = Array.from(clean(textInput && textInput.value)).slice(0, 140).join('');
@@ -687,6 +734,12 @@ function bindChristmasSocialUi() {
       const next = [{ nick, text }, ...christmasMessages()].slice(0, 12);
       app.xmasMessages = next;
       try { window.localStorage.setItem('hj-xmas-wishes-v1', JSON.stringify(next)); } catch (err) { /* preview only */ }
+      /* Optional host-owned backend adapter. Never ships a URL or a key and never
+         blocks the local preview when the adapter is absent or rejects. */
+      const wishApi = window.HJChristmasWishApi;
+      if (wishApi && typeof wishApi.publish === 'function') {
+        try { Promise.resolve(wishApi.publish({ nick, text })).catch(() => {}); } catch (err) { /* local preview stays usable */ }
+      }
       if (nickInput) nickInput.value = '';
       if (textInput) textInput.value = '';
       renderChristmasMessages('已挂上树 · ' + next.length + ' 条本地预览留言');
@@ -778,7 +831,7 @@ function syncTierButtons(count) {
 
 function tierText(count) {
   const n = Number(count) || 0;
-  const role = n >= 150000 ? '高画质' : n >= 80000 ? '标准' : '移动';
+  const role = n >= 80000 ? '标准' : n >= 48000 ? '均衡' : '移动';
   return countText(n) + ' · ' + role;
 }
 
@@ -855,6 +908,12 @@ function onStats(s) {
   setText('fps-mini', fmt(s.fps, 0));
   const canvas = $('field-canvas');
   if (canvas) setText('res', canvas.width + '×' + canvas.height);
+  if (app.mode === 'christmas' && app.engine && typeof app.engine.christmasSnapshot === 'function') {
+    const cs = app.engine.christmasSnapshot();
+    const state = $('christmas-state');
+    if (state) state.textContent = (cs.labelEn || 'TREE') + ' · ' + (cs.treeMode + 1) + '/5 · '
+      + (cs.morphing ? 'MORPH ' + Math.round(cs.morphProgress * 100) + '%' : 'STABLE');
+  }
   updateGestureDiag();
 }
 
@@ -1056,8 +1115,8 @@ async function loadLive(userInitiated) {
 function engineOptions(overrides) {
   return {
     reduced: reduceMotion,
-    /* Read the live DOM skin so the very first XMAS frame matches F5 boot. */
-    dayMode: currentSkinMode() === 'light',
+    /* XMAS owns a dark stage: never let the site's light cover leak into shader 0. */
+    dayMode: app.mode === 'christmas' ? false : currentSkinMode() === 'light',
     forceChristmasFallback: !!(overrides && overrides.forceChristmasFallback),
     form: app.form,
     mode: app.mode,
@@ -1089,6 +1148,12 @@ function engineOptions(overrides) {
     onTier: (t) => setText('tier-note', 'TIER · ' + tierText(t.count)),
     onDecompose: (info) => renderDecomposeUi(info),
     onTreeMode: () => onChristmasTreeMode(),
+    onRenderFrame: (dt) => renderChristmasSkyFrame(dt),
+    onAutoChristmasTree: (dir) => {
+      if (!app.switching && !xmasFxBusy && !app.introPlaying && app.mode === 'christmas') {
+        switchChristmasTreeFx(null, dir, 'auto');
+      }
+    },
     onIntro: () => renderChristmasHud(),
     onGift: (info) => showChristmasBlessing(info),
     onOrnament: (info) => {
@@ -1187,12 +1252,28 @@ function renderSceneUi() {
   }
 }
 
-function setScene(scene, opts) {
+async function setScene(scene, opts) {
   if (!app.engine || app.mode !== 'terrain' || app.introPlaying || app.switching) return false;
   if (typeof app.engine.command !== 'function') return false;
   if (!SCENE_ORDER.includes(scene)) return false;
-  const ok = app.engine.command('scene', { ...opts, scene });
+  /* v8.11 — EARTH ↔ TERRAIN is a model switch too: the old field spins out
+     into the nebula before the camera/scene command runs, then the new globe
+     or relief gathers back in. Reduced motion takes the short path. */
+  app.switching = true;
+  setTransitionPhase('out');
+  let ok = false;
+  try {
+    await playEngineFx(app.engine, 'out');
+    if (app.engine) ok = !!app.engine.command('scene', { ...opts, scene });
+  } catch (err) {
+    ok = false;
+  }
+  setTransitionPhase('in');
+  try { await playEngineFx(app.engine, 'in'); } catch (err) { /* best effort */ }
+  app.switching = false;
+  setTransitionPhase('idle');
   renderSceneUi();
+  if (ok && app.gestureResumePending) void resumeGestureOnce();
   return ok;
 }
 
@@ -1440,7 +1521,7 @@ function renderGestureUi(info) {
   if (btn) {
     const busy = !!info.busy;
     const voiceActive = !!(app.voice && (app.voice.active || app.voice.state.starting));
-    btn.disabled = !app.engine || busy || app.introPlaying || voiceActive;
+    btn.disabled = !app.engine || busy || app.introPlaying || voiceActive || app.switching;
     btn.setAttribute('aria-pressed', info.active ? 'true' : 'false');
     btn.textContent = voiceActive ? '语音聆听中' : info.active ? '关闭手势' : busy ? '启动中…' : '启用手势';
   }
@@ -1451,7 +1532,10 @@ function renderGestureUi(info) {
   if (en && btn) {
     btn.textContent = info.active ? 'Stop gestures' : 'Enable gestures';
   }
-  const view = normalizeGestureView(app.gestureView);
+  const askedView = normalizeGestureView(app.gestureView);
+  /* v8.12 — the preview never reveals the camera image. The stream is used
+     only for landmarks; this canvas draws points, links and status on black. */
+  const view = askedView === 'camera' ? 'particles' : askedView;
   if (preview) {
     preview.hidden = !(info.hasStream && view !== 'hidden');
     preview.setAttribute('data-view', view);
@@ -1462,9 +1546,9 @@ function renderGestureUi(info) {
   }
   if (toggle) {
     toggle.hidden = !info.hasStream;
-    toggle.textContent = '视图 · ' + (view === 'particles' ? '粒子' : view === 'camera' ? '实拍' : '隐藏');
+    toggle.textContent = '视图 · ' + (view === 'particles' ? '捕捉点' : '隐藏');
     toggle.setAttribute('aria-pressed', view !== 'hidden' ? 'true' : 'false');
-    toggle.title = '切换 ' + viewLabel(view) + '（粒子 / 实拍 / 隐藏）';
+    toggle.title = '切换捕捉点 / 隐藏（不显示摄像头实拍）';
   }
   if (explode) {
     const available = !!(app.engine && app.mode === 'pavilion');
@@ -1474,7 +1558,7 @@ function renderGestureUi(info) {
     explode.textContent = app.gestureExplode ? 'EXPLODE · 已开启' : 'EXPLODE · 解构模式';
     explode.title = '独立解构模式：仅双手拉开 / 合拢调整分解；关闭后恢复原有手势';
   }
-  setText('gesture-view-note', viewLabel(view));
+  setText('gesture-view-note', view === 'particles' ? '捕捉点视图' : viewLabel(view));
   if (!info.active || !info.hasStream) {
     setText('gesture-action', '等待识别');
     setText('gesture-hands', '0 手追踪');
@@ -1538,6 +1622,8 @@ function handleGestureLandmarksExpired() {
 }
 
 function handleGestureHands(hands, result) {
+  /* v8.11 — no burst / slide / model command while a nebula switch is out. */
+  if (app.switching) return;
   const feedback = ensureFeedback();
   const urbanEditing = app.mode === 'urban' && app.engine && app.engine.mode === 'urban';
   const vLabels = {
@@ -1549,6 +1635,21 @@ function handleGestureHands(hands, result) {
   const vMode = result && Object.prototype.hasOwnProperty.call(vLabels, result.mode) ? result.mode : '';
   const explodeMode = app.mode === 'pavilion' && app.gestureExplode === true;
   const christmasMode = app.mode === 'christmas' && app.engine && app.engine.mode === 'christmas';
+  const gestureSlide = result && !result.paused
+    ? (result.mode === 'sceneNext' || result.mode === 'vNext' || result.mode === 'modelNext' ? 1
+      : (result.mode === 'scenePrev' || result.mode === 'vPrev' || result.mode === 'modelPrev' ? -1 : 0))
+    : 0;
+  if (gestureSlide) {
+    if (app.gestureMorphLatch !== gestureSlide) {
+      app.gestureMorphLatch = gestureSlide;
+      const slideGroup = modelGroup(app.model);
+      if (christmasMode || (slideGroup.modelIds.length > 1 && app.mode !== 'terrain')) {
+        cycleGroupModel(gestureSlide, 'gesture');
+      }
+    }
+  } else {
+    app.gestureMorphLatch = 0;
+  }
   let resolved;
   if (christmasMode) {
     const r = result || {};
@@ -1649,7 +1750,7 @@ let gestureModulePromise = null;
 
 function loadGestureModule() {
   if (!gestureModulePromise) {
-    gestureModulePromise = import('./gesture-controller.js?v=8700').catch((err) => {
+    gestureModulePromise = import('./gesture-controller.js?v=8813').catch((err) => {
       gestureModulePromise = null;
       throw err;
     });
@@ -1702,6 +1803,7 @@ function ensureGesture() {
 }
 
 function disableGesture() {
+  app.gestureResumePending = false;
   if (app.gesture) app.gesture.disable();
   cancelGestureUiFrame();
   app.gestureVisualExpired = false;
@@ -1867,7 +1969,7 @@ let voiceModulePromise = null;
 
 function loadVoiceModule() {
   if (!voiceModulePromise) {
-    voiceModulePromise = import('./voice-controller.js?v=8300').catch((err) => {
+    voiceModulePromise = import('./voice-controller.js?v=8813').catch((err) => {
       voiceModulePromise = null;
       throw err;
     });
@@ -2433,6 +2535,7 @@ function createApi() {
 
 function setGestureView(view) {
   app.gestureView = normalizeGestureView(view);
+  if (app.gestureView === 'camera') app.gestureView = 'particles';
   if (app.feedback) app.feedback.setMode(app.gestureView);
   renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
   return app.gestureView;
@@ -2465,7 +2568,156 @@ function setDockOpen(open) {
     toggle.setAttribute('aria-label', on ? '收起底部控制栏' : '展开底部控制栏');
     toggle.classList.toggle('is-open', on);
   }
+  /* v8.11 — expanded FIELD CONTROLS always reveals the decompose/command
+     card so the user never has to hunt for a second toggle. */
+  const spatialBody = $('spatial-body');
+  if (spatialBody) spatialBody.hidden = !on;
+  const spatialToggle = $('spatial-toggle');
+  if (spatialToggle) {
+    spatialToggle.setAttribute('aria-expanded', on ? 'true' : 'false');
+    spatialToggle.textContent = on ? '收起' : '展开工具';
+  }
   if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
+  scheduleDockMetrics();
+}
+
+/* ------------------------------------------------- v8.11 switches + dock */
+const MODEL_SWITCH_FX = { out: 780, in: 980, reducedOut: 80, reducedIn: 110 };
+const AUTO_TOUR_MS = 30000;
+
+function transitionReduced() {
+  return !!reduceMotion || (typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+/* One phase attribute drives the nebula overlay, page-turn keyframes and the
+   interaction lock: idle → out → hold → in → idle. */
+function setTransitionPhase(phase) {
+  const p = phase === 'out' || phase === 'hold' || phase === 'in' ? phase : 'idle';
+  const root = document.documentElement;
+  if (root.getAttribute('data-model-transition') === p) return p;
+  root.setAttribute('data-model-transition', p);
+  const shell = document.querySelector('.pl-shell');
+  if (shell) {
+    shell.setAttribute('data-model-transition', p);
+    shell.setAttribute('aria-busy', p === 'idle' ? 'false' : 'true');
+  }
+  const overlay = $('model-transition');
+  if (overlay) overlay.setAttribute('data-phase', p);
+  return p;
+}
+
+function waitMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function playEngineFx(engine, mode) {
+  const reduced = transitionReduced();
+  const ms = mode === 'in'
+    ? (reduced ? MODEL_SWITCH_FX.reducedIn : MODEL_SWITCH_FX.in)
+    : (reduced ? MODEL_SWITCH_FX.reducedOut : MODEL_SWITCH_FX.out);
+  if (engine && typeof engine.playTransitionFx === 'function') {
+    try { await engine.playTransitionFx(mode, ms); return; } catch (err) { /* fall through */ }
+  }
+  if (!reduced) await waitMs(ms);
+}
+
+/* Real dock height (collapsed bar, expanded grid, XMAS panel, help disclosure,
+   voice consent or decomposition rows) drives the stage safe area. One rAF +
+   ResizeObserver, deduplicated on height so the engine is never resized per
+   frame. */
+let dockMetricRaf = 0;
+let dockMetricLast = -1;
+function syncDockMetricsNow() {
+  dockMetricRaf = 0;
+  if (app.disposed) return;
+  const dock = $('mode-dock');
+  if (!dock) return;
+  const h = Math.max(0, Math.round(dock.getBoundingClientRect().height));
+  document.documentElement.style.setProperty('--pl-dock-h', h + 'px');
+  const shell = document.querySelector('.pl-shell');
+  if (shell) shell.style.setProperty('--pl-dock-real-h', h + 'px');
+  if (h === dockMetricLast) return;
+  dockMetricLast = h;
+  /* engine._resize() reads #mode-dock's live rect and re-centres the model
+     above it through _stageSafe()/_applyStageView(). */
+  if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
+}
+function scheduleDockMetrics() {
+  if (app.disposed || dockMetricRaf) return;
+  dockMetricRaf = requestAnimationFrame(syncDockMetricsNow);
+}
+function initDockMetrics() {
+  const dock = $('mode-dock');
+  if (!dock) return;
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(scheduleDockMetrics);
+    ro.observe(dock);
+    app.lifecycle.signal.addEventListener('abort', () => { try { ro.disconnect(); } catch (err) { /* best effort */ } }, { once: true });
+  }
+  window.addEventListener('resize', scheduleDockMetrics, { signal: app.lifecycle.signal });
+  dock.addEventListener('transitionend', scheduleDockMetrics, { signal: app.lifecycle.signal });
+  app.lifecycle.signal.addEventListener('abort', () => {
+    if (dockMetricRaf) cancelAnimationFrame(dockMetricRaf);
+    dockMetricRaf = 0;
+    dockMetricLast = -1;
+  }, { once: true });
+  syncDockMetricsNow();
+}
+
+/* Gesture preview lifecycle across engine swaps and page visibility. The
+   camera stream is stopped while away and resumed at most once. */
+function rememberGestureForReturn() {
+  if (app.gesture && app.gesture.active && !app.disposed) app.gestureResumePending = true;
+}
+async function restoreGestureAfterSwitch(wasActive) {
+  if (!wasActive) return;
+  if (app.disposed || app.switching || app.introPlaying) return;
+  if (document.hidden) { app.gestureResumePending = true; return; }
+  if (!app.gesture) { app.gestureResumePending = true; void resumeGestureOnce(); return; }
+  if (app.gesture.active || app.gestureBusy) return;
+  app.gestureBusy = true;
+  try {
+    const ok = await app.gesture.enable();
+    if (ok && app.engine && app.gesture && app.gesture.active) {
+      if (typeof app.engine.setGestureActive === 'function') app.engine.setGestureActive(true);
+      if (document.documentElement.getAttribute('data-hud') !== 'on') setHudOpen(true);
+    }
+  } catch (err) {
+    if (window.console && console.warn) console.warn('[particle-lab] gesture restore skipped:', err && err.message ? err.message : err);
+  } finally {
+    app.gestureBusy = false;
+  }
+  if (!app.disposed) renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
+}
+function continueGestureAfterSwitch(wasActive) {
+  if (!wasActive) return;
+  if (document.hidden) { app.gestureResumePending = true; return; }
+  if (app.gesture && app.gesture.active) return;
+  void restoreGestureAfterSwitch(true);
+}
+async function resumeGestureOnce() {
+  if (!app.gestureResumePending || app.disposed || document.hidden) return;
+  if (app.switching || app.introPlaying || app.gestureBusy || !app.engine) return;
+  app.gestureResumePending = false;
+  app.gestureBusy = true;
+  try {
+    const controller = await ensureGesture();
+    if (!controller || app.disposed || document.hidden || app.switching || !app.engine) {
+      if (controller && !app.disposed && !document.hidden) app.gestureResumePending = true;
+      return;
+    }
+    const ok = await controller.enable();
+    if (ok && app.engine && app.gesture && app.gesture.active) {
+      if (typeof app.engine.setGestureActive === 'function') app.engine.setGestureActive(true);
+      if (document.documentElement.getAttribute('data-hud') !== 'on') setHudOpen(true);
+    }
+  } catch (err) {
+    /* Remain off; the user can explicitly enable again. */
+  } finally {
+    app.gestureBusy = false;
+    if (!app.disposed) renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
+  }
 }
 
 function setXmasImmersive(on) {
@@ -2493,8 +2745,9 @@ function currentSkinMode() {
   return 'dark';
 }
 
-function syncSkinMode() {
-  const mode = currentSkinMode();
+function syncSkinMode(forceDark) {
+  const darkStage = forceDark == null ? app.mode === 'christmas' : !!forceDark;
+  const mode = darkStage ? 'dark' : currentSkinMode();
   app.dayMode = mode === 'light';
   document.documentElement.setAttribute('data-lab-skin', mode);
   const glyph = $('lab-theme-glyph');
@@ -2614,6 +2867,158 @@ async function switchModel(value, updateUrl) {
   return switchMode(value, updateUrl);
 }
 
+let groupCycleLock = 0;
+let xmasFxBusy = false;
+/* v8.12 — tree variants use the engine's in-place vertex morph (aMorphTarget +
+   uMorph): old needles twist into the new silhouette. No overlay, no rebuild. */
+async function switchChristmasTreeFx(index, direction, source) {
+  if (!app.engine || app.mode !== 'christmas' || app.switching || app.introPlaying || xmasFxBusy) return false;
+  xmasFxBusy = true;
+  app.switching = true;
+  restartAutoTourClock();
+  setTransitionPhase('out');
+  renderChristmasHud();
+  let ok = false;
+  try {
+    if (typeof index === 'number') {
+      if (typeof app.engine.setTreeMode === 'function') ok = app.engine.setTreeMode(index) !== false;
+    } else if (typeof app.engine.cycleChristmasTree === 'function') {
+      ok = app.engine.cycleChristmasTree(direction < 0 ? -1 : 1) !== false;
+    }
+    if (ok && source) {
+      const state = $('christmas-state');
+      if (state) state.setAttribute('data-cycle-source', source);
+    }
+    renderChristmasHud();
+    if (ok) {
+      const reduced = transitionReduced();
+      const secs = Number(app.engine && app.engine.christmas && app.engine.christmas.morphDuration);
+      const settle = reduced ? MODEL_SWITCH_FX.reducedOut : Math.min(1800, Math.max(250, (Number.isFinite(secs) ? secs : 0.92) * 1000 + 60));
+      await waitMs(settle);
+    }
+  } catch (err) {
+    ok = false;
+  }
+  setTransitionPhase('in');
+  if (ok && !transitionReduced()) await waitMs(120);
+  app.switching = false;
+  setTransitionPhase('idle');
+  renderChristmasHud();
+  if (ok) renderSceneUi();
+  if (app.gestureResumePending) void resumeGestureOnce();
+  xmasFxBusy = false;
+  return ok;
+}
+async function switchChristmasThemeFx() {
+  if (!app.engine || app.mode !== 'christmas' || app.switching || app.introPlaying || xmasFxBusy) return false;
+  if (typeof app.engine.cycleChristmasTheme !== 'function') return false;
+  xmasFxBusy = true;
+  app.switching = true;
+  setTransitionPhase('out');
+  await playEngineFx(app.engine, 'out');
+  let ok = false;
+  try { ok = app.engine.cycleChristmasTheme(1) !== false; } catch (err) { ok = false; }
+  renderChristmasHud();
+  setTransitionPhase('in');
+  try { await playEngineFx(app.engine, 'in'); } catch (err) { /* best effort */ }
+  app.switching = false;
+  setTransitionPhase('idle');
+  renderChristmasHud();
+  xmasFxBusy = false;
+  return ok;
+}
+/* v8.12 — every manual source restarts the 30s patrol clock (and the XMAS
+   engine's own 30s clock). Auto itself also restarts it when it advances. */
+function restartAutoTourClock() {
+  if (app.autoTourTimer) {
+    clearInterval(app.autoTourTimer);
+    app.autoTourTimer = null;
+  }
+  if (app.disposed) return;
+  if (app.engine && app.engine.christmas) app.engine.christmas.autoAge = 0;
+  app.autoTourTimer = setInterval(() => {
+    if (!app.autoTour || app.disposed || document.hidden || app.switching || app.mode === 'christmas') return;
+    cycleGroupModel(1, 'auto');
+  }, AUTO_TOUR_MS);
+}
+
+/* v8.12 — the sky shares the engine's rAF and stops when the page is hidden.
+   It is created lazily only when the Christmas engine actually renders. */
+function renderChristmasSkyFrame(dt) {
+  if (app.mode !== 'christmas' || document.hidden || !app.engine) return;
+  renderChristmasStoryFrame();
+  if (!app.christmasSky) {
+    const canvas = document.getElementById('christmas-sky-gl');
+    if (canvas) app.christmasSky = createChristmasSky(canvas);
+  }
+  if (app.christmasSky) app.christmasSky.render(dt);
+}
+
+/* v8.13 — the DOM echo of the same `christmasTimeline()` clock that drives the
+   particle growth, gifts, ornaments, sky and WebGL aurora. No CSS keyframe
+   timeline runs the opening; this function only writes the eased values. */
+function renderChristmasStoryFrame() {
+  if (app.mode !== 'christmas' || !app.engine) return;
+  const tl = typeof app.engine.christmasTimeline === 'function' ? app.engine.christmasTimeline() : null;
+  const story = $('christmas-story');
+  const sky = $('christmas-sky');
+  if (sky && tl) sky.style.opacity = (Math.max(0, Math.min(1, tl.night || 0)) * 0.9).toFixed(3);
+  if (!story || !tl) return;
+  const title = Math.max(0, Math.min(1, tl.title || 0));
+  const theme = Math.max(0, Math.min(1, tl.theme || 0));
+  story.style.setProperty('--xmas-reveal', (Math.max(0, Math.min(1, tl.skyReveal || 0))).toFixed(3));
+  story.style.setProperty('--xmas-theme', theme.toFixed(3));
+  story.style.setProperty('--xmas-title', title.toFixed(3));
+  document.documentElement.style.setProperty('--xmas-theme', theme.toFixed(3));
+  story.classList.toggle('is-ready', !!tl.ready);
+  let phase = '06 · 圣诞树已点亮 · 可交互';
+  if (!tl.ready) {
+    if (tl.age < 0.45) phase = '01 · 极光苏醒';
+    else if (tl.age < 2.75) phase = '02 · 雪橇横越冬夜';
+    else if (tl.age < 3.82) phase = '03 · 星种坠落';
+    else if (tl.age < 6.45) phase = '04 · 粒子螺旋生长';
+    else if (tl.age < (tl.duration || 10.8) - 0.75) phase = '05 · 点亮树与星光';
+    else phase = '06 · 把愿望挂上树梢';
+  }
+  const phaseNode = $('christmas-phase');
+  if (phaseNode && phaseNode.textContent !== phase) phaseNode.textContent = phase;
+}
+
+/* One gesture/wheel/drag entry for every sibling form. XMAS and FLUID morph in
+   place; EARTH moves its camera; top-level groups stay separate. */
+function cycleGroupModel(direction = 1, source = 'input') {
+  if (!app.engine || app.switching || app.introPlaying) return false;
+  const now = performance.now();
+  if (now - groupCycleLock < 520) return false;
+  const group = modelGroup(app.model);
+  const dir = direction < 0 ? -1 : 1;
+  if (app.mode === 'christmas') {
+    if (typeof app.engine.cycleChristmasTree !== 'function') return false;
+    groupCycleLock = now;
+    void switchChristmasTreeFx(null, dir, source);
+    return true;
+  }
+  if (!group || group.modelIds.length < 2) return false;
+  groupCycleLock = now;
+  switchModel(nextGroupModelId(app.model, dir), true);
+  return true;
+}
+
+function toggleAutoTour() {
+  if (!app.engine || app.switching) return false;
+  if (app.mode === 'christmas' && typeof app.engine.toggleChristmasAuto === 'function') {
+    app.autoTour = !!app.engine.toggleChristmasAuto();
+    if (app.autoTour && app.engine.christmas) app.engine.christmas.autoAge = 0;
+    renderChristmasHud();
+    return app.autoTour;
+  }
+  app.autoTour = !app.autoTour;
+  if (app.autoTour) restartAutoTourClock();
+  const note = $('tier-note');
+  if (note) note.textContent = 'AUTO TOUR · ' + (app.autoTour ? 'ON' : 'OFF');
+  return app.autoTour;
+}
+
 /* Unified catalogue switch. Accepts a model id (or any legacy mode/form value),
    maps it through model-registry.js and either swaps the shared atmospheric
    shader form in place or rebuilds the single WebGL canvas for another pipeline. */
@@ -2623,9 +3028,10 @@ async function switchMode(value, updateUrl) {
   const wanted = resolveModelId(value);
   const target = wanted ? modelFor(wanted) : null;
   if (!app.engine || app.switching || !target) return false;
+  if (target.id !== app.model || target.mode !== app.mode) restartAutoTourClock();
   /* Re-sync before the swap so a theme change can never leave app.dayMode
      stale while a fresh XMAS renderer is being created. */
-  syncSkinMode();
+  syncSkinMode(target.mode === 'christmas');
   if (app.spatialPending) {
     clearSpatialPending(commandDefaultText());
     const commandInput = $('command-input');
@@ -2636,20 +3042,53 @@ async function switchMode(value, updateUrl) {
      them without disposing the renderer, rebuilding buffers or restarting video. */
   if (app.mode === 'atmosphere' && target.mode === 'atmosphere') {
     if (app.form === target.form) return true;
-    if (typeof app.engine.setAtmosForm !== 'function' || !app.engine.setAtmosForm(target.form)) return false;
-    app.form = target.form;
-    app.model = target.id;
-    applyModeCopy('atmosphere');
-    setModeButtons();
-    app.gestureZoomDirection = '';
-    if (app.gesture && app.gesture.active) {
-      app.gesture.pause();
-      app.gesture.resume();
-      renderGestureUi(app.gesture.getState());
+    /* v8.11 — HELIX / LIQUID / V4.9 etc. spin out as particle dust, swap the
+       shader form at the hidden mid-point, then gather back from the nebula. */
+    app.switching = true;
+    setTransitionPhase('out');
+    let ok = false;
+    try {
+      await playEngineFx(app.engine, 'out');
+      if (app.engine && typeof app.engine.setAtmosForm === 'function') {
+        ok = !!app.engine.setAtmosForm(target.form);
+      }
+      if (ok) {
+        app.form = target.form;
+        app.model = target.id;
+        applyModeCopy('atmosphere');
+        setModeButtons();
+        app.gestureZoomDirection = '';
+      }
+    } catch (err) {
+      ok = false;
     }
+    setTransitionPhase('in');
+    try { await playEngineFx(app.engine, 'in'); } catch (err) { /* best effort */ }
+    app.switching = false;
+    setTransitionPhase('idle');
+    if (ok) {
+      if (app.gesture && app.gesture.active) {
+        app.gesture.pause();
+        app.gesture.resume();
+        renderGestureUi(app.gesture.getState());
+      }
+      if (updateUrl) updateModelUrl(target);
+      renderSceneUi();
+      renderUrbanHud();
+    }
+    if (app.gestureResumePending) void resumeGestureOnce();
+    return ok;
+  }
+  /* Earth globe / terrain relief share one pipeline. Move the camera target in
+     place instead of tearing down the canvas or rebuilding its buffers. */
+  if (app.mode === 'terrain' && target.mode === 'terrain') {
+    if (target.id === app.model) return true;
+    const sceneOk = await setScene(target.id === 'earth' ? 'EARTH' : 'TERRAIN');
+    if (!sceneOk) return false;
+    app.model = target.id;
+    applyModeCopy('terrain');
+    setModeButtons();
     if (updateUrl) updateModelUrl(target);
-    renderSceneUi();
-    renderUrbanHud();
     return true;
   }
 
@@ -2658,6 +3097,7 @@ async function switchMode(value, updateUrl) {
     return true;
   }
   app.switching = true;
+  setTransitionPhase('out');
   disposeVoice();
   enableControls(false);
   if (app.intro) {
@@ -2667,12 +3107,11 @@ async function switchMode(value, updateUrl) {
   }
   app.introPlaying = false;
   setIntroUi(false, false);
-  /* Keep the camera/recognizer session alive across the engine swap. Pausing
-     suppresses commands while the old engine is disposed and the new one is
-     still initialising; the same session resumes against the new engine. */
+  /* v8.11 — leaving a mode stops the preview and the camera stream. The same
+     session is re-enabled at most once after the new model has gathered in. */
   const gestureWasActive = !!(app.gesture && app.gesture.active);
   if (gestureWasActive && app.gesture) {
-    app.gesture.pause();
+    disableGesture();
     app.gesturePausedByScene = false;
     app.gestureSceneLabel = '';
   }
@@ -2687,7 +3126,9 @@ async function switchMode(value, updateUrl) {
   try {
     /* Keep the old engine/canvas alive until the replacement is ready. The
        disposed engine's WebGL context is force-lost and can never be reused. */
+    await playEngineFx(old, 'out');
     if (typeof old.pause === 'function') old.pause();
+    setTransitionPhase('hold');
     const makeFresh = () => {
       const fresh = document.createElement('canvas');
       fresh.className = oldCanvas.className;
@@ -2696,7 +3137,7 @@ async function switchMode(value, updateUrl) {
       return fresh;
     };
     let fresh = makeFresh();
-    mount = mountFreshCanvas(oldCanvas, fresh);
+    mount = mountFreshCanvas(oldCanvas, fresh, { keepOldVisible: true });
     app.mode = target.mode;
     app.model = target.id;
     if (target.form) app.form = target.form;
@@ -2704,7 +3145,7 @@ async function switchMode(value, updateUrl) {
     applyModeCopy(target.mode);
     setModeButtons();
     try {
-      await startEngine(count, fresh);
+      await startEngine(count, fresh, { startMix: 1 });
     } catch (initError) {
       if (target.mode !== 'christmas') throw initError;
       if (typeof console !== 'undefined' && console.error) {
@@ -2716,11 +3157,11 @@ async function switchMode(value, updateUrl) {
       }
       if (mount) { mount.restore(); mount = null; }
       fresh = makeFresh();
-      mount = mountFreshCanvas(oldCanvas, fresh);
+      mount = mountFreshCanvas(oldCanvas, fresh, { keepOldVisible: true });
       app.mode = 'christmas';
       app.model = target.id;
       if (target.form) app.form = target.form;
-      await startEngine(count, fresh, { forceChristmasFallback: true });
+      await startEngine(count, fresh, { forceChristmasFallback: true, startMix: 1 });
     }
     next = app.engine;
     if (app.lastLiveEnv && app.live) next?.setWeather(app.lastLiveEnv);
@@ -2729,6 +3170,9 @@ async function switchMode(value, updateUrl) {
     mount = null;
     try { old.dispose(); } catch (err) { /* best effort */ }
     if (updateUrl) updateModelUrl(target);
+    /* New particles start fully dispersed (startMix:1) and gather home. */
+    setTransitionPhase('in');
+    await playEngineFx(next, 'in');
   } catch (err) {
     if (target.mode === 'christmas') {
       /* Never restore TERRAIN (or any old model) after the user chose XMAS.
@@ -2767,6 +3211,7 @@ async function switchMode(value, updateUrl) {
       if (typeof old.resume === 'function') {
         try { old.resume(); } catch (resumeError) { /* best effort */ }
       }
+      try { if (typeof old.setTransitionMix === 'function') old.setTransitionMix(0); } catch (mixError) { /* best effort */ }
       const detail = err && err.message ? err.message : 'unknown';
       const oldName = modelFor(oldModel)?.label || oldMode.toUpperCase();
       setText('tier-note', '切换失败，已恢复 ' + oldName + ' · ' + detail);
@@ -2774,17 +3219,10 @@ async function switchMode(value, updateUrl) {
     }
   } finally {
     app.switching = false;
+    setTransitionPhase('idle');
     if (app.mode !== 'pavilion') {
       app.gestureExplode = false;
       if (app.gesture && typeof app.gesture.setExplodeMode === 'function') app.gesture.setExplodeMode(false);
-    }
-    if (gestureWasActive && app.gesture && app.gesture.active) {
-      if (app.engine && typeof app.engine.setGestureActive === 'function') {
-        app.engine.setGestureActive(true);
-      }
-      app.gesture.resume();
-      app.gesturePausedByScene = false;
-      app.gestureZoomDirection = '';
     }
     if (app.gesture) renderGestureUi(app.gesture.getState());
     if (app.mode === 'terrain' && !reduceMotion) setIntroUi(false, true);
@@ -2794,18 +3232,31 @@ async function switchMode(value, updateUrl) {
     /* Mode controls live in the bottom dock; the HUD stays a small telemetry drawer. */
     if (app.engine) enableControls(true);
     renderChristmasHud();
+    /* Resume the stopped stream once, against the freshly active engine. */
+    continueGestureAfterSwitch(gestureWasActive);
+    if (app.gestureResumePending) void resumeGestureOnce();
   }
+  return true;
 }
 
 async function startEngine(count, canvas, overrides) {
   canvas = canvas || $('field-canvas');
-  const liveDayMode = currentSkinMode() === 'light';
+  const liveDayMode = app.mode === 'christmas' ? false : currentSkinMode() === 'light';
   app.dayMode = liveDayMode;
   const engine = new ParticleEngine(canvas, engineOptions(overrides));
   app.engine = engine;
   try {
+    /* v8.11 — a replacement model is initialised in its dispersed state so its
+       very first visible frame begins the gather-in, never a hard cut. */
+    if (overrides && overrides.startMix != null && typeof engine.setTransitionMix === 'function') {
+      engine.setTransitionMix(overrides.startMix);
+    }
     await engine.init();
     if (typeof engine.setDayMode === 'function') engine.setDayMode(liveDayMode);
+    if (app.mode === 'terrain') {
+      const wantedScene = app.model === 'earth' ? 'EARTH' : (app.scene || 'TERRAIN');
+      if (wantedScene !== app.scene && typeof engine.command === 'function') engine.command('scene', { scene: wantedScene, instant: true });
+    }
     if (app.mode === 'christmas' && typeof engine.setPureView === 'function') {
       engine.setPureView(!!app.xmasImmersive);
     }
@@ -2889,8 +3340,7 @@ function bindControls() {
   for (let i = 0; i < treeButtons.length; i += 1) {
     treeButtons[i].addEventListener('click', () => {
       if (!app.engine || app.mode !== 'christmas' || app.switching) return;
-      app.engine.setTreeMode(Number(treeButtons[i].getAttribute('data-tree-mode')));
-      renderChristmasHud();
+      switchChristmasTreeFx(Number(treeButtons[i].getAttribute('data-tree-mode')));
     });
   }
   const christmasAuto = $('christmas-auto');
@@ -2910,6 +3360,46 @@ function bindControls() {
       renderChristmasHud();
     });
   }
+  /* V8810: sub-forms are particle morph targets, not a button row. */
+  for (const rowId of ['city-forms', 'fluid-forms', 'christmas-modes']) {
+    const row = $(rowId);
+    if (row) {
+      row.hidden = true;
+      row.setAttribute('aria-hidden', 'true');
+    }
+  }
+  const morphCanvas = $('field-canvas');
+  if (morphCanvas) {
+    morphCanvas.addEventListener('wheel', (e) => {
+      if (!app.engine || app.switching) return;
+      const raw = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (Math.abs(raw) < 16) return;
+      e.preventDefault();
+      cycleGroupModel(raw > 0 ? 1 : -1, 'wheel');
+    }, { passive: false, signal: app.lifecycle.signal });
+    let morphDrag = null;
+    morphCanvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      morphDrag = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    }, { signal: app.lifecycle.signal });
+    morphCanvas.addEventListener('pointerup', (e) => {
+      if (!morphDrag || morphDrag.id !== e.pointerId) return;
+      const dx = e.clientX - morphDrag.x;
+      const dy = e.clientY - morphDrag.y;
+      morphDrag = null;
+      if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.25) cycleGroupModel(dx < 0 ? 1 : -1, 'drag');
+    }, { signal: app.lifecycle.signal });
+    morphCanvas.addEventListener('pointercancel', () => { morphDrag = null; }, { signal: app.lifecycle.signal });
+  }
+  restartAutoTourClock();
+  app.lifecycle.signal.addEventListener('abort', () => {
+    if (app.autoTourTimer) clearInterval(app.autoTourTimer);
+    app.autoTourTimer = null;
+    if (app.christmasSky) {
+      app.christmasSky.dispose();
+      app.christmasSky = null;
+    }
+  }, { once: true });
   const hold = $('hold-btn');
   if (hold) {
     const stop = (e) => {
@@ -3035,6 +3525,7 @@ function bindControls() {
       spatialBody.hidden = !open;
       spatialToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       spatialToggle.textContent = open ? '收起' : '展开工具';
+      scheduleDockMetrics();
     }, { signal: app.lifecycle.signal });
   }
 
@@ -3055,7 +3546,8 @@ function bindControls() {
   if (introReplay) introReplay.addEventListener('click', () => playIntro(true));
   if (gestureBtn) {
     gestureBtn.addEventListener('click', async () => {
-      if (!app.engine || app.introPlaying || app.gestureBusy) return;
+      if (!app.engine || app.introPlaying || app.gestureBusy || app.switching) return;
+      app.gestureResumePending = false;
       app.gestureBusy = true;
       gestureBtn.setAttribute('aria-busy', 'true');
       try {
@@ -3067,6 +3559,12 @@ function bindControls() {
         }
         const ok = await controller.enable();
         if (!ok && app.engine) renderGestureUi(controller.getState());
+        if (ok && controller.active) {
+          /* The preview lives under LIVE TELEMETRY: make sure that column is
+             open so enabling gesture always brings the window into view. */
+          if (document.documentElement.getAttribute('data-hud') !== 'on') setHudOpen(true);
+          renderGestureUi(controller.getState());
+        }
       } catch (err) {
         renderGestureUi(gestureIdleInfo());
         setText('gesture-status', '手势模块加载失败 · 可重试或使用按钮 / 语音');
@@ -3079,7 +3577,7 @@ function bindControls() {
   }
   if (previewToggle) {
     previewToggle.addEventListener('click', () => {
-      setGestureView(nextGestureView(app.gestureView));
+      setGestureView(app.gestureView === 'hidden' ? 'particles' : 'hidden');
     });
   }
   const explodeToggle = $('gesture-explode');
@@ -3136,7 +3634,8 @@ function bindControls() {
   function pauseEmbeddedMedia() {
     if (app.engine && typeof app.engine.pause === 'function') app.engine.pause();
     /* A covered tab must not keep the camera, microphone, worker or model
-       alive. Re-entry is explicit: the user presses Enable again. */
+       alive. Remember an active camera so re-entry restores it once. */
+    rememberGestureForReturn();
     disposeGesture();
     disposeVoice();
   }
@@ -3146,6 +3645,7 @@ function bindControls() {
       pauseEmbeddedMedia();
     } else if (typeof app.engine.resume === 'function') {
       app.engine.resume();
+      void resumeGestureOnce();
     }
   }, { signal: app.lifecycle.signal });
   window.addEventListener('message', (event) => {
@@ -3155,6 +3655,7 @@ function bindControls() {
         pauseEmbeddedMedia();
       } else if (app.engine && typeof app.engine.resume === 'function') {
         app.engine.resume();
+        void resumeGestureOnce();
       }
     }
   }, { signal: app.lifecycle.signal });
@@ -3223,6 +3724,7 @@ function bindControls() {
 
   renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
   renderVoiceUi();
+  initDockMetrics();
 
   /* Leaving the page / tab (or switching page) must never leave the camera
      track or the inference worker alive. */
@@ -3239,9 +3741,14 @@ function bindControls() {
     }
   }, { signal: app.lifecycle.signal });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden || app.disposed) return;
-    disposeGesture();
-    disposeVoice();
+    if (app.disposed) return;
+    if (document.hidden) {
+      rememberGestureForReturn();
+      disposeGesture();
+      disposeVoice();
+    } else {
+      void resumeGestureOnce();
+    }
   }, { signal: app.lifecycle.signal });
   if (window.matchMedia) {
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -3258,6 +3765,7 @@ function bindControls() {
 
   const onKey = (e) => {
     if (app.disposed || !app.engine) return;
+    if (app.switching) return;
     const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -3265,8 +3773,18 @@ function bindControls() {
       if (e.code === 'Escape') skipIntro();
       return;
     }
-    if (app.mode === 'terrain' && !e.repeat && ['KeyE', 'KeyR', 'KeyT'].includes(e.code)) {
-      setScene(e.code === 'KeyE' ? 'EARTH' : e.code === 'KeyR' ? 'REGION' : 'TERRAIN');
+    if (!e.repeat && ['KeyQ', 'KeyE', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      e.preventDefault();
+      cycleGroupModel(e.code === 'KeyQ' || e.code === 'ArrowLeft' ? -1 : 1, 'keyboard');
+      return;
+    }
+    if (!e.repeat && e.code === 'KeyA') {
+      e.preventDefault();
+      toggleAutoTour();
+      return;
+    }
+    if (app.mode === 'terrain' && !e.repeat && ['KeyR', 'KeyT'].includes(e.code)) {
+      setScene(e.code === 'KeyR' ? 'REGION' : 'TERRAIN');
       return;
     }
     if (app.mode === 'terrain' && !e.repeat && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) {
@@ -3303,20 +3821,12 @@ function bindControls() {
       }
       if (!e.repeat && /^Digit[1-5]$/.test(e.code)) {
         e.preventDefault();
-        app.engine.setTreeMode(Number(e.code.slice(5)) - 1);
-        renderChristmasHud();
-        return;
-      }
-      if (!e.repeat && e.code === 'KeyA') {
-        e.preventDefault();
-        app.engine.toggleChristmasAuto();
-        renderChristmasHud();
+        void switchChristmasTreeFx(Number(e.code.slice(5)) - 1);
         return;
       }
       if (!e.repeat && e.code === 'KeyT') {
         e.preventDefault();
-        app.engine.cycleChristmasTheme(1);
-        renderChristmasHud();
+        void switchChristmasThemeFx();
         return;
       }
       if (!e.repeat && (e.code === 'KeyF' || e.code === 'KeyX')) {

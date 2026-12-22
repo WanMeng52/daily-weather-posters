@@ -7,6 +7,7 @@ export const MODEL_REGISTRY = Object.freeze([
   Object.freeze({ id: 'mobius', mode: 'mobius', form: null, group: 'fluid', label: 'MÖBIUS', name: 'MÖBIUS FIELD', ordinal: '01' }),
   Object.freeze({ id: 'urban', mode: 'urban', form: null, group: 'city', label: 'URBAN', name: 'URBAN FIELD / CHANGSHA', ordinal: '02' }),
   Object.freeze({ id: 'terrain', mode: 'terrain', form: null, group: 'earth', label: 'TERRAIN', name: 'TERRAIN RELIEF', ordinal: '03' }),
+  Object.freeze({ id: 'earth', mode: 'terrain', form: null, group: 'earth', label: 'EARTH', name: 'EARTH GLOBE', ordinal: '03B' }),
   Object.freeze({ id: 'helix', mode: 'atmosphere', form: 'helix', group: 'fluid', label: 'HELIX', name: 'HELIX CURTAIN', ordinal: '04' }),
   Object.freeze({ id: 'liquid', mode: 'atmosphere', form: 'liquid', group: 'fluid', label: 'LIQUID', name: 'LIQUID FIELD', ordinal: '05' }),
   Object.freeze({ id: 'legacy', mode: 'atmosphere', form: 'legacy', group: 'fluid', label: 'V4.9', name: 'V4.9 ORIGINAL FORM', ordinal: '06' }),
@@ -17,7 +18,7 @@ export const MODEL_IDS = Object.freeze(MODEL_REGISTRY.map(model => model.id));
 export const DEFAULT_MODEL_ID = 'terrain';
 
 export const MODEL_GROUPS = Object.freeze([
-  Object.freeze({ id: 'earth', label: 'EARTH', name: '地球 / 地形', modelIds: Object.freeze(['terrain']) }),
+  Object.freeze({ id: 'earth', label: 'EARTH', name: '地球 / 地形', modelIds: Object.freeze(['earth', 'terrain']) }),
   Object.freeze({ id: 'city', label: 'CITY', name: '建筑 / 城市', modelIds: Object.freeze(['urban', 'pavilion']) }),
   Object.freeze({ id: 'fluid', label: 'FLUID', name: '抽象流体', modelIds: Object.freeze(['helix', 'liquid', 'legacy', 'mobius']) }),
   Object.freeze({ id: 'christmas', label: 'XMAS', name: '圣诞树', modelIds: Object.freeze(['christmas']) })
@@ -40,7 +41,7 @@ export function resolveModelId(value) {
     legacy: 'legacy', v49: 'legacy', original: 'legacy',
     christmas: 'christmas', noel: 'christmas', noël: 'christmas', xmas: 'christmas', tree: 'christmas', xmastree: 'christmas',
     atmosphere: 'helix', atmospheric: 'helix', atmos: 'helix',
-    earth: 'terrain', city: 'urban', fluid: 'helix', experiment: 'helix', abstract: 'helix'
+    earth: 'earth', city: 'urban', fluid: 'helix', experiment: 'helix', abstract: 'helix'
   };
   return aliases[raw] || null;
 }

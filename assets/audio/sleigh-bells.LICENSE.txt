@@ -1,0 +1,24 @@
+ASSET PROVENANCE — sleigh-bells.ogg
+File: assets/audio/sleigh-bells.ogg
+Title: Sleigh bells
+Author: The Midnite Wolf (Wikimedia Commons user)
+Source page: https://commons.wikimedia.org/wiki/File:Sleigh_bells.wav
+Original recording: https://upload.wikimedia.org/wikipedia/commons/c/ce/Sleigh_bells.wav
+Local file source (official Wikimedia Commons Ogg Vorbis transcode):
+https://upload.wikimedia.org/wikipedia/commons/transcoded/c/ce/Sleigh_bells.wav/Sleigh_bells.wav.ogg
+License: CC0 1.0 Universal (Public Domain Dedication)
+License URL: https://creativecommons.org/publicdomain/zero/1.0/
+Attribution required: No (courtesy credit: The Midnite Wolf / Wikimedia Commons)
+Retrieved: 2026-12-22
+File size: 103,100 bytes
+SHA-256: 07ea21fb8f4380b6b752a357b1cfcac31371500a79f4abe6d2fa879da344975a
+Audio: Ogg Vorbis, stereo, 44.1 kHz, 9.812494 seconds (9.81 s)
+Original WAV from Commons metadata: 1,302,830 bytes, 9.8125 s; SHA-1 ad2fcd3a68f99c9f4cd571ee0d4a221cea2313ce.
+Original description: "Sleigh bells recorded through an AKG C414 microphone." (own work,
+published 2023-05-03).
+Verification: the Wikimedia Commons API for File:Sleigh_bells.wav returned
+LicenseShortName=CC0, UsageTerms=Creative Commons Zero, Public Domain Dedication,
+AttributionRequired=false, Artist=The Midnite Wolf, Credit=Own work. The official
+audio/ogg derivative listed by the API was downloaded once (HTTP 200, application/ogg).
+The local file was parsed: one Ogg Vorbis logical stream, stereo 44.1 kHz,
+9.812494 s, with the final Ogg page ending exactly at EOF.

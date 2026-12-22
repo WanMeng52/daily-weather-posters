@@ -8,16 +8,17 @@
   <meta name="color-scheme" content="dark">
   <meta name="description" content="HJ.FORM × Innerscene · Timber Pavilion · real CC0 IFC geometry converted to surface and edge particles">
   <title>TIMBER PAVILION · HJ.FORM × INNERSCENE</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
   <link rel="stylesheet" href="styles/skin.css?v=602">
- <link rel="stylesheet" href="styles/particle-lab.css?v=8809">
+  <link rel="stylesheet" href="styles/site-nav.css?v=8813">
+ <link rel="stylesheet" href="styles/particle-lab.css?v=8813">
   <link rel="stylesheet" href="styles/form-field.css?v=8500">
   <link rel="stylesheet" href="styles/urban-field.css?v=8500">
   <link rel="stylesheet" href="styles/decomposition.css?v=1200">
   <link rel="stylesheet" href="styles/timber-pavilion.css?v=1">
 </head>
-<body>
+<body class="has-site-nav lab-nav-page">
+  <nav class="site-nav" data-site-nav aria-label="全站导航 / Site navigation"></nav>
   <div class="pl-shell">
     <div class="pl-backdrop" aria-hidden="true"></div>
     <canvas id="field-canvas" class="pl-canvas" aria-label="交互粒子场 / Interactive particle field"></canvas>
@@ -141,7 +142,7 @@
 
       <div id="christmas-panel" class="pl-xmas-panel" hidden>
         <div class="pl-xmas-head"><span>CHRISTMAS FIELD / 圣诞树系列</span><span id="christmas-state">SPIRAL</span></div>
-        <div id="christmas-modes" class="pl-xmas-modes" role="group" aria-label="圣诞树形态">
+        <div id="christmas-modes" class="pl-xmas-modes" hidden aria-hidden="true" role="group" aria-label="圣诞树形态">
           <button type="button" data-tree-mode="0" data-needs-engine aria-pressed="true" disabled><b>1</b> 经典螺旋</button>
           <button type="button" data-tree-mode="1" data-needs-engine aria-pressed="false" disabled><b>2</b> 松针雪松</button>
           <button type="button" data-tree-mode="2" data-needs-engine aria-pressed="false" disabled><b>3</b> 彩灯脉冲</button>
@@ -264,6 +265,7 @@
   <script src="scripts/skin.js?v=602"></script>
   <script src="scripts/weather-location.js?v=8301"></script>
   <script src="scripts/city-picker.js?v=526"></script>
-  <script type="module" src="scripts/particle-lab/page.js?v=8809"></script>
+  <script src="scripts/site-nav.js?v=8813" defer></script>
+  <script type="module" src="scripts/particle-lab/page.js?v=8813"></script>
 </body>
 </html>

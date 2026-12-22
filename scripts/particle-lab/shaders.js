@@ -37,6 +37,7 @@ attribute float aSize;
 uniform float uTime;
 uniform float uCycle;
 uniform float uHeight;
+uniform float uTxMix;
 uniform vec2 uLean;
 
 uniform vec3 uRadius;
@@ -160,6 +161,39 @@ uniform float uLegacyForm;
 uniform float uAssembly;
 uniform float uPhaseTime;
 
+/* v8.12 — one shared travel value bends the real vertices into a contracting
+   spiral nebula.  At either end (0/1) the model surface is untouched. */
+vec3 txPoint(vec3 p) {
+  float t = clamp(uTxMix, 0.0, 1.0);
+  float env = sin(t * PI);
+  float tt = t * t;
+  float ang = t * 5.8 + aSeed * 2.4 + aTheta * 0.8 + tt * 3.2;
+  float c = cos(ang), s = sin(ang);
+  vec2 q = mat2(c, -s, s, c) * p.xz;
+  q *= 1.0 - 0.38 * sin(min(t * 1.8, 1.0) * PI) + 1.35 * tt;
+  vec3 outP = vec3(q.x, p.y + (aSeed - 0.5) * 1.55 * tt
+              + 0.50 * env * sin(aSeed * 29.0 + t * 9.0), q.y);
+  outP.x += env * (0.32 + aSeed * 0.42) * sin(aSeed * 17.0 + t * 5.0);
+  outP.z += env * (0.32 + aSeed * 0.42) * cos(aSeed * 23.0 + t * 5.0);
+  return outP;
+}
+float txFade() {
+  float t = clamp(uTxMix, 0.0, 1.0);
+  return 1.0 - 0.42 * pow(t, 1.2) + 0.10 * sin(t * PI) * sin(aSeed * 33.0 + t * 7.0);
+}
+float txSize() {
+  float t = clamp(uTxMix, 0.0, 1.0);
+  return 1.0 + 0.55 * sin(t * PI) * (0.55 + 0.45 * aSize) - 0.28 * t;
+}
+void txTint(inout vec3 col, inout float alpha) {
+  float t = clamp(uTxMix, 0.0, 1.0);
+  float luma = max(col.r, max(col.g, col.b));
+  vec3 cool = vec3(0.54, 0.82, 1.0) * (0.35 + 0.65 * luma);
+  col = mix(col, cool * 1.35, 0.38 * sin(t * PI));
+  col *= 1.0 - 0.20 * t;
+  alpha *= txFade();
+}
+
 // Fixed material coordinates for both surfaces. No respawn at the morph seam.
 void fluidSurface() {
   float t = uPhaseTime;
@@ -214,6 +248,7 @@ void fluidSurface() {
     p += uDeconstruct*((0.46+1.12*aSeed)*normalize(p+vec3(0.0001))
          + 0.35*fieldNoise(p+vec3(aSeed*5.0,t*0.22,0.0)));
   }
+  if (uTxMix > 0.0001) p = txPoint(p);
   vec4 mv = modelViewMatrix * vec4(p,1.0);
   float depth = max(2.0,-mv.z);
   float face = (normalMatrix*n).z;
@@ -227,8 +262,9 @@ void fluidSurface() {
   vAlpha = uOpacity*visibility*(0.32+0.36*aSeed+0.24*thread)*(0.42+0.58*skin);
   if (aRad < 0.44) vAlpha *= mix(1.0,skin*rim,k);
   vAlpha *= (0.7+0.3*uDensity)*(0.3+0.7*uAssembly);
+  txTint(vColor, vAlpha);
   vDepth = depth;
-  gl_PointSize = clamp(uSize*aSize*uPixelRatio*(17.0/depth)*(0.78+0.3*thread),1.0,7.0);
+  gl_PointSize = clamp(uSize*aSize*uPixelRatio*(17.0/depth)*(0.78+0.3*thread)*txSize(),1.0,7.0);
   gl_Position = projectionMatrix*mv;
 }
 
@@ -380,6 +416,7 @@ void main() {
     surf += turb * uDeconstruct * 0.42;
   }
 
+  if (uTxMix > 0.0001) surf = txPoint(surf);
   vec4 mv = modelViewMatrix * vec4(surf, 1.0);
   float depth = max(0.0, -mv.z);
 
@@ -394,7 +431,7 @@ void main() {
   float size = uSize * aSize * (0.62 + 0.52 * aSeed) * edgeFade * keep;
   size *= 1.0 + 0.10 * uOpen + 0.18 * uDiffuse + 0.10 * uSuspend - 0.06 * uGather;
   size *= 1.0 - 0.18 * uDeconstruct;
-  gl_PointSize = clamp(size * uPixelRatio * (18.0 / max(2.0, depth)), 0.0, 10.0);
+  gl_PointSize = clamp(size * uPixelRatio * (18.0 / max(2.0, depth)) * txSize(), 0.0, 10.0);
   gl_Position = projectionMatrix * mv;
 
   float near = 1.0 - smoothstep(5.5, 11.0, depth);
@@ -424,6 +461,7 @@ void main() {
   col *= mix(1.0, 0.86 + 0.20 * uContrast, smoothstep(6.0, 12.0, depth));
 
   vColor = col * depthFade;
+  txTint(vColor, vAlpha);
   vDepth = depth;
 }
 `;

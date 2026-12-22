@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas field shaders (v=8809).
+/* HJ.FORM — Christmas field shaders (v=8813).
    Astral visual language adapted to Three.js GLSL1: analytic premultiplied
    sprites (no texture/asset requests), layered particle motion, a two-curtain
    procedural aurora, and a three-level HDR bloom compositor. */
@@ -7,6 +7,7 @@ export const CHRISTMAS_VERT = /* glsl */ `
 attribute float aKind;
 attribute float aSeed;
 attribute float aSize;
+attribute vec3 aMorphTarget;
 
 uniform float uTime;
 uniform float uSize;
@@ -19,6 +20,7 @@ uniform float uBurst;
 uniform float uBurstPulse;
 uniform float uIntro;
 uniform float uMode;
+uniform float uMorph;
 uniform vec3 uPointer;
 uniform vec3 uBurstOrigin;
 uniform vec3 uColorLime;
@@ -42,10 +44,18 @@ mat2 rotate2(float a) {
 }
 
 void main() {
-  vec3 p = position;
+  float morphT = smoothstep(0.0, 1.0, clamp(uMorph, 0.0, 1.0));
+  float morphArc = sin(morphT * 3.14159265);
+  vec3 basePos = mix(position, aMorphTarget, morphT);
+  /* v8.12 — the actual vertices co-spiral, pinch, widen and untwist while
+     morphing from the old tree shape into the new one. No buffer rebuild. */
+  vec2 morphXZ = rotate2(morphArc * (1.1 + morphT * 1.4) * (0.55 + 0.45 * aSeed)) * basePos.xz;
+  morphXZ *= 1.0 - 0.30 * morphArc + 0.12 * morphArc * sin(aSeed * 19.0 + morphT * 6.0);
+  basePos = vec3(morphXZ.x, basePos.y + morphArc * (0.16 + 0.22 * aSeed) * sin(aSeed * 37.0 + morphT * 7.0), morphXZ.y);
+  vec3 p = basePos;
   float kind = aKind;
   float seed = aSeed;
-  float height = clamp((position.y - 0.55) / 4.08, 0.0, 1.0);
+  float height = clamp((basePos.y - 0.55) / 4.08, 0.0, 1.0);
 
   /* Analytic Astral sprite family: 0 dust, 1 shard, 2 diamond, 3 snowflake,
      4 starburst, 5 ribbon, 6 crown star, 7 crescent, 8 rosette, 9 sparkle. */
@@ -86,7 +96,7 @@ void main() {
     sizeMul = 1.15;
     alpha = 0.74;
   } else if (kind < 4.5) {
-    crown = step(4.56, position.y);
+    crown = step(4.56, basePos.y);
     if (crown > 0.5) {
       type = 6.0;
       col = mix(vec3(1.0, 0.68, 0.22), uColorWarm, 0.35);
@@ -145,8 +155,8 @@ void main() {
 
   /* Boughs breathe while needles shimmer; the silhouette stays volumetric. */
   if (kind < 1.5 || (kind > 8.5 && kind < 9.5)) {
-    float helix = sin(uTime * 0.34 + seed * 6.28318 + position.y * 0.86) * 0.020
-                + sin(uTime * 0.21 + position.y * 1.65) * 0.010;
+    float helix = sin(uTime * 0.34 + seed * 6.28318 + basePos.y * 0.86) * 0.020
+                + sin(uTime * 0.21 + basePos.y * 1.65) * 0.010;
     p.xz = rotate2(helix) * p.xz;
     p.y += sin(uTime * 0.72 + seed * 17.0 + position.x * 1.4) * 0.014;
   }
@@ -156,8 +166,8 @@ void main() {
   }
   if (kind > 2.5 && kind < 3.5) {
     float speed = 0.18 + 0.23 * seed;
-    p.y = 0.12 + mod(position.y - 0.12 - uTime * speed, 5.85);
-    p.x += sin(uTime * 0.43 + seed * 18.0 + position.y * 0.8) * 0.20;
+    p.y = 0.12 + mod(basePos.y - 0.12 - uTime * speed, 5.85);
+    p.x += sin(uTime * 0.43 + seed * 18.0 + basePos.y * 0.8) * 0.20;
     p.z += cos(uTime * 0.31 + seed * 13.0) * 0.12;
   }
   if (kind > 3.5 && kind < 4.5) {
@@ -187,12 +197,12 @@ void main() {
   float localIntro = smoothstep(0.0, 0.44, introRaw - revealDelay);
   float spin = (1.0 - localIntro) * (2.4 + seed * 2.4);
   p.xz = rotate2(spin) * p.xz * mix(0.035, 1.0, localIntro);
-  p.y = mix(0.55 + (position.y - 0.55) * 0.03, p.y, localIntro);
+  p.y = mix(0.55 + (basePos.y - 0.55) * 0.03, p.y, localIntro);
   float crownPop = sin(clamp((introRaw - 0.62) / 0.32, 0.0, 1.0) * 3.14159265);
   crownPop *= smoothstep(0.36, 1.0, height);
   p.xz *= 1.0 + 0.14 * crownPop * smoothstep(0.45, 1.0, height);
   p.y += 0.05 * crownPop * smoothstep(0.40, 1.0, height);
-  vec3 popDir = vec3(position.x, max(0.25, position.y - 2.2), position.z);
+  vec3 popDir = vec3(basePos.x, max(0.25, basePos.y - 2.2), basePos.z);
   p += normalize(popDir + vec3(0.0001)) * crownPop * 0.14;
 
   /* Pointer attraction / hold-to-repel against the camera-facing plane. */
@@ -212,7 +222,7 @@ void main() {
   vec3 bdir = bd / max(bl, 0.04);
   p += bdir * reach * (0.48 + 0.56 * seed);
   p += vec3(sin(seed * 97.0), (seed - 0.42) * 1.45, cos(seed * 63.0)) * reach * 0.46;
-  float crownDelta = (position.y - 4.86) * 1.35;
+  float crownDelta = (basePos.y - 4.86) * 1.35;
   float crownShock = exp(-(crownDelta * crownDelta)) * burstForce;
   p.xz += normalize(p.xz + vec2(0.0001)) * crownShock * 0.10;
 
@@ -225,29 +235,32 @@ void main() {
   if (kind > 1.5 && kind < 2.5) px *= 1.0 + 0.12 * sin(uTime * 2.15 + seed * 6.28318);
   if (kind > 9.5 && kind < 10.5) px *= 1.0 + 0.11 * sin(uTime * 3.0 + seed * 20.0);
   if (kind > 10.5 && kind < 11.5) px *= 1.0 + 0.16 * sin(uTime * 5.2 + seed * 21.0);
+  px *= max(0.10, 1.0 + 0.52 * morphArc * (0.55 + 0.45 * aSize) - 0.16 * morphT);
   gl_PointSize = clamp(px, 1.0, 56.0 * uPixelRatio);
 
   /* Local lighting: breathing bulb depth, star twinkle, aurora motes, and
      a subtle HDR lift so only accents feed the bloom threshold. */
   if (kind > 1.5 && kind < 2.5) {
     float pulse = 0.5 + 0.5 * sin(uTime * 2.2 - position.y * 2.8 + seed * 6.28318);
-    float depth = (uMode > 1.5 && uMode < 2.5) ? mix(0.62, 1.50, pulse) : mix(0.78, 1.32, pulse);
+    float depth = (uMode > 1.5 && uMode < 2.5) ? mix(0.58, 1.12, pulse) : mix(0.72, 1.10, pulse);
     col *= depth;
   }
   if (kind > 3.5 && kind < 4.5) col *= 0.86 + 0.24 * sin(uTime * 2.6 + seed * 15.0);
   if (kind > 5.5 && kind < 6.5) col *= 0.88 + 0.20 * sin(uTime * 0.8 + seed * 6.28318);
-  if (kind > 6.5 && kind < 7.5) col *= 0.62 + 0.38 * sin(uTime * 0.55 + p.x * 1.7 + p.y * 0.8 + seed * 2.0);
+  if (kind > 6.5 && kind < 7.5) col *= 0.58 + 0.32 * sin(uTime * 0.55 + p.x * 1.7 + p.y * 0.8 + seed * 2.0);
   if (kind > 9.5 && kind < 10.5) col *= 0.88 + 0.26 * sin(uTime * 2.7 + seed * 6.28318);
   if (kind > 10.5 && kind < 11.5) col *= 0.80 + 0.32 * sin(uTime * 5.2 + seed * 12.0);
   if (kind > 0.5 && kind < 1.5) col *= 1.0 + 0.10 * sin(uTime * 1.1 + seed * 24.0);
-  if (crown > 0.5) col *= 1.08 + 0.10 * sin(uTime * 1.7 + seed * 9.0);
+  if (crown > 0.5) col *= 1.04 + 0.08 * sin(uTime * 1.7 + seed * 9.0);
   if (type > 2.5 && type < 3.5) col *= 1.08;
 
   col = mix(col, uColorLime, pin * 0.42);
   col = mix(col, mix(uColorLime, uColorIce, 0.45), clamp(uBurst * 0.42 + reach * 0.34 + burstForce * 0.20, 0.0, 0.72));
 
-  vColor = col;
-  vAlpha = clamp(alpha * uOpacity * mix(0.015, 1.0, localIntro), 0.0, 1.0);
+  col = mix(col, vec3(0.72, 0.91, 1.0) * (0.55 + 0.35 * max(col.r, max(col.g, col.b))), 0.34 * morphArc);
+  col *= 1.0 - 0.14 * morphT;
+  vColor = clamp(col, vec3(0.0), vec3(1.12));
+  vAlpha = clamp(alpha * uOpacity * mix(0.015, 1.0, localIntro) * (1.0 - 0.16 * morphArc), 0.0, 1.0);
   vType = type;
   vPhase = seed;
   vHeight = height;
@@ -375,13 +388,8 @@ void main() {
   col *= flicker;
   col = mix(col, vec3(1.24, 1.34, 1.44), clamp(vBurst, 0.0, 1.0) * 0.36);
 
-  float alpha = vAlpha * sat(mask);
-  if (uDayMode > 0.5) {
-    col = min(mix(col, col * 0.58, sat(uDayMode)), vec3(0.94));
-    gl_FragColor = vec4(col, sat(alpha * 1.16));
-  } else {
-    gl_FragColor = vec4(col, alpha);
-  }
+  float alpha = vAlpha * sat(mask) * mix(1.0, 0.88, sat(uDayMode));
+  gl_FragColor = vec4(min(col, vec3(1.12)), sat(alpha));
 }
 `;
 
@@ -398,6 +406,7 @@ void main() {
 export const AURORA_FRAG = /* glsl */ `
 uniform float uAuroraTime;
 uniform float uAuroraIntensity;
+uniform float uSkyReveal;
 uniform float uDayMode;
 uniform vec3 uAuroraA;
 uniform vec3 uAuroraB;
@@ -417,7 +426,7 @@ float auroraNoise(vec2 p) {
 float auroraFbm(vec2 p) {
   float v = 0.0;
   float a = 0.52;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 3; i++) {
     v += auroraNoise(p) * a;
     p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1;
     a *= 0.5;
@@ -429,16 +438,18 @@ void main() {
   vec2 uv = vUv;
   float t = uAuroraTime * 0.22;
   float day = step(0.5, uDayMode);
-  vec3 nightTop = vec3(0.003, 0.009, 0.022);
-  vec3 nightLow = vec3(0.010, 0.030, 0.045);
-  vec3 dayTop = vec3(0.875, 0.915, 0.940);
-  vec3 dayLow = vec3(0.640, 0.810, 0.800);
+  vec3 nightTop = vec3(0.005, 0.016, 0.042);
+  vec3 nightLow = vec3(0.012, 0.052, 0.064);
+  /* Daytime is still a deep night-sky stage: never paper-white behind XMAS. */
+  vec3 dayTop = vec3(0.007, 0.020, 0.046);
+  vec3 dayLow = vec3(0.015, 0.048, 0.060);
   vec3 col = mix(mix(nightLow, nightTop, smoothstep(0.0, 1.0, uv.y)),
                  mix(dayLow, dayTop, smoothstep(0.0, 1.0, uv.y)), day);
+  col += vec3(0.0, 0.020, 0.030) * exp(-pow((uv.x - 0.58) * 1.7, 2.0)) * (1.0 - smoothstep(0.10, 0.74, uv.y));
 
   float az = uv.x * 2.0 - 1.0;
-  float cloud = auroraFbm(vec2(uv.x * 2.4 + t * 0.10, uv.y * 2.1 - t * 0.06));
-  col += vec3(0.012, 0.030, 0.050) * cloud * (1.0 - 0.72 * day);
+  float cloud = auroraNoise(vec2(uv.x * 3.2 + t * 0.10, uv.y * 2.6 - t * 0.06));
+  col += vec3(0.008, 0.020, 0.034) * cloud * (1.0 - 0.42 * day);
 
   /* Pinned stars; night only, and never bright enough to compete with the tree. */
   vec2 starCell = floor(uv * vec2(170.0, 92.0));
@@ -477,15 +488,30 @@ void main() {
       glow += fringe * energy;
     }
   }
-  float intensity = clamp(uAuroraIntensity, 0.0, 1.35);
-  col += glow * intensity * (1.0 - 0.72 * day);
+  float intensity = clamp(uAuroraIntensity, 0.0, 0.72) * mix(1.0, 0.62, day);
+  col += glow * intensity;
 
   /* Low horizon haze anchors the aurora behind the tree and gifts. */
-  col += uAuroraA * 0.022 * (1.0 - smoothstep(0.0, 0.28, abs(uv.y - 0.36))) * intensity * (1.0 - 0.50 * day);
+  col += uAuroraA * 0.014 * (1.0 - smoothstep(0.0, 0.22, abs(uv.y - 0.36))) * intensity;
+
+  /* v8.12 — restrained free local scenery, all procedural: a far midnight
+     ridge, a snowline and a faint frost sheen. Kept under the tree's light. */
+  float ridge = 0.245 + 0.082 * (auroraFbm(vec2(uv.x * 4.1 + 1.7, 2.3)) - 0.5)
+              + 0.034 * (auroraNoise(vec2(uv.x * 11.0 + 4.0, 7.0)) - 0.5);
+  float ridgeMask = 1.0 - smoothstep(0.0, 0.006, uv.y - ridge);
+  vec3 ridgeCol = mix(vec3(0.006, 0.018, 0.028), vec3(0.014, 0.038, 0.046), smoothstep(0.0, ridge, uv.y));
+  ridgeCol += vec3(0.018, 0.034, 0.040) * (1.0 - smoothstep(0.0, 0.018, ridge - uv.y));
+  col = mix(col, ridgeCol, ridgeMask * 0.90);
+  float snowLine = 0.168 + 0.014 * sin(uv.x * 6.2 + 0.7) + 0.010 * (auroraNoise(vec2(uv.x * 7.0, 1.3)) - 0.5);
+  float snowMask = 1.0 - smoothstep(0.0, 0.010, uv.y - snowLine);
+  float frost = auroraNoise(vec2(uv.x * 21.0, uv.y * 34.0));
+  vec3 snowCol = vec3(0.030, 0.064, 0.075) + vec3(0.018, 0.030, 0.036) * frost;
+  snowCol += vec3(0.040, 0.030, 0.014) * exp(-pow((uv.x - 0.50) * 3.6, 2.0)) * snowMask;
+  col = mix(col, snowCol, snowMask * 0.62);
 
   float vig = 1.0 - smoothstep(0.45, 1.08, length(vec2(az * 0.78, uv.y * 0.85 - 0.44)));
   col *= mix(0.68, 1.0, vig);
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), clamp(uSkyReveal, 0.0, 1.0));
 }
 `;
 
@@ -541,7 +567,8 @@ bool badColor(vec3 c) {
   return !(c.r >= 0.0 && c.r < 32.0 && c.g >= 0.0 && c.g < 32.0 && c.b >= 0.0 && c.b < 32.0);
 }
 void main() {
-  vec3 base = max(texture2D(tBase, vUv).rgb, vec3(0.0));
+  vec4 baseSample = texture2D(tBase, vUv);
+  vec3 base = max(baseSample.rgb, vec3(0.0));
   vec3 b0 = max(texture2D(tBloom0, vUv).rgb, vec3(0.0));
   vec3 b1 = max(texture2D(tBloom1, vUv).rgb, vec3(0.0));
   vec3 b2 = max(texture2D(tBloom2, vUv).rgb, vec3(0.0));
@@ -551,10 +578,14 @@ void main() {
   if (badColor(b2)) b2 = vec3(0.0);
   vec3 glow = b0 * 0.46 + b1 * 0.34 + b2 * 0.20;
   vec3 hdr = clamp(base, vec3(0.0), vec3(6.0)) + clamp(glow, vec3(0.0), vec3(6.0)) * clamp(uStrength, 0.0, 1.25);
-  hdr = clamp(hdr, vec3(0.0), vec3(8.0)) * clamp(uExposure, 0.15, 1.60);
+  hdr = clamp(hdr, vec3(0.0), vec3(2.4)) * clamp(uExposure, 0.65, 1.04);
   /* ACES filmic shoulder keeps HDR accents warm without clipping to white. */
   vec3 mapped = (hdr * (2.51 * hdr + 0.03)) / (hdr * (2.43 * hdr + 0.59) + 0.14);
   mapped = clamp(mapped, vec3(0.0), vec3(1.0));
-  gl_FragColor = vec4(mapped, 1.0);
+  /* Keep the WebGL stage transparent until the shared timeline reveals the
+     aurora. Premultiplied output lets the local christmas-sky layer carry
+     the opening night, then seamlessly give way to the bloomed scene. */
+  float coverage = clamp(baseSample.a, 0.0, 1.0);
+  gl_FragColor = vec4(mapped, coverage);
 }
 `;

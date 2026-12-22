@@ -9,16 +9,52 @@
   <meta name="description" content="HJ.FORM · EARTH, CITY, FLUID and CHRISTMAS particle fields — one stage, four modes.">
   <title>FIELD · HJ.FORM V8.8.1</title>
   <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
-  <link rel="modulepreload" href="scripts/particle-lab/christmas.js?v=8809">
-  <link rel="modulepreload" href="scripts/particle-lab/christmas-shaders.js?v=8809">
+  <link rel="modulepreload" href="scripts/particle-lab/christmas.js?v=8813">
+  <link rel="modulepreload" href="scripts/particle-lab/christmas-shaders.js?v=8813">
+  <link rel="modulepreload" href="scripts/particle-lab/christmas-sky.js?v=8813">
   <link rel="stylesheet" href="styles/skin.css?v=602">
-  <link rel="stylesheet" href="styles/particle-lab.css?v=8809">
+  <link rel="stylesheet" href="styles/site-nav.css?v=8813">
+  <link rel="stylesheet" href="styles/particle-lab.css?v=8813">
   <link rel="stylesheet" href="styles/form-field.css?v=8500">
   <link rel="stylesheet" href="styles/urban-field.css?v=8500">
   <link rel="stylesheet" href="styles/decomposition.css?v=1200">
 </head>
-<body>
+<body class="has-site-nav lab-nav-page">
+  <nav class="site-nav" data-site-nav aria-label="全站导航 / Site navigation"></nav>
   <div class="pl-shell">
+    <!-- v8.12: local procedural Christmas night sky; behind particles, no pointer events -->
+    <div id="christmas-sky" aria-hidden="true">
+      <canvas id="christmas-sky-gl"></canvas>
+      <!-- v8.13: SVG night horizon, snowfield and warm village silhouettes.
+           Its parent opacity is written only by christmasTimeline(). -->
+      <div id="christmas-landscape">
+        <svg viewBox="0 0 1440 360" preserveAspectRatio="none" focusable="false" aria-hidden="true">
+          <defs>
+            <linearGradient id="xmas-snow-gradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1a4548" stop-opacity=".62"/>
+              <stop offset="1" stop-color="#081b24" stop-opacity=".94"/>
+            </linearGradient>
+            <radialGradient id="xmas-village-warmth" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#e9b66d" stop-opacity=".36"/>
+              <stop offset="1" stop-color="#e9b66d" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <path d="M0 232 L112 182 L196 211 L306 145 L416 205 L526 171 L642 224 L782 158 L918 207 L1044 179 L1170 219 L1296 166 L1440 199 L1440 360 L0 360 Z" fill="#091a29" opacity=".78"/>
+          <path d="M0 272 C116 235 206 263 326 227 C448 191 528 256 656 238 C794 219 888 180 1028 216 C1176 254 1278 204 1440 238 L1440 360 L0 360 Z" fill="#103139" opacity=".86"/>
+          <ellipse cx="1070" cy="298" rx="318" ry="98" fill="url(#xmas-village-warmth)"/>
+          <path d="M0 318 C206 285 370 323 568 299 C768 274 952 304 1136 286 C1288 271 1370 285 1440 297 L1440 360 L0 360 Z" fill="url(#xmas-snow-gradient)"/>
+          <g fill="#071922" opacity=".8">
+            <path d="M956 306 v-25 l17 -13 l17 13 v25 Z"/><path d="M1004 310 v-21 l12 -10 l12 10 v21 Z"/>
+            <path d="M1100 302 v-29 l20 -15 l20 15 v29 Z"/><path d="M1161 307 v-18 l12 -9 l12 9 v18 Z"/>
+          </g>
+          <g fill="#f1c57e" opacity=".74">
+            <rect x="967" y="289" width="5" height="6" rx="1"/><rect x="979" y="289" width="5" height="6" rx="1"/>
+            <rect x="1012" y="297" width="4" height="5" rx="1"/><rect x="1113" y="284" width="5" height="6" rx="1"/>
+            <rect x="1127" y="284" width="5" height="6" rx="1"/><rect x="1172" y="297" width="4" height="5" rx="1"/>
+          </g>
+        </svg>
+      </div>
+    </div>
     <div class="pl-backdrop" aria-hidden="true"></div>
     <div class="pl-canvas-layer">
       <canvas id="field-canvas" class="pl-canvas" aria-label="交互粒子场 / Interactive particle field"></canvas>
@@ -32,12 +68,6 @@
         <span class="pl-brand-txt">HJ<span>.</span>FORM</span>
         <span class="pl-brand-sub">COMPUTATIONAL ART</span>
       </a>
-      <nav id="pl-topnav" class="pl-topnav" aria-label="主导航 / Primary navigation">
-        <a class="is-active" href="particle-lab.html" target="_top" aria-current="page">粒子实验室</a>
-        <a href="projects.html" target="_top">作品集</a>
-        <a href="archive.html" target="_top">归档</a>
-        <a href="resources.html" target="_top">工作室</a>
-      </nav>
       <div class="pl-head-actions">
         <button id="lab-theme-toggle" class="pl-ghost" type="button" aria-label="切换明暗 / Toggle light and dark" aria-pressed="false"><span id="lab-theme-glyph">☾</span></button>
         <button class="pl-ghost lang-toggle" type="button"><span data-lang-opt="zh">中</span> / <span data-lang-opt="en">EN</span></button>
@@ -46,7 +76,6 @@
         <button id="hud-toggle" class="pl-ghost" type="button" aria-pressed="false" aria-controls="pl-hud" aria-label="打开核心遥测"><span id="hud-label">HUD</span></button>
         <button id="urban-edit-toggle" class="pl-ghost" type="button" aria-controls="urban-panel" aria-expanded="false" hidden>编辑城市</button>
         <button id="loc-switch" class="pl-ghost loc-switch" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="city-panel" title="切换实时天气城市" data-i18n="field_city">切换城市</button>
-        <button id="pl-nav-toggle" class="pl-ghost pl-nav-toggle" type="button" aria-label="打开导航菜单" aria-controls="pl-topnav" aria-expanded="false">☰</button>
       </div>
     </header>
 
@@ -81,22 +110,6 @@
         <p id="lede" class="pl-lede">等高线粒子层叠成山脊、谷地与高差。张开手掌，地形解构为流；握紧双拳，它回到原来的形状。</p>
       </section>
 
-      <aside class="pl-side" aria-label="手势反馈">
-        <section id="gesture-preview" class="pl-gesture-preview" data-view="particles" hidden aria-label="GESTURE FIELD 动作捕捉窗口">
-          <header class="pl-gf-head">
-            <span class="pl-gf-title">GESTURE FIELD</span>
-            <span id="gesture-action" class="pl-gf-action" data-action="wait" data-i18n="field_wait">等待识别</span>
-          </header>
-          <div class="pl-gf-stage">
-            <video id="gesture-video" muted playsinline aria-label="手势摄像头原始画面"></video>
-            <canvas id="gesture-canvas" class="pl-gf-canvas" aria-label="手部粒子与骨架反馈"></canvas>
-          </div>
-          <footer class="pl-gf-foot">
-            <span id="gesture-hands" class="pl-gf-meta">0 手追踪</span>
-            <span id="gesture-view-note" class="pl-gf-mode-note">粒子视图</span>
-          </footer>
-        </section>
-      </aside>
     </main>
 
 
@@ -124,7 +137,27 @@
           <div><dt>MODE / 当前模式</dt><dd id="hud-mode">EARTH / 地球</dd></div>
         </dl>
       </div>
+      <section id="gesture-preview" class="pl-gesture-preview" data-view="particles" hidden aria-label="GESTURE FIELD 动作捕捉窗口">
+        <header class="pl-gf-head">
+          <span class="pl-gf-title">GESTURE FIELD</span>
+          <span id="gesture-action" class="pl-gf-action" data-action="wait" data-i18n="field_wait">等待识别</span>
+        </header>
+        <div class="pl-gf-stage">
+          <video id="gesture-video" muted playsinline aria-label="手势摄像头原始画面"></video>
+          <canvas id="gesture-canvas" class="pl-gf-canvas" aria-label="手部粒子与骨架反馈"></canvas>
+        </div>
+        <footer class="pl-gf-foot">
+          <span id="gesture-hands" class="pl-gf-meta">0 手追踪</span>
+          <span id="gesture-view-note" class="pl-gf-mode-note">粒子视图</span>
+        </footer>
+      </section>
     </aside>
+
+    <div id="model-transition" class="pl-transition" aria-hidden="true">
+      <div class="pl-tx-vignette"></div>
+      <div class="pl-tx-nebula"></div>
+      <div class="pl-tx-scan"></div>
+    </div>
 
     <section id="mode-dock" class="pl-mode-dock" aria-label="当前模式控制">
       <div class="pl-dock-head">
@@ -181,7 +214,7 @@
 
       <div id="christmas-panel" class="pl-xmas-panel" hidden>
         <div class="pl-xmas-head"><span>CHRISTMAS FIELD / 圣诞树系列</span><span id="christmas-state">SPIRAL</span></div>
-        <div id="christmas-modes" class="pl-xmas-modes" role="group" aria-label="圣诞树形态">
+        <div id="christmas-modes" class="pl-xmas-modes" hidden aria-hidden="true" role="group" aria-label="圣诞树形态">
           <button type="button" data-tree-mode="0" data-needs-engine aria-pressed="true" disabled><b>1</b> 经典螺旋</button>
           <button type="button" data-tree-mode="1" data-needs-engine aria-pressed="false" disabled><b>2</b> 松针雪松</button>
           <button type="button" data-tree-mode="2" data-needs-engine aria-pressed="false" disabled><b>3</b> 彩灯脉冲</button>
@@ -245,7 +278,7 @@
             <div class="pl-seg pl-seg-count" role="group" aria-label="粒子数量">
               <button type="button" data-count="30000" data-needs-engine aria-pressed="false" disabled>30K <span data-i18n="field_mobile">移动</span></button>
               <button type="button" data-count="80000" class="is-active" data-needs-engine aria-pressed="true" disabled>80K <span data-i18n="field_standard">标准</span></button>
-              <button type="button" data-count="150000" data-needs-engine aria-pressed="false" disabled>150K <span data-i18n="field_high">高画质</span></button>
+              <button type="button" data-count="48000" data-needs-engine aria-pressed="false" disabled>48K <span data-i18n="field_high">均衡</span></button>
             </div>
           </div>
           <button id="hold-btn" class="pl-hold" type="button" data-needs-engine disabled>
@@ -307,6 +340,7 @@
   <script src="scripts/skin.js?v=602"></script>
   <script src="scripts/weather-location.js?v=8301"></script>
   <script src="scripts/city-picker.js?v=526"></script>
-  <script type="module" src="scripts/particle-lab/page.js?v=8809"></script>
+  <script src="scripts/site-nav.js?v=8813" defer></script>
+  <script type="module" src="scripts/particle-lab/page.js?v=8813"></script>
 </body>
 </html>
