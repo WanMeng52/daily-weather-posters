@@ -5328,3 +5328,114 @@ html[data-lab-group="christmas"] #christmas-sky[data-christmas-sky-fallback="1"]
 html[data-lab-group="christmas"] #christmas-sky[data-christmas-sky-fallback="1"] > #christmas-sky-gl {
   visibility: hidden !important;
 }
+
+/* Standalone lab only. Layered important rules take precedence over the
+   shared cover's unlayered legacy overrides, regardless of selector depth. */
+@layer labControls {
+  #particle-lab[data-cover="0"] {
+    --dock-bar: 54px;
+    --dock-limit: 30svh;
+    --dock-surface: #080e11;
+
+    &[data-lab-skin="light"] { --dock-surface: #f5f7f2; }
+    :is(.pl-head-actions, #mode-dock, #urban-panel, #pl-hud) [hidden] {
+      display: none !important;
+      pointer-events: none !important;
+    }
+    .pl-head-actions {
+      min-width: 0;
+      max-width: 100%;
+      flex-wrap: nowrap !important;
+      overflow-x: auto;
+    }
+    .pl-head-actions button { flex: none; white-space: nowrap; }
+    #loc-switch:not([hidden]) { position: static !important; display: inline-flex !important; align-items: center; }
+    #mode-dock {
+      box-sizing: border-box;
+      position: fixed !important;
+      inset: auto 0 0 !important;
+      padding-block: 0 env(safe-area-inset-bottom, 0px) !important;
+      gap: 6px 10px !important;
+    }
+    &:not([data-dock="open"]) #mode-dock {
+      height: calc(var(--dock-bar) + env(safe-area-inset-bottom, 0px)) !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow: hidden !important;
+    }
+    &[data-dock="open"] {
+      #mode-dock {
+        max-height: var(--dock-limit) !important;
+        overflow: hidden auto !important;
+        scroll-padding-top: 44px;
+        overscroll-behavior: contain;
+      }
+      #mode-dock > * { flex: none !important; min-width: 0; }
+      .pl-dock-head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        min-height: 40px !important;
+        background: var(--dock-surface);
+      }
+      #spatial-dock { order: 1 !important; }
+      #weather-rail { order: 2 !important; }
+      #pl-gesture { order: 3 !important; max-width: none !important; }
+      #field-more { order: 4; padding-block: 4px 8px; }
+      :is(#spatial-dock, #weather-rail, #pl-gesture) {
+        padding: 4px 8px !important;
+        overflow: visible !important;
+      }
+      .pl-spatial-body { gap: 4px !important; padding-top: 4px !important; }
+      #part-controls:not([hidden]) {
+        display: grid !important;
+        grid-template-columns: auto minmax(170px, 1fr) minmax(0, 3fr) auto auto;
+        align-items: center;
+        gap: 4px 10px !important;
+        margin: 0 !important;
+        padding-bottom: 4px !important;
+      }
+      .pl-part-title { flex-direction: column; gap: 2px !important; }
+      .pl-part-explode { min-width: 0; }
+      #decomp-range { min-width: 0 !important; width: 100%; touch-action: pan-y; }
+      #decomp-parts {
+        flex: none !important;
+        flex-wrap: nowrap !important;
+        overflow: auto hidden !important;
+        scrollbar-width: thin;
+      }
+      .pl-gesture-head, .pl-forecast-deck, .pl-deck-block { min-width: 0; max-width: 100%; }
+      .pl-weather-seg, .pl-seg-count { flex-wrap: wrap !important; }
+      .pl-help:not([hidden]) { display: block !important; }
+      :is(#pl-hud, #urban-panel) {
+        max-height: calc(100svh - var(--site-nav-h, 0px) - 76px - var(--dock-limit)) !important;
+      }
+      #urban-panel { overflow-y: auto !important; }
+    }
+    :is(.pl-dock-title, .pl-dock-meta, .pl-spatial-head, .pl-part-kicker, .pl-part-state,
+        .pl-command-status, .pl-command-label, .pl-gesture-status, .pl-help-body,
+        .pl-voice-consent-text, .pl-weather-meta, #wx-source, #wx-city, #wx-name,
+        .pl-label, .pl-panel-note, .pl-hold-sub, .pl-mode-btn span, .pl-scene-city,
+        .pl-hud-kicker, .pl-hud-wx-meta, .pl-hud-wx-main em, .pl-hud-head span,
+        .pl-core-telemetry dt, .pl-core-telemetry dd, .pl-fc span, .pl-seg-count span,
+        .pl-voice-consent-title, .pl-help-body p) { font-size: 10px !important; }
+    :is(.pl-head-actions button, #mode-dock button, #mode-dock summary, .pl-command-input,
+        .pl-part-explode, .pl-part-isolate, .pl-hold-main, .pl-scene-btn, .pl-sub-btn,
+        #hud-close, #urban-panel button) { font-size: 12px !important; }
+    #mode-dock :is(button, summary, .pl-part-isolate, #decomp-range) { min-height: 30px !important; }
+    #mode-dock summary { line-height: 30px !important; }
+    @media (max-width: 959px) {
+      --dock-limit: 38svh;
+      .pl-head-actions { margin-left: auto; }
+      .pl-head-actions button { padding-inline: 6px !important; }
+      .pl-mode-btn b { font-size: 12px !important; }
+      #mode-dock :is(button, summary, .pl-part-isolate, #decomp-range) { min-height: 36px !important; }
+      #part-controls:not([hidden]) { grid-template-columns: minmax(0, 1fr) auto auto !important; }
+      .pl-part-title { grid-column: 1 / -1; flex-direction: row; }
+      #decomp-parts { grid-column: 1 / -1; grid-row: 3; }
+      #command-form { gap: 4px !important; }
+      #command-form button { padding-inline: 7px !important; }
+      .pl-sub-btn { padding-inline: 6px !important; }
+    }
+  }
+}

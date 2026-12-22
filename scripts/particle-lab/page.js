@@ -179,6 +179,7 @@ const previewWx = ['clear','clouds','rain','snow','storm','fog'].find(key => key
    particle-lab.html?cover=1 remains a legacy direct-cover entry. */
 const TOP_COVER = window.parent === window && window.HJ_TOP_COVER === true && window.HJ_TOP_HOME !== true;
 const COVER = query.get('cover') === '1' || TOP_COVER;
+const standaloneLab = !COVER && document.documentElement.id === 'particle-lab';
 const INITIAL_MODEL_ID = initialModel();
 const INITIAL_MODEL = modelFor(INITIAL_MODEL_ID) || modelFor(DEFAULT_MODEL_ID);
 const app = {
@@ -2087,7 +2088,11 @@ function renderVoiceUi() {
           ? '检查中…'
           : '启用语音';
   }
-  if (panel) panel.hidden = ui.phase !== 'consent';
+  if (standaloneLab && panel?.hidden && ui.phase === 'consent') {
+    if (document.documentElement.dataset.dock !== 'open') setDockOpen(true);
+    panel.hidden = false;
+    panel.scrollIntoView({ block: 'nearest' });
+  } else if (panel) panel.hidden = ui.phase !== 'consent';
   if (english() && btn && status) {
     btn.textContent = state?.active ? 'Stop listening' : state?.starting ? 'Cancel' : 'Enable voice';
     status.textContent = !srCtor ? 'Speech recognition unavailable' : state?.active ? 'Listening for one Chinese command'
@@ -2769,6 +2774,14 @@ function setHudOpen(open) {
 function setDockOpen(open) {
   const on = !!open;
   document.documentElement.setAttribute('data-dock', on ? 'open' : 'closed');
+  if (standaloneLab) {
+    const dock = $('mode-dock');
+    dock.scrollTop = 0;
+    if (!on) {
+      for (const detail of dock.querySelectorAll('details[open]')) detail.open = false;
+      if (app.voiceUi.phase === 'consent') cancelVoiceConsent();
+    }
+  }
   const toggle = $('dock-toggle');
   if (toggle) {
     toggle.setAttribute('aria-expanded', on ? 'true' : 'false');
@@ -4041,6 +4054,45 @@ function bindControls() {
     }
   }
 
+  // The city picker owns Escape. Check it before its input closes on bubbling.
+  if (standaloneLab) {
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.isComposing || app.disposed || app.mode === 'christmas') return;
+      if (e.repeat) {
+        e.stopPropagation();
+        return;
+      }
+      const dock = $('mode-dock');
+      const expanded = document.documentElement.dataset.dock === 'open';
+      const detail = dock.querySelector('details[open]:focus-within') || dock.querySelector('details[open]');
+      const sideFocused = document.activeElement?.closest('#pl-hud, #hud-toggle, #urban-panel, #urban-edit-toggle');
+      if (document.querySelector('#city-panel:not([hidden])')) {
+        document.querySelector('#city-panel .city-panel__close')?.click();
+        $('loc-switch').focus();
+      } else if (head?.classList.contains('nav-open')) {
+        navToggle?.click();
+      } else if (app.introPlaying) {
+        return;
+      } else if (expanded && !$('voice-consent').hidden) {
+        cancelVoiceConsent();
+        $('voice-btn').focus();
+      } else if (app.urbanPanelOpen && (!expanded || sideFocused)) {
+        urbanEditToggle.click();
+        urbanEditToggle.focus();
+      } else if (!$('pl-hud').hidden && (!expanded || sideFocused)) {
+        setHudOpen(false);
+        hudToggle.focus();
+      } else if (expanded && detail) {
+        detail.open = false;
+        detail.querySelector('summary')?.focus();
+      } else if (expanded) {
+        setDockOpen(false);
+        dockToggle.focus();
+      } else return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, { capture: true, signal: app.lifecycle.signal });
+  }
   const onKey = (e) => {
     if (app.disposed || !app.engine) return;
     if (app.switching) return;
