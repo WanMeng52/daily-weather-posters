@@ -1,13 +1,13 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=8817).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=8818).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=8817';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=8817';
-import { createChristmasSky } from './christmas-sky.js?v=8817';
+import { ParticleEngine } from './engine.js?v=8818';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=8818';
+import { createChristmasSky } from './christmas-sky.js?v=8818';
 
-const VERSION = '8817';
+const VERSION = '8818';
 const BGM_SRC = new URL('../../assets/audio/christmas-bgm.mp3', import.meta.url).href;
 const BGM_LEVEL = 0.22;
 const BGM_FADE_IN = 1800;
@@ -888,6 +888,13 @@ function bindEvents() {
   const on = (node, type, fn, opts) => { if (node) node.addEventListener(type, fn, opts); return [node, type, fn, opts]; };
   const offs = [];
   const push = (node, type, fn, opts) => { if (node) { node.addEventListener(type, fn, opts); offs.push([node, type, fn, opts]); } };
+  const closeExplorer = (restoreFocus) => {
+    if (els['xmas-explorer']) els['xmas-explorer'].classList.add('is-closed');
+    if (els['tree-toggle']) {
+      els['tree-toggle'].setAttribute('aria-expanded', 'false');
+      if (restoreFocus) { try { els['tree-toggle'].focus(); } catch (err) { /* ignore */ } }
+    }
+  };
 
   push(els['lang-toggle'], 'click', () => applyLanguage(lang === 'zh' ? 'en' : 'zh'));
   push(els['hud-toggle'], 'click', () => {
@@ -901,10 +908,14 @@ function bindEvents() {
     const open = els['xmas-explorer'].classList.toggle('is-closed') === false;
     els['tree-toggle'].setAttribute('aria-expanded', open ? 'true' : 'false');
   });
-  push(els['explorer-close'], 'click', () => {
-    if (els['xmas-explorer']) els['xmas-explorer'].classList.add('is-closed');
-    if (els['tree-toggle']) { els['tree-toggle'].setAttribute('aria-expanded', 'false'); try { els['tree-toggle'].focus(); } catch (err) { /* ignore */ } }
-  });
+  push(els['explorer-close'], 'click', () => closeExplorer(true));
+  // On phones/tablets the atlas becomes a full-width sheet; keep it tucked away so the tree is visible first.
+  const narrowTree = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 980px)') : null;
+  if (narrowTree) {
+    const syncExplorer = () => { if (narrowTree.matches) closeExplorer(false); };
+    syncExplorer();
+    push(narrowTree, 'change', syncExplorer);
+  }
   if (els['xmas-tree-list']) {
     els['xmas-tree-list'].addEventListener('click', (ev) => {
       const btn = ev.target && ev.target.closest ? ev.target.closest('.xmas-tree') : null;

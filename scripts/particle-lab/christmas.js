@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas tree field sampler (v=8817).
+/* HJ.FORM — Christmas tree field sampler (v=8818).
    Astral-noel inspired layered sampling, still deterministic pure CPU:
    drooping tiered boughs, winding ribbons, ornament clusters on the shared
    raycast anchors, a five-arm crown star and the original gift boxes.
@@ -16,16 +16,16 @@ export const CHRISTMAS_DEFAULT_MODE = 0;
 const TAU = Math.PI * 2;
 const BASE_Y = 0.55;
 const TREE_H = 4.08;
-const RADIUS = 1.34;
+const RADIUS = 1.40;
 const STAR_Y = 4.96;
 
 /* Canopy, halo, garlands, gifts, aurora motes, ornaments, trunk, crown.
    v8810 removes local snowfall and low mist: the tree itself must read. */
 const RECIPES = [
-  { tree: 0.780, snow: 0, halo: 0.025, lights: 0.075, gift: 0.040, mist: 0, aurora: 0, ornaments: 0.035, trunk: 0.026, star: 0.019 },
-  { tree: 0.795, snow: 0, halo: 0.022, lights: 0.070, gift: 0.038, mist: 0, aurora: 0, ornaments: 0.030, trunk: 0.028, star: 0.017 },
-  { tree: 0.750, snow: 0, halo: 0.025, lights: 0.105, gift: 0.040, mist: 0, aurora: 0, ornaments: 0.035, trunk: 0.027, star: 0.018 },
-  { tree: 0.697, snow: 0, halo: 0.025, lights: 0.070, gift: 0.115, mist: 0, aurora: 0, ornaments: 0.048, trunk: 0.028, star: 0.017 },
+  { tree: 0.771, snow: 0, halo: 0.025, lights: 0.075, gift: 0.040, mist: 0, aurora: 0.009, ornaments: 0.035, trunk: 0.026, star: 0.019 },
+  { tree: 0.786, snow: 0, halo: 0.022, lights: 0.070, gift: 0.038, mist: 0, aurora: 0.009, ornaments: 0.030, trunk: 0.028, star: 0.017 },
+  { tree: 0.741, snow: 0, halo: 0.025, lights: 0.105, gift: 0.040, mist: 0, aurora: 0.009, ornaments: 0.035, trunk: 0.027, star: 0.018 },
+  { tree: 0.688, snow: 0, halo: 0.025, lights: 0.070, gift: 0.115, mist: 0, aurora: 0.009, ornaments: 0.048, trunk: 0.028, star: 0.017 },
   { tree: 0.695, snow: 0, halo: 0.022, lights: 0.075, gift: 0.036, mist: 0, aurora: 0.090, ornaments: 0.035, trunk: 0.027, star: 0.020 },
 ];
 
@@ -52,6 +52,21 @@ export function christmasOrnamentAnchors(modeValue = 0) {
     { kind: 11, t: 0.73, angle: 5.13 },
     { kind: 10, t: 0.80, angle: 1.18 },
     { kind: 11, t: 0.88, angle: 2.68 },
+    /* v8818 — staggered outer-edge baubles, bells and little stars; the
+       matching instanced meshes share these exact raycast anchors. */
+    { kind: 12, t: 0.22, angle: 0.88 },
+    { kind: 10, t: 0.06, angle: 3.42 },
+    { kind: 11, t: 0.15, angle: 5.12 },
+    { kind: 10, t: 0.24, angle: 1.32 },
+    { kind: 12, t: 0.41, angle: 2.48 },
+    { kind: 11, t: 0.43, angle: 5.72 },
+    { kind: 12, t: 0.58, angle: 4.72 },
+    { kind: 10, t: 0.61, angle: 2.02 },
+    { kind: 11, t: 0.69, angle: 4.42 },
+    { kind: 12, t: 0.78, angle: 4.02 },
+    { kind: 10, t: 0.86, angle: 3.22 },
+    { kind: 12, t: 0.91, angle: 1.02 },
+    { kind: 11, t: 0.94, angle: 2.08 },
   ];
   return anchors.map((anchor) => {
     const t = anchor.t;
@@ -117,7 +132,7 @@ export function sampleChristmasParticles(count, modeValue = 0) {
   const aKind = new Float32Array(n);
   const aSeed = new Float32Array(n);
   const aSize = new Float32Array(n);
-  const width = mode === 3 ? 1.06 : (mode === 4 ? 0.84 : (mode === 1 ? 0.95 : 0.98));
+  const width = mode === 3 ? 1.10 : (mode === 4 ? 0.90 : (mode === 1 ? 1.01 : 1.04));
   const anchors = christmasOrnamentAnchors(mode);
 
   const treeEnd = Math.floor(n * recipe.tree);
@@ -126,7 +141,7 @@ export function sampleChristmasParticles(count, modeValue = 0) {
   const lightsEnd = haloEnd + Math.floor(n * recipe.lights);
   const giftEnd = lightsEnd + Math.floor(n * recipe.gift);
   const mistEnd = giftEnd + Math.floor(n * recipe.mist);
-  const auroraEnd = mode === 4 ? mistEnd + Math.floor(n * recipe.aurora) : mistEnd;
+  const auroraEnd = mistEnd + Math.floor(n * recipe.aurora);
   const ornamentsEnd = auroraEnd + Math.floor(n * recipe.ornaments);
   const trunkEnd = ornamentsEnd + Math.floor(n * recipe.trunk);
   const starStart = Math.min(n - 2, trunkEnd);
@@ -141,8 +156,8 @@ export function sampleChristmasParticles(count, modeValue = 0) {
     aSize[i] = size;
   };
 
-  const whorlCount = mode === 1 ? 14 : (mode === 2 ? 11 : (mode === 4 ? 8 : 11));
-  const branchCount = mode === 1 ? 20 : (mode === 3 ? 16 : 14);
+  const whorlCount = mode === 1 ? 15 : (mode === 2 ? 12 : (mode === 4 ? 10 : 13));
+  const branchCount = mode === 1 ? 20 : (mode === 3 ? 18 : 18);
 
   for (let i = 0; i < n; i += 1) {
     const seed = rng();

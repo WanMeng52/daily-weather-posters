@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas field shaders (v=8817).
+/* HJ.FORM — Christmas field shaders (v=8818).
    Astral visual language adapted to Three.js GLSL1: analytic premultiplied
    sprites (no texture/asset requests), layered particle motion, a two-curtain
    procedural aurora, and a three-level HDR bloom compositor. */
@@ -71,10 +71,10 @@ void main() {
     else if (seed < 0.155) type = 3.0;
     else if (seed < 0.19) type = 8.0;
     else type = 0.0;
-    col = mix(uColorMint, uColorLime, smoothstep(0.06, 0.92, height) * (0.60 + 0.30 * seed));
-    col = mix(col, uColorIce, smoothstep(0.68, 1.0, height) * 0.28);
-    if (uMode > 3.5) col = mix(col, uColorIce, 0.25);
-    alpha = 0.62;
+    col = mix(uColorMint, uColorLime, smoothstep(0.06, 0.92, height) * (0.38 + 0.22 * seed));
+    col = mix(col, uColorIce, smoothstep(0.72, 1.0, height) * 0.20);
+    if (uMode > 3.5) col = mix(col, uColorIce, 0.22);
+    alpha = 0.60;
   } else if (kind < 1.5) {
     type = 5.0;
     col = mix(uColorIce, uColorWarm, smoothstep(0.18, 0.92, seed));
@@ -99,8 +99,8 @@ void main() {
     crown = step(4.56, basePos.y);
     if (crown > 0.5) {
       type = 6.0;
-      col = mix(vec3(1.0, 0.68, 0.22), uColorWarm, 0.35);
-      sizeMul = 1.35;
+      col = mix(vec3(1.0, 0.62, 0.20), uColorWarm, 0.28);
+      sizeMul = 1.46;
     } else {
       type = seed < 0.44 ? 4.0 : 8.0;
       col = mix(uColorWarm, uColorRose, 0.20 + 0.45 * seed);

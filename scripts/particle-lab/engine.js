@@ -23,51 +23,51 @@ import {
   PARTICLE_TIERS,
   MOTION_CYCLE,
   clamp01
-} from './field.js?v=8817';
-import { applyPalette } from './palette.js?v=8817';
-import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8817';
+} from './field.js?v=8818';
+import { applyPalette } from './palette.js?v=8818';
+import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8818';
 import {
   buildTerrainState,
   easeTerrainState,
   terrainStateDelta,
   sampleTerrainParticles,
   terrainVariantFor
-} from './terrain.js?v=8817';
-import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8817';
+} from './terrain.js?v=8818';
+import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8818';
 import {
   sampleUrbanParticles, urbanWeatherProfile, URBAN_CAMERA
-} from './urban.js?v=8817';
-import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8817';
+} from './urban.js?v=8818';
+import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8818';
 import {
   sampleMobiusParticles, mobiusWeatherProfile, MOBIUS_CAMERA
-} from './mobius.js?v=8817';
-import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8817';
-import { pavilionModelFor } from './particle-pavilion-models.js?v=8817';
-import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8817';
+} from './mobius.js?v=8818';
+import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8818';
+import { pavilionModelFor } from './particle-pavilion-models.js?v=8818';
+import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles
-} from './christmas.js?v=8817';
+} from './christmas.js?v=8818';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=8817';
+} from './christmas-shaders.js?v=8818';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
-} from './scene-source.js?v=8817';
+} from './scene-source.js?v=8818';
 import {
   EARTH_FRAME_FILL,
   SCENE_TRANSITION_MS,
   cameraRigAt,
   TERRAIN_CAMERA_PITCH,
   TERRAIN_CAMERA_YAW
-} from './earth-transition.js?v=8817';
+} from './earth-transition.js?v=8818';
 import {
   SpatialMachine, SCENES, SPATIAL_VERSION, normalizeScene
-} from './spatial-state.js?v=8817';
-import { createWeatherLayer } from './weather-layer.js?v=8817';
+} from './spatial-state.js?v=8818';
+import { createWeatherLayer } from './weather-layer.js?v=8818';
 
 const THREE_VERSION = '0.160.1';
 const TERRAIN_FOV = 30;
@@ -108,9 +108,38 @@ const TERRAIN_PITCH_MIN = 0.16;
 const TERRAIN_PITCH_MAX = 1.15;
 const TERRAIN_ZOOM_MIN = 0.72;
 const TERRAIN_ZOOM_MAX = 1.45;
-const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8817', import.meta.url).href;
+const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8818', import.meta.url).href;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* v8818 — measured against the visible centre stage (not the full canvas).
+   The gains fill the free stage; the shifts compensate for each silhouette's
+   camera-space bias so HUD panels, the title column and dock never cover it. */
+const STAGE_MODEL_GAIN = Object.freeze({
+  earth: 1.18, terrain: 1.20, region: 1.10, urban: 1.13,
+  helix: 1.18, liquid: 1.18, legacy: 1.18, mobius: 1.10, pavilion: 0.55
+});
+const STAGE_MODEL_SHIFT = Object.freeze({
+  earth: [-2, -107], terrain: [6, -98], region: [1, -12], urban: [-8, -107],
+  helix: [-30, -83], liquid: [7, -86], legacy: [1, -116], mobius: [-27, -99],
+  pavilion: [31, -102]
+});
+
+function stageComposition(safe, key) {
+  const target = STAGE_MODEL_GAIN[key] || 1;
+  const shift = STAGE_MODEL_SHIFT[key] || [0, 0];
+  /* On compact stages leave more air: the close-up eases back in proportion
+     to the free width. The over-wide pavilion keeps its shrink relative to
+     that width so it also fits narrow screens. */
+  const amount = target < 1
+    ? Math.min(1, Math.max(0.25, safe.width / 688))
+    : clamp((safe.width - 240) / 448, 0, 1);
+  return {
+    gain: 1 + (target - 1) * amount,
+    shiftX: shift[0] * amount,
+    shiftY: shift[1] * amount
+  };
+}
 
 function introEase(t) {
   const x = clamp(Number.isFinite(t) ? t : 1, 0, 1);
@@ -1426,7 +1455,7 @@ async _initialize() {
         renderer.autoClearDepth = true;
         renderer.autoClearStencil = true;
       }
-      /* v=8817 — the standalone Christmas page passes transparentStage:true so
+      /* v=8818 — the standalone Christmas page passes transparentStage:true so
          its own aurora sky layer shows through the particle stage. Root XMAS
          (now only a redirect) keeps an opaque midnight clear. Never force
          opaque here when transparentStage is explicitly requested. */
@@ -1697,6 +1726,7 @@ async _initialize() {
   _renderChristmasScene() {
     const renderer = this.renderer;
     if (!renderer || !this.scene || !this.camera) return;
+    this._pinChristmasSleighToStage();
     this._resetChristmasRenderState('render');
     if (this._bloomEnabled && this._txUniform.value <= 0.001) {
       try {
@@ -1763,7 +1793,8 @@ async _initialize() {
       const materials = [
         make(new THREE.CircleGeometry(1.62, 64), new THREE.Color(0.18, 0.62, 0.46), 0.045, 0),
         make(new THREE.RingGeometry(0.78, 0.815, 64), new THREE.Color(0.42, 0.86, 0.30), 0.085, 1.3),
-        make(new THREE.RingGeometry(1.18, 1.2, 64), new THREE.Color(0.28, 0.62, 0.66), 0.05, 2.6)
+        make(new THREE.RingGeometry(1.18, 1.2, 64), new THREE.Color(0.28, 0.62, 0.66), 0.05, 2.6),
+        make(new THREE.CircleGeometry(0.58, 48), new THREE.Color(1.0, 0.58, 0.26), 0.032, 3.8)
       ];
       this.scene.add(group);
       this.christmasGround = { group, materials };
@@ -2002,6 +2033,67 @@ async _initialize() {
     }
   }
 
+  /* v8818 — Keep the authored flight/timeline untouched, but project its real
+     world-space bounds (procedural fallback or decoded GLB) after the pose is
+     set. If the camera orbit would carry it into the fixed navigation, slide
+     the whole root just enough, in the camera's screen plane, to stay in the
+     unobstructed stage lane. */
+  _pinChristmasSleighToStage() {
+    const sky = this._christmasSky;
+    const THREE = this.THREE;
+    if (!sky || !sky.sleigh || !sky.sleigh.visible || !THREE || !this.camera) return;
+    const box = this._sleighWorldBox || (this._sleighWorldBox = new THREE.Box3());
+    sky.sleigh.updateMatrixWorld(true);
+    box.setFromObject(sky.sleigh);
+    if (box.isEmpty()) return;
+    this.camera.updateMatrixWorld(true);
+    this.camera.updateProjectionMatrix();
+    const w = Math.max(1, this.canvas.clientWidth || this.canvas.width || 1);
+    const h = Math.max(1, this.canvas.clientHeight || this.canvas.height || 1);
+    const doc = this.canvas.ownerDocument || (typeof document !== 'undefined' ? document : null);
+    const nav = doc && doc.querySelector('.site-nav');
+    const navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;
+    const navBottom = navRect && navRect.height > 0 ? clamp(navRect.bottom, 0, h * 0.25) : 0;
+    const safe = this._stageSafe(w, h);
+    const corner = this._sleighCorner || (this._sleighCorner = new THREE.Vector3());
+    let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+    for (let i = 0; i < 8; i += 1) {
+      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(this.camera);
+      const x = (corner.x * 0.5 + 0.5) * w;
+      const y = (1 - (corner.y * 0.5 + 0.5)) * h;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    if (![minX, minY, maxX, maxY].every(Number.isFinite)) return;
+    /* Reserve the 60px nav plus a full 96px reading gap. Keep the sleigh out
+       of the left greeting column too, while the HUD-aware right edge comes
+       straight from _stageSafe (it follows the drawer toggle). */
+    const left = Math.max(safe.left + 12, w >= 960 ? 480 : 16);
+    const right = Math.max(left + 160, safe.right - 12);
+    const top = Math.max(safe.top + 8, navBottom + 96);
+    const bottom = Math.max(top + 100, safe.bottom - 10);
+    let sx = 0; let sy = 0;
+    if (minX < left) sx = left - minX;
+    else if (maxX > right) sx = right - maxX;
+    if (minY < top) sy = top - minY;
+    else if (maxY > bottom) sy = bottom - maxY;
+    if (Math.abs(sx) < 0.01 && Math.abs(sy) < 0.01) return;
+    const center = this._sleighCenter || (this._sleighCenter = new THREE.Vector3());
+    box.getCenter(center);
+    const depth = -center.clone().applyMatrix4(this.camera.matrixWorldInverse).z;
+    if (!(depth > 0.01)) return;
+    const worldPerPixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360) * depth) / h;
+    const rightAxis = this._sleighRightAxis || (this._sleighRightAxis = new THREE.Vector3());
+    const upAxis = this._sleighUpAxis || (this._sleighUpAxis = new THREE.Vector3());
+    rightAxis.setFromMatrixColumn(this.camera.matrixWorld, 0).normalize();
+    upAxis.setFromMatrixColumn(this.camera.matrixWorld, 1).normalize();
+    sky.sleigh.position.addScaledVector(rightAxis, sx * worldPerPixel);
+    sky.sleigh.position.addScaledVector(upAxis, -sy * worldPerPixel);
+    sky.sleigh.updateMatrixWorld(true);
+  }
+
   /* Progressive enhancement only: a self-contained CC0 local GLB (Grab3D,
      vendored at v8813) replaces the carriage mesh when it decodes in time;
      the procedural deer, trails and full fallback above never depend on it. */
@@ -2009,7 +2101,7 @@ async _initialize() {
     const sky = this._christmasSky;
     if (!sky || !sky.sleigh || this.reduced || this.mode !== 'christmas') return;
     const THREE = this.THREE;
-    import('../../vendor/three/GLTFLoader.js?v=8817')
+    import('../../vendor/three/GLTFLoader.js?v=8818')
       .then((mod) => {
         if (this._christmasSky !== sky) return null;
         const loader = new mod.GLTFLoader();
@@ -2190,7 +2282,8 @@ async _initialize() {
       const anchors = christmasOrnamentAnchors(this.christmas.treeMode);
       const bellsAnchors = anchors.filter((a) => a.kind === 10);
       const lightsAnchors = anchors.filter((a) => a.kind === 11);
-      const starsAnchors = [{ kind: 12, x: 0, y: 4.96, z: 0 }];
+      const starsAnchors = anchors.filter((a) => a.kind === 12);
+      starsAnchors.push({ kind: 12, x: 0, y: 4.96, z: 0 });
       const bellGeometry = new THREE.ConeGeometry(0.13, 0.25, 6, 1);
       const lightGeometry = new THREE.OctahedronGeometry(0.105, 0);
       const starGeometry = new THREE.OctahedronGeometry(0.14, 0);
@@ -4860,10 +4953,10 @@ async _initialize() {
     };
   }
 
-  _applyStageView(w, h, safe) {
+  _applyStageView(w, h, safe, shiftX = 0, shiftY = 0) {
     if (!this.camera || typeof this.camera.setViewOffset !== 'function') return;
-    const dx = safe.cx - w / 2;
-    const dy = safe.cy - h / 2;
+    const dx = safe.cx - w / 2 + shiftX;
+    const dy = safe.cy - h / 2 + shiftY;
     this.camera.setViewOffset(w, h, -dx, -dy, w, h);
     this.camera.updateProjectionMatrix();
   }
@@ -4977,11 +5070,16 @@ async _initialize() {
       this._framingCompact = tight;
       this._framingZoom = 1;
       this._terrainLift = 0;
-      this.fitDistance = Math.max(6.4 / (2 * tanV), 4.9 / (2 * tanH)) * (tight ? 1.12 : 1.06);
-      this.fitDistance *= safe.scale;
+      /* v8818 — desktop fills ~65–75% of the free height. Portrait/mobile
+         drops exactly one framing tier (capped scale, not a tiny tree), so
+         the star, gifts and ground halo remain fully visible below the title. */
+      const shiftK = clamp((safe.width - 260) / 428, 0, 1);
+      this.fitDistance = Math.max(6.4 / (2 * tanV), 4.9 / (2 * tanH)) * (tight ? 1.08 : 1.06 * 0.92);
+      const frameScale = this.camera.aspect < 0.84 ? Math.min(safe.scale, 1.08) : safe.scale;
+      this.fitDistance *= frameScale;
       this._earthDistance = this.fitDistance;
       this._regionDistance = this.fitDistance;
-      this._applyStageView(w, h, safe);
+      this._applyStageView(w, h, safe, -20 * shiftK, 35 * shiftK);
       if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
       this._initChristmasBloom(w, h, this.renderer.getPixelRatio());
       return;
@@ -5014,7 +5112,11 @@ async _initialize() {
       this.fitDistance *= safe.scale;
       this._earthDistance *= safe.scale;
       this._regionDistance *= safe.scale;
-      this._applyStageView(w, h, safe);
+      const viewTerrain = stageComposition(safe, 'terrain');
+      this.fitDistance /= stageComposition(safe, 'terrain').gain;
+      this._earthDistance /= stageComposition(safe, 'earth').gain;
+      this._regionDistance /= stageComposition(safe, 'region').gain;
+      this._applyStageView(w, h, safe, viewTerrain.shiftX, viewTerrain.shiftY);
       if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
       return;
     }
@@ -5036,9 +5138,11 @@ async _initialize() {
       const fitH = URBAN_CAMERA.fitW / (2 * tanH);
       this.fitDistance = Math.max(fitV, fitH) * (tight ? 1.10 : 1.035);
       this.fitDistance *= safe.scale;
+      const viewUrban = stageComposition(safe, 'urban');
+      this.fitDistance /= viewUrban.gain;
       this._earthDistance = this.fitDistance;
       this._regionDistance = this.fitDistance;
-      this._applyStageView(w, h, safe);
+      this._applyStageView(w, h, safe, viewUrban.shiftX, viewUrban.shiftY);
       if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
       return;
     }
@@ -5068,9 +5172,11 @@ async _initialize() {
       const fitH = 5.9 / (2 * tanH);
       this.fitDistance = Math.max(fitV, fitH) * (tight ? 1.14 : 1.04);
       this.fitDistance *= safe.scale;
+      const viewPavilion = stageComposition(safe, 'pavilion');
+      this.fitDistance /= viewPavilion.gain;
       this._earthDistance = this.fitDistance;
       this._regionDistance = this.fitDistance;
-      this._applyStageView(w, h, safe);
+      this._applyStageView(w, h, safe, viewPavilion.shiftX, viewPavilion.shiftY);
       if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
       return;
     }
@@ -5085,9 +5191,11 @@ async _initialize() {
       const fitH = MOBIUS_CAMERA.fitW / (2 * tanH);
       this.fitDistance = Math.max(fitV, fitH) * (tight ? 1.16 : 1.06);
       this.fitDistance *= safe.scale;
+      const viewMobius = stageComposition(safe, 'mobius');
+      this.fitDistance /= viewMobius.gain;
       this._earthDistance = this.fitDistance;
       this._regionDistance = this.fitDistance;
-      this._applyStageView(w, h, safe);
+      this._applyStageView(w, h, safe, viewMobius.shiftX, viewMobius.shiftY);
       if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
       return;
     }
@@ -5104,7 +5212,9 @@ async _initialize() {
     this._framingZoom = zoom;
     this.fitDistance = Math.max(fitH, fitW) * 1.08 / zoom;
     this.fitDistance *= safe.scale;
-    this._applyStageView(w, h, safe);
+    const viewFluid = stageComposition(safe, this.atmosForm);
+    this.fitDistance /= viewFluid.gain;
+    this._applyStageView(w, h, safe, viewFluid.shiftX, viewFluid.shiftY);
 
     if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
   }
