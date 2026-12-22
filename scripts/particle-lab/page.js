@@ -6,7 +6,7 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8818';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8820';
 import { EarthIntro } from './earth-transition.js?v=8818';
 import {
   GestureFeedback,
@@ -1313,6 +1313,7 @@ async function loadLive(userInitiated) {
 
 function engineOptions(overrides) {
   return {
+    stageInsets: standaloneLab && app.mode !== 'christmas' ? () => labInsets : null,
     reduced: reduceMotion,
     /* XMAS owns a dark stage: never let the site's light cover leak into shader 0. */
     dayMode: app.mode === 'christmas' ? false : currentSkinMode() === 'light',
@@ -2768,7 +2769,8 @@ function setHudOpen(open) {
     toggle.setAttribute('aria-label', on ? '关闭遥测与设置' : '打开遥测与设置');
   }
   setText('hud-label', on ? 'HUD ON' : 'HUD');
-  if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
+  if (standaloneLab) scheduleDockMetrics();
+  else if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
 }
 
 function setDockOpen(open) {
@@ -2797,7 +2799,7 @@ function setDockOpen(open) {
     spatialToggle.setAttribute('aria-expanded', on ? 'true' : 'false');
     spatialToggle.textContent = on ? '收起' : '展开工具';
   }
-  if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
+  if (!standaloneLab && app.engine && typeof app.engine._resize === 'function') app.engine._resize();
   scheduleDockMetrics();
 }
 
@@ -2842,26 +2844,51 @@ async function playEngineFx(engine, mode) {
   if (!reduced) await waitMs(ms);
 }
 
-/* Real dock height (collapsed bar, expanded grid, XMAS panel, help disclosure,
-   voice consent or decomposition rows) drives the stage safe area. One rAF +
-   ResizeObserver, deduplicated on height so the engine is never resized per
-   frame. */
+/* Measure in canvas coordinates. The canvas can start below both headers
+   and extend past the viewport, so adding their heights would count twice. */
+const stagePanels = '.site-nav, .pl-head, .pl-intro, #pl-hud, #urban-panel, .pl-canvas-layer';
+let labInsets = null;
+function measureLabInsets(dockRect) {
+  const canvas = document.querySelector('.pl-canvas-layer').getBoundingClientRect();
+  const edge = (selector, side, fallback) => {
+    const node = document.querySelector(selector);
+    if (!node || node.hidden) return fallback;
+    const rect = node.getBoundingClientRect();
+    return rect.width && rect.height ? rect[side] : fallback;
+  };
+  const desktop = window.innerWidth >= 960;
+  const top = Math.max(0, edge('.site-nav', 'bottom', 0), edge('.pl-head', 'bottom', 0),
+    desktop ? 0 : Math.max(edge('.pl-intro', 'bottom', 0), edge('#pl-hud', 'bottom', 0),
+      edge('#urban-panel', 'bottom', 0)));
+  const right = desktop ? Math.min(edge('#pl-hud', 'left', canvas.right),
+    edge('#urban-panel', 'left', canvas.right)) : canvas.right;
+  return {
+    width: canvas.width, height: canvas.height,
+    left: desktop ? Math.max(0, edge('.pl-intro', 'right', canvas.left) - canvas.left) : 0,
+    right: Math.max(0, canvas.right - right),
+    top: Math.max(0, top - canvas.top),
+    bottom: Math.max(0, canvas.bottom - Math.min(window.innerHeight, dockRect.height ? dockRect.top : Infinity))
+  };
+}
 let dockMetricRaf = 0;
 let dockMetricLast = -1;
 function syncDockMetricsNow() {
+  if (dockMetricRaf) cancelAnimationFrame(dockMetricRaf);
   dockMetricRaf = 0;
   if (app.disposed) return;
   const dock = $('mode-dock');
   if (!dock) return;
-  const h = Math.max(0, Math.round(dock.getBoundingClientRect().height));
+  const rect = dock.getBoundingClientRect();
+  const h = Math.max(0, Math.round(rect.height));
+  if (standaloneLab) labInsets = measureLabInsets(rect);
+  const key = standaloneLab ? [h, app.model, ...Object.values(labInsets)].join(':') : h;
+  if (key === dockMetricLast) return;
+  dockMetricLast = key;
   document.documentElement.style.setProperty('--pl-dock-h', h + 'px');
   const shell = document.querySelector('.pl-shell');
   if (shell) shell.style.setProperty('--pl-dock-real-h', h + 'px');
-  if (h === dockMetricLast) return;
-  dockMetricLast = h;
-  /* engine._resize() reads #mode-dock's live rect and re-centres the model
-     above it through _stageSafe()/_applyStageView(). */
   if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
+  if (standaloneLab && app.engine?._initialized && app.engine.reduced) app.engine._requestRender();
 }
 function scheduleDockMetrics() {
   if (app.disposed || dockMetricRaf) return;
@@ -2873,10 +2900,11 @@ function initDockMetrics() {
   if (typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(scheduleDockMetrics);
     ro.observe(dock);
+    if (standaloneLab) document.querySelectorAll(stagePanels).forEach(node => ro.observe(node));
     app.lifecycle.signal.addEventListener('abort', () => { try { ro.disconnect(); } catch (err) { /* best effort */ } }, { once: true });
   }
   window.addEventListener('resize', scheduleDockMetrics, { signal: app.lifecycle.signal });
-  dock.addEventListener('transitionend', scheduleDockMetrics, { signal: app.lifecycle.signal });
+  if (!standaloneLab) dock.addEventListener('transitionend', scheduleDockMetrics, { signal: app.lifecycle.signal });
   app.lifecycle.signal.addEventListener('abort', () => {
     if (dockMetricRaf) cancelAnimationFrame(dockMetricRaf);
     dockMetricRaf = 0;
@@ -3531,6 +3559,7 @@ async function startEngine(count, canvas, overrides) {
     forceChristmasDomTheme();
     resetChristmasSkyLayer();
   }
+  if (standaloneLab && dockMetricRaf) syncDockMetricsNow();
   const engine = new ParticleEngine(canvas, engineOptions(overrides));
   app.engine = engine;
   try {
@@ -3780,7 +3809,8 @@ function bindControls() {
       if (next) setHudOpen(false);
       app.urbanPanelOpen = next;
       renderUrbanHud();
-      if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
+      if (standaloneLab) scheduleDockMetrics();
+      else if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
     }, { signal: app.lifecycle.signal });
   }
 

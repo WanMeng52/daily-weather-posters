@@ -126,6 +126,14 @@ const STAGE_MODEL_SHIFT = Object.freeze({
 });
 
 function stageComposition(safe, key) {
+  // The standalone lab fits projected geometry directly. Never stack the
+  // cover's calibration gains or pixel offsets on top of this fit.
+  if (safe.viewportWidth) {
+    const fraction = { terrain: 0.44, urban: 0.50, mobius: 0.43 }[key];
+    const w = Math.min(safe.width * 0.96, fraction ? safe.viewportWidth * fraction : Infinity);
+    const h = safe.height * 0.92;
+    return { x: safe.cx - w / 2, y: safe.cy - h / 2, w, h };
+  }
   const target = STAGE_MODEL_GAIN[key] || 1;
   const shift = STAGE_MODEL_SHIFT[key] || [0, 0];
   /* On compact stages leave more air: the close-up eases back in proportion
@@ -935,42 +943,39 @@ async _initialize() {
     }
   }
 
-  /* Timber-only framing. The field spans from assembled to fully separated
-     parts, so both extremes are included in the same camera fit. */
-  _timberFitSamples() {
-    if (this._timberSamples) return this._timberSamples;
+  /* Cache a bounded sample of the existing buffers, including both
+     endpoints of the pavilion's assembly. No per-frame geometry reads. */
+  _stageFitSamples(centerY) {
     const d = this.data;
-    if (!d || !d.position || !d.aExplode) return null;
-    const stride = Math.max(1, Math.floor(d.count / 720));
+    if (!d?.position) return null;
+    if (this._fitSource === d.position) return this._fitSamples;
+    const stride = Math.max(1, Math.floor(d.count / (this.options.stageInsets ? 1600 : 720)));
     const pts = [];
     for (let i = 0; i < d.count; i += stride) {
       const j = i * 3;
-      for (let e = 0; e <= 1; e += 1) {
-        pts.push(
-          d.position[j] + d.aExplode[j] * e,
-          d.position[j + 1] + d.aExplode[j + 1] * e - TIMBER_LOOK.centerY,
-          d.position[j + 2] + d.aExplode[j + 2] * e
-        );
-      }
+      const x = d.position[j], y = d.position[j + 1] - centerY, z = d.position[j + 2];
+      pts.push(x, y, z);
+      if (d.aExplode) pts.push(x + d.aExplode[j], y + d.aExplode[j + 1], z + d.aExplode[j + 2]);
     }
-    this._timberSamples = new Float32Array(pts);
-    return this._timberSamples;
+    this._fitSource = d.position;
+    this._fitSamples = new Float32Array(pts);
+    return this._fitSamples;
   }
 
-  _timberFitRect(rect, width, height) {
-    const pts = this._timberFitSamples();
-    if (!pts) return null;
+  _fitStageRect(rect, width, height, rig = TIMBER_LOOK) {
+    const pts = this._stageFitSamples(rig.centerY ?? rig.targetY);
+    if (!pts?.length) return null;
     const fov = (this.camera.fov * Math.PI) / 180;
     const tanV = Math.tan(fov / 2);
     const tanH = tanV * Math.max(0.40, width / height);
-    const yaw = TIMBER_LOOK.yaw, pitch = TIMBER_LOOK.pitch;
+    const { yaw, pitch } = rig;
     const sy = Math.sin(yaw), cy = Math.cos(yaw);
     const sp = Math.sin(pitch), cp = Math.cos(pitch);
     /* Camera-space right, up and toward-camera vectors for the home rig. */
     const dx = sy * cp, dy = sp, dz = cy * cp;
     const rx = cy, rz = -sy;
     const ux = -sy * sp, uy = cp, uz = -cy * sp;
-    const fill = TIMBER_LOOK.fill;
+    const fill = rig.fill ?? 1;
     const kx = tanH * Math.max(0.05, rect.w / width) * fill;
     const ky = tanV * Math.max(0.05, rect.h / height) * fill;
     let need = 0;
@@ -981,18 +986,29 @@ async _initialize() {
       const vert = x * ux + y * uy + z * uz;
       need = Math.max(need, off + Math.max(Math.abs(lat) / kx, Math.abs(vert) / ky));
     }
-    const distance = need * 1.012 + 0.01;
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (let i = 0; i < pts.length; i += 3) {
-      const x = pts[i], y = pts[i + 1], z = pts[i + 2];
-      const off = x * dx + y * dy + z * dz;
-      const den = Math.max(0.05, distance - off) * tanV;
-      const nx = (x * rx + z * rz) / (den * Math.max(0.40, width / height));
-      const ny = (x * ux + y * uy + z * uz) / den;
-      if (nx < minX) minX = nx;
-      if (nx > maxX) maxX = nx;
-      if (ny < minY) minY = ny;
-      if (ny > maxY) maxY = ny;
+    let distance = need * 1.012 + 0.01;
+    let minX, maxX, minY, maxY;
+    // A skewed silhouette can leave one half of the fitted box empty.
+    // Refine its projected span before centering, only on layout changes.
+    const passes = this.options.stageInsets && this.mode !== 'pavilion' ? 3 : 1;
+    for (let pass = 0; pass < passes; pass++) {
+      minX = minY = Infinity;
+      maxX = maxY = -Infinity;
+      for (let i = 0; i < pts.length; i += 3) {
+        const x = pts[i], y = pts[i + 1], z = pts[i + 2];
+        const off = x * dx + y * dy + z * dz;
+        const depth = Math.max(0.05, distance - off);
+        const nx = (x * rx + z * rz) / (depth * tanH);
+        const ny = (x * ux + y * uy + z * uz) / (depth * tanV);
+        minX = Math.min(minX, nx);
+        maxX = Math.max(maxX, nx);
+        minY = Math.min(minY, ny);
+        maxY = Math.max(maxY, ny);
+      }
+      if (pass + 1 < passes) {
+        const ratio = Math.max((maxX - minX) * width / (2 * rect.w), (maxY - minY) * height / (2 * rect.h));
+        distance *= 1 + 0.75 * (ratio - 1);
+      }
     }
     /* setViewOffset shifts the optical axis, not the orbit pivot: dragging
        still rotates the pavilion about its own centre. */
@@ -4616,6 +4632,7 @@ async _initialize() {
     if (this.christmas) this.christmas.burstOrigin = null;
     this._christmasFallbackBase = null;
     this._christmasFallbackBursting = false;
+    this._fitSource = this._fitSamples = null;
     this.data = null;
     this.renderer = null;
     this.options.onStatus && this.options.onStatus({ state: 'disposed' });
@@ -4695,6 +4712,8 @@ async _initialize() {
       this._motionQuery.addEventListener('change', this._onMotionChange);
     }
 
+    // The standalone page observes canvas and panels together in one rAF.
+    if (this.options.stageInsets) return;
     if (typeof ResizeObserver !== 'undefined') {
       this._observer = new ResizeObserver(() => this._resize());
       this._observer.observe(this.stage);
@@ -4892,6 +4911,17 @@ async _initialize() {
   /* --------------------------------------------------------------- render */
 
   _stageSafe(w, h) {
+    const insets = this.options.stageInsets?.();
+    if (insets) {
+      const gap = clamp(w * 0.012, 10, 20);
+      const left = insets.left + gap, right = w - insets.right - gap;
+      const top = insets.top + gap, bottom = h - insets.bottom - gap;
+      return {
+        left, right, top, bottom, viewportWidth: w,
+        width: Math.max(1, right - left), height: Math.max(1, bottom - top),
+        cx: (left + right) / 2, cy: (top + bottom) / 2
+      };
+    }
     if (this._pureView) {
       const left = 16;
       const right = Math.max(left + 1, w - 16);
@@ -4951,6 +4981,14 @@ async _initialize() {
          generous centre of typical desktop viewports. */
       scale: Math.min(1.38, Math.max(1, w / width, h / height))
     };
+  }
+
+  _alignTerrainFrame(mix) {
+    const frame = this._terrainFrame;
+    if (!frame || frame.mix === mix) return;
+    frame.mix = mix;
+    const { w, h, safe, shiftX, shiftY } = frame;
+    this._applyStageView(w, h, safe, shiftX * mix, shiftY * mix);
   }
 
   _applyStageView(w, h, safe, shiftX = 0, shiftY = 0) {
@@ -5063,6 +5101,34 @@ async _initialize() {
 
     const fov = (this.camera.fov * Math.PI) / 180;
     const safe = this._stageSafe(w, h);
+    if (safe.viewportWidth) {
+      const focal = h / (2 * Math.tan(fov / 2));
+      const rect = stageComposition(safe, this.mode);
+      const rig = this.mode === 'terrain' ? { yaw: TERRAIN_YAW, pitch: TERRAIN_PITCH, centerY: TERRAIN_TARGET_Y }
+        : this.mode === 'urban' ? URBAN_CAMERA : this.mode === 'mobius' ? MOBIUS_CAMERA
+        : this._isTimber() ? TIMBER_LOOK : { yaw: 0.62, pitch: 0.34, centerY: 1.08 };
+      const fit = this.mode === 'atmosphere' ? null : this._fitStageRect(rect, w, h, rig);
+      this._framingCompact = w < 520 || h < 360;
+      this._framingZoom = 1;
+      this._terrainLift = 0;
+      // The atmospheric forms are generated in the vertex shader, so
+      // use their design envelopes instead of the empty position buffer.
+      const span = this.atmosForm === 'liquid' ? 4.35 : 4.75;
+      this.fitDistance = fit?.distance ?? focal * Math.max(4.55 / rect.w, span / rect.h);
+      const shiftX = fit ? w / 2 - fit.offsetX - safe.cx : 0;
+      const shiftY = fit ? h / 2 - fit.offsetY - safe.cy : 0;
+      if (this.mode === 'terrain') {
+        const diameter = 0.76 * Math.min(safe.width, safe.height);
+        this._earthDistance = EARTH_RADIUS * Math.hypot(1, 2 * focal / diameter);
+        this._regionDistance = (this._earthDistance + this.fitDistance) / 2;
+        this._terrainFrame = { w, h, safe, shiftX, shiftY, mix: null };
+        this._alignTerrainFrame(this._earth.mode === 'direct' ? this._spatial.progress : 1);
+      } else {
+        this._applyStageView(w, h, safe, shiftX, shiftY);
+      }
+      if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
+      return;
+    }
     if (this.mode === 'christmas') {
       const tanV = Math.tan(fov / 2);
       const tanH = tanV * Math.max(0.40, this.camera.aspect);
@@ -5156,7 +5222,7 @@ async _initialize() {
       if (this._isTimber()) {
         let best = null;
         for (const rect of this._timberViewRects(w, h)) {
-          const fit = this._timberFitRect(rect, w, h);
+          const fit = this._fitStageRect(rect, w, h);
           if (fit && (!best || fit.distance < best.distance)) best = fit;
         }
         if (best) {
@@ -5243,6 +5309,9 @@ async _initialize() {
       return;
     }
     const zoom = clamp(this.zoomFactor, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
+    // Follow the existing eased separation without changing the user's
+    // orbit or zoom. Pavilion already includes both endpoints in its fit.
+    const separation = this.options.stageInsets ? this.decompose.value : 0;
     if (this.mode === 'pavilion') {
       if (this._isTimber()) {
         /* Fixed drawing rig: an immediate, slowable drag still owns yaw/pitch
@@ -5304,9 +5373,9 @@ async _initialize() {
         /* Bounded, very slow survey drift; a gesture or drag re-centres it. */
         this.yaw += dt * 0.013 * Math.cos(this.time * 0.085 + 0.25);
       }
-      const dist = this.fitDistance * (0.992 + Math.sin(this.time * 0.17) * 0.008) / zoom;
+      const dist = this.fitDistance * (1 + 0.20 * separation) * (0.992 + Math.sin(this.time * 0.17) * 0.008) / zoom;
       const cp = Math.cos(this.pitch);
-      const centerY = URBAN_CAMERA.targetY;
+      const centerY = URBAN_CAMERA.targetY + 0.16 * separation;
       this.camera.position.set(
         Math.sin(this.yaw) * cp * dist,
         centerY + Math.sin(this.pitch) * dist,
@@ -5345,7 +5414,8 @@ async _initialize() {
         const breath = 0.988 + Math.sin(this.time * 0.17) * 0.012;
         const dist = rig.distance * breath;
         const cp = Math.cos(rig.pitch);
-        const centerY = rig.centerY - (this._terrainLift || 0) * rig.camMix;
+        if (this._terrainFrame) this._alignTerrainFrame(rig.camMix);
+        const centerY = rig.centerY - (this._terrainFrame ? 0.16 * (1 - rig.camMix) : (this._terrainLift || 0) * rig.camMix);
         this.camera.position.set(
           Math.sin(rig.yaw) * cp * dist,
           centerY + Math.sin(rig.pitch) * dist,
@@ -5380,11 +5450,12 @@ async _initialize() {
         const rc = this._sceneCams.REGION;
         const tc = this._sceneCams.TERRAIN;
         const breath = 0.988 + Math.sin(this.time * 0.17) * 0.012;
-        const earthDist = this._earthDistance / clamp(ec.zoom, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
+        const earthDist = this._earthDistance * (1 + 0.22 * separation) / clamp(ec.zoom, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
         const regionDist = this._regionDistance / clamp(rc.zoom, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
-        const terrainDist = this.fitDistance * breath / clamp(tc.zoom, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
-        const terrainY = TERRAIN_TARGET_Y - (this._terrainLift || 0);
-        const earthY = 0.16;
+        const terrainDist = this.fitDistance * (1 + 0.18 * separation) * breath / clamp(tc.zoom, TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
+        const terrainY = TERRAIN_TARGET_Y - (this._terrainLift || 0) + 0.24 * separation;
+        if (this._terrainFrame) this._alignTerrainFrame(stage * 0.5);
+        const earthY = this._terrainFrame ? 0.32 * separation : 0.16;
         const regionY = 0.22;
         let dist;
         let yaw;
@@ -5423,10 +5494,11 @@ async _initialize() {
       if (!this.reduced && !this._down && !this._dragging && this.time - this._lastInteract > 3.2) {
         this.yaw += dt * 0.012 * Math.cos(this.time * 0.10) * Math.min(1, this.time - this._lastInteract - 3.2);
       }
+      if (this._terrainFrame) this._alignTerrainFrame(1);
       this._sceneCams.TERRAIN = { yaw: this.yaw, pitch: this.pitch, zoom: this.zoomFactor };
-      const dist = this.fitDistance * (0.988 + Math.sin(this.time * 0.17) * 0.012) / zoom;
+      const dist = this.fitDistance * (1 + 0.18 * separation) * (0.988 + Math.sin(this.time * 0.17) * 0.012) / zoom;
       const cp = Math.cos(this.pitch);
-      const centerY = TERRAIN_TARGET_Y - (this._terrainLift || 0);
+      const centerY = TERRAIN_TARGET_Y - (this._terrainLift || 0) + 0.24 * separation;
       this.camera.position.set(
         Math.sin(this.yaw) * cp * dist,
         centerY + Math.sin(this.pitch) * dist,

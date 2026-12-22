@@ -5437,5 +5437,37 @@ html[data-lab-group="christmas"] #christmas-sky[data-christmas-sky-fallback="1"]
       #command-form button { padding-inline: 7px !important; }
       .pl-sub-btn { padding-inline: 6px !important; }
     }
+    .pl-intro {
+      top: 20px !important;
+      max-height: calc(100svh - var(--site-nav-h) - var(--pl-top-h) - var(--pl-dock-real-h, 54px) - 32px) !important;
+      overflow: hidden auto !important;
+      pointer-events: auto !important;
+    }
+    @media (min-width: 960px) {
+      .pl-intro { width: clamp(220px, 19vw, 300px) !important; }
+      .pl-title { font-size: clamp(38px, 3.55vw, 56px) !important; }
+      .pl-title.is-long-word { font-size: clamp(24px, 2.15vw, 34px) !important; }
+      .pl-scene { flex-wrap: wrap !important; gap: 4px !important; }
+      .pl-mode-list { gap: 5px !important; }
+      .pl-mode-btn {
+        grid-template-columns: 72px minmax(0, 1fr) 14px !important;
+        min-height: 42px !important;
+        gap: 5px !important;
+        padding-inline: 8px !important;
+      }
+      .pl-mode-btn:not(.is-active):not(:hover):not(:focus-visible) {
+        background: transparent !important;
+        border-color: rgba(130, 148, 150, .18) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      .pl-mode-btn.is-active { box-shadow: inset 3px 0 var(--lime) !important; }
+      .pl-subforms:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .pl-sub-btn { padding-inline: 3px !important; letter-spacing: .02em !important; }
+    }
+    @media (max-width: 959px) {
+      .pl-intro { top: 10px !important; }
+      :is(.pl-intro, #pl-hud, #urban-panel) { max-height: 28svh !important; }
+    }
   }
 }
