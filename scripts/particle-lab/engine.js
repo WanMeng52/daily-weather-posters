@@ -23,51 +23,51 @@ import {
   PARTICLE_TIERS,
   MOTION_CYCLE,
   clamp01
-} from './field.js?v=8815';
-import { applyPalette } from './palette.js?v=8815';
-import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8815';
+} from './field.js?v=8816';
+import { applyPalette } from './palette.js?v=8816';
+import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8816';
 import {
   buildTerrainState,
   easeTerrainState,
   terrainStateDelta,
   sampleTerrainParticles,
   terrainVariantFor
-} from './terrain.js?v=8815';
-import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8815';
+} from './terrain.js?v=8816';
+import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8816';
 import {
   sampleUrbanParticles, urbanWeatherProfile, URBAN_CAMERA
-} from './urban.js?v=8815';
-import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8815';
+} from './urban.js?v=8816';
+import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8816';
 import {
   sampleMobiusParticles, mobiusWeatherProfile, MOBIUS_CAMERA
-} from './mobius.js?v=8815';
-import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8815';
-import { pavilionModelFor } from './particle-pavilion-models.js?v=8815';
-import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8815';
+} from './mobius.js?v=8816';
+import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8816';
+import { pavilionModelFor } from './particle-pavilion-models.js?v=8816';
+import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8816';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles
-} from './christmas.js?v=8815';
+} from './christmas.js?v=8816';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=8815';
+} from './christmas-shaders.js?v=8816';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
-} from './scene-source.js?v=8815';
+} from './scene-source.js?v=8816';
 import {
   EARTH_FRAME_FILL,
   SCENE_TRANSITION_MS,
   cameraRigAt,
   TERRAIN_CAMERA_PITCH,
   TERRAIN_CAMERA_YAW
-} from './earth-transition.js?v=8815';
+} from './earth-transition.js?v=8816';
 import {
   SpatialMachine, SCENES, SPATIAL_VERSION, normalizeScene
-} from './spatial-state.js?v=8815';
-import { createWeatherLayer } from './weather-layer.js?v=8815';
+} from './spatial-state.js?v=8816';
+import { createWeatherLayer } from './weather-layer.js?v=8816';
 
 const THREE_VERSION = '0.160.1';
 const TERRAIN_FOV = 30;
@@ -108,7 +108,7 @@ const TERRAIN_PITCH_MIN = 0.16;
 const TERRAIN_PITCH_MAX = 1.15;
 const TERRAIN_ZOOM_MIN = 0.72;
 const TERRAIN_ZOOM_MAX = 1.45;
-const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8815', import.meta.url).href;
+const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8816', import.meta.url).href;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -196,6 +196,9 @@ export class ParticleEngine {
     this.mode = ['urban', 'terrain', 'mobius', 'pavilion', 'christmas'].includes(this.options.mode)
       ? this.options.mode
       : 'atmosphere';
+    /* Standalone XMAS: the DOM sky behind the canvas must show through the
+       particle stage. Legacy embedded XMAS keeps its opaque midnight backstop. */
+    this.transparentStage = this.mode === 'christmas' && this.options.transparentStage === true;
     this.christmas = {
       treeMode: normalizeChristmasMode(this.options.treeMode),
       auto: !this.reduced,
@@ -1224,6 +1227,11 @@ async _initialize() {
      the sky layer. */
   _initAuroraVeil() {
     const THREE = this.THREE;
+    if (this.transparentStage) {
+      /* christmas.html owns a dedicated, always-on DOM aurora layer. */
+      this._disposeChristmasAurora();
+      return;
+    }
     if (!THREE || !AURORA_VERT || !AURORA_FRAG) return;
     this._disposeChristmasAurora();
     try {
@@ -1418,11 +1426,12 @@ async _initialize() {
         renderer.autoClearDepth = true;
         renderer.autoClearStencil = true;
       }
-      /* v=8815 — XMAS is an opaque midnight stage. A transparent clear let a
-         stale paper/light page (or a not-yet-visible sky layer) show through
-         as pure white during the first dynamic switch. */
-      if (typeof renderer.setClearColor === 'function') renderer.setClearColor(0x050807, 1);
-      if (typeof renderer.setClearAlpha === 'function') renderer.setClearAlpha(1);
+      /* v=8816 — the standalone Christmas page passes transparentStage:true so
+         its own aurora sky layer shows through the particle stage. Root XMAS
+         (now only a redirect) keeps an opaque midnight clear. Never force
+         opaque here when transparentStage is explicitly requested. */
+      if (typeof renderer.setClearColor === 'function') renderer.setClearColor(this.transparentStage ? 0x000000 : 0x050807, this.transparentStage ? 0 : 1);
+      if (typeof renderer.setClearAlpha === 'function') renderer.setClearAlpha(this.transparentStage ? 0 : 1);
       if (typeof renderer.setScissorTest === 'function') renderer.setScissorTest(false);
       if (typeof renderer.setViewport === 'function') {
         /* Viewport is in CSS pixels. Derive it from the drawing buffer we just
@@ -1439,16 +1448,16 @@ async _initialize() {
         if (!(this._christmasFallbackBackground instanceof THREE.Color)) {
           this._christmasFallbackBackground = new THREE.Color(0x050807);
         }
-        this.scene.background = this._christmasFallbackBackground;
+        this.scene.background = this.transparentStage ? null : this._christmasFallbackBackground;
       }
       const day = false; /* XMAS owns a fixed dark expose; site day/night cannot leak in. */
       if (this._bloomExtractMaterial) {
-        this._bloomExtractMaterial.uniforms.uThreshold.value = 0.70;
+        this._bloomExtractMaterial.uniforms.uThreshold.value = 0.86;
       }
       if (this._bloomCompositeMaterial) {
         const CU = this._bloomCompositeMaterial.uniforms;
-        CU.uStrength.value = 0.26;
-        if (CU.uExposure) CU.uExposure.value = 0.92;
+        CU.uStrength.value = 0.14;
+        if (CU.uExposure) CU.uExposure.value = 0.82;
         if (CU.uDayMode) CU.uDayMode.value = 0;
       }
       if (this._auroraUniforms) {
@@ -1474,13 +1483,13 @@ async _initialize() {
     } catch (err) {
       this._bloomEnabled = false;
       try {
-        if (typeof renderer.setClearColor === 'function') renderer.setClearColor(0x050807, 1);
-        if (typeof renderer.setClearAlpha === 'function') renderer.setClearAlpha(1);
+        if (typeof renderer.setClearColor === 'function') renderer.setClearColor(this.transparentStage ? 0x000000 : 0x050807, this.transparentStage ? 0 : 1);
+        if (typeof renderer.setClearAlpha === 'function') renderer.setClearAlpha(this.transparentStage ? 0 : 1);
         if (this.scene && THREE) {
           if (!(this._christmasFallbackBackground instanceof THREE.Color)) {
             this._christmasFallbackBackground = new THREE.Color(0x050807);
           }
-          this.scene.background = this._christmasFallbackBackground;
+          this.scene.background = this.transparentStage ? null : this._christmasFallbackBackground;
         }
       } catch (fallbackError) { /* keep the direct dark renderer path alive */ }
       if (typeof console !== 'undefined' && console.error) {
@@ -1516,7 +1525,7 @@ async _initialize() {
         });
         this._bloomCompositeMaterial = makeMaterial(CHRISTMAS_BLOOM_COMPOSITE, {
           tBase: { value: null }, tBloom0: { value: null }, tBloom1: { value: null },
-          tBloom2: { value: null }, uStrength: { value: 0.26 }, uExposure: { value: 0.92 },
+          tBloom2: { value: null }, uStrength: { value: 0.14 }, uExposure: { value: 0.82 },
           uDayMode: { value: 0 }
         });
         /* v8.13 — the bloom pass now paints premultiplied coverage onto the
@@ -1642,7 +1651,7 @@ async _initialize() {
       renderer.autoClear = true;
       quad.material = this._bloomExtractMaterial;
       this._bloomExtractMaterial.uniforms.tBase.value = this._bloomTargetMain.texture;
-      this._bloomExtractMaterial.uniforms.uThreshold.value = 0.70;
+      this._bloomExtractMaterial.uniforms.uThreshold.value = 0.86;
       renderer.setRenderTarget(mips[0].a);
       renderer.render(this._bloomScene, this._bloomCamera);
       const blur = this._bloomBlurMaterial;
@@ -1674,8 +1683,8 @@ async _initialize() {
       composite.uniforms.tBloom0.value = mips[0].a.texture;
       composite.uniforms.tBloom1.value = mips[1].a.texture;
       composite.uniforms.tBloom2.value = mips[1].a.texture;
-      composite.uniforms.uStrength.value = 0.26;
-      composite.uniforms.uExposure.value = 0.92;
+      composite.uniforms.uStrength.value = 0.14;
+      composite.uniforms.uExposure.value = 0.82;
       composite.uniforms.uDayMode.value = 0;
       renderer.setRenderTarget(null);
       renderer.render(this._bloomScene, this._bloomCamera);
@@ -2000,7 +2009,7 @@ async _initialize() {
     const sky = this._christmasSky;
     if (!sky || !sky.sleigh || this.reduced || this.mode !== 'christmas') return;
     const THREE = this.THREE;
-    import('../../vendor/three/GLTFLoader.js?v=8815')
+    import('../../vendor/three/GLTFLoader.js?v=8816')
       .then((mod) => {
         if (this._christmasSky !== sky) return null;
         const loader = new mod.GLTFLoader();
@@ -2683,7 +2692,7 @@ async _initialize() {
     const phase = clamp(age / 1.45, 0, 1);
     U.uTime.value = this.time;
     U.uSize.value = 1;
-    U.uOpacity.value = clamp(0.66 * (Number.isFinite(this._opacityScale) ? this._opacityScale : 1), 0.50, 0.74);
+    U.uOpacity.value = clamp(0.58 * (Number.isFinite(this._opacityScale) ? this._opacityScale : 1), 0.44, 0.64);
     U.uPointer.value.copy(this._mouse);
     U.uPointerStrength.value = this.mouseStrength;
     U.uPointerPolarity.value = CH.polarity;
@@ -4537,7 +4546,8 @@ async _initialize() {
     this._bind(c, 'pointercancel', (e) => this._onUp(e));
     this._bind(c, 'pointerleave', () => this._onLeave());
     this._bind(c, 'contextmenu', (e) => e.preventDefault());
-    this._bind(c, 'wheel', (e) => {
+    /* XMAS is a five-tree gallery: christmas.html maps wheel to tree switching. */
+    if (this.mode !== 'christmas') this._bind(c, 'wheel', (e) => {
       e.preventDefault();
       this.interact('zoom', { delta: clamp(-Math.sign(e.deltaY) * 0.5, -1, 1) });
     }, { passive: false });

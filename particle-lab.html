@@ -3,18 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>
+  /* v=8816 — christmas is no longer a mode of the multi-field lab. */
+  (function () {
+    try {
+      var q = new URLSearchParams(window.location.search);
+      if (q.get('model') === 'christmas' || q.get('mode') === 'christmas') {
+        window.location.replace(new URL('christmas.html', window.location.href).href);
+      }
+    } catch (e) { /* legacy browsers keep the normal lab */ }
+  })();
+  </script>
   <script src="scripts/raf-hub.js?v=8700"></script>
   <meta name="theme-color" content="#04070a">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="HJ.FORM · EARTH, CITY, FLUID and CHRISTMAS particle fields — one stage, four modes.">
   <title>FIELD · HJ.FORM V8.8.1</title>
   <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
-  <link rel="modulepreload" href="scripts/particle-lab/christmas.js?v=8815">
-  <link rel="modulepreload" href="scripts/particle-lab/christmas-shaders.js?v=8815">
-  <link rel="modulepreload" href="scripts/particle-lab/christmas-sky.js?v=8815">
+  <link rel="modulepreload" href="scripts/particle-lab/christmas.js?v=8816">
+  <link rel="modulepreload" href="scripts/particle-lab/christmas-shaders.js?v=8816">
+  <link rel="modulepreload" href="scripts/particle-lab/christmas-sky.js?v=8816">
   <link rel="stylesheet" href="styles/skin.css?v=602">
-  <link rel="stylesheet" href="styles/site-nav.css?v=8815">
-  <link rel="stylesheet" href="styles/particle-lab.css?v=8815">
+  <link rel="stylesheet" href="styles/site-nav.css?v=8816">
+  <link rel="stylesheet" href="styles/particle-lab.css?v=8816">
   <link rel="stylesheet" href="styles/form-field.css?v=8500">
   <link rel="stylesheet" href="styles/urban-field.css?v=8500">
   <link rel="stylesheet" href="styles/decomposition.css?v=1200">
@@ -95,7 +106,7 @@
           <button class="pl-mode-btn is-active" type="button" data-mode-group="earth" aria-pressed="true" data-needs-engine disabled><span>01 / EARTH</span><b>地球 / 地形</b><small>↔</small></button>
           <button class="pl-mode-btn" type="button" data-mode-group="city" aria-pressed="false" data-needs-engine disabled><span>02 / CITY</span><b>建筑 / 城市</b><small>↔</small></button>
           <button class="pl-mode-btn" type="button" data-mode-group="fluid" aria-pressed="false" data-needs-engine disabled><span>03 / FLUID</span><b>抽象流体</b><small>↔</small></button>
-          <button class="pl-mode-btn" type="button" data-mode-group="christmas" aria-pressed="false" data-needs-engine disabled><span>04 / XMAS</span><b>圣诞树</b><small>↔</small></button>
+          <a class="pl-mode-btn" href="christmas.html" data-mode-group="christmas" aria-label="打开圣诞限定独立页 / Open Christmas Limited"><span>04 / XMAS</span><b>圣诞树</b><small>→</small></a>
         </div>
         <div id="city-forms" class="pl-subforms" data-subgroup="city" role="group" aria-label="建筑子形态" hidden>
           <button type="button" data-submodel="urban" class="pl-sub-btn is-active" aria-pressed="true" data-needs-engine disabled>URBAN / 城市</button>
@@ -340,7 +351,7 @@
   <script src="scripts/skin.js?v=602"></script>
   <script src="scripts/weather-location.js?v=8301"></script>
   <script src="scripts/city-picker.js?v=526"></script>
-  <script src="scripts/site-nav.js?v=8815" defer></script>
-  <script type="module" src="scripts/particle-lab/page.js?v=8815"></script>
+  <script src="scripts/site-nav.js?v=8816" defer></script>
+  <script type="module" src="scripts/particle-lab/page.js?v=8816"></script>
 </body>
 </html>

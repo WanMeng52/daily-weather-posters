@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas tree field sampler (v=8815).
+/* HJ.FORM — Christmas tree field sampler (v=8816).
    Astral-noel inspired layered sampling, still deterministic pure CPU:
    drooping tiered boughs, winding ribbons, ornament clusters on the shared
    raycast anchors, a five-arm crown star and the original gift boxes.

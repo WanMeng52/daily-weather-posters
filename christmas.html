@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN" data-hud="on" data-xmas-ready="loading" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06131d">
+  <meta name="color-scheme" content="dark">
+  <title>圣诞限定 · Christmas Limited — HJ.FORM</title>
+  <meta name="description" content="HJ.FORM 圣诞限定：极光夜空、粒子圣诞树、五树形态、礼物与留言。Christmas Limited — an independent particle experience.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=8816">
+  <link rel="preload" href="assets/fonts/christmas-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/site-nav.css?v=8816">
+  <link rel="stylesheet" href="styles/christmas.css?v=8816">
+</head>
+<body class="has-site-nav xmas-page">
+  <a class="xmas-skip" href="#christmas-stage">跳到圣诞舞台 / Skip to the stage</a>
+  <nav class="site-nav" data-site-nav aria-label="全站导航 / Site navigation"></nav>
+
+  <div id="christmas-app" class="xmas-app" data-phase="0" data-theme="borealis" aria-busy="true">
+    <!-- 独立背景层：固定午夜渐变 → WebGL 极光/星空 → WebGL 失败才显示的 CSS 星点 → 弱雪地/暖灯剪影 -->
+    <div id="christmas-sky" class="xmas-sky" aria-hidden="true">
+      <canvas id="christmas-sky-gl" class="xmas-sky__gl"></canvas>
+      <div class="xmas-sky-fallback"></div>
+      <svg class="xmas-horizon" viewBox="0 0 1440 360" preserveAspectRatio="none" focusable="false">
+        <defs>
+          <linearGradient id="xmasRidgeBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b2937"/><stop offset="1" stop-color="#051018"/></linearGradient>
+          <linearGradient id="xmasSnowBand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b4b57" stop-opacity=".62"/><stop offset="1" stop-color="#09161d" stop-opacity=".2"/></linearGradient>
+          <radialGradient id="xmasWarmGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc576" stop-opacity=".78"/><stop offset=".55" stop-color="#e59a47" stop-opacity=".24"/><stop offset="1" stop-color="#e59a47" stop-opacity="0"/></radialGradient>
+        </defs>
+        <ellipse cx="1010" cy="316" rx="390" ry="104" fill="url(#xmasWarmGlow)" opacity=".40"/>
+        <path d="M0 272 C180 238 310 278 500 267 C650 258 760 224 930 242 C1100 260 1270 233 1440 254 L1440 360 L0 360 Z" fill="url(#xmasRidgeBack)" opacity=".80"/>
+        <path d="M0 310 C220 282 400 322 620 304 C830 287 1020 306 1190 290 C1300 279 1380 288 1440 296 L1440 360 L0 360 Z" fill="url(#xmasSnowBand)" opacity=".64"/>
+        <g fill="#041016" opacity=".94">
+          <path d="M896 318 v-27 h20 v-9 l24 -18 l24 18 v9 h18 v27 z"/>
+          <path d="M978 318 v-22 h19 v-8 l18 -14 l18 14 v8 h19 v22 z"/>
+          <path d="M1040 320 v-34 h26 v-8 l26 -20 l26 20 v8 h22 v34 z"/>
+          <path d="M1164 319 v-25 h18 v-9 l22 -16 l22 16 v9 h18 v25 z"/>
+          <rect x="1076" y="266" width="9" height="18" rx="1"/>
+        </g>
+        <g fill="#ffd18b" opacity=".82">
+          <rect x="910" y="297" width="5" height="6" rx="1"/><rect x="927" y="297" width="5" height="6" rx="1"/>
+          <rect x="991" y="300" width="4" height="5" rx="1"/><rect x="1005" y="300" width="4" height="5" rx="1"/>
+          <rect x="1053" y="294" width="6" height="7" rx="1"/><rect x="1072" y="294" width="6" height="7" rx="1"/><rect x="1098" y="294" width="6" height="7" rx="1"/>
+          <rect x="1178" y="299" width="4" height="5" rx="1"/><rect x="1190" y="299" width="4" height="5" rx="1"/>
+        </g>
+        <g fill="#ffd18b" opacity=".55">
+          <circle cx="840" cy="325" r="1.5"/><circle cx="858" cy="321" r="1.1"/><circle cx="884" cy="330" r="1.3"/>
+          <circle cx="1236" cy="324" r="1.4"/><circle cx="1262" cy="318" r="1.1"/><circle cx="1286" cy="327" r="1.2"/>
+        </g>
+      </svg>
+    </div>
+    <div class="xmas-vignette" aria-hidden="true"></div>
+
+    <!-- 独立 HUD：顶部品牌与工具 -->
+    <div class="xmas-topbar">
+      <div class="xmas-topbar__brand">
+        <span class="xmas-eyebrow">HJ.FORM / 04</span>
+        <strong data-i18n="edition">圣诞限定</strong>
+        <span class="xmas-topbar__date">24 · 12 · 2026</span>
+      </div>
+      <div class="xmas-tools" role="toolbar" aria-label="圣诞限定控制 / Christmas controls">
+        <button id="lang-toggle" class="xmas-chip xmas-chip--lang" type="button" aria-label="切换界面语言 / Switch language"><span>中</span><i>/</i><span>EN</span></button>
+        <button id="hud-toggle" class="xmas-chip" type="button" aria-pressed="true" data-i18n-title="hudHint" title="显示或隐藏 HUD"><span class="xmas-chip__led" aria-hidden="true"></span>HUD</button>
+        <button id="tree-toggle" class="xmas-chip" type="button" aria-expanded="true" aria-controls="xmas-explorer" data-i18n="treeToggle" data-i18n-title="treeHint" title="打开五树与主题面板">树形</button>
+        <button id="music-toggle" class="xmas-chip xmas-chip--music" type="button" aria-pressed="false" data-i18n-title="musicHint" title="开启背景音乐">
+          <span class="xmas-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span data-i18n="music">音乐</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 粒子舞台 + 装饰文字 + 开场题注 -->
+    <main id="christmas-main" class="xmas-main">
+      <canvas id="christmas-stage" class="xmas-stage-canvas" tabindex="0" aria-label="粒子圣诞树舞台：拖拽旋转，滚轮或 Q/E 切换树形，点击礼物盒或挂饰"></canvas>
+      <div id="xmas-merry" class="xmas-merry" aria-label="Merry Christmas">
+        <span class="xmas-merry__line xmas-merry__line--one">Merry</span>
+        <span class="xmas-merry__line xmas-merry__line--two">Christmas</span>
+        <span class="xmas-merry__sub"><i aria-hidden="true"></i><span data-i18n="merrySub">圣诞限定 · 2026</span><i aria-hidden="true"></i></span>
+      </div>
+      <div id="xmas-intro-caption" class="xmas-intro-caption" aria-live="polite">
+        <span class="xmas-intro-caption__dot" aria-hidden="true"></span>
+        <span id="xmas-phase-label">冬夜降临</span>
+      </div>
+    </main>
+
+    <!-- 左下：开场进度 / 当前状态 -->
+    <section class="xmas-info hud-secondary" aria-label="圣诞现场信息 / Christmas field status">
+      <p class="xmas-eyebrow"><span>04 / XMAS</span><span class="xmas-info__live" data-i18n="liveEdition">限定现场</span></p>
+      <p class="xmas-info__lede" data-i18n="lede">让每一粒光，都落在愿望上。</p>
+      <div class="xmas-phase">
+        <div class="xmas-phase__meta"><span data-i18n="opening">开场</span><b id="xmas-phase-label-2">冬夜降临</b></div>
+        <div class="xmas-phase__track" aria-hidden="true"><span id="xmas-phase-fill"></span></div>
+      </div>
+      <dl class="xmas-stats">
+        <div><dt data-i18n="treeNow">当前树形</dt><dd id="xmas-tree-name">经典螺旋树</dd></div>
+        <div><dt data-i18n="particles">星火粒子</dt><dd id="xmas-count">—</dd></div>
+        <div><dt data-i18n="autoNext">自动巡游</dt><dd id="xmas-auto-count">30s</dd></div>
+      </dl>
+    </section>
+
+    <!-- 右侧：五树 / 三主题 / 自动巡游 -->
+    <aside id="xmas-explorer" class="xmas-explorer hud-secondary" aria-label="圣诞树形态与主题">
+      <div class="xmas-explorer__head">
+        <div>
+          <span class="xmas-eyebrow">TREE ATLAS</span>
+          <h2 data-i18n="atlasTitle">五棵圣诞树</h2>
+        </div>
+        <button id="explorer-close" class="xmas-iconbtn" type="button" aria-label="关闭面板 / Close panel">×</button>
+      </div>
+      <div id="xmas-tree-list" class="xmas-tree-list" role="group" aria-label="选择圣诞树形态 / Choose a tree">
+        <button id="xmas-tree-0" class="xmas-tree is-active" type="button" data-tree="0" aria-pressed="true"><span class="xmas-tree__no">01</span><span class="xmas-tree__name"><b data-i18n="tree0">经典螺旋树</b><em data-i18n="tree0en">CLASSIC SPIRAL</em></span><span class="xmas-tree__mark" aria-hidden="true"></span></button>
+        <button id="xmas-tree-1" class="xmas-tree" type="button" data-tree="1" aria-pressed="false"><span class="xmas-tree__no">02</span><span class="xmas-tree__name"><b data-i18n="tree1">松针雪松</b><em data-i18n="tree1en">SNOW CEDAR</em></span><span class="xmas-tree__mark" aria-hidden="true"></span></button>
+        <button id="xmas-tree-2" class="xmas-tree" type="button" data-tree="2" aria-pressed="false"><span class="xmas-tree__no">03</span><span class="xmas-tree__name"><b data-i18n="tree2">彩灯脉冲树</b><em data-i18n="tree2en">PULSE LIGHTS</em></span><span class="xmas-tree__mark" aria-hidden="true"></span></button>
+        <button id="xmas-tree-3" class="xmas-tree" type="button" data-tree="3" aria-pressed="false"><span class="xmas-tree__no">04</span><span class="xmas-tree__name"><b data-i18n="tree3">星顶礼物树</b><em data-i18n="tree3en">STAR &amp; GIFTS</em></span><span class="xmas-tree__mark" aria-hidden="true"></span></button>
+        <button id="xmas-tree-4" class="xmas-tree" type="button" data-tree="4" aria-pressed="false"><span class="xmas-tree__no">05</span><span class="xmas-tree__name"><b data-i18n="tree4">极光雪夜树</b><em data-i18n="tree4en">AURORA NIGHT</em></span><span class="xmas-tree__mark" aria-hidden="true"></span></button>
+      </div>
+      <div class="xmas-subhead"><span data-i18n="themesLabel">极光配色</span><span id="xmas-theme-name">极光青</span></div>
+      <div id="xmas-theme-list" class="xmas-themes" role="group" aria-label="选择主题配色 / Choose a palette">
+        <button id="xmas-theme-0" class="xmas-theme is-active" type="button" data-theme="0" aria-pressed="true"><span class="xmas-theme__dot xmas-theme__dot--borealis" aria-hidden="true"></span><span data-i18n="themeBorealis">极光青</span></button>
+        <button id="xmas-theme-1" class="xmas-theme" type="button" data-theme="1" aria-pressed="false"><span class="xmas-theme__dot xmas-theme__dot--ember" aria-hidden="true"></span><span data-i18n="themeEmber">鎏金星河</span></button>
+        <button id="xmas-theme-2" class="xmas-theme" type="button" data-theme="2" aria-pressed="false"><span class="xmas-theme__dot xmas-theme__dot--rose" aria-hidden="true"></span><span data-i18n="themeRose">冰玫极夜</span></button>
+      </div>
+      <button id="xmas-auto" class="xmas-auto" type="button" aria-pressed="true"><span class="xmas-auto__switch" aria-hidden="true"></span><span id="xmas-auto-label" data-i18n="autoOn">30 秒自动巡游 · 开启</span></button>
+      <p class="xmas-explorer__hint" data-i18n="atlasHint">Q / E、方向键、滚轮或拖拽切换树形；30 秒自动巡游，手动切换后重新计时。</p>
+    </aside>
+
+    <!-- 底部互动坞 -->
+    <footer class="xmas-dock hud-secondary" role="group" aria-label="圣诞互动 / Christmas interactions">
+      <button id="replay-btn" class="xmas-action xmas-action--primary" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.65 5.6 6.15.82-4.5 4.3 1.12 6.1L12 16.72 6.58 19.62 7.7 13.52 3.2 9.22l6.15-.82L12 2.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <span data-i18n="replay">点亮圣诞树</span><em data-i18n="replayAlt">/ 重播</em>
+      </button>
+      <button id="burst-btn" class="xmas-action" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l1.6 6.1 6.1 1.6-6.1 1.6L12 17.9l-1.6-6.1L4.3 10.2l6.1-1.6L12 2.5Zm7 11.7l.72 2.58L22.3 18l-2.58.72L19 21.3l-.72-2.58L15.7 18l2.58-.72L19 14.2Z" fill="currentColor"/></svg>
+        <span data-i18n="burst">星雪爆发</span>
+      </button>
+      <button id="wish-btn" class="xmas-action" type="button" aria-haspopup="dialog" aria-controls="wish-drawer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5h15v10.2h-15V8.5Zm0 0L12 13l7.5-4.5M8 8.5C6.3 7.2 5.9 5.4 7 4.5c1.5-1 3 .5 5 4 2-3.5 3.5-5 5-4 1.1.9.7 2.7-1 4" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/></svg>
+        <span data-i18n="wishes">留言板</span><span id="wish-count-badge" class="xmas-badge" aria-hidden="true">0</span>
+      </button>
+      <button id="gesture-btn" class="xmas-action" type="button" aria-pressed="false" aria-controls="gesture-preview">
+        <span class="xmas-gesture-dot" aria-hidden="true"></span><span id="gesture-label" data-i18n="gesture">手势</span>
+      </button>
+    </footer>
+
+    <!-- 礼物盒弹开后的祝福卡 -->
+    <aside id="xmas-blessing" class="xmas-blessing" role="status" aria-live="polite" hidden>
+      <button id="blessing-close" class="xmas-iconbtn xmas-blessing__close" type="button" aria-label="关闭祝福卡 / Close blessing">×</button>
+      <div class="xmas-blessing__seal" aria-hidden="true"><span>MC</span></div>
+      <div class="xmas-blessing__body">
+        <span class="xmas-eyebrow" id="blessing-gift">GIFT 01</span>
+        <h2 id="blessing-title" data-i18n="blessingTitle">礼物已打开</h2>
+        <p id="blessing-text">灯已经亮了，愿你的愿望正在赶来。</p>
+        <small data-i18n="blessingSign">圣诞限定 · 2026</small>
+      </div>
+    </aside>
+
+    <!-- 留言板抽屉（纯文本渲染） -->
+    <div id="wish-backdrop" class="xmas-backdrop" hidden></div>
+    <aside id="wish-drawer" class="xmas-drawer" role="dialog" aria-modal="true" aria-labelledby="wish-title" aria-hidden="true" inert>
+      <header class="xmas-drawer__head">
+        <div>
+          <span class="xmas-eyebrow">WISH WALL</span>
+          <h2 id="wish-title" data-i18n="wishTitle">把愿望留在雪夜里</h2>
+        </div>
+        <button id="wish-close" class="xmas-iconbtn" type="button" aria-label="关闭留言板 / Close wish wall">×</button>
+      </header>
+      <p class="xmas-drawer__hint" data-i18n="wishHint">纯文本留言 · 你的愿望只保存在这台设备。</p>
+      <div id="wish-list" class="xmas-wish-list" role="log" aria-live="polite"></div>
+      <form id="wish-form" class="xmas-wish-form" novalidate>
+        <label for="wish-nick" data-i18n="nickLabel">昵称</label>
+        <input id="wish-nick" name="nick" type="text" maxlength="20" autocomplete="off" placeholder="怎么称呼你" data-i18n-placeholder="nickPlaceholder">
+        <label for="wish-text" data-i18n="wishLabel">愿望</label>
+        <textarea id="wish-text" name="text" maxlength="140" rows="3" placeholder="写下一句温暖的愿望…" data-i18n-placeholder="wishPlaceholder"></textarea>
+        <div class="xmas-wish-form__meta"><span id="wish-count-live">0 / 140</span><span id="wish-error" class="xmas-wish-error" role="alert"></span></div>
+        <button id="wish-submit" class="xmas-submit" type="submit" data-i18n="wishSubmit">挂在树上</button>
+      </form>
+    </aside>
+
+    <!-- 右侧黑底手势捕捉点窗口（不显示摄像头实拍） -->
+    <aside id="gesture-preview" class="xmas-gesture hud-secondary" aria-label="手势捕捉点预览 / Gesture capture preview" hidden>
+      <div class="xmas-gesture__head"><span class="xmas-gesture__pulse" aria-hidden="true"></span><span id="gesture-status" data-i18n="gestureOn">手势已开启</span></div>
+      <div class="xmas-gesture__window">
+        <canvas id="gesture-canvas" width="280" height="200" aria-label="黑底手部捕捉点"></canvas>
+        <video id="gesture-video" playsinline muted hidden></video>
+      </div>
+      <div class="xmas-gesture__foot"><span id="gesture-readout">等待识别 · 0 手</span><span class="xmas-gesture__keys">Q / E</span></div>
+    </aside>
+
+    <!-- 状态提示条（加载 / WebGL 回退） -->
+    <div id="xmas-status" class="xmas-status" role="status" aria-live="polite">正在布置圣诞夜…</div>
+    <div id="xmas-sr-status" class="xmas-sr-only" role="status" aria-live="polite"></div>
+  </div>
+
+  <noscript>
+    <style>
+      .xmas-merry { opacity: 1 !important; transform: none !important; }
+      .xmas-status { display: block !important; }
+    </style>
+    <p class="xmas-noscript">圣诞夜需要 JavaScript 才能点亮。请启用 JavaScript 后刷新页面。</p>
+  </noscript>
+
+  <script src="scripts/site-nav.js?v=8816" defer></script>
+  <script type="module" src="scripts/particle-lab/christmas-page.js?v=8816"></script>
+</body>
+</html>

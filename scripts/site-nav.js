@@ -58,7 +58,7 @@
     var path = (window.location.pathname || '/').toLowerCase();
     var file = path.split('/').pop() || 'index.html';
     if (file === 'index.html' || file === 'index.htm' || file === '') return 'home';
-    if (file === 'particle-lab.html' || file === 'timber-pavilion.html') return 'lab';
+    if (file === 'particle-lab.html' || file === 'christmas.html' || file === 'timber-pavilion.html') return 'lab';
     if (file === 'project.html' || file === 'projects.html') return 'projects';
     if (file === 'archive.html' || file === 'detail.html') return 'archive';
     if (file === 'resources.html') return 'resources';

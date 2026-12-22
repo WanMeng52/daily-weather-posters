@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas field shaders (v=8815).
+/* HJ.FORM — Christmas field shaders (v=8816).
    Astral visual language adapted to Three.js GLSL1: analytic premultiplied
    sprites (no texture/asset requests), layered particle motion, a two-curtain
    procedural aurora, and a three-level HDR bloom compositor. */
@@ -386,10 +386,11 @@ void main() {
   else if (type > 7.5 && type < 8.5) col *= 1.10;
   float flicker = 0.92 + 0.08 * sin(vPhase * 43.0 + vHeight * 21.0 + uTime * 2.1);
   col *= flicker;
-  col = mix(col, vec3(1.24, 1.34, 1.44), clamp(vBurst, 0.0, 1.0) * 0.36);
+  col = mix(col, vec3(1.16, 1.24, 1.32), clamp(vBurst, 0.0, 1.0) * 0.28);
 
   float alpha = vAlpha * sat(mask) * mix(1.0, 0.88, sat(uDayMode));
-  gl_FragColor = vec4(min(col, vec3(1.12)), sat(alpha));
+  /* Keep a lit core for the star, but retain the deep pine volume around it. */
+  gl_FragColor = vec4(min(col * 0.88, vec3(1.06)), sat(alpha));
 }
 `;
 
@@ -582,10 +583,10 @@ void main() {
   /* ACES filmic shoulder keeps HDR accents warm without clipping to white. */
   vec3 mapped = (hdr * (2.51 * hdr + 0.03)) / (hdr * (2.43 * hdr + 0.59) + 0.14);
   mapped = clamp(mapped, vec3(0.0), vec3(1.0));
-  /* Keep the WebGL stage transparent until the shared timeline reveals the
-     aurora. Premultiplied output lets the local christmas-sky layer carry
-     the opening night, then seamlessly give way to the bloomed scene. */
+  /* Standalone stage: the DOM aurora layer sits behind this transparent
+     canvas. Composite material uses premultipliedAlpha, so RGB must also be
+     premultiplied by coverage or low-alpha particles/glow turn overly bright. */
   float coverage = clamp(baseSample.a, 0.0, 1.0);
-  gl_FragColor = vec4(mapped, coverage);
+  gl_FragColor = vec4(mapped * coverage, coverage);
 }
 `;

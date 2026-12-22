@@ -1,4 +1,4 @@
-/* v8.12 — local, dependency-free Christmas night sky.
+/* v=8816 — local, dependency-free Christmas night sky.
    One tiny low-DPR WebGL1 pass: midnight/teal gradient, slow aurora curtains,
    twinkling stars and two soft snow-horizon ridges. The host engine's own rAF
    calls render(dt), so there is no second animation loop. CSS on the layer is
@@ -27,18 +27,19 @@ const FRAG = [
   '  vec2 sid = floor(sp); vec2 sf = fract(sp) - 0.5;',
   '  float sr = hash21(sid);',
   '  vec2 so = (vec2(hash21(sid + 3.1), hash21(sid + 17.7)) - 0.5) * 0.55;',
-  '  float star = smoothstep(0.085, 0.0, length(sf - so)) * step(0.948, sr);',
+  '  float star = (1.0 - smoothstep(0.0, 0.085, length(sf - so))) * step(0.948, sr);',
   '  star *= (0.52 + 0.48 * sin(uTime * (0.35 + sr) + sr * 39.0)) * smoothstep(0.32, 0.62, uv.y);',
   '  col += vec3(0.72, 0.86, 1.0) * star * 0.78;',
-  '  float curtain = 0.55 + 0.45 * smoothstep(0.22, 0.82, noise(vec2(p.x * 5.2, uTime * 0.018)));',
+  '  float curtain = 0.50 + 0.50 * smoothstep(0.22, 0.82, noise(vec2(p.x * 5.2, uTime * 0.018)));',
+  '  float rays = 0.35 + 0.65 * smoothstep(0.18, 0.88, noise(vec2(p.x * 11.5 + uTime * 0.021, uv.y * 1.6 - uTime * 0.026)));',
   '  float w1 = 0.57 + 0.075 * sin(p.x * 0.85 + uTime * 0.045) + 0.032 * sin(p.x * 2.3 - uTime * 0.06) + 0.035 * (noise(vec2(p.x * 1.7, uTime * 0.03)) - 0.5);',
   '  float d1 = (uv.y - w1) / 0.125;',
   '  float a1 = exp(-d1 * d1) * (0.58 + 0.42 * sin(p.x * 1.45 - uTime * 0.05 + 1.1));',
   '  float w2 = 0.69 + 0.055 * sin(p.x * 1.2 - uTime * 0.032 + 2.1) + 0.022 * sin(p.x * 3.1 + uTime * 0.05);',
   '  float d2 = (uv.y - w2) / 0.080;',
   '  float a2 = exp(-d2 * d2) * (0.55 + 0.45 * sin(p.x * 2.0 + uTime * 0.038));',
-  '  col += vec3(0.07, 0.50, 0.36) * max(a1, 0.0) * curtain * 0.28;',
-  '  col += vec3(0.08, 0.32, 0.50) * max(a2, 0.0) * curtain * 0.17;',
+  '  col += vec3(0.06, 0.48, 0.35) * max(a1, 0.0) * curtain * rays * 0.40;',
+  '  col += vec3(0.07, 0.29, 0.48) * max(a2, 0.0) * curtain * (0.65 + 0.35 * rays) * 0.23;',
   '  col += vec3(0.28, 0.12, 0.38) * max(a1 * a2, 0.0) * 0.10;',
   '  float r1 = 0.120 + 0.045 * sin(p.x * 1.4) + 0.028 * sin(p.x * 3.2 + 1.2) + 0.016 * sin(p.x * 7.3 + 0.3);',
   '  float m1 = 1.0 - smoothstep(r1 - 0.004, r1 + 0.005, uv.y);',
