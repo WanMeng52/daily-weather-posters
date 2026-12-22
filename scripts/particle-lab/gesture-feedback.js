@@ -139,7 +139,8 @@ export class GestureFeedback {
     this.mode = normalizeGestureView(o.mode);
     this.visible = false;
     this._ctx = o.ctx || null;
-    this._dpr = Number.isFinite(o.dpr) ? o.dpr : typeof window !== 'undefined' && window.devicePixelRatio ? Math.min(2, window.devicePixelRatio) : 1;
+    this._forcedDpr = Number.isFinite(o.dpr) ? Math.max(0.1, o.dpr) : 0;
+    this._dpr = this._readDpr();
     this._fallbackWidth = Number.isFinite(o.width) ? o.width : 280;
     this._fallbackHeight = Number.isFinite(o.height) ? o.height : 200;
     this._w = this._fallbackWidth;
@@ -148,6 +149,8 @@ export class GestureFeedback {
     this._lastAction = GESTURE_ACTION_LABELS.wait;
     this._cssWidth = 0;
     this._cssHeight = 0;
+    this._backingWidth = 0;
+    this._backingHeight = 0;
     this._mapped = [];
     this._mappedList = [];
     this._lastHands = null;
@@ -187,6 +190,13 @@ export class GestureFeedback {
     return this._ctx;
   }
 
+  _readDpr() {
+    if (this._forcedDpr) return this._forcedDpr;
+    const raw = typeof window !== 'undefined' && Number(window.devicePixelRatio) > 0
+      ? Number(window.devicePixelRatio) : 1;
+    return Math.min(3, raw);
+  }
+
   resize() {
     if (!this.canvas) {
       this._needsResize = false;
@@ -199,16 +209,23 @@ export class GestureFeedback {
     const ch = (rect && rect.height) || this.canvas.clientHeight || this._fallbackHeight;
     const w = Math.max(80, Math.round(cw));
     const h = Math.max(60, Math.round(ch));
+    const dpr = this._readDpr();
+    const bw = Math.round(w * dpr);
+    const bh = Math.round(h * dpr);
     this._w = w;
     this._h = h;
+    this._dpr = dpr;
     this._needsResize = false;
-    if (this._cssWidth === w && this._cssHeight === h) return;
+    if (this._cssWidth === w && this._cssHeight === h &&
+        this._backingWidth === bw && this._backingHeight === bh) return;
     this._cssWidth = w;
     this._cssHeight = h;
-    this.canvas.width = Math.round(w * this._dpr);
-    this.canvas.height = Math.round(h * this._dpr);
+    this._backingWidth = bw;
+    this._backingHeight = bh;
+    this.canvas.width = bw;
+    this.canvas.height = bh;
     const ctx = this._ensureContext();
-    if (ctx && typeof ctx.setTransform === 'function') ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
+    if (ctx && typeof ctx.setTransform === 'function') ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   setMode(mode) {
@@ -320,7 +337,8 @@ export class GestureFeedback {
     const ctx = this._ensureContext();
     if (!ctx) return false;
     const now = this._now();
-    if (this._needsResize || (!this._resizeObserver && now - this._lastResizeAt > 900)) {
+    if (this._needsResize || this._readDpr() !== this._dpr ||
+        (!this._resizeObserver && now - this._lastResizeAt > 900)) {
       this.resize();
       this._lastResizeAt = now;
     }

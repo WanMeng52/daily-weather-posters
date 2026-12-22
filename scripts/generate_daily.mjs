@@ -16,13 +16,14 @@
  *         在流派基础上故意倾斜 / 错位 / 极窄边框，展现前瞻性。
  *
  * 用法: node scripts/generate_daily.mjs [--date=YYYY-MM-DD] [--dry] [--preview=path]
+ *       node scripts/generate_daily.mjs --simulate-week [--date=YYYY-MM-DD]  # 内存7天去重模拟，不写文件
  *       node scripts/generate_daily.mjs --suffix=自定义后缀   # 保留单张补档能力
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync, unlinkSync, writeSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WHEEL, SEASONS } from './season.mjs';
-import { planV5Slot, V5_VERSION } from './v5/engine.mjs';
+import { planV5Slot, posterSeedFor, V5_VERSION } from './v5/engine.mjs';
 import { materialPlan } from './v5/materials.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,6 +32,33 @@ const ARCDIR = join(ROOT, 'archive');
 const CITY = { id: 'changsha', zh: '长沙', en: 'CHANGSHA', lat: 28.1941, lon: 112.9823, tz: 'Asia/Shanghai' };
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=')[1] || d;
 const DRY = process.argv.includes('--dry');
+
+/* 仿真 JSON 同步写完整 UTF-8 缓冲；非 ASCII 转义，PowerShell 重定向也不会空输出。 */
+function writeSimulationJson(report) {
+  const asciiJson = JSON.stringify(report, null, 2).replace(/[^\x00-\x7F]/g, (ch) => (
+    `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`
+  ));
+  const data = Buffer.from(`${asciiJson}\n`, 'utf8');
+  let offset = 0;
+  while (offset < data.length) {
+    let written = 0;
+    try {
+      written = writeSync(1, data, offset, data.length - offset);
+    } catch (err) {
+      if (err && (err.code === 'EAGAIN' || err.code === 'EINTR')) continue;
+      throw err;
+    }
+    if (!(written > 0)) throw new Error('stdout write returned 0 bytes');
+    offset += written;
+  }
+}
+
+function reportSimulationError(err) {
+  const text = `[simulate-week] ${err && err.stack ? err.stack : String(err)}\n`;
+  try {
+    writeSync(2, Buffer.from(text, 'utf8'));
+  } catch (writeErr) { /* 没有 stderr 时仍用非零退出码报告失败 */ }
+}
 
 const MAP = JSON.parse(readFileSync(join(ROOT, 'styles.json'), 'utf8'));
 const SELF_CONSTRAINT = MAP.selfConstraint;
@@ -570,9 +598,62 @@ const hashSeed = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCo
    下载失败时回落到本地 Unsplash 图池或同源直链，绝不再生成纯色白板。
    ================================================================== */
 const PHOTO_DIR = join(ROOT, 'assets');
+let photoReferenceCache = null;
 
 function photoSeedKey(seed) {
   return String(seed).replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
+}
+
+/* 历史仍引用的底图：manifest.photo + archive 的 HTML/JSON 内联引用。 */
+function referencedPhotoAssets() {
+  if (photoReferenceCache) return photoReferenceCache;
+  const referenced = new Set();
+  for (const e of (readManifest().entries || [])) {
+    const rel = String(e.photo || '').replace(/^\.?\//, '');
+    if (rel) referenced.add(rel);
+  }
+  const harvest = (text) => {
+    for (const m of String(text || '').matchAll(/assets\/poster-photo-[A-Za-z0-9._-]+\.webp/g)) {
+      referenced.add(m[0]);
+    }
+  };
+  try {
+    for (const f of readdirSync(ARCDIR)) {
+      if (/\.(?:html?|json)$/i.test(f)) harvest(readFileSync(join(ARCDIR, f), 'utf8'));
+    }
+  } catch (e) { /* 没有归档时只依赖 manifest */ }
+  photoReferenceCache = referenced;
+  return referenced;
+}
+
+/* 只清理同一日期+海报ID+风格的旧生成器版本；无版本旧命名无法证明同 key，
+   不删除。manifest/archive 仍引用或当前正在使用的文件不动。 */
+function pruneStalePhotoCache(scope, keepName) {
+  if (!scope || !scope.dateStr) return 0;
+  const dateSlug = photoSeedKey(scope.dateStr);
+  const posterSlug = photoSeedKey(scope.posterId || '');
+  const styleSlug = photoSeedKey(scope.styleId || '');
+  const basePrefix = posterSlug ? `${dateSlug}-${posterSlug}-` : '';
+  const styleFamily = posterSlug && styleSlug ? `${basePrefix}${styleSlug}-` : '';
+  const currentFamily = styleFamily ? `${styleFamily}${photoSeedKey(V5_VERSION)}-` : '';
+  if (!currentFamily) return 0;
+  const referenced = referencedPhotoAssets();
+  let removed = 0;
+  for (const f of readdirSync(PHOTO_DIR)) {
+    if (f === keepName || !f.startsWith('poster-') || !f.endsWith('.webp')) continue;
+    const keyMatch = f.match(/^poster-photo-\d+-[a-z0-9]+(?:-w\d+q\d+)?-(.+)\.webp$/i);
+    if (!keyMatch) continue;
+    const fullKey = keyMatch[1];
+    const oldFamily = fullKey.startsWith(styleFamily) && !fullKey.startsWith(currentFamily);
+    if (!oldFamily) continue;
+    if (referenced.has(`assets/${f}`)) continue;
+    try {
+      unlinkSync(join(PHOTO_DIR, f));
+      removed++;
+    } catch (e) { /* 清理失败不影响当前底图 */ }
+  }
+  if (removed) console.log(`[CACHE] 清理旧底图缓存 ${removed} 个（${scope.dateStr} · ${scope.posterId || 'all'}）`);
+  return removed;
 }
 
 /* 返回相对站点根的路径（如 assets/poster-xxx.jpg），失败时回落本地 Unsplash 图池 */
@@ -596,6 +677,7 @@ async function fetchPhoto(seed, opts = {}) {
   const sizeTag = (w === 800 && q === 60) ? '' : `-w${w}q${q}`;
   const name = `poster-${id}${sizeTag}-${key}.webp`;
   const abs = join(PHOTO_DIR, name);
+  pruneStalePhotoCache(opts.cacheScope, name);
   if (existsSync(abs)) {
     try { if (statSync(abs).size > 5000) return `assets/${name}`; } catch (e) {}
   }
@@ -688,24 +770,28 @@ function photoPool() {
   return pool;
 }
 
-/* 从预设图片池中「随机」取一张，保证每日海报一定有底图（返回 assets/xxx.jpg） */
-function pickPhoto() {
+/* 从预设图片池按确定性种子取一张，保证离线回退也有稳定底图。 */
+function pickPhoto(seed = '') {
   const pool = photoPool();
   if (!pool.length) return '';
-  return `assets/${pool[Math.floor(Math.random() * pool.length)]}`;
+  return `assets/${pool[hashSeed(String(seed)) % pool.length]}`;
 }
 
 /* V5.1：为接入素材的流派尝试取一张外部素材。
    复用既有 fetchPhoto（Unsplash CDN → assets/ 缓存 → 本地图池兜底）；
    失败或超时一律返回 null，由引擎回落本地素材板 / 纯排版，日更绝不因图失败。 */
-async function materialRemoteFor(style, dateStr, slot) {
+async function materialRemoteFor(style, dateStr, slot, posterId = '') {
   const plan = materialPlan(style && style.id);
   if (!plan || !plan.remote) return null;
-  const seed = `material:${dateStr}:${style.id}:${slot}`;
+  const id = posterId || `slot-${slot}`;
+  const seed = `${posterSeedFor(dateStr, id, style && style.id)}|material`;
   try {
     const rel = await Promise.race([
       // 素材层用更小的 CDN 尺寸：base64 内联后仍要守住单页体积上限
-      fetchPhoto(seed, { w: 480, q: 52 }),
+      fetchPhoto(seed, {
+        w: 480, q: 52,
+        cacheScope: { dateStr, styleId: style && style.id, posterId: id },
+      }),
       new Promise((_, reject) => setTimeout(() => reject(new Error('外部素材超时 9s')), 9000)),
     ]);
     if (!rel) return null;
@@ -1251,11 +1337,13 @@ function usablePhoto(rel) {
 
 /* 每日底图：强制真实 Unsplash 图片，尽量三张互不重复；失败时回落到本地 Unsplash
  * 图池，仍拿不到就抛错，绝不生成无照片的纯色海报。 */
-async function dailyPhoto(dateStr, slot, styleId, usedPhotos) {
+async function dailyPhoto(dateStr, slot, styleId, usedPhotos, posterId = '') {
   if (process.env.HJ_OFFLINE === '1') return null;
+  const id = posterId || `slot-${slot}`;
   for (let attempt = 0; attempt < 12; attempt++) {
     const rel = usablePhoto(await fetchPhoto(
-      `${dateStr}|DAILY3|${slot}|${styleId}|${attempt}`,
+      `${posterSeedFor(dateStr, id, styleId)}|photo|${attempt}`,
+      { cacheScope: { dateStr, styleId, posterId: id } },
     ));
     if (rel && !usedPhotos.has(rel)) {
       usedPhotos.add(rel);
@@ -1669,7 +1757,9 @@ async function regenerate(listArg) {
     ctx.metrics = metricsOf(entry.weather, dateStr);
     ctx.photo = NO_PHOTO_MODULES.has(module)
       ? ''
-      : (await fetchPhoto(`${dateStr}|${module}|${style.id}|regen|${file}`)) || pickPhoto();
+      : (await fetchPhoto(`${posterSeedFor(dateStr, file, style.id)}|module-photo`, {
+        cacheScope: { dateStr, styleId: style.id, posterId: file },
+      })) || pickPhoto(`${posterSeedFor(dateStr, file, style.id)}|module-pool`);
     const html = renderModule(ctx);
     const out = inlineSharedCss(html);
     assertNoLinePatterns(out, file);
@@ -1869,17 +1959,18 @@ async function main() {
   if (previewPath) {
     const plan = plans[0];
     const idx = pad3(maxIdx + 1);
-    const photo = await dailyPhoto(dateStr, plan.slot, plan.style.id, usedPhotos);
+    const posterId = plan.file || dailyPosterFile(dateStr, plan.slot);
+    const photo = await dailyPhoto(dateStr, plan.slot, plan.style.id, usedPhotos, posterId);
     const ctx = fillCtx({
       dateStr, file: plan.file || dailyPosterFile(dateStr, plan.slot),
       module: 'WEATHER', style: plan.style, layout: plan.layout, motif: plan.motif,
       idx, wx, photo, sponsor,
       pal: plan.pal, treat: plan.treat, viz: plan.viz, slot: plan.slot,
     });
-    const remoteMaterial = await materialRemoteFor(plan.style, dateStr, plan.slot);
+    const remoteMaterial = await materialRemoteFor(plan.style, dateStr, plan.slot, posterId);
     const v5 = planV5Slot({
       ctx, style: plan.style, dateStr, entries, used: {},
-      wx, weatherSource, maxCandidates: 4, remoteMaterial,
+      wx, weatherSource, maxCandidates: 4, remoteMaterial, posterId,
       direction: plan.direction,
     });
     if (!v5.chosen) {
@@ -1914,7 +2005,8 @@ async function main() {
 
     const idxNum = maxIdx + 1;
     const idx = pad3(idxNum);
-    const photo = await dailyPhoto(dateStr, plan.slot, plan.style.id, usedPhotos);
+    const posterId = plan.file || dailyPosterFile(dateStr, plan.slot);
+    const photo = await dailyPhoto(dateStr, plan.slot, plan.style.id, usedPhotos, posterId);
     const ctx = fillCtx({
       dateStr,
       file,
@@ -1932,10 +2024,10 @@ async function main() {
       slot: plan.slot,
     });
 
-    const remoteMaterial = await materialRemoteFor(plan.style, dateStr, plan.slot);
+    const remoteMaterial = await materialRemoteFor(plan.style, dateStr, plan.slot, posterId);
     const v5 = planV5Slot({
       ctx, style: plan.style, dateStr, entries, used: usedV5,
-      wx, weatherSource, maxCandidates: 4, remoteMaterial,
+      wx, weatherSource, maxCandidates: 4, remoteMaterial, posterId,
       direction: plan.direction,
     });
     if (!v5.chosen) {
@@ -1978,6 +2070,9 @@ async function main() {
       slot: plan.slot,
       dailyCount: DAILY_POSTER_COUNT,
       engine: V5_VERSION,
+      posterId: chosen.posterId,
+      seed: chosen.posterSeed,
+      fingerprints: chosen.fingerprints || null,
       direction: chosen.direction || plan.direction,
       school: chosen.school.id,
       composition: chosen.composition,
@@ -2903,7 +2998,9 @@ async function fillRecent() {
         usedMotifs.add(motif);
       }
 
-      const photo = NO_PHOTO_MODULES.has(module) ? '' : localPhotoFor(`${dateStr}|${module}|${style.id}`) || pickPhoto();
+      const photo = NO_PHOTO_MODULES.has(module) ? ''
+        : localPhotoFor(`${dateStr}|${module}|${style.id}`)
+          || pickPhoto(`${posterSeedFor(dateStr, file, style.id)}|module-pool`);
       const ctx = fillCtx({ dateStr, file, module, style, layout, motif, idx, wx, photo, sponsor });
       const fterm = nearestTerm(...dateStr.split('-').map(Number));
       const fholiday = holidayFor(dateStr);
@@ -2968,11 +3065,185 @@ async function fillRecent() {
   return out;
 }
 
+/* P0-3 手动调试入口：--simulate-week [--date=YYYY-MM-DD]
+   纯内存规划连续 7 天，不抓天气、不下载图片、不写任何文件、不改 manifest。
+   使用固定合成天气与空照片，仅检查文案/构图/绘图种子的去重结果。 */
+function simulatedWeather(dateStr) {
+  const rng = mulberry32(hashSeed(`${dateStr}|P0-3-SIM-WX`));
+  const codes = [0, 1, 2, 3, 45, 51, 61, 63, 71, 80, 95];
+  const code = codes[Math.floor(rng() * codes.length)];
+  const temp = Math.round((6 + rng() * 20) * 10) / 10;
+  return {
+    temp,
+    min: Math.round((temp - 4) * 10) / 10,
+    max: Math.round((temp + 3) * 10) / 10,
+    hum: Math.round(45 + rng() * 45),
+    wind: Math.round(3 + rng() * 18),
+    feels: Math.round((temp - 1 + rng() * 3) * 10) / 10,
+    code,
+    cond: WMO[code][0],
+  };
+}
+
+function simulateWeek() {
+  const start = arg('date') || todayCN();
+  const entries = [];
+  const rows = [];
+  const errors = [];
+  let idx = 100;
+
+  for (let day = 0; day < 7; day++) {
+    const dateStr = shiftDate(start, day);
+    const wx = simulatedWeather(dateStr);
+    const plans = dailySlots(entries, dateStr);
+    const usedV5 = { compositions: new Set(), arts: new Set(), palettes: new Set(), materials: new Set(), signatures: [] };
+    for (const plan of plans) {
+      const file = dailyPosterFile(dateStr, plan.slot);
+      const ctx = fillCtx({
+        dateStr, file, module: 'WEATHER', style: plan.style, layout: plan.layout, motif: plan.motif,
+        idx: pad3(idx++), wx, photo: '',
+        sponsor: 'https://ifdian.net/a/weatherposter',
+        pal: plan.pal, treat: plan.treat, viz: plan.viz, slot: plan.slot, posterId: file,
+      });
+      const v5 = planV5Slot({
+        ctx, style: plan.style, dateStr, entries, used: usedV5,
+        wx, weatherSource: 'simulated', maxCandidates: 4, remoteMaterial: null,
+        posterId: file, direction: plan.direction, materialMode: 'off',
+      });
+      if (!v5.chosen) {
+        const rejected = (v5.rejected || []).slice(0, 8).map(r => ({
+          variant: r.variant ?? null,
+          hard: Array.isArray(r.hard) ? r.hard : (r.reasons || (r.error ? [String(r.error)] : [])),
+        }));
+        errors.push({ date: dateStr, slot: plan.slot, file, reason: v5.reason, rejected });
+        continue;
+      }
+      const c = v5.chosen;
+      const copy = (c.design && c.design.copy) || c.content.copy || {};
+      const row = {
+        date: dateStr,
+        slot: plan.slot,
+        posterId: file,
+        style: plan.style.id,
+        school: c.school.id,
+        composition: c.composition,
+        artKind: c.art.kind,
+        title: c.content.title,
+        noteCore: copy.note || c.content.note,
+        copyKey: copy.key || c.content.copyKey,
+        seed: c.posterSeed,
+        fallback: Boolean(v5.fallback),
+        fallbackReason: v5.fallback ? v5.reason : null,
+        fingerprints: c.fingerprints,
+      };
+      rows.push(row);
+      entries.push({
+        date: dateStr, file, slot: plan.slot, module: 'WEATHER', idx: pad3(idx - 1),
+        engine: V5_VERSION, posterId: file, posterSeed: c.posterSeed, fingerprints: c.fingerprints,
+        style: plan.style.id, layout: c.composition, motif: c.art.kind, school: c.school.id,
+        composition: c.composition, artKind: c.art.kind, palette: c.palette.id, paletteFamily: c.signature.palette,
+        design: c.design, sig: c.signature, photo: '', weather: { ...wx },
+        material: c.material ? { id: c.material.id, kind: c.material.kind } : null,
+      });
+      usedV5.compositions.add(c.composition);
+      usedV5.arts.add(c.art.kind);
+      usedV5.palettes.add(c.palette.id);
+      if (c.material) usedV5.materials.add(c.material.id);
+      if (c.signature) usedV5.signatures.push(c.signature);
+    }
+  }
+
+  const fingerprintGroups = (field) => {
+    const map = new Map();
+    for (const r of rows) {
+      const fp = r.fingerprints && r.fingerprints[field];
+      if (!fp) continue;
+      if (!map.has(fp)) map.set(fp, []);
+      map.get(fp).push({ date: r.date, slot: r.slot, posterId: r.posterId, school: r.school });
+    }
+    return [...map.entries()].filter(([, hits]) => hits.length > 1)
+      .map(([fingerprint, hits]) => ({ fingerprint, hits }));
+  };
+  const sameDayGroups = (type, valueOf) => {
+    const map = new Map();
+    for (const r of rows) {
+      const value = valueOf(r);
+      if (!value) continue;
+      const key = `${r.date}|${value}`;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push({ date: r.date, slot: r.slot, posterId: r.posterId, school: r.school });
+    }
+    return [...map.entries()].filter(([, hits]) => hits.length > 1)
+      .map(([key, hits]) => ({ type, key, hits }));
+  };
+  const duplicateGroups = [
+    ...fingerprintGroups('text').map(g => ({ type: 'text', ...g })),
+    ...fingerprintGroups('copy').map(g => ({ type: 'copy', ...g })),
+    ...fingerprintGroups('image').map(g => ({ type: 'image', ...g })),
+    ...fingerprintGroups('content').map(g => ({ type: 'content', ...g })),
+  ];
+  const dayGroups = [
+    ...sameDayGroups('title', r => r.title),
+    ...sameDayGroups('copy', r => r.copyKey),
+    ...sameDayGroups('image', r => r.fingerprints && r.fingerprints.image),
+    ...sameDayGroups('content', r => r.fingerprints && r.fingerprints.content),
+  ];
+  const adjacentConflicts = [];
+  for (let i = 0; i < rows.length; i++) {
+    for (let j = i + 1; j < rows.length; j++) {
+      const a = rows[i];
+      const b = rows[j];
+      const days = Math.abs((Date.parse(a.date) - Date.parse(b.date)) / 86400000);
+      if (days !== 1) continue;
+      const pair = { dates: [a.date, b.date], posters: [a.posterId, b.posterId], title: [a.title, b.title] };
+      if (a.school === b.school && a.copyKey === b.copyKey) {
+        adjacentConflicts.push({ type: 'sameSchoolCopy', ...pair });
+      }
+      if (a.title === b.title) adjacentConflicts.push({ type: 'sameTitle', ...pair });
+    }
+  }
+  const copyReuseAcrossNonAdjacentDays = duplicateGroups
+    .filter(g => g.type === 'copy')
+    .reduce((n, g) => n + g.hits.length - 1, 0);
+  const ok = errors.length === 0
+    && rows.length === 21
+    && duplicateGroups.length === 0
+    && dayGroups.length === 0
+    && adjacentConflicts.length === 0
+    && copyReuseAcrossNonAdjacentDays === 0;
+  return {
+    simulation: true,
+    writes: false,
+    startDate: start,
+    endDate: shiftDate(start, 6),
+    days: 7,
+    expectedPosters: 21,
+    posters: rows.length,
+    errors,
+    duplicateGroups,
+    sameDayGroups: dayGroups,
+    adjacentConflicts,
+    copyReuseAcrossNonAdjacentDays,
+    checks: {
+      allPostersGenerated: rows.length === 21 && errors.length === 0,
+      noTextDuplicates: !duplicateGroups.some(g => g.type === 'text'),
+      noCopyDuplicates: !duplicateGroups.some(g => g.type === 'copy'),
+      noImageDuplicates: !duplicateGroups.some(g => g.type === 'image'),
+      noContentDuplicates: !duplicateGroups.some(g => g.type === 'content'),
+      noSameDayCollisions: dayGroups.length === 0,
+      noAdjacentTitleOrCopyCollisions: adjacentConflicts.length === 0,
+    },
+    ok,
+    rows,
+  };
+}
+
 export {
   main, regenerate, renderPoster, STYLES,
   rebuildIndex, rebuildIndexFromManifest, holidayFor, termsOfYear, nearestTerm,
   inlineSharedCss, toStandalone, fillRecent, assertNoLinePatterns,
   validateDayArchive, posterVersionErrors, posterContentErrors, isLegalV5Version,
+  simulateWeek, simulatedWeather,
 };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -2982,6 +3253,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   } else if (process.argv.includes('--rebuild-products')) {
     const n = rebuildProducts();
     console.log(`[PRODUCTS] 已升级 ${n} 个自包含副本，并重建 all_posters_bundle.zip`);
+  } else if (process.argv.includes('--simulate-week')) {
+    try {
+      writeSimulationJson(simulateWeek());
+    } catch (err) {
+      reportSimulationError(err);
+      process.exitCode = 1;
+    }
   } else if (arg('regen')) {
     regenerate(arg('regen')).catch(e => { console.error(e); process.exit(1); });
   } else if (process.argv.includes('--fill')) {

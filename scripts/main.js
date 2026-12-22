@@ -211,8 +211,17 @@
   function bootHud() {
     mountBackground();
     buildHud();
-    tick();
-    if (!t) t = setInterval(tick, 1000);
+    function syncTicker() {
+      var paused = document.hidden || window.HJ_SHELL_HIDDEN === true ||
+        document.documentElement.classList.contains('hj-frame-open');
+      if (paused) {
+        if (t) { clearInterval(t); t = null; }
+      } else if (!t) {
+        tick();
+        t = setInterval(tick, 1000);
+      }
+    }
+    syncTicker();
     fetch(new URL('environment.json', root).href, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (env) {
@@ -221,16 +230,9 @@
         applyEnvironment(env);
       })
       .catch(function () { if (!window.HJ_VISITOR) fallbackEnvironment(); });
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden && t) { clearInterval(t); t = null; }
-      else if (!document.hidden && !t) { t = setInterval(tick, 1000); }
-    });
+    document.addEventListener('visibilitychange', syncTicker);
     /* page-shell 覆盖宿主时文档仍 visible：显式停掉每秒 HUD 时钟 */
-    document.addEventListener('hj:shell', function (event) {
-      var hidden = !!(event.detail && event.detail.hidden);
-      if (hidden && t) { clearInterval(t); t = null; }
-      else if (!hidden && !t && !document.hidden) { tick(); t = setInterval(tick, 1000); }
-    });
+    document.addEventListener('hj:shell', syncTicker);
   }
 
   /* ============================================================

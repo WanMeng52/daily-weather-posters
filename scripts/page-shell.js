@@ -112,7 +112,6 @@
     document.documentElement.classList.remove('hj-frame-open');
     document.documentElement.style.overflow = '';
     if (hostTitle) document.title = hostTitle;
-    setHostPaused(false);
     /* 释放隐藏 iframe 的文档与渲染资源，返回宿主时不留后台页面 */
     try {
       if (frame.contentWindow && typeof frame.contentWindow.HJ_EMBED_DETACH === 'function') {
@@ -122,6 +121,9 @@
     try { frame.contentWindow.location.replace('about:blank'); } catch (err) {}
     frameUrl = '';
     clearLoadTimer();
+    /* Resume the host only after the departing iframe has released its
+       camera, audio, workers and render loop. */
+    setHostPaused(false);
   }
 
   function clearLoadTimer() {

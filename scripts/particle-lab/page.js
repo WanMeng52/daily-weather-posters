@@ -14,7 +14,7 @@ import {
   normalizeGestureView,
   resolveGestureAction,
   viewLabel
-} from './gesture-feedback.js?v=8500';
+} from './gesture-feedback.js?v=8700';
 import {
   normalizeWeather,
   wxOf,
@@ -177,6 +177,7 @@ const app = {
   gestureLoading: null,
   gestureToken: 0,
   gestureBusy: false,
+  gestureUiRaf: 0,
   feedback: null,
   gestureUiLabel: '',
   gestureUiCount: -1,
@@ -835,6 +836,9 @@ function skipIntro() {
 function gestureIdleInfo() {
   return {
     state: 'idle',
+    stage: 'off',
+    stageIndex: 1,
+    stageLabel: '摄像头关闭',
     backend: '',
     hz: 24,
     hands: 0,
@@ -853,29 +857,63 @@ function gestureIdleInfo() {
   };
 }
 
-function gestureStatusText(info) {
+function gestureErrorStatus(info, en) {
+  const code = String(info.message || '').toUpperCase();
+  if (info.state === 'denied') {
+    return en
+      ? 'Camera permission denied · Allow camera in the address bar and retry, or keep using mouse / touch / keyboard'
+      : '摄像头未授权 · 请在地址栏允许摄像头后重试，仍可用鼠标 / 触屏 / 键盘';
+  }
+  if (info.state === 'no-camera') {
+    return code === 'CAMERA_TRACK_ENDED'
+      ? (en ? 'Camera disconnected · Reconnect it and retry' : '摄像头连接已中断 · 请重新连接后重试，鼠标 / 触屏 / 键盘仍可用')
+      : (en ? 'No camera found · Connect a camera or keep using mouse / touch / keyboard'
+        : '未检测到摄像头 · 请连接摄像头后重试，仍可用鼠标 / 触屏 / 键盘');
+  }
+  if (info.state === 'unsupported') {
+    return code === 'INSECURE_CONTEXT'
+      ? (en ? 'Camera needs HTTPS or localhost · Mouse / touch / keyboard still work'
+        : '摄像头需 HTTPS 或 localhost · 当前仍可用鼠标 / 触屏 / 键盘')
+      : (en ? 'Gesture camera is not supported here · Mouse / touch / keyboard still work'
+        : '当前浏览器不支持摄像头手势 · 仍可用鼠标 / 触屏 / 键盘');
+  }
+  if (code.indexOf('PLAY') >= 0 || code.indexOf('AUTOPLAY') >= 0) {
+    return en ? 'Camera preview could not start · Check permission or whether another app is using it'
+      : '摄像头预览无法启动 · 请检查权限或是否被其他程序占用';
+  }
+  if (code.indexOf('WORKER') >= 0 || code.indexOf('MODEL') >= 0 || code.indexOf('GESTURE_INIT') >= 0) {
+    return en ? 'Local gesture model failed to load · Check local model files and retry'
+      : '本地手势模型加载失败 · 请检查模型文件后重试，仍可用鼠标 / 触屏 / 键盘';
+  }
+  return en ? 'Gesture recognition failed · Mouse / touch / keyboard still work'
+    : '手势识别失败 · 仍可用鼠标 / 触屏 / 键盘';
+}
+
+function gestureStatusText(info, en) {
   const poseText = { open: '张开', fist: '握拳', two: '双手', v: 'V 形', transition: '…', none: '—' };
-  switch (info.state) {
-    case 'requesting':
-      return '等待摄像头授权…';
-    case 'loading':
-      return '加载本地手势模型…';
-    case 'active': {
-      if (info.holding) return '识别保持 · 手部短暂丢失';
-      if (info.detected > 0 && info.hands === 0) return '检测到手部 · 等待稳定识别';
-      if (info.hands > 0) return '识别中 · ' + info.hands + ' 手 · ' + (poseText[info.pose] || '—');
-      return '未检测到手部 · 请将手掌置于画面';
+  const stage = info.stage || 'off';
+  const prefix = (info.stageIndex || 1) + '/7 · ';
+  if (stage === 'error') return prefix + gestureErrorStatus(info, !!en);
+  if (en) {
+    if (stage === 'permission') return prefix + 'Waiting for camera permission…';
+    if (stage === 'loading') return prefix + 'Loading local gesture model…';
+    if (stage === 'waiting') return prefix + 'No hands detected · Show your hand';
+    if (stage === 'detecting') return prefix + 'Hand detected · Stabilizing';
+    if (stage === 'tracking') {
+      if (info.holding) return prefix + 'Tracking · Hands briefly lost, holding';
+      return prefix + 'Tracking · ' + (info.hands || 0) + ' hand · ' + (POSE_DIAG_EN[info.pose] || 'pose');
     }
-    case 'denied':
-      return '摄像头未授权 · 鼠标 / 触屏 / 键盘仍可用';
-    case 'no-camera':
-      return '未检测到摄像头 · 鼠标 / 触屏 / 键盘仍可用';
-    case 'unsupported':
-      return '当前环境不支持手势 · 鼠标 / 触屏 / 键盘仍可用';
-    case 'error':
-      return '手势不可用 · 鼠标 / 触屏 / 键盘仍可用';
-    default:
-      return '摄像头关闭 · 仅本地识别';
+    return prefix + 'Camera off · On device only';
+  }
+  switch (stage) {
+    case 'permission': return prefix + '等待摄像头授权…';
+    case 'loading': return prefix + '加载本地手势模型…';
+    case 'waiting': return prefix + '未检测到手部 · 请将手掌置于画面';
+    case 'detecting': return prefix + '检测到手部 · 等待稳定识别';
+    case 'tracking':
+      if (info.holding) return prefix + '识别保持 · 手部短暂丢失';
+      return prefix + '识别中 · ' + (info.hands || 0) + ' 手 · ' + (poseText[info.pose] || '—');
+    default: return prefix + '摄像头关闭 · 仅本地识别';
   }
 }
 
@@ -976,6 +1014,8 @@ function renderGestureUi(info) {
   const explode = $('gesture-explode');
   if (!root) return;
   root.setAttribute('data-state', info.state);
+  root.setAttribute('data-stage', info.stage || 'off');
+  root.setAttribute('data-stage-index', String(info.stageIndex || 1));
   if (btn) {
     const busy = !!info.busy;
     const voiceActive = !!(app.voice && (app.voice.active || app.voice.state.starting));
@@ -983,16 +1023,10 @@ function renderGestureUi(info) {
     btn.setAttribute('aria-pressed', info.active ? 'true' : 'false');
     btn.textContent = voiceActive ? '语音聆听中' : info.active ? '关闭手势' : busy ? '启动中…' : '启用手势';
   }
-  if (status) status.textContent = gestureStatusText(info);
-  if (english() && btn && status) {
+  const en = english();
+  if (status) status.textContent = gestureStatusText(info, en);
+  if (en && btn) {
     btn.textContent = info.active ? 'Stop gestures' : 'Enable gestures';
-    status.textContent = info.active
-      ? (info.holding ? 'Hands briefly lost · holding'
-        : info.detected > 0 && info.hands === 0 ? 'Hand detected · stabilizing'
-          : info.hands > 0 ? 'On-device tracking · ' + info.hands + ' hand · ' + (POSE_DIAG_EN[info.pose] || 'pose')
-            : 'No hands detected · show your hand')
-      : info.busy ? 'Starting camera…'
-        : info.state === 'idle' ? 'Camera off · On device only' : 'Camera · ' + info.state;
   }
   const view = normalizeGestureView(app.gestureView);
   if (preview) {
@@ -1045,7 +1079,8 @@ function handleGestureLandmarks(hands, meta) {
   const list = Array.isArray(hands) ? hands : [];
   const count = list.length;
   const video = $('gesture-video');
-  const aspect = video && video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : 4 / 3;
+  const metaAspect = meta && Number.isFinite(meta.aspect) && meta.aspect > 0 ? meta.aspect : 0;
+  const aspect = metaAspect || (video && video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : 4 / 3);
   const wasExpired = app.gestureVisualExpired;
   if (count > 0) app.gestureVisualExpired = false;
   if (app.gestureUiCount !== count) {
@@ -1054,7 +1089,7 @@ function handleGestureLandmarks(hands, meta) {
   }
   feedback.present(list, { aspect });
   if (count > 0 && wasExpired) {
-    setText('gesture-status', english() ? 'Hand detected · stabilizing' : '检测到手部 · 等待稳定识别');
+    setText('gesture-status', gestureStatusText({ ...app.gesture.getState(), stage: 'detecting', stageIndex: 5 }, english()));
   }
 }
 
@@ -1073,7 +1108,9 @@ function handleGestureLandmarksExpired() {
   }
   if (app.feedback) app.feedback.setAction(label);
   setText('gesture-hands', '0 手追踪');
-  setText('gesture-status', english() ? 'No hands detected · show your hand' : '未检测到手部 · 请将手掌置于画面');
+  setText('gesture-status', gestureStatusText({
+    ...app.gesture.getState(), stage: 'waiting', stageIndex: 4, detected: 0, hands: 0
+  }, english()));
   updateGestureDiag(true);
 }
 
@@ -1144,11 +1181,31 @@ function handleGestureHands(hands, result) {
   updateGestureDiag();
 }
 
+/* The controller can publish a state at recognition cadence (up to ~30 Hz).
+   Coalesce the DOM-heavy render into the next shared animation frame. The
+   latest controller snapshot is authoritative, so no intermediate frame is
+   lost or queued twice. */
+function queueGestureUi() {
+  if (app.gestureUiRaf || app.disposed) return;
+  app.gestureUiRaf = requestAnimationFrame(() => {
+    app.gestureUiRaf = 0;
+    if (app.disposed || !app.gesture) return;
+    renderGestureUi(app.gesture.getState());
+    updateGestureDiag();
+  });
+}
+
+function cancelGestureUiFrame() {
+  if (!app.gestureUiRaf) return;
+  cancelAnimationFrame(app.gestureUiRaf);
+  app.gestureUiRaf = 0;
+}
+
 let gestureModulePromise = null;
 
 function loadGestureModule() {
   if (!gestureModulePromise) {
-      gestureModulePromise = import('./gesture-controller.js?v=8500').catch((err) => {
+    gestureModulePromise = import('./gesture-controller.js?v=8700').catch((err) => {
       gestureModulePromise = null;
       throw err;
     });
@@ -1175,18 +1232,21 @@ function ensureGesture() {
         video: $('gesture-video'),
         onLandmarks: (hands, meta) => handleGestureLandmarks(hands, meta),
         onHands: (hands, result) => handleGestureHands(hands, result),
-        onState: (info) => {
-          renderGestureUi(info);
-          updateGestureDiag();
-        }
+        onState: () => queueGestureUi()
       });
       controller.setExplodeMode(!!app.gestureExplode);
       app.gesture = controller;
       return controller;
     } catch (err) {
       if (app.gestureToken !== token) return null;
-      renderGestureUi(gestureIdleInfo());
-      setText('gesture-status', '手势模块加载失败 · 可重试或使用按钮 / 语音');
+      renderGestureUi({
+        ...gestureIdleInfo(),
+        state: 'error',
+        stage: 'error',
+        stageIndex: 7,
+        stageLabel: '手势不可用',
+        message: 'MODULE_LOAD_FAILED'
+      });
       if (window.console && console.error) console.error('[particle-lab] gesture', err);
       return null;
     }
@@ -1199,6 +1259,7 @@ function ensureGesture() {
 
 function disableGesture() {
   if (app.gesture) app.gesture.disable();
+  cancelGestureUiFrame();
   app.gestureVisualExpired = false;
   app.gestureZoomDirection = '';
   app.gesturePausedByScene = false;
@@ -1213,6 +1274,7 @@ function disposeGesture() {
   app.gestureToken += 1;
   if (app.gesture) app.gesture.dispose();
   app.gesture = null;
+  cancelGestureUiFrame();
   if (app.feedback) app.feedback.destroy();
   app.feedback = null;
   app.gestureVisualExpired = false;
@@ -1997,6 +2059,7 @@ function disposeLab() {
   }
   app.forecast = [];
 }
+window.HJ_EMBED_DETACH = disposeLab;
 
 async function enterCover() {
   if (!app.cover || app.entering || app.disposed) return false;
@@ -2413,11 +2476,17 @@ function bindControls() {
   document.addEventListener('hj:skinchange', syncSkinMode, { signal: app.lifecycle.signal });
   /* page-shell 在首页上方打开站内 iframe 时，宿主文档仍是 visible；
      让唯一的粒子场随壳内页面暂停/恢复，避免后台持续渲染。 */
+  function pauseEmbeddedMedia() {
+    if (app.engine && typeof app.engine.pause === 'function') app.engine.pause();
+    /* A covered tab must not keep the camera, microphone, worker or model
+       alive. Re-entry is explicit: the user presses Enable again. */
+    disposeGesture();
+    disposeVoice();
+  }
   document.addEventListener('hj:shell', (event) => {
-    if (!app.engine) return;
     const hidden = !!(event.detail && event.detail.hidden);
     if (hidden) {
-      if (typeof app.engine.pause === 'function') app.engine.pause();
+      pauseEmbeddedMedia();
     } else if (typeof app.engine.resume === 'function') {
       app.engine.resume();
     }
@@ -2426,7 +2495,7 @@ function bindControls() {
     if (event.source !== window.parent || event.origin !== location.origin || !event.data) return;
     if (event.data.type === 'hj-shell') {
       if (event.data.hidden) {
-        if (app.engine && typeof app.engine.pause === 'function') app.engine.pause();
+        pauseEmbeddedMedia();
       } else if (app.engine && typeof app.engine.resume === 'function') {
         app.engine.resume();
       }

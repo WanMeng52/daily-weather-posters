@@ -109,6 +109,30 @@ async function createMainThreadRecognizer(assets) {
   }
 }
 
+/* Seven user-visible stages. The existing lifecycle states remain intact for
+   callers; `stage` is a stable projection of them plus the latest result. */
+export const GESTURE_STAGES = Object.freeze([
+  Object.freeze({ id: 'off', index: 1, label: '摄像头关闭' }),
+  Object.freeze({ id: 'permission', index: 2, label: '等待摄像头授权' }),
+  Object.freeze({ id: 'loading', index: 3, label: '加载本地手势模型' }),
+  Object.freeze({ id: 'waiting', index: 4, label: '等待手部入镜' }),
+  Object.freeze({ id: 'detecting', index: 5, label: '检测到手部 · 等待稳定' }),
+  Object.freeze({ id: 'tracking', index: 6, label: '识别中' }),
+  Object.freeze({ id: 'error', index: 7, label: '手势不可用' })
+]);
+
+export function gestureStageFor(state, detected, hands, holding) {
+  if (state === 'idle') return GESTURE_STAGES[0];
+  if (state === 'requesting') return GESTURE_STAGES[1];
+  if (state === 'loading') return GESTURE_STAGES[2];
+  if (state === 'active') {
+    if (holding || hands > 0) return GESTURE_STAGES[5];
+    if (detected > 0) return GESTURE_STAGES[4];
+    return GESTURE_STAGES[3];
+  }
+  return GESTURE_STAGES[6];
+}
+
 export class GestureController {
   constructor(options) {
     const o = options || {};
@@ -120,6 +144,9 @@ export class GestureController {
         : typeof navigator !== 'undefined'
           ? navigator.mediaDevices
           : null;
+    this._secureContext = o.isSecureContext !== undefined
+      ? !!o.isSecureContext
+      : (typeof window === 'undefined' || window.isSecureContext !== false);
     this.onState = typeof o.onState === 'function' ? o.onState : null;
     this.onHands = typeof o.onHands === 'function' ? o.onHands : null;
     /* Raw/keypoint presentation is deliberately separate from onHands:
@@ -209,8 +236,12 @@ export class GestureController {
   }
 
   getState() {
+    const stage = gestureStageFor(this._state, this._detected, this._hands, this._holding);
     return {
       state: this._state,
+      stage: stage.id,
+      stageIndex: stage.index,
+      stageLabel: stage.label,
       backend: this._backend || '',
       hz: this._hz,
       hands: this._hands,
@@ -234,6 +265,7 @@ export class GestureController {
     const snapshot = this.getState();
     const sig = [
       snapshot.state,
+      snapshot.stage,
       snapshot.backend,
       snapshot.hz,
       snapshot.active,
@@ -386,6 +418,14 @@ export class GestureController {
     this._tracker.reset();
     this._setState('requesting');
 
+    if (!this._secureContext) {
+      if (session === this._session) {
+        this._busy = false;
+        this._setState('unsupported', 'INSECURE_CONTEXT');
+      }
+      return false;
+    }
+
     const media = this.mediaDevices;
     if (!media || typeof media.getUserMedia !== 'function') {
       if (session === this._session) {
@@ -439,8 +479,14 @@ export class GestureController {
             const p = this.video.play();
             if (p && typeof p.then === 'function') await p;
           } catch (err) {
-            /* Autoplay/AbortError: preview may stay paused, inference still
-               works from the stream (or fails later with an explicit error). */
+            if (session !== this._session) return false;
+            this._cleanup({ gather: false });
+            this._busy = false;
+            this._running = false;
+            this._backend = null;
+            this._setState('error', (err && err.name === 'NotAllowedError')
+              ? 'CAMERA_AUTOPLAY_BLOCKED' : 'CAMERA_PLAY_FAILED');
+            return false;
           }
         }
       }
@@ -875,6 +921,7 @@ export class GestureController {
         this.onLandmarks(hands, {
           handCount: hands.length,
           confidence,
+          aspect: this._aspect(),
           ts: Number.isFinite(Number(msg && msg.ts)) ? Number(msg.ts) : 0,
           paused: !!this._paused
         });

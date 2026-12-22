@@ -14,12 +14,27 @@
  */
 
 import { readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const V5_VERSION = '5.4.0';
 export const ROOT = join(HERE, '..', '..');
+
+// P0-3：种子只由发布键组成，generatedAt / 天气抓取时刻等运行态绝不入种子。
+export function posterSeedFor(dateStr, posterId, styleId, generatorVersion = V5_VERSION) {
+  return [dateStr || '', posterId || '', styleId || '', generatorVersion].join('|');
+}
+
+function shortDigest(...parts) {
+  const h = createHash('sha256');
+  for (const part of parts) {
+    h.update(String(part == null ? '' : part));
+    h.update('\0');
+  }
+  return h.digest('hex').slice(0, 16);
+}
 
 import {
   materialPlan, resolveMaterialSlots, renderMaterialLayer, materialDefs,
@@ -2518,6 +2533,145 @@ function finishBuilt(html, boxes, extras) {
   };
 }
 
+/* 每校 6 个标题 × 6 条说明模板。标题按发布序号轮转，说明每 6 条发布推进一格，
+   6×6 组合需 36 条发布才循环；同日三个 slot 标题互不重叠、相邻两天分属两半。 */
+const COPY_POOLS = {
+  'swiss-intl': {
+    titles: ['SWISS', 'GRID', 'AXIS', 'ORDER', 'RHYTHM', 'FORM'],
+    notes: [
+      '网格即构图，红色只做一次断言；留白是版面里最响的部分。',
+      '让栏线先说话，文字后落座；每一道留白都有刻度。',
+      '横平竖直不是克制，而是把喧闹交给比例。',
+      '一张海报只需一个重心，其余位置负责呼吸。',
+      '把信息放回栅格，让秩序成为最清楚的语气。',
+      '少一种颜色，多一层结构；边缘就是内容。',
+    ],
+  },
+  bauhaus: {
+    titles: ['BAUHAUS', 'FORMEN', 'WERK', 'KREIS', 'LINIE', 'RAUM'],
+    notes: [
+      '形式服从功能：圆、方、线各只保留一次，色块必须落在栏上。',
+      '圆是运动，方是停驻，线把两者接成可用的节奏。',
+      '先定结构再谈颜色，基本形各司其职就足够。',
+      '让材料说出自己的边界，装饰只负责退后。',
+      '功能不是冷的，它让每一次重复都有理由。',
+      '把形缩到最少，把关系放到最大。',
+    ],
+  },
+  constructivism: {
+    titles: ['USSR', 'TENSION', 'VECTOR', 'FORCE', 'DIAGONAL', 'BUILD'],
+    notes: [
+      '对角线就是建筑：文字、色块与轴线必须共同承重。',
+      '让红色像命令一样出现，其余面积只听结构的。',
+      '把平面推出纵深，每一道斜线都在向前推进。',
+      '字块不是标签，是承重墙；留白是通道。',
+      '力量沿轴传递，节奏靠节制的断点建立。',
+      '先搭骨架，再让颜色成为唯一的号令。',
+    ],
+  },
+  'op-art': {
+    titles: ['OP ART', 'PULSE', 'MOIRE', 'FLUX', 'SHIFT', 'WAVE'],
+    notes: [
+      '视觉振动来自精确的重复与相位，不来自随机噪声。',
+      '每个单元只偏一格，整张海报便开始呼吸。',
+      '黑白之间没有灰色地带，只有频率在改变。',
+      '让线条挨紧，再退开半步，眼睛会补上运动。',
+      '相位错位是节拍器：看得越久，振幅越清楚。',
+      '重复到近乎苛刻，偶然才无处藏身。',
+    ],
+  },
+  risograph: {
+    titles: ['RISO', 'MISREG', 'LAYER', 'INK', 'GRAIN', 'PRESS'],
+    notes: [
+      '两色错版：让套印误差成为节奏，纸张本身也是颜色。',
+      '荧光油墨不必铺满，透一口气，纸纹就醒了。',
+      '先印大的形，再补一次偏移，重叠处自有第三种色。',
+      '网目粗一点，边缘软一点，机器的手感就留下来。',
+      '版与版之间留一线，错位比对齐更诚实。',
+      '让孔版的砂粒进入画面，平整反而显得可疑。',
+    ],
+  },
+  'avant-collage': {
+    titles: ['COLLAGE', 'CUT', 'PASTE', 'FRAGMENT', 'SCORE', 'MONTAGE'],
+    notes: [
+      '碎片必须重新排队：混乱可以很响，但节拍必须清楚。',
+      '把旧报纸、色块与手写线放在同一张桌上，先剪再听。',
+      '撕口不是瑕疵，是这一页最明确的边缘。',
+      '用一条粗线压住喧闹，其他碎片就会找到位置。',
+      '不追求完整图像，只寻找彼此撞击的那一瞬。',
+      '让尺度和年代互相打断，拼贴才有第二层意思。',
+    ],
+  },
+  futurism: {
+    titles: ['FUTUR', 'SPEED', 'VELOCITY', 'ENGINE', 'MOTION', 'VORTEX'],
+    notes: [
+      '速度就是构图：所有轴线指向下一帧，静止只是暂时状态。',
+      '把字母向前推，让斜线拖出残影与风。',
+      '机械的节拍不需要整齐，它需要不断加速。',
+      '折断的轮廓也能前进，只要方向足够明确。',
+      '让噪声变成动力，让页面听见引擎。',
+      '今日的终点只是下一段速度的起点。',
+    ],
+  },
+  'arch-space': {
+    titles: ['SPACE', 'PLAN', 'MASS', 'FRAME', 'HORIZON', 'SECTION'],
+    notes: [
+      '空间先于文字：让透视、体块与地平线自己说话。',
+      '先画一条地平线，再决定光从哪一面进来。',
+      '柱、梁、墙各退一步，空出来的地方才是建筑。',
+      '让比例承担叙述，材料只留下必要的阴影。',
+      '从剖面看秩序，从平面上看日常如何被安排。',
+      '不填满每一个角落，给行走留出方向。',
+    ],
+  },
+  'oriental-min': {
+    titles: ['ZEN', 'STILL', 'MIST', 'STONE', 'SILENCE', 'BREATH'],
+    notes: [
+      '留白不是空：是一枚朱印、一口气，和一条不肯铺满的地平线。',
+      '山不必画完，雾到的地方刚好停笔。',
+      '一石、一枝、一印，其余交给时间。',
+      '让墨色淡到将尽，气息才会从纸上回来。',
+      '少到不能再少时，每个位置都开始有重量。',
+      '静不是无声，是万物各自回到自己的尺度。',
+    ],
+  },
+  parametric: {
+    titles: ['PARAM', 'FIELD', 'SEED', 'PHASE', 'CURVE', 'SYSTEM'],
+    notes: [
+      '参数不是装饰：每个点、每块面都由温度、湿度与风速解出。',
+      '改一个数，整片场就重新排列；没有一笔是孤立的。',
+      '从规则长出意外，在约束里看见涌现。',
+      '把气象写进几何，今天的风就有自己的形状。',
+      '所有偏差都可追溯，所有重复都带一点相位差。',
+      '种子决定起点，演化留给每一次运算。',
+    ],
+  },
+};
+
+function copyFor(school, dateStr, slot) {
+  const pool = COPY_POOLS[school.id] || {
+    titles: [school.displayTitle],
+    notes: [school.note],
+  };
+  const parsed = Date.parse(`${dateStr || ''}T00:00:00Z`);
+  const daySerial = Number.isFinite(parsed) ? Math.floor(parsed / 86400000) : dayOfYearOf(dateStr);
+  const slotIndex = Math.max(0, (Number(slot) || 1) - 1);
+  const sequence = daySerial * 3 + slotIndex;
+  const titleCount = pool.titles.length;
+  const noteCount = pool.notes.length;
+  const titleIndex = ((sequence % titleCount) + titleCount) % titleCount;
+  const noteIndex = ((Math.floor(sequence / titleCount) % noteCount) + noteCount) % noteCount;
+  const title = pool.titles[titleIndex];
+  const noteCore = pool.notes[noteIndex];
+  return {
+    title,
+    noteCore,
+    key: `${school.id}|${titleIndex}:${title}|${noteIndex}:${noteCore}`,
+    titleIndex,
+    noteIndex,
+  };
+}
+
 function buildContent(ctx, school, sig) {
   const date = String(ctx.dateStr || '').replace(/-/g, '.');
   const tempNum = sig.temp == null ? '--' : `${Math.round(sig.temp)}°`;
@@ -2534,7 +2688,8 @@ function buildContent(ctx, school, sig) {
   const weatherLine = ready
     ? `${cond} ${temp} · 湿度 ${hum} · 风 ${wind} · 体感 ${feels} · 高 ${high} / 低 ${low}`
     : '气象数据待同步 · 保留空位';
-  const note = `${school.note} ${sig.hasData
+  const copy = copyFor(school, ctx.dateStr || '', ctx.slot);
+  const note = `${copy.noteCore} ${sig.hasData
     ? `${cond} ${temp}，湿度 ${hum}，风速 ${wind}。`
     : '本轮气象数据未就绪，保留空位。'}`;
   const fest = ctx.festival
@@ -2571,10 +2726,12 @@ function buildContent(ctx, school, sig) {
       term,
     },
     note,
+    copyKey: copy.key,
+    copy: { title: copy.title, note: copy.noteCore, key: copy.key, titleIndex: copy.titleIndex, noteIndex: copy.noteIndex },
     fest,
     kicker: `HJ-POSTER / V5 / ${school.id.toUpperCase()}`,
     tag: date,
-    title: school.displayTitle,
+    title: copy.title,
     sub: `${school.zh} · ${school.movement} · ${school.era}`,
     node: ctx.node || '—',
     foot,
@@ -3210,6 +3367,27 @@ function photoDataUri(photo) {
   }
 }
 
+function posterFingerprints(c, ctx, artSvg, mat) {
+  const content = c.content || {};
+  const textParts = [
+    content.title || '', content.note || '', content.sub || '', content.kicker || '',
+    content.date || '', content.fest || '', content.weatherLine || '', content.foot || '',
+  ];
+  const imageParts = [
+    c.school && c.school.id, c.art && c.art.kind, c.art && c.art.svg || artSvg || '',
+    mat && mat.id || '', mat && mat.file || '', mat && mat.role || '', mat && mat.treatment || '',
+    ctx && ctx.photo || '', c.palette && c.palette.bg, c.palette && c.palette.ink, c.palette && c.palette.accent,
+  ];
+  return {
+    algorithm: 'sha256-16',
+    seed: c.posterSeed || '',
+    text: shortDigest('text', ...textParts),
+    copy: shortDigest('copy', content.copyKey || ''),
+    image: shortDigest('image', ...imageParts),
+    content: shortDigest('content', ...textParts, ...imageParts),
+  };
+}
+
 export function renderV5(ctx, c) {
   const { school, sig, palette: pal, typography: t, composition, art, built, content } = c;
   const styleId = (ctx.style && ctx.style.id) || school.styleIds[0];
@@ -3232,6 +3410,8 @@ export function renderV5(ctx, c) {
   const matAttrs = mat
     ? ` data-material="${esc(mat.id)}" data-material-role="${esc(mat.role)}" data-material-category="${esc(mat.category)}" data-material-treatment="${esc(mat.treatment)}" data-material-source="${esc(mat.attribution?.source || '')}"`
     : '';
+  const fingerprints = posterFingerprints(c, ctx, artSvg, mat);
+  c.fingerprints = fingerprints;
   const masks = (built.protection && built.protection.masks) || [];
   const protectHtml = masks.map((m, i) => `<div class="v5-protect" data-protect="${i + 1}" style="left:calc(${f1(m.x)} * var(--u));top:calc(${f1(m.y)} * var(--u));width:calc(${f1(m.w)} * var(--u));height:calc(${f1(m.h)} * var(--u))"></div>`).join('');
   const css = baseCss(c) + (COMP_DEFS[composition]?.css || '') + art.css + materialCss(c)
@@ -3239,7 +3419,7 @@ export function renderV5(ctx, c) {
   const desc = `${school.zh} / ${school.movement} / ${content.date} / ${content.weatherLine}`;
 
   return `<!DOCTYPE html>
-<html lang="zh-CN" data-engine="${V5_VERSION}" data-style="${esc(styleId)}" data-school="${esc(school.id)}" data-layout="${esc(layout)}" data-composition="${esc(composition)}" data-direction="${esc(c.direction || '')}" data-motif="${esc(motif)}" data-art="${esc(art.kind)}" data-palette="${esc(pal.id)}" data-treatment="${esc(art.kind)}" data-viz="${esc(art.kind)}" data-slot="${esc(ctx.slot || 1)}" data-weather-source="${esc(sig.source)}" data-title-px="${t.size}" data-note-px="11" data-score-kind="static-structure" data-protect="${masks.length}" data-wx-ready="${content.weather.ready ? 1 : 0}" data-score="pending"${matAttrs}>
+<html lang="zh-CN" data-engine="${V5_VERSION}" data-style="${esc(styleId)}" data-school="${esc(school.id)}" data-layout="${esc(layout)}" data-composition="${esc(composition)}" data-direction="${esc(c.direction || '')}" data-motif="${esc(motif)}" data-art="${esc(art.kind)}" data-palette="${esc(pal.id)}" data-treatment="${esc(art.kind)}" data-viz="${esc(art.kind)}" data-slot="${esc(ctx.slot || 1)}" data-poster-id="${esc(c.posterId || ctx.posterId || ctx.file || '')}" data-poster-seed="${esc(c.posterSeed || '')}" data-text-fingerprint="${fingerprints.text}" data-copy-fingerprint="${fingerprints.copy}" data-image-fingerprint="${fingerprints.image}" data-content-fingerprint="${fingerprints.content}" data-weather-source="${esc(sig.source)}" data-title-px="${t.size}" data-note-px="11" data-score-kind="static-structure" data-protect="${masks.length}" data-wx-ready="${content.weather.ready ? 1 : 0}" data-score="pending"${matAttrs}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -3655,7 +3835,7 @@ function asSet(v) {
   return new Set();
 }
 
-function pickOptions(school, variant, used, dateKey = '', styleId = '', history = null, direction = null) {
+function pickOptions(school, variant, used, posterSeed = '', styleId = '', history = null, direction = null) {
   const dir = SLOT_DIRECTIONS[direction] || null;
   const schoolComps = school.compositions.filter((id) => COMP_DEFS[id]);
   const schoolArts = school.artKinds.filter((id) => ART_KINDS[id]);
@@ -3717,7 +3897,7 @@ function pickOptions(school, variant, used, dateKey = '', styleId = '', history 
   const dayPairs = basePairs.filter((p) => !used.compositions.has(p.comp) && !used.arts.has(p.art));
   const pairPool = dayPairs.length ? dayPairs : basePairs;
 
-  const dayOffset = hashSeed(`${dateKey}|${school.id}|${styleId}|COMBO`) % Math.max(1, pairPool.length);
+  const dayOffset = hashSeed(`${posterSeed}|${school.id}|COMBO`) % Math.max(1, pairPool.length);
   const picked = pairPool[(dayOffset + variant) % pairPool.length] || pairPool[0];
 
   const palVariant = ['weather', 'school', 'weather', 'mono'][variant] || 'weather';
@@ -3729,15 +3909,17 @@ function buildCandidate({
   relax = false, prefer = null, direction = null,
 }) {
   const styleId = (ctx.style && ctx.style.id) || school.styleIds[0];
-  const picked = pickOptions(school, variant, used, dateKey, styleId, history, direction);
+  const posterId = String(ctx.posterId || ctx.file || `slot-${ctx.slot || 1}`);
+  const posterSeed = ctx.posterSeed || posterSeedFor(dateKey, posterId, styleId);
+  const picked = pickOptions(school, variant, used, posterSeed, styleId, history, direction);
   const compId = (force && force.comp) || (prefer && prefer.composition) || picked.comp;
   const artKind = (force && force.art) || (prefer && prefer.art) || picked.art;
   const palVariant = (force && force.palVariant) || picked.palVariant;
   const def = COMP_DEFS[compId] || COMP_DEFS['fallback-grid'];
   const pal = weatherPalette(school, sig, palVariant);
-  const content = buildContent(ctx, school, sig);
+  const content = buildContent({ ...ctx, dateStr: ctx.dateStr || dateKey, slot: ctx.slot || 1, posterId, posterSeed }, school, sig);
   const typo = prepareTypography(school, compId, content.title, variant);
-  const art = buildArt(artKind, sig, pal, `${dateKey}:${school.id}:${variant}:${artKind}`, {
+  const art = buildArt(artKind, sig, pal, `${posterSeed}:art:${school.id}:${variant}:${artKind}`, {
     titleBox: def.titleBox,
     safeArea: { x: 20, y: 26, w: 520, h: 950 },
     material,
@@ -3770,6 +3952,8 @@ function buildCandidate({
 
   const c = {
     variant,
+    posterId,
+    posterSeed,
     styleId,
     school,
     sig,
@@ -3789,7 +3973,7 @@ function buildCandidate({
     design: null,
   };
 
-  c.html = renderV5(ctx, c);
+  c.html = renderV5({ ...ctx, dateStr: ctx.dateStr || dateKey, slot: ctx.slot || 1, posterId, posterSeed }, c);
   c.report = analyzeCandidate(c);
   c.signature = visualSignature({
     school: school.id,
@@ -3803,13 +3987,17 @@ function buildCandidate({
   // 素材可选层：万一内联图让单页超出体积上限，同参数重建无图版本，
   // 而不是放宽体积门槛或让候选被淘汰。
   if (material && c.report.hard.includes('html-size')) {
-    return buildCandidate({ ctx, school, sig, variant, used, dateKey, history, force, material: null, direction });
+    return buildCandidate({ ctx: { ...ctx, posterId, posterSeed }, school, sig, variant, used, dateKey, history, force, material: null, direction });
   }
   c.score = scoreCandidate(c, used, history);
   c.html = c.html.replace('data-score="pending"', `data-score="${c.score.total}"`);
 
   c.design = {
     generator: V5_VERSION,
+    posterId,
+    seed: posterSeed,
+    fingerprints: c.fingerprints || null,
+    copy: content.copy || null,
     school: school.id,
     schoolZh: school.zh,
     composition: compId,
@@ -3866,6 +4054,9 @@ export function planV5Slot(opts) {
     materialMode = 'auto',
   } = opts;
 
+  const posterId = String(opts.posterId || ctx.posterId || ctx.file || `slot-${ctx.slot || 1}`);
+  const posterSeed = opts.posterSeed || ctx.posterSeed || posterSeedFor(dateStr, posterId, style.id);
+  const planCtx = { ...ctx, style, dateStr, posterId, posterSeed };
   const school = schoolForStyle(style.id);
   const sig = weatherSignature(wx, {
     dateStr,
@@ -3888,7 +4079,7 @@ export function planV5Slot(opts) {
 
   const materialSlots = resolveMaterialSlots({
     styleId: style.id,
-    seed: `${dateStr}:${style.id}:${sig.code ?? ''}:${sig.season || ''}:${ctx.weather && ctx.weather.cond ? 'w' : ''}`,
+    seed: `${posterSeed}:${sig.code ?? ''}:${sig.season || ''}:${ctx.weather && ctx.weather.cond ? 'w' : ''}`,
     sig,
     used: usedSets.materials,
     remote: remoteMaterial,
@@ -3919,7 +4110,7 @@ export function planV5Slot(opts) {
         continue;
       }
       const c = buildCandidate({
-        ctx: { ...ctx, style },
+        ctx: planCtx,
         school,
         sig,
         variant,
@@ -3962,7 +4153,7 @@ export function planV5Slot(opts) {
           continue;
         }
         const c = buildCandidate({
-          ctx: { ...ctx, style },
+          ctx: planCtx,
           school,
           sig,
           variant,
@@ -4037,7 +4228,7 @@ export function planV5Slot(opts) {
       ...GENERIC_FALLBACK_ARTS,
     ])];
     const arts = pool.filter((id) => ART_KINDS[id]);
-    const start = hashSeed(`${dateStr}|${school.id}|FALLBACK`);
+    const start = hashSeed(`${posterSeed}|FALLBACK`);
     const attempt = (relax) => {
       let best = null;
       let bestSim = 2;
@@ -4046,7 +4237,7 @@ export function planV5Slot(opts) {
         const art = arts.length ? arts[(start + k) % arts.length] : 'dot-field';
         try {
           const fb = buildCandidate({
-            ctx: { ...ctx, style },
+            ctx: planCtx,
             school,
             sig,
             variant: k % 4,
@@ -4096,6 +4287,8 @@ export function planV5Slot(opts) {
   return {
     school,
     sig,
+    posterId,
+    posterSeed,
     candidates,
     chosen,
     fallback,

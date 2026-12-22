@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="scripts/raf-hub.js?v=8700"></script>
 <script>
 /* 主题预置：在样式解析前先定下 html[data-mode]，避免独立首屏出现白闪 */
 (function () {
@@ -1407,7 +1408,7 @@
   addEventListener('resize', queueFit, { passive: true });
   queueFit();
 </script>
-<script src="scripts/main.js?v=604" defer></script>
+<script src="scripts/main.js?v=605" defer></script>
 <script>
 /* 画廊筛选：分类 + 年份/月份 + 搜索 + 2 排限量 + 历史海报动态并入 */
 (function () {
@@ -2230,7 +2231,7 @@
 </div>
 <script src="scripts/ambience.js?v=525"></script>
 <script src="scripts/skin.js?v=602"></script>
-<script src="scripts/page-shell.js?v=602"></script>
+<script src="scripts/page-shell.js?v=603"></script>
 <script src="scripts/transition.js?v=525"></script>
 
 <script>
@@ -3629,7 +3630,7 @@
     if (left) return;
     var script = document.createElement('script');
     script.type = 'module';
-    script.src = 'scripts/particle-lab/page.js?v=8400';
+    script.src = 'scripts/particle-lab/page.js?v=8700';
     script.setAttribute('data-particle-lab', '1');
     document.body.appendChild(script);
   }
