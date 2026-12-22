@@ -23,51 +23,51 @@ import {
   PARTICLE_TIERS,
   MOTION_CYCLE,
   clamp01
-} from './field.js?v=8813';
-import { applyPalette } from './palette.js?v=8813';
-import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8813';
+} from './field.js?v=8814';
+import { applyPalette } from './palette.js?v=8814';
+import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8814';
 import {
   buildTerrainState,
   easeTerrainState,
   terrainStateDelta,
   sampleTerrainParticles,
   terrainVariantFor
-} from './terrain.js?v=8813';
-import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8813';
+} from './terrain.js?v=8814';
+import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8814';
 import {
   sampleUrbanParticles, urbanWeatherProfile, URBAN_CAMERA
-} from './urban.js?v=8813';
-import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8813';
+} from './urban.js?v=8814';
+import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8814';
 import {
   sampleMobiusParticles, mobiusWeatherProfile, MOBIUS_CAMERA
-} from './mobius.js?v=8813';
-import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8813';
-import { pavilionModelFor } from './particle-pavilion-models.js?v=8813';
-import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8813';
+} from './mobius.js?v=8814';
+import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8814';
+import { pavilionModelFor } from './particle-pavilion-models.js?v=8814';
+import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8814';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles
-} from './christmas.js?v=8813';
+} from './christmas.js?v=8814';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=8813';
+} from './christmas-shaders.js?v=8814';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
-} from './scene-source.js?v=8813';
+} from './scene-source.js?v=8814';
 import {
   EARTH_FRAME_FILL,
   SCENE_TRANSITION_MS,
   cameraRigAt,
   TERRAIN_CAMERA_PITCH,
   TERRAIN_CAMERA_YAW
-} from './earth-transition.js?v=8813';
+} from './earth-transition.js?v=8814';
 import {
   SpatialMachine, SCENES, SPATIAL_VERSION, normalizeScene
-} from './spatial-state.js?v=8813';
-import { createWeatherLayer } from './weather-layer.js?v=8813';
+} from './spatial-state.js?v=8814';
+import { createWeatherLayer } from './weather-layer.js?v=8814';
 
 const THREE_VERSION = '0.160.1';
 const TERRAIN_FOV = 30;
@@ -108,7 +108,7 @@ const TERRAIN_PITCH_MIN = 0.16;
 const TERRAIN_PITCH_MAX = 1.15;
 const TERRAIN_ZOOM_MIN = 0.72;
 const TERRAIN_ZOOM_MAX = 1.45;
-const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8813', import.meta.url).href;
+const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8814', import.meta.url).href;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -1418,10 +1418,11 @@ async _initialize() {
         renderer.autoClearDepth = true;
         renderer.autoClearStencil = true;
       }
-      /* v8.12 — transparent stage: the local midnight/snow backdrop lives
-         behind BOTH canvases, so an outgoing field stays visible while the
-         incoming particle field spirals in. */
-      if (typeof renderer.setClearColor === 'function') renderer.setClearColor(0x000000, 0);
+      /* v=8814 — XMAS is an opaque midnight stage. A transparent clear let a
+         stale paper/light page (or a not-yet-visible sky layer) show through
+         as pure white during the first dynamic switch. */
+      if (typeof renderer.setClearColor === 'function') renderer.setClearColor(0x050807, 1);
+      if (typeof renderer.setClearAlpha === 'function') renderer.setClearAlpha(1);
       if (typeof renderer.setScissorTest === 'function') renderer.setScissorTest(false);
       if (typeof renderer.setViewport === 'function') {
         /* Viewport is in CSS pixels. Derive it from the drawing buffer we just
@@ -1430,7 +1431,7 @@ async _initialize() {
         const pr = typeof renderer.getPixelRatio === 'function' ? Math.max(0.01, renderer.getPixelRatio()) : 1;
         const vw = Math.floor((this.canvas.width || 0) / pr);
         const vh = Math.floor((this.canvas.height || 0) / pr);
-        if (vw > 0 && vh > 0) renderer.setViewport(0, 0, vw, vh);
+        renderer.setViewport(0, 0, Math.max(1, vw), Math.max(1, vh));
       }
       if (THREE) renderer.toneMapping = THREE.NoToneMapping;
       renderer.toneMappingExposure = 1;
@@ -1438,7 +1439,7 @@ async _initialize() {
         if (!(this._christmasFallbackBackground instanceof THREE.Color)) {
           this._christmasFallbackBackground = new THREE.Color(0x050807);
         }
-        this.scene.background = null;
+        this.scene.background = this._christmasFallbackBackground;
       }
       const day = false; /* XMAS owns a fixed dark expose; site day/night cannot leak in. */
       if (this._bloomExtractMaterial) {
@@ -1452,7 +1453,8 @@ async _initialize() {
       }
       if (this._auroraUniforms) {
         const U = this._auroraUniforms;
-        U.uAuroraTime.value = Number.isFinite(U.uAuroraTime.value) ? U.uAuroraTime.value : 0;
+        const auroraTime = Number(U.uAuroraTime.value);
+        U.uAuroraTime.value = Number.isFinite(auroraTime) ? Math.max(0, Math.min(auroraTime, 3600)) : 0;
         U.uAuroraIntensity.value = this.reduced ? 0.30 : 0.64;
         U.uDayMode.value = 0;
         const theme = CHRISTMAS_THEMES[(this.christmas.theme || 0) % CHRISTMAS_THEMES.length] || CHRISTMAS_THEMES[0];
@@ -1471,6 +1473,16 @@ async _initialize() {
       }
     } catch (err) {
       this._bloomEnabled = false;
+      try {
+        if (typeof renderer.setClearColor === 'function') renderer.setClearColor(0x050807, 1);
+        if (typeof renderer.setClearAlpha === 'function') renderer.setClearAlpha(1);
+        if (this.scene && THREE) {
+          if (!(this._christmasFallbackBackground instanceof THREE.Color)) {
+            this._christmasFallbackBackground = new THREE.Color(0x050807);
+          }
+          this.scene.background = this._christmasFallbackBackground;
+        }
+      } catch (fallbackError) { /* keep the direct dark renderer path alive */ }
       if (typeof console !== 'undefined' && console.error) {
         console.error('[ParticleLab] Christmas render-state reset failed; using direct dark render:', reason || '', err && err.stack ? err.stack : err);
       }
@@ -1988,7 +2000,7 @@ async _initialize() {
     const sky = this._christmasSky;
     if (!sky || !sky.sleigh || this.reduced || this.mode !== 'christmas') return;
     const THREE = this.THREE;
-    import('../../vendor/three/GLTFLoader.js?v=8813')
+    import('../../vendor/three/GLTFLoader.js?v=8814')
       .then((mod) => {
         if (this._christmasSky !== sky) return null;
         const loader = new mod.GLTFLoader();

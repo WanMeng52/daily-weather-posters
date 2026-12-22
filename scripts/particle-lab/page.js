@@ -6,22 +6,22 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8813';
-import { EarthIntro } from './earth-transition.js?v=8813';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8814';
+import { EarthIntro } from './earth-transition.js?v=8814';
 import {
   GestureFeedback,
   nextGestureView,
   normalizeGestureView,
   resolveGestureAction,
   viewLabel
-} from './gesture-feedback.js?v=8813';
+} from './gesture-feedback.js?v=8814';
 import {
   normalizeWeather,
   wxOf,
   qualityLabel
-} from './field.js?v=8813';
-import { localVoice, researchButton } from './scene-source.js?v=8813';
-import { mountFreshCanvas } from './canvas-lifecycle.js?v=8813';
+} from './field.js?v=8814';
+import { localVoice, researchButton } from './scene-source.js?v=8814';
+import { mountFreshCanvas } from './canvas-lifecycle.js?v=8814';
 import {
   DEFAULT_MODEL_ID,
   modelFor,
@@ -31,9 +31,9 @@ import {
   nextTopModelId,
   nextGroupModelId,
   resolveModelId
-} from './model-registry.js?v=8813';
-import { parseSpatialVoiceCommand } from './voice-commands.js?v=8813';
-import { createChristmasSky } from './christmas-sky.js?v=8813';
+} from './model-registry.js?v=8814';
+import { parseSpatialVoiceCommand } from './voice-commands.js?v=8814';
+import { createChristmasSky } from './christmas-sky.js?v=8814';
 
 const $ = (id) => document.getElementById(id);
 let reduceMotion = window.matchMedia
@@ -152,15 +152,21 @@ const SCENE_ORDER = ['EARTH', 'REGION', 'TERRAIN'];
 
 function initialModel() {
   try {
-    if (COVER) return 'terrain';
-    if (window.HJ_PAVILION_VARIANT === 'timber') return 'pavilion';
     const q = new URLSearchParams(window.location.search);
     const explicit = q.get('model');
+    const explicitForm = q.get('form');
+    const requestedMode = q.get('mode');
+    /* Explicit XMAS parameters win even on the root top-cover entry. The
+       cover still defaults to TERRAIN when no XMAS route was requested. */
+    if (explicit && resolveModelId(explicit) === 'christmas') return 'christmas';
+    if (explicitForm && resolveModelId(explicitForm) === 'christmas') return 'christmas';
+    if (requestedMode && resolveModelId(requestedMode) === 'christmas') return 'christmas';
+    if (COVER) return 'terrain';
+    if (window.HJ_PAVILION_VARIANT === 'timber') return 'pavilion';
     if (explicit) return resolveModelId(explicit) || DEFAULT_MODEL_ID;
     if (q.get('pavilion') === 'timber') return 'pavilion';
-    const mode = q.get('mode');
-    if (mode === 'atmosphere') return resolveModelId(q.get('form')) || 'helix';
-    if (mode) return resolveModelId(mode) || DEFAULT_MODEL_ID;
+    if (requestedMode === 'atmosphere') return resolveModelId(explicitForm) || 'helix';
+    if (requestedMode) return resolveModelId(requestedMode) || DEFAULT_MODEL_ID;
   } catch (err) { /* ignore */ }
   return DEFAULT_MODEL_ID;
 }
@@ -213,6 +219,8 @@ const app = {
   scene: COVER ? 'EARTH' : 'TERRAIN',
   cover: COVER,
   dayMode: false,
+  xmasDarkStage: false,
+  xmasSavedSkin: null,
   entering: false,
   sceneTransitioning: false,
   gesturePausedByScene: false,
@@ -1750,7 +1758,7 @@ let gestureModulePromise = null;
 
 function loadGestureModule() {
   if (!gestureModulePromise) {
-    gestureModulePromise = import('./gesture-controller.js?v=8813').catch((err) => {
+    gestureModulePromise = import('./gesture-controller.js?v=8814').catch((err) => {
       gestureModulePromise = null;
       throw err;
     });
@@ -1969,7 +1977,7 @@ let voiceModulePromise = null;
 
 function loadVoiceModule() {
   if (!voiceModulePromise) {
-    voiceModulePromise = import('./voice-controller.js?v=8813').catch((err) => {
+    voiceModulePromise = import('./voice-controller.js?v=8814').catch((err) => {
       voiceModulePromise = null;
       throw err;
     });
@@ -2745,8 +2753,51 @@ function currentSkinMode() {
   return 'dark';
 }
 
+function forceChristmasDomTheme() {
+  const root = document.documentElement;
+  const body = document.body;
+  if (!app.xmasSavedSkin) {
+    app.xmasSavedSkin = {
+      htmlTheme: root.getAttribute('data-theme'),
+      htmlMode: root.getAttribute('data-mode'),
+      bodyTheme: body ? body.getAttribute('data-theme') : null,
+      bodyMode: body ? body.getAttribute('data-mode') : null
+    };
+  }
+  app.xmasDarkStage = true;
+  root.classList.remove('light-mode', 'theme-light', 'is-light');
+  root.setAttribute('data-theme', 'default');
+  root.setAttribute('data-mode', 'dark');
+  root.setAttribute('data-lab-skin', 'dark');
+  if (body) {
+    body.classList.remove('light-mode', 'theme-light', 'is-light');
+    body.setAttribute('data-theme', 'default');
+    body.setAttribute('data-mode', 'dark');
+  }
+}
+
+function restoreChristmasDomTheme() {
+  const saved = app.xmasSavedSkin;
+  app.xmasSavedSkin = null;
+  app.xmasDarkStage = false;
+  if (!saved) return;
+  const root = document.documentElement;
+  const body = document.body;
+  const put = (node, name, value) => {
+    if (!node) return;
+    if (value == null) node.removeAttribute(name);
+    else node.setAttribute(name, value);
+  };
+  put(root, 'data-theme', saved.htmlTheme);
+  put(root, 'data-mode', saved.htmlMode);
+  put(body, 'data-theme', saved.bodyTheme);
+  put(body, 'data-mode', saved.bodyMode);
+}
+
 function syncSkinMode(forceDark) {
   const darkStage = forceDark == null ? app.mode === 'christmas' : !!forceDark;
+  if (darkStage) forceChristmasDomTheme();
+  else restoreChristmasDomTheme();
   const mode = darkStage ? 'dark' : currentSkinMode();
   app.dayMode = mode === 'light';
   document.documentElement.setAttribute('data-lab-skin', mode);
@@ -2759,6 +2810,9 @@ function syncSkinMode(forceDark) {
 
 function toggleLabTheme() {
   const next = currentSkinMode() === 'light' ? 'default' : 'light';
+  /* A deliberate theme change during the fixed-dark XMAS stage becomes the
+     preference restored when the user later leaves Christmas. */
+  if (app.xmasDarkStage) app.xmasSavedSkin = null;
   if (window.HJ_SKIN && typeof window.HJ_SKIN.set === 'function') {
     window.HJ_SKIN.set(next);
   } else {
@@ -2944,6 +2998,23 @@ function restartAutoTourClock() {
 
 /* v8.12 — the sky shares the engine's rAF and stops when the page is hidden.
    It is created lazily only when the Christmas engine actually renders. */
+function resetChristmasSkyLayer() {
+  if (app.christmasSky) {
+    try { app.christmasSky.dispose(); } catch (err) { /* best effort */ }
+    app.christmasSky = null;
+  }
+  const host = $('christmas-sky');
+  if (host) host.removeAttribute('data-christmas-sky-fallback');
+  const oldCanvas = $('christmas-sky-gl');
+  if (oldCanvas && oldCanvas.parentNode) {
+    /* A disposed WebGL context cannot be reused on the same canvas. */
+    const fresh = document.createElement('canvas');
+    fresh.id = 'christmas-sky-gl';
+    fresh.setAttribute('aria-hidden', 'true');
+    oldCanvas.replaceWith(fresh);
+  }
+}
+
 function renderChristmasSkyFrame(dt) {
   if (app.mode !== 'christmas' || document.hidden || !app.engine) return;
   renderChristmasStoryFrame();
@@ -3243,6 +3314,10 @@ async function startEngine(count, canvas, overrides) {
   canvas = canvas || $('field-canvas');
   const liveDayMode = app.mode === 'christmas' ? false : currentSkinMode() === 'light';
   app.dayMode = liveDayMode;
+  if (app.mode === 'christmas') {
+    forceChristmasDomTheme();
+    resetChristmasSkyLayer();
+  }
   const engine = new ParticleEngine(canvas, engineOptions(overrides));
   app.engine = engine;
   try {
@@ -3253,6 +3328,9 @@ async function startEngine(count, canvas, overrides) {
     }
     await engine.init();
     if (typeof engine.setDayMode === 'function') engine.setDayMode(liveDayMode);
+    if (app.mode === 'christmas' && typeof engine._resetChristmasRenderState === 'function') {
+      engine._resetChristmasRenderState('engine-ready');
+    }
     if (app.mode === 'terrain') {
       const wantedScene = app.model === 'earth' ? 'EARTH' : (app.scene || 'TERRAIN');
       if (wantedScene !== app.scene && typeof engine.command === 'function') engine.command('scene', { scene: wantedScene, instant: true });

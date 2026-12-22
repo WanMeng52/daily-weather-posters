@@ -67,8 +67,17 @@ function compile(gl, type, source) {
   return sh;
 }
 
+function markSkyFallback(canvas, hidden) {
+  if (!canvas) return;
+  try {
+    const host = canvas.parentElement;
+    if (host) host.setAttribute('data-christmas-sky-fallback', '1');
+    canvas.style.visibility = hidden ? 'hidden' : '';
+  } catch (err) { /* best effort */ }
+}
+
 export function createChristmasSky(canvas) {
-  if (!canvas) return { render() {}, dispose() {} };
+  if (!canvas) return { render() {}, reset() {}, dispose() {} };
   let gl = null;
   let program = null;
   let buffer = null;
@@ -77,12 +86,34 @@ export function createChristmasSky(canvas) {
   let locTime = null;
   let locAspect = null;
   let lost = false;
+  let disposed = false;
+  let failed = false;
+  let frames = 0;
+  const host = canvas.parentElement;
+  try {
+    if (host) host.removeAttribute('data-christmas-sky-fallback');
+    canvas.style.visibility = '';
+  } catch (err) { /* best effort */ }
+
+  function fail(reason, err) {
+    if (disposed || failed) return;
+    failed = true;
+    lost = true;
+    markSkyFallback(canvas, true);
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('[particle-lab] Christmas sky dark fallback:', reason, err && err.message ? err.message : (err || ''));
+    }
+  }
+
   try {
     gl = canvas.getContext('webgl', {
       alpha: false, antialias: false, depth: false, stencil: false,
       preserveDrawingBuffer: false, powerPreference: 'low-power'
     });
-    if (!gl) return { render() {}, dispose() {} };
+    if (!gl) {
+      fail('no-webgl');
+      return { render() {}, reset() {}, dispose() {} };
+    }
     const vs = compile(gl, gl.VERTEX_SHADER, VERT);
     const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
     program = gl.createProgram();
@@ -107,7 +138,7 @@ export function createChristmasSky(canvas) {
     gl.disable(gl.BLEND);
     canvas.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
-      lost = true;
+      fail('context-lost');
     }, false);
   } catch (err) {
     if (typeof console !== 'undefined' && console.warn) console.warn('[particle-lab] Christmas sky GLSL fallback:', err && err.message ? err.message : err);
@@ -115,28 +146,77 @@ export function createChristmasSky(canvas) {
     gl = null;
     program = null;
     buffer = null;
-    return { render() {}, dispose() {} };
+    fail('shader-init', err);
+    return { render() {}, reset() {}, dispose() {} };
   }
 
   function render(dt) {
-    if (!gl || lost || gl.isContextLost()) return;
-    const step = Math.min(Math.max(Number.isFinite(dt) ? dt : 0, 0), 0.05);
-    time += step;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1);
-    const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
-    const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    if (disposed || failed || !gl) return;
+    if (lost || gl.isContextLost()) {
+      fail('context-lost');
+      return;
+    }
+    const numericDt = Number(dt);
+    if (!Number.isFinite(numericDt)) {
+      fail('non-finite-dt');
+      return;
+    }
+    const cw = Number(canvas.clientWidth);
+    const ch = Number(canvas.clientHeight);
+    if (!Number.isFinite(cw) || !Number.isFinite(ch) || cw <= 0 || ch <= 0) return;
+    const step = Math.min(Math.max(numericDt, 0), 0.05);
+    const nextTime = (time + step) % 86400;
+    if (!Number.isFinite(nextTime)) {
+      fail('non-finite-time');
+      return;
+    }
+    const dpr = 1;
+    const w = Math.min(8192, Math.max(1, Math.round(cw * dpr)));
+    const h = Math.min(8192, Math.max(1, Math.round(ch * dpr)));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
       gl.viewport(0, 0, w, h);
     }
-    aspect = w / h;
+    const nextAspect = w / h;
+    if (!Number.isFinite(nextAspect) || nextAspect <= 0) {
+      fail('non-finite-aspect');
+      return;
+    }
+    if (locTime === null || locAspect === null) {
+      fail('missing-uniform');
+      return;
+    }
+    time = nextTime;
+    aspect = nextAspect;
     gl.uniform1f(locAspect, aspect);
     gl.uniform1f(locTime, time);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    frames += 1;
+    if (frames <= 2) {
+      const glError = gl.getError();
+      if (glError !== gl.NO_ERROR) fail('webgl-error-' + String(glError));
+    }
+  }
+
+  function reset() {
+    if (disposed || failed || !gl) return;
+    time = 0;
+    aspect = 1;
+    frames = 0;
+    try {
+      if (host) host.removeAttribute('data-christmas-sky-fallback');
+      canvas.style.visibility = '';
+      gl.viewport(0, 0, Math.max(1, canvas.width), Math.max(1, canvas.height));
+      gl.clearColor(0.0196, 0.0314, 0.0275, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    } catch (err) {
+      fail('reset', err);
+    }
   }
 
   function dispose() {
+    disposed = true;
     if (!gl) return;
     try {
       if (buffer) gl.deleteBuffer(buffer);
@@ -148,5 +228,5 @@ export function createChristmasSky(canvas) {
     buffer = null;
   }
 
-  return { render, dispose };
+  return { render, reset, dispose };
 }

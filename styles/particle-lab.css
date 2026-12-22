@@ -5281,3 +5281,41 @@ html[data-lab-skin="light"] .pl-xmas-submit { color: #261b09; background: linear
   html[data-lab-group="christmas"] #christmas-sky { transition: none; }
   .pl-christmas-merry { transform: none; }
 }
+
+/* ==========================================================================
+   v8.14 — XMAS fixed-dark stage for every entry path (dynamic, URL, refresh)
+   The canvas/composer reset lives in engine.js; this is the CSS backstop that
+   prevents a leftover light paper/sky rule from showing white under the title.
+   ========================================================================== */
+html[data-lab-group="christmas"],
+html[data-lab-group="christmas"] body {
+  background-color: #050807 !important;
+  background-image: none !important;
+  color-scheme: dark;
+}
+html[data-lab-group="christmas"] body { color: #e8efe9; }
+html[data-lab-group="christmas"] .pl-shell {
+  --paper: #050807;
+  --surface: #0b1212;
+  --ink: #f1f3ee;
+  --dim: #a5b1ac;
+  background-color: #050807 !important;
+  background-image: none !important;
+  color: var(--ink);
+}
+html[data-lab-group="christmas"] .pl-backdrop { display: none !important; }
+html[data-lab-group="christmas"] #christmas-sky {
+  background-color: #050807;
+  background-image:
+    radial-gradient(ellipse 90% 42% at 24% 48%, rgba(34, 135, 108, .20), transparent 72%),
+    radial-gradient(75% 36% at 78% 42%, rgba(38, 106, 143, .17), transparent 74%),
+    linear-gradient(180deg, #050807 0%, #07131d 46%, #0c252b 76%, #071417 100%);
+}
+html[data-lab-group="christmas"] #christmas-sky[data-christmas-sky-fallback="1"] {
+  background-image:
+    radial-gradient(ellipse 70% 42% at 50% 44%, rgba(14, 58, 65, .48), transparent 72%),
+    linear-gradient(180deg, #050807 0%, #08131d 48%, #0b2027 78%, #061014 100%);
+}
+html[data-lab-group="christmas"] #christmas-sky[data-christmas-sky-fallback="1"] > #christmas-sky-gl {
+  visibility: hidden !important;
+}
