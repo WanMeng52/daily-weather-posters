@@ -23,51 +23,51 @@ import {
   PARTICLE_TIERS,
   MOTION_CYCLE,
   clamp01
-} from './field.js?v=8816';
-import { applyPalette } from './palette.js?v=8816';
-import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8816';
+} from './field.js?v=8817';
+import { applyPalette } from './palette.js?v=8817';
+import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8817';
 import {
   buildTerrainState,
   easeTerrainState,
   terrainStateDelta,
   sampleTerrainParticles,
   terrainVariantFor
-} from './terrain.js?v=8816';
-import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8816';
+} from './terrain.js?v=8817';
+import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8817';
 import {
   sampleUrbanParticles, urbanWeatherProfile, URBAN_CAMERA
-} from './urban.js?v=8816';
-import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8816';
+} from './urban.js?v=8817';
+import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8817';
 import {
   sampleMobiusParticles, mobiusWeatherProfile, MOBIUS_CAMERA
-} from './mobius.js?v=8816';
-import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8816';
-import { pavilionModelFor } from './particle-pavilion-models.js?v=8816';
-import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8816';
+} from './mobius.js?v=8817';
+import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8817';
+import { pavilionModelFor } from './particle-pavilion-models.js?v=8817';
+import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8817';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles
-} from './christmas.js?v=8816';
+} from './christmas.js?v=8817';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=8816';
+} from './christmas-shaders.js?v=8817';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
-} from './scene-source.js?v=8816';
+} from './scene-source.js?v=8817';
 import {
   EARTH_FRAME_FILL,
   SCENE_TRANSITION_MS,
   cameraRigAt,
   TERRAIN_CAMERA_PITCH,
   TERRAIN_CAMERA_YAW
-} from './earth-transition.js?v=8816';
+} from './earth-transition.js?v=8817';
 import {
   SpatialMachine, SCENES, SPATIAL_VERSION, normalizeScene
-} from './spatial-state.js?v=8816';
-import { createWeatherLayer } from './weather-layer.js?v=8816';
+} from './spatial-state.js?v=8817';
+import { createWeatherLayer } from './weather-layer.js?v=8817';
 
 const THREE_VERSION = '0.160.1';
 const TERRAIN_FOV = 30;
@@ -108,7 +108,7 @@ const TERRAIN_PITCH_MIN = 0.16;
 const TERRAIN_PITCH_MAX = 1.15;
 const TERRAIN_ZOOM_MIN = 0.72;
 const TERRAIN_ZOOM_MAX = 1.45;
-const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8816', import.meta.url).href;
+const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8817', import.meta.url).href;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -1426,7 +1426,7 @@ async _initialize() {
         renderer.autoClearDepth = true;
         renderer.autoClearStencil = true;
       }
-      /* v=8816 — the standalone Christmas page passes transparentStage:true so
+      /* v=8817 — the standalone Christmas page passes transparentStage:true so
          its own aurora sky layer shows through the particle stage. Root XMAS
          (now only a redirect) keeps an opaque midnight clear. Never force
          opaque here when transparentStage is explicitly requested. */
@@ -2009,7 +2009,7 @@ async _initialize() {
     const sky = this._christmasSky;
     if (!sky || !sky.sleigh || this.reduced || this.mode !== 'christmas') return;
     const THREE = this.THREE;
-    import('../../vendor/three/GLTFLoader.js?v=8816')
+    import('../../vendor/three/GLTFLoader.js?v=8817')
       .then((mod) => {
         if (this._christmasSky !== sky) return null;
         const loader = new mod.GLTFLoader();

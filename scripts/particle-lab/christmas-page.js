@@ -1,13 +1,13 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=8816).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=8817).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=8816';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=8816';
-import { createChristmasSky } from './christmas-sky.js?v=8816';
+import { ParticleEngine } from './engine.js?v=8817';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=8817';
+import { createChristmasSky } from './christmas-sky.js?v=8817';
 
-const VERSION = '8816';
+const VERSION = '8817';
 const BGM_SRC = new URL('../../assets/audio/christmas-bgm.mp3', import.meta.url).href;
 const BGM_LEVEL = 0.22;
 const BGM_FADE_IN = 1800;

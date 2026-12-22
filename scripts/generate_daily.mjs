@@ -1521,13 +1521,13 @@ function checked(html, where) {
   return html;
 }
 
-/* ---------------------------- 统一站点导航注入（v8813） ----------------------------
+/* ---------------------------- 统一站点导航注入（v8817） ----------------------------
  * 每日海报是自包含 HTML（内联 CSS/图片）。为让新产出的 archive/poster_*.html 与
  * products/YYYY-MM-DD/poster*.html 也带上与根页面一致的全站导航，这里在写盘前把
  * 导航标记与内联样式注入页面：不依赖外部脚本/样式/字体，不影响既有海报画面。
  * 仅注入本次新生成的内容；历史海报保持原样。archive/ 激活「归档」，products/ 激活「今日海报」。
  * ------------------------------------------------------------------------------- */
-const POSTER_NAV_CSS = `<style data-hj-poster-nav="8813">
+const POSTER_NAV_CSS = `<style data-hj-poster-nav="8817">
 :root{--pnav-h:60px}
 body.has-site-nav{padding-top:var(--pnav-h)!important}
 .site-nav{position:fixed;inset:0 0 auto 0;z-index:2147483000;height:var(--pnav-h);display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 clamp(14px,3vw,44px);background:rgba(4,7,10,.94);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid rgba(232,255,220,.14);box-shadow:0 8px 26px rgba(0,0,0,.22);color:#f4f8f9;font-family:"JetBrains Mono","SF Mono",Consolas,"Liberation Mono",monospace;letter-spacing:.16em;text-transform:uppercase;line-height:normal;text-align:left;-webkit-font-smoothing:antialiased}
@@ -1585,7 +1585,7 @@ function posterNavHTML(kind, dateStr) {
   const isProduct = kind === 'product';
   const up = isProduct ? '../../' : '../';
   const activeKey = isProduct ? 'today' : 'archive';
-  const todayHref = isProduct ? 'poster.html' : `../products/${dateStr}/poster.html`;
+  const todayHref = `${up}index.html`;
   const brandMark = '<span class="site-nav__mark" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M12 7H18V20H30V7H36V31L26 41H21V35H24L30 29V26H18V41H12Z" fill="currentColor"/></svg></span>';
   const items = [
     ['lab', 'particle-lab.html', '粒子实验室'],

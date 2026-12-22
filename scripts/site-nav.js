@@ -1,18 +1,18 @@
 /* ==========================================================================
-   SITE NAV v8813 · 全站唯一导航（渲染 + 当前页高亮 + 今日海报入口）
+   SITE NAV v8817 · 全站唯一导航（渲染 + 当前页高亮 + 今日海报入口）
    - 根页面仅保留 <nav class="site-nav" data-site-nav></nav> 占位，
      这里统一渲染与 index.html 封面顶栏一致的 HJ.FORM / 粒子实验室 /
      作品集 / 归档 / 工作室 / NEW 今日海报。
    - 所有链接按「脚本根 URL → 当前页面目录」计算相对路径：根页面为
      particle-lab.html，archive/ 为 ../particle-lab.html，products/ 为 ../../…；
      直接在 /daily-weather-posters/ 子路径或 localhost 下也可用。
-   - 今日海报优先 products/2026-12-22/poster.html，其次归档旧海报，最后归档页。
+   - 今日海报跳转站点原主页 index.html（含三重塔罗与作品列表）。
    - 旧页面（如 about.html）若仍带静态 .site-nav，则不重建，只刷新高亮。
    ========================================================================== */
 (function () {
   'use strict';
 
-  var TODAY_HREF = 'products/2026-12-22/poster.html';
+  var TODAY_HREF = 'index.html';
   var TODAY_LABEL_ZH = '今日海报';
   var TODAY_LABEL_EN = 'TODAY';
 
@@ -174,37 +174,9 @@
     markActive(nav);
   }
 
-  /* 今日海报路径回退（仅一次顺序探测，失败绝不循环重试）：优先今日产品页，
-     产物缺失才落到旧归档海报 / 归档页；当前已是可用链接时保持不变。 */
-  function resolveToday() {
-    try {
-      if (!/^https?:$/.test(window.location.protocol) || typeof window.fetch !== 'function') return;
-      var candidates = [TODAY_HREF, 'archive/poster_20261222.html', 'archive.html'];
-      var idx = 0;
-      function tryNext() {
-        if (idx >= candidates.length) return;
-        var cand = candidates[idx++];
-        var href = rel(cand);
-        window.fetch(href, { method: 'HEAD', cache: 'no-store' }).then(function (res) {
-          if (res && res.ok) {
-            var nodes = document.querySelectorAll('.site-nav__link[data-nav="today"]');
-            for (var i = 0; i < nodes.length; i++) {
-              nodes[i].setAttribute('href', href);
-              nodes[i].setAttribute('data-today-fallback', cand);
-            }
-          } else {
-            tryNext();
-          }
-        }).catch(function () { tryNext(); });
-      }
-      tryNext();
-    } catch (e) {}
-  }
-
   function boot() {
     ensureCanonical();
     updateTodayLabel(document);
-    resolveToday();
     if (!boot._bound) {
       boot._bound = true;
       document.addEventListener('hj:page:mounted', function () { ensureCanonical(); updateTodayLabel(document); });

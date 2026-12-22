@@ -6,22 +6,22 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8816';
-import { EarthIntro } from './earth-transition.js?v=8816';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8817';
+import { EarthIntro } from './earth-transition.js?v=8817';
 import {
   GestureFeedback,
   nextGestureView,
   normalizeGestureView,
   resolveGestureAction,
   viewLabel
-} from './gesture-feedback.js?v=8816';
+} from './gesture-feedback.js?v=8817';
 import {
   normalizeWeather,
   wxOf,
   qualityLabel
-} from './field.js?v=8816';
-import { localVoice, researchButton } from './scene-source.js?v=8816';
-import { mountFreshCanvas } from './canvas-lifecycle.js?v=8816';
+} from './field.js?v=8817';
+import { localVoice, researchButton } from './scene-source.js?v=8817';
+import { mountFreshCanvas } from './canvas-lifecycle.js?v=8817';
 import {
   DEFAULT_MODEL_ID,
   modelFor,
@@ -31,9 +31,9 @@ import {
   nextTopModelId,
   nextGroupModelId,
   resolveModelId
-} from './model-registry.js?v=8816';
-import { parseSpatialVoiceCommand } from './voice-commands.js?v=8816';
-import { createChristmasSky } from './christmas-sky.js?v=8816';
+} from './model-registry.js?v=8817';
+import { parseSpatialVoiceCommand } from './voice-commands.js?v=8817';
+import { createChristmasSky } from './christmas-sky.js?v=8817';
 
 const $ = (id) => document.getElementById(id);
 let reduceMotion = window.matchMedia
@@ -1949,7 +1949,7 @@ let gestureModulePromise = null;
 
 function loadGestureModule() {
   if (!gestureModulePromise) {
-    gestureModulePromise = import('./gesture-controller.js?v=8816').catch((err) => {
+    gestureModulePromise = import('./gesture-controller.js?v=8817').catch((err) => {
       gestureModulePromise = null;
       throw err;
     });
@@ -2168,7 +2168,7 @@ let voiceModulePromise = null;
 
 function loadVoiceModule() {
   if (!voiceModulePromise) {
-    voiceModulePromise = import('./voice-controller.js?v=8816').catch((err) => {
+    voiceModulePromise = import('./voice-controller.js?v=8817').catch((err) => {
       voiceModulePromise = null;
       throw err;
     });
