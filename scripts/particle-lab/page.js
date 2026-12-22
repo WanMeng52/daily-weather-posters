@@ -6,7 +6,7 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8808';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8809';
 import { EarthIntro } from './earth-transition.js?v=8500';
 import {
   GestureFeedback,
@@ -31,7 +31,7 @@ import {
   nextTopModelId,
   nextGroupModelId,
   resolveModelId
-} from './model-registry.js?v=8808';
+} from './model-registry.js?v=8809';
 import { parseSpatialVoiceCommand } from './voice-commands.js?v=1200';
 
 const $ = (id) => document.getElementById(id);
@@ -375,6 +375,14 @@ function renderChristmasHud() {
   if (burstBtn) burstBtn.disabled = !snap || app.switching;
   const introBtn = $('christmas-intro');
   if (introBtn) introBtn.disabled = !snap || app.switching;
+  const themeBtn = $('christmas-theme');
+  if (themeBtn) {
+    themeBtn.disabled = !snap || app.switching;
+    themeBtn.textContent = snap
+      ? ((english() ? (snap.themeLabelEn || 'Theme') : (snap.themeLabel || '主题')) + ' · ' + ((snap.theme || 0) + 1) + '/3')
+      : '主题 · 1/3';
+    themeBtn.title = '切换极光与挂饰主题（T）';
+  }
   const immersiveBtn = $('christmas-immersive');
   if (immersiveBtn) {
     immersiveBtn.disabled = !snap || app.switching;
@@ -388,13 +396,13 @@ function renderChristmasHud() {
   }
   renderChristmasFallbackBadge();
   if (!snap) return null;
-  setText('christmas-state', (snap.labelEn || 'TREE') + ' · ' + (snap.treeMode + 1) + '/5');
+  setText('christmas-state', (snap.labelEn || 'TREE') + ' · ' + (snap.treeMode + 1) + '/5 · ' + (snap.themeLabelEn || 'THEME').toUpperCase());
   const mode = engine._mode || 'FLOW';
   const interaction = mode === 'BURST' ? '星雪爆发'
     : mode === 'REPEL' ? '长按 · 排斥粒子'
       : (mode === 'DISTURB' || mode === 'ATTRACT') ? '指针 · 吸引粒子'
         : mode === 'ORBIT' ? '拖拽 · 旋转观察' : '待机 · 内部流动';
-  setText('christmas-hud', '模式 ' + (snap.treeMode + 1) + '/5 · ' + snap.label + ' · ' + interaction);
+  setText('christmas-hud', '模式 ' + (snap.treeMode + 1) + '/5 · ' + snap.label + ' · ' + (snap.themeLabel || '极光') + ' · ' + interaction);
   return snap;
 }
 
@@ -450,6 +458,16 @@ function ensureChristmasSocialUi() {
     intro.setAttribute('data-needs-engine', '');
     intro.disabled = !app.engine;
     actions.insertBefore(intro, actions.firstChild);
+  }
+  if (actions && !$('christmas-theme')) {
+    const theme = xmasNode('button', 'pl-ghost pl-xmas-btn', '主题 · 1/3');
+    theme.id = 'christmas-theme';
+    theme.type = 'button';
+    theme.title = '切换极光与挂饰主题（T）';
+    theme.setAttribute('data-needs-engine', '');
+    theme.disabled = !app.engine;
+    const intro = $('christmas-intro');
+    actions.insertBefore(theme, intro && intro.nextSibling ? intro.nextSibling : actions.firstChild);
   }
   if (actions && !$('christmas-board-toggle')) {
     const toggle = xmasNode('button', 'pl-ghost pl-xmas-btn', '留言板');
@@ -628,6 +646,14 @@ function bindChristmasSocialUi() {
       if (!app.engine || app.mode !== 'christmas' || app.switching) return;
       app.engine.replayChristmasIntro?.();
       setText('tier-note', 'CHRISTMAS · 点亮开场');
+      renderChristmasHud();
+    }, { signal: app.lifecycle.signal });
+  }
+  const themeBtn = $('christmas-theme');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      if (!app.engine || app.mode !== 'christmas' || app.switching) return;
+      app.engine.cycleChristmasTheme(1);
       renderChristmasHud();
     }, { signal: app.lifecycle.signal });
   }
@@ -2884,7 +2910,6 @@ function bindControls() {
       renderChristmasHud();
     });
   }
-
   const hold = $('hold-btn');
   if (hold) {
     const stop = (e) => {
@@ -3285,6 +3310,19 @@ function bindControls() {
       if (!e.repeat && e.code === 'KeyA') {
         e.preventDefault();
         app.engine.toggleChristmasAuto();
+        renderChristmasHud();
+        return;
+      }
+      if (!e.repeat && e.code === 'KeyT') {
+        e.preventDefault();
+        app.engine.cycleChristmasTheme(1);
+        renderChristmasHud();
+        return;
+      }
+      if (!e.repeat && (e.code === 'KeyF' || e.code === 'KeyX')) {
+        e.preventDefault();
+        app.xmasBurstAt = performance.now();
+        app.engine.christmasBurst();
         renderChristmasHud();
         return;
       }
