@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-model="V8.4.0" data-ready="loading" data-hud="off" data-mode="dark" data-lab-mode="terrain" data-lab-model="terrain" data-lab-skin="dark" data-cover="0" data-intro="off" data-pavilion-variant="timber">
+<html lang="zh-CN" data-model="V8.8.1" data-ready="loading" data-hud="off" data-mode="dark" data-lab-mode="pavilion" data-lab-model="pavilion" data-lab-skin="dark" data-lab-group="city" data-cover="0" data-intro="off" data-pavilion-variant="timber">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
   <link rel="stylesheet" href="styles/skin.css?v=602">
-  <link rel="stylesheet" href="styles/particle-lab.css?v=8500">
+ <link rel="stylesheet" href="styles/particle-lab.css?v=8807">
   <link rel="stylesheet" href="styles/form-field.css?v=8500">
   <link rel="stylesheet" href="styles/urban-field.css?v=8500">
   <link rel="stylesheet" href="styles/decomposition.css?v=1200">
@@ -30,30 +30,19 @@
         <span class="pl-brand-txt">HJ<span>.</span>FORM</span>
         <span class="pl-brand-sub">COMPUTATIONAL ART</span>
       </a>
-      <nav class="pl-nav" aria-label="主导航 / Primary">
-        <a href="index.html" target="_top" class="is-active" aria-current="page" data-i18n="nav_lab">实验室</a>
-        <a href="projects.html" target="_top" data-i18n="nav_projects">作品集</a>
-        <a href="archive.html" target="_top" data-i18n="nav_archive">归档</a>
-        <a href="resources.html" target="_top" data-i18n="nav_studio">工作室</a>
-      </nav>
       <div class="pl-head-actions">
         <button id="lab-theme-toggle" class="pl-ghost" type="button" aria-label="切换明暗 / Toggle light and dark" aria-pressed="false"><span id="lab-theme-glyph">☾</span></button>
         <button class="pl-ghost lang-toggle" type="button"><span data-lang-opt="zh">中</span> / <span data-lang-opt="en">EN</span></button>
         <button id="intro-skip" class="pl-ghost pl-intro-btn" type="button" hidden data-i18n="field_skip">跳过动画</button>
         <button id="intro-replay" class="pl-ghost pl-intro-btn" type="button" hidden data-i18n="field_play">重播序幕</button>
-        <button id="hud-toggle" class="pl-ghost" type="button" aria-pressed="false" aria-controls="pl-hud" aria-label="打开遥测与设置">
-          <span id="hud-label">HUD</span>
-        </button>
+        <button id="hud-toggle" class="pl-ghost" type="button" aria-pressed="false" aria-controls="pl-hud" aria-label="打开核心遥测"><span id="hud-label">HUD</span></button>
         <button id="loc-switch" class="pl-ghost loc-switch" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="city-panel" title="切换实时天气城市" data-i18n="field_city">切换城市</button>
-        <a class="pl-ghost pl-back" href="index.html" target="_top" aria-label="返回 HJ.FORM 主站" data-i18n="field_back">← 返回主站</a>
       </div>
     </header>
 
     <main class="pl-main">
       <section class="pl-intro" aria-labelledby="field-title">
-        <p class="form-plate" aria-hidden="true">FORM IN MOTION.</p>
-        <p class="pl-kicker" id="eyebrow-a">OPEN-METEO</p>
-        <div id="scene-switch" class="pl-scene" role="group" aria-label="空间场景切换" data-scene="TERRAIN" data-pending="off">
+        <div id="scene-switch" class="pl-scene" role="group" aria-label="地球内部场景切换" data-scene="TERRAIN" data-pending="off">
           <button class="pl-scene-btn" type="button" data-scene-target="EARTH" aria-pressed="false" data-i18n="field_earth">EARTH / 地球</button>
           <span class="pl-scene-link" aria-hidden="true">↔</span>
           <button class="pl-scene-btn" type="button" data-scene-target="TERRAIN" aria-pressed="true" data-i18n="field_terrain">TERRAIN / 地形</button>
@@ -63,68 +52,11 @@
           <span id="title-a">TERRAIN</span>
           <span id="title-b" class="form-subtitle">FIELD</span>
         </h1>
-        <div class="pl-forms" role="group" aria-label="MODEL / 模型选择">
-          <button class="pl-scene-btn" type="button" data-lab-model="pavilion" aria-pressed="false" data-needs-engine disabled>PAVILION / 建筑</button>
-          <button class="pl-scene-btn" type="button" data-lab-model="mobius" aria-pressed="false" data-needs-engine disabled>MÖBIUS FIELD</button>
-          <button class="pl-scene-btn" type="button" data-lab-model="urban" aria-pressed="false" data-needs-engine disabled>URBAN / 长沙</button>
-          <button class="pl-scene-btn is-active" type="button" data-lab-model="terrain" aria-pressed="true" data-needs-engine disabled>TERRAIN / 地形</button>
-          <button class="pl-scene-btn" type="button" data-lab-model="helix" aria-pressed="false" data-needs-engine disabled>HELIX</button>
-          <button class="pl-scene-btn" type="button" data-lab-model="liquid" aria-pressed="false" data-needs-engine disabled>LIQUID</button>
-          <button class="pl-scene-btn" type="button" data-lab-model="legacy" aria-pressed="false" data-needs-engine disabled>V4.9</button>
-        </div>
         <p id="lede" class="pl-lede">等高线粒子层叠成山脊、谷地与高差。张开手掌，地形解构为流；握紧双拳，它回到原来的形状。</p>
         <p class="tp-credit"><b>第三方建筑 / THIRD-PARTY MODEL</b> · <a href="https://www.innerscene.com/samples/timber-pavilion.ifc" target="_blank" rel="noopener noreferrer">Innerscene — Timber Pavilion</a> · CC0 1.0 · 27 IFC bodies → real surface &amp; edge particles · <b>HJ.FORM 原创贡献：粒子转换与交互艺术设计</b></p>
-        <div id="pl-gesture" class="pl-gesture" data-state="idle">
-          <div class="pl-gesture-head">
-            <button id="gesture-btn" class="pl-ghost pl-gesture-btn" type="button" data-needs-engine aria-pressed="false" disabled>启用手势</button>
-            <button id="voice-btn" class="pl-voice-btn" type="button" aria-pressed="false" disabled>启用语音</button>
-            <button id="gesture-explode" class="pl-gesture-mini" type="button" aria-pressed="false" hidden>EXPLODE · 解构模式</button>
-            <button id="gesture-preview-toggle" class="pl-gesture-mini" type="button" aria-pressed="true" hidden>视图 · 粒子</button>
-          </div>
-          <span id="gesture-status" class="pl-gesture-status" role="status" aria-live="polite">摄像头关闭 · 仅本地识别，不上传不录制</span>
-          <span id="voice-status" class="pl-gesture-status pl-voice-status" role="status" aria-live="polite">麦克风关闭 · 语音默认不启用，主动开启后仅识别单句</span>
-          <div id="voice-consent" class="pl-voice-consent" role="dialog" aria-modal="false" aria-labelledby="voice-consent-title" hidden>
-            <p id="voice-consent-title" class="pl-voice-consent-title"></p>
-            <p id="voice-consent-text" class="pl-voice-consent-text"></p>
-            <div class="pl-voice-consent-actions">
-              <button id="voice-consent-ok" class="pl-ghost pl-gesture-btn" type="button">允许在线识别</button>
-              <button id="voice-consent-cancel" class="pl-gesture-mini" type="button" data-i18n="field_cancel">取消</button>
-            </div>
-          </div>
-          <details class="pl-help">
-            <summary data-i18n="field_help">操作说明</summary>
-            <div class="pl-help-body">
-              <p data-i18n="field_help33"><b>手势</b> 张开手掌解构 · 握拳重聚 · 单手移动旋转 · 双手小幅拉开 / 合拢为放大 / 缩小 · 大幅拉开并保持在地球与地形之间切换 · 大幅合拢并保持返回上一级 · 手离开画面即回稳。</p>
-              <p><b>PAVILION FIELD / EXPLODE 解构模式</b> 在 PAVILION 模型下开启“EXPLODE · 解构模式”，手势只控制分解：双手进入画面后拉开＝按部件分离，合拢＝重新聚合；单手或短暂丢失不会触发其他动作，重新识别只续接当前分解量。关闭该模式后恢复上方原有旋转、缩放、切换等手势。右侧滑块、底部“完整重组”按钮以及文字 / 语音命令始终可用。</p>
-              <p data-i18n="field_help_vsign"><b>V 形模型切换</b> 单手比出 V 形（食指与中指伸直、无名指与小指收起），保持约 0.4 秒，看到“V 形 · 可滑动”后向左或向上滑＝下一模型，向右或向下滑＝上一模型。一次滑动只切换一次；收起 V 形再比出，才可再次触发。双手动作、张掌与握拳不会触发模型切换。</p>
-              <p data-i18n="field_help_mobius"><b>MÖBIUS FIELD</b> 一条持续半扭转的闭合粒子带：宽面翻入窄脊，再向景深与内缘回卷。细粒子持续沿带流动，风影响流速，湿度影响聚合层次，天气只改变辅助色；结构保持半扭转带，不宣称真实材料或物理模拟。离线参数为 3600 段，粒子密度随 30K / 80K / 150K 档位伸缩。</p>
-              <p data-i18n="field_help34"><b>鼠标与键盘</b> 移动扰动 · 拖动旋转 · 长按解构；↑ / ↓ 双向切换场景，空格长按解构，1–6 切换天气模拟，L 实时天气，M 依模型注册表轮换（含 MÖBIUS），U 直达 URBAN，D 开关 HUD；E 地球 / T 地形仍可用于 TERRAIN 场景切换。</p>
-              <p><b>URBAN / 长沙</b> 进入后自动打开城市编辑器：单手上抬增高、下压降低；双手展开扩张、合拢收缩并增密；张开手掌解构为流动粒子，握拳恢复并保留当前编辑。城市编辑不触发地形旋转或场景跳转；右侧 HUD 滑块可替代手势，U 可直接进入，HUD 内可随时恢复默认形态。</p>
-              <p data-i18n="field_help35"><b>语音</b> 启用后说“返回地球 / 查看地形 / 放大 / 缩小 / 向左旋转 / 向右旋转 / 解构粒子 / 重聚粒子 / 切换城市 / 查看天气 / 重播动画 / 停止语音”。每次主动启用只识别一句，不后台监听。分解视图可直接在底部文字栏或语音说“分解模型 / 分解百分之六十 / 重组模型 / 独显屋面 / 展示建筑结构 / 取消独显”；语音结果先显示在命令栏，确认后才执行。</p>
-              <p data-i18n="field_help36"><b>隐私</b> 摄像头仅在你点击“启用手势”后开启，MediaPipe 本地推理，不上传、不录制、不保存画面。关闭手势或离开页面即释放摄像头与识别资源。</p>
-              <p data-i18n="field_help37"><b>语音隐私</b> 麦克风仅在你主动启用语音后开启，不保存录音或语音历史。优先使用设备端中文识别；浏览器没有本地语音包时会先征得你的单独同意，才会调用浏览器在线识别服务。</p>
-            </div>
-          </details>
-        </div>
       </section>
 
-      <aside class="pl-side" aria-label="天气与手势反馈">
-        <section class="pl-weather-panel" aria-label="实时天气">
-          <div class="pl-weather-top">
-            <span id="wx-city" class="pl-weather-city">—</span>
-            <span id="wx-time" class="pl-weather-time">—</span>
-          </div>
-          <div class="pl-weather-hero">
-            <span id="wx-temp" class="pl-weather-temp">—</span>
-            <span id="wx-name" class="pl-weather-name">—</span>
-          </div>
-          <dl class="pl-weather-detail">
-            <div><dt data-i18n="field_humidity">湿度</dt><dd id="wx-hum">—</dd></div>
-            <div><dt data-i18n="field_wind">风速</dt><dd id="wx-wind">—</dd></div>
-          </dl>
-          <p class="pl-source"><span id="wx-source">SYNC · Open-Meteo</span></p>
-        </section>
-
+      <aside class="pl-side" aria-label="手势反馈">
         <section id="gesture-preview" class="pl-gesture-preview" data-view="particles" hidden aria-label="GESTURE FIELD 动作捕捉窗口">
           <header class="pl-gf-head">
             <span class="pl-gf-title">GESTURE FIELD</span>
@@ -172,129 +104,144 @@
       <span class="pl-cover-enter-arrow" aria-hidden="true">→</span>
     </button>
 
-    <aside id="pl-hud" class="pl-hud" aria-label="遥测与设置面板" hidden>
+    <aside id="pl-hud" class="pl-hud" aria-label="核心遥测" hidden>
       <div class="pl-hud-head">
-        <span data-i18n="field_hud">HUD / 遥测与设置</span>
+        <span>LIVE TELEMETRY / 核心遥测</span>
         <button id="hud-close" class="pl-ghost" type="button" data-i18n="field_close">关闭</button>
       </div>
       <div class="pl-hud-scroll">
-        <div class="pl-panel-head">
-          <span>LIVE TELEMETRY</span>
-          <span class="pl-signal" aria-hidden="true"></span>
-        </div>
-        <div class="pl-metrics">
-          <div><span>FPS</span><b id="fps">—</b><i>measured</i></div>
-          <div><span>FRAME</span><b id="frame">—</b><i>ms</i></div>
-          <div class="pl-metric-wide"><span>PARTICLES</span><b id="particles">—</b><i>active / built</i></div>
-          <div><span>DPR</span><b id="dpr">—</b><i>device</i></div>
-        </div>
-        <div class="pl-state-row">
-          <span class="pl-state" id="state">FLOW · 自然流动</span>
-          <span class="pl-morph" id="morph">STABLE</span>
-        </div>
-        <div class="pl-panel-foot">
-          <span id="gov">AUTO</span>
-          <span id="res">—</span>
-          <span><b id="fps-mini">—</b> FPS</span>
-        </div>
-        <div class="pl-panel-foot pl-panel-foot-dim">
-          <span id="three-version">THREE 0.160.1 · MIT</span>
-          <span id="tier-note">TIER · 80K · 标准</span>
-        </div>
-        <div id="gesture-diag" class="pl-gdiag" data-active="false" aria-label="手势识别状态">
-          <div class="pl-gdiag-head">
-            <span>GESTURE / 手势诊断</span>
-            <span id="gesture-diag-state">OFF</span>
-          </div>
-          <div class="pl-gdiag-grid">
-            <div><i>识别频率</i><b id="gesture-diag-hz">— Hz</b></div>
-            <div><i>推理耗时</i><b id="gesture-diag-infer">— ms</b></div>
-            <div><i>检测手数</i><b id="gesture-diag-hands">0</b></div>
-            <div><i>手势状态</i><b id="gesture-diag-pose">未启用</b></div>
-          </div>
-        </div>
-
-        <div class="pl-deck-block">
-          <span class="pl-label">MODEL</span>
-          <div class="pl-seg pl-mode-seg" role="group" aria-label="MODEL / 粒子模型">
-            <button type="button" data-lab-model="mobius" aria-pressed="false" data-needs-engine disabled title="MÖBIUS FIELD">MÖBIUS</button>
-            <button type="button" data-lab-model="urban" aria-pressed="false" data-needs-engine disabled title="URBAN FIELD / CHANGSHA">URBAN</button>
-            <button type="button" data-lab-model="terrain" class="is-active" aria-pressed="true" data-needs-engine disabled title="TERRAIN RELIEF">TERRAIN</button>
-            <button type="button" data-lab-model="helix" aria-pressed="false" data-needs-engine disabled title="HELIX CURTAIN">HELIX</button>
-            <button type="button" data-lab-model="liquid" aria-pressed="false" data-needs-engine disabled title="LIQUID FIELD">LIQUID</button>
-            <button type="button" data-lab-model="legacy" aria-pressed="false" data-needs-engine disabled title="V4.9 ORIGINAL FORM">V4.9</button>
-          </div>
-        </div>
-
-        <div id="urban-panel" class="pl-urban-panel" hidden>
-          <div class="pl-urban-head"><span>URBAN EDIT / 城市编辑</span><span class="pl-urban-dot">CITY STATE</span></div>
-          <div class="pl-urban-state">
-            <span class="pl-label">OP / 操作状态</span>
-            <strong id="urban-op">待编辑 · 城市结构稳定</strong>
-          </div>
-          <label class="pl-urban-control" for="urban-height">
-            <span class="pl-urban-label">HEIGHT / 建筑高度 <b id="urban-height-value">1.00×</b></span>
-            <input id="urban-height" class="pl-urban-range" type="range" min="0.60" max="1.68" step="0.01" value="1" data-needs-engine disabled>
-          </label>
-          <label class="pl-urban-control" for="urban-range">
-            <span class="pl-urban-label">SPAN / 城市范围 <b id="urban-range-value">50%</b></span>
-            <input id="urban-range" class="pl-urban-range" type="range" min="0" max="1" step="0.001" value="0.5" data-needs-engine disabled>
-          </label>
-          <p id="urban-span" class="pl-urban-span">SPAN 1.00 · DENSITY 100%</p>
-          <div class="pl-urban-actions">
-            <button id="urban-gather" class="pl-ghost pl-urban-btn" type="button" data-needs-engine disabled>握拳替代 · 重组</button>
-            <button id="urban-reset" class="pl-ghost pl-urban-btn pl-urban-reset" type="button" data-needs-engine disabled>恢复默认形态</button>
-          </div>
-          <p class="pl-panel-note">手势编辑独立于地形旋转；停止手势后保留结果。按住下方“长按解构”为张掌替代，松开即重组。建筑锚定两岸，湘江、橘子洲与桥梁骨架保持受保护。</p>
-        </div>
-
-        <div class="pl-deck-block">
-          <span class="pl-label">WEATHER FRONT</span>
-          <div class="pl-seg pl-weather-seg" role="group" aria-label="天气预览">
-            <button type="button" data-weather="clear" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_clear">晴</button>
-            <button type="button" data-weather="clouds" class="is-active" data-needs-engine aria-pressed="true" disabled data-i18n="field_opt_clouds">阴</button>
-            <button type="button" data-weather="rain" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_rain">雨</button>
-            <button type="button" data-weather="snow" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_snow">雪</button>
-            <button type="button" data-weather="storm" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_storm">大风</button>
-            <button type="button" data-weather="fog" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_fog">雾</button>
-            <button type="button" data-weather="live" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_live">实时</button>
-          </div>
-        </div>
-
-        <div class="pl-deck-block">
-          <span class="pl-label">PARTICLE TIER</span>
-          <div class="pl-seg pl-seg-count" role="group" aria-label="粒子数量">
-            <button type="button" data-count="30000" data-needs-engine aria-pressed="false" disabled>30K <span data-i18n="field_mobile">移动</span></button>
-            <button type="button" data-count="80000" class="is-active" data-needs-engine aria-pressed="true" disabled>80K <span data-i18n="field_standard">标准</span></button>
-            <button type="button" data-count="150000" data-needs-engine aria-pressed="false" disabled>150K <span data-i18n="field_high">高画质</span></button>
-          </div>
-        </div>
-
-        <button id="hold-btn" class="pl-hold" type="button" data-needs-engine disabled>
-          <span class="pl-hold-main" data-i18n="field_hold">长按解构</span>
-          <span class="pl-hold-sub">HOLD / RELEASE</span>
-        </button>
-
-        <p id="terrain-note" class="pl-panel-note">原创抽象地形 · 非测绘数据 · 非标准地图 · 城市仅改变艺术化地形参数 · 低档位向等高线倾斜</p>
-        <p id="field-mix" class="pl-panel-note">FIELD MIX · 85% CONTOUR · 10% BODY · 5% FLOW</p>
-        <p class="pl-panel-note" data-i18n="field_fps">FPS 与画质为设备实测/自适应值，不宣称固定帧率达标。</p>
+        <dl class="pl-core-telemetry">
+          <div><dt>FPS</dt><dd id="fps">—</dd></div>
+          <div><dt>PARTICLES / 粒子数</dt><dd id="particles">—</dd></div>
+          <div><dt>GESTURE / 手势</dt><dd id="hud-gesture">摄像头关闭</dd></div>
+          <div><dt>MODE / 当前模式</dt><dd id="hud-mode">EARTH / 地球</dd></div>
+        </dl>
       </div>
     </aside>
 
-    <footer class="pl-deck pl-forecast-deck">
-      <div class="pl-forecast-row">
-        <span class="pl-label">7-DAY FORECAST <em id="forecast-place">长沙</em></span>
-        <div id="forecast-days" class="pl-forecast-days" role="group" aria-label="七日预报">
-          <span class="pl-forecast-empty" data-i18n="field_forecast">等待实时数据…</span>
+    <section id="mode-dock" class="pl-mode-dock" aria-label="当前模式控制">
+      <div id="weather-rail" class="pl-weather-rail" aria-label="实时天气与天气模拟">
+        <div class="pl-weather-summary">
+          <span id="wx-city" class="pl-weather-city">—</span>
+          <b id="wx-temp" class="pl-weather-temp">—</b>
+          <span id="wx-name" class="pl-weather-name">—</span>
+          <span class="pl-weather-meta"><span data-i18n="field_humidity">湿度</span> <strong id="wx-hum">—</strong> · <span data-i18n="field_wind">风速</span> <strong id="wx-wind">—</strong> · <span id="wx-time">—</span></span>
+          <span id="wx-source" class="pl-weather-source">SYNC · Open-Meteo</span>
+        </div>
+        <div class="pl-seg pl-weather-seg" role="group" aria-label="天气模拟">
+          <button type="button" data-weather="clear" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_clear">晴</button>
+          <button type="button" data-weather="clouds" class="is-active" data-needs-engine aria-pressed="true" disabled data-i18n="field_opt_clouds">阴</button>
+          <button type="button" data-weather="rain" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_rain">雨</button>
+          <button type="button" data-weather="snow" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_snow">雪</button>
+          <button type="button" data-weather="storm" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_storm">大风</button>
+          <button type="button" data-weather="fog" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_fog">雾</button>
+          <button type="button" data-weather="live" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_live">实时</button>
         </div>
       </div>
-    </footer>
+
+      <div id="christmas-panel" class="pl-xmas-panel" hidden>
+        <div class="pl-xmas-head"><span>CHRISTMAS FIELD / 圣诞树系列</span><span id="christmas-state">SPIRAL</span></div>
+        <div id="christmas-modes" class="pl-xmas-modes" role="group" aria-label="圣诞树形态">
+          <button type="button" data-tree-mode="0" data-needs-engine aria-pressed="true" disabled><b>1</b> 经典螺旋</button>
+          <button type="button" data-tree-mode="1" data-needs-engine aria-pressed="false" disabled><b>2</b> 松针雪松</button>
+          <button type="button" data-tree-mode="2" data-needs-engine aria-pressed="false" disabled><b>3</b> 彩灯脉冲</button>
+          <button type="button" data-tree-mode="3" data-needs-engine aria-pressed="false" disabled><b>4</b> 星顶礼物</button>
+          <button type="button" data-tree-mode="4" data-needs-engine aria-pressed="false" disabled><b>5</b> 极光雪夜</button>
+        </div>
+        <div class="pl-xmas-actions">
+          <button id="christmas-auto" class="pl-ghost pl-xmas-btn" type="button" data-needs-engine aria-pressed="true" disabled>自动巡游 · ON</button>
+          <button id="christmas-burst" class="pl-ghost pl-xmas-btn" type="button" data-needs-engine disabled>星雪爆发</button>
+        </div>
+        <p id="christmas-hud" class="pl-xmas-readout" role="status" aria-live="polite">模式 1/5 · 待机</p>
+        <p class="pl-xmas-help">手势左右滑动切换树形，握拳爆发 · 键盘 1–5 切换树形，A 开关自动巡游 · 拖拽旋转，滚轮缩放，轻点爆发星雪。</p>
+      </div>
+
+      <div id="urban-panel" class="pl-urban-panel" hidden>
+        <div class="pl-urban-head"><span>URBAN EDIT / 城市编辑</span><span class="pl-urban-dot">CITY STATE</span></div>
+        <div class="pl-urban-state">
+          <span class="pl-label">OP / 操作状态</span>
+          <strong id="urban-op">待编辑 · 城市结构稳定</strong>
+        </div>
+        <label class="pl-urban-control" for="urban-height">
+          <span class="pl-urban-label">HEIGHT / 建筑高度 <b id="urban-height-value">1.00×</b></span>
+          <input id="urban-height" class="pl-urban-range" type="range" min="0.60" max="1.68" step="0.01" value="1" data-needs-engine disabled>
+        </label>
+        <label class="pl-urban-control" for="urban-range">
+          <span class="pl-urban-label">SPAN / 城市范围 <b id="urban-range-value">50%</b></span>
+          <input id="urban-range" class="pl-urban-range" type="range" min="0" max="1" step="0.001" value="0.5" data-needs-engine disabled>
+        </label>
+        <p id="urban-span" class="pl-urban-span">SPAN 1.00 · DENSITY 100%</p>
+        <div class="pl-urban-actions">
+          <button id="urban-gather" class="pl-ghost pl-urban-btn" type="button" data-needs-engine disabled>握拳替代 · 重组</button>
+          <button id="urban-reset" class="pl-ghost pl-urban-btn pl-urban-reset" type="button" data-needs-engine disabled>恢复默认形态</button>
+        </div>
+      </div>
+
+      <div id="pl-gesture" class="pl-gesture" data-state="idle">
+        <div class="pl-gesture-head">
+          <button id="gesture-btn" class="pl-ghost pl-gesture-btn" type="button" data-needs-engine aria-pressed="false" disabled>启用手势</button>
+          <button id="voice-btn" class="pl-voice-btn" type="button" aria-pressed="false" disabled>启用语音</button>
+          <button id="gesture-explode" class="pl-gesture-mini" type="button" aria-pressed="false" hidden>EXPLODE · 解构模式</button>
+          <button id="gesture-preview-toggle" class="pl-gesture-mini" type="button" aria-pressed="true" hidden>视图 · 粒子</button>
+        </div>
+        <span id="gesture-status" class="pl-gesture-status" role="status" aria-live="polite">摄像头关闭 · 仅本地识别，不上传不录制</span>
+        <span id="voice-status" class="pl-gesture-status pl-voice-status" role="status" aria-live="polite">麦克风关闭 · 语音默认不启用，主动开启后仅识别单句</span>
+        <div id="voice-consent" class="pl-voice-consent" role="dialog" aria-modal="false" aria-labelledby="voice-consent-title" hidden>
+          <p id="voice-consent-title" class="pl-voice-consent-title"></p>
+          <p id="voice-consent-text" class="pl-voice-consent-text"></p>
+          <div class="pl-voice-consent-actions">
+            <button id="voice-consent-ok" class="pl-ghost pl-gesture-btn" type="button">允许在线识别</button>
+            <button id="voice-consent-cancel" class="pl-gesture-mini" type="button" data-i18n="field_cancel">取消</button>
+          </div>
+        </div>
+        <details class="pl-help">
+          <summary data-i18n="field_help">操作说明</summary>
+          <div class="pl-help-body">
+            <p data-i18n="field_help33"><b>手势</b> 张开手掌解构 · 握拳重聚 · 单手移动旋转 · 双手小幅拉开 / 合拢为放大 / 缩小 · 大幅拉开并保持在地球与地形之间切换 · 大幅合拢并保持返回上一级 · 手离开画面即回稳。</p>
+            <p data-i18n="field_help_vsign"><b>V 形模型切换</b> 单手比出 V 形并保持约 0.4 秒，看到“V 形 · 可滑动”后向左或向上滑＝下一主模式，向右或向下滑＝上一主模式。流体组内用左侧子形态切换器选择 HELIX / LIQUID / V4.9 / MÖBIUS，再次点击 FLUID 也可循环。</p>
+            <p data-i18n="field_help34"><b>鼠标与键盘</b> 移动扰动 · 拖动旋转 · 长按解构；空格长按解构，1–6 切换天气模拟，L 实时天气，M 轮换四个主模式，U 直达城市，D 开关遥测；E 地球 / T 地形用于 EARTH 组内的场景切换。</p>
+            <p><b>URBAN / 城市</b> 单手上抬增高、下压降低；双手展开扩张、合拢收缩并增密；张开手掌解构为流动粒子，握拳恢复并保留当前编辑。底部城市编辑器滑块可替代手势，并可恢复默认形态。</p>
+            <p data-i18n="field_help_mobius"><b>MÖBIUS</b> 位于 FLUID 组内：持续半扭转的闭合粒子带，宽面翻入窄脊再向景深回卷；风影响流速，湿度影响聚合层次。</p>
+            <p data-i18n="field_help35"><b>语音</b> 启用后说“返回地球 / 查看地形 / 放大 / 缩小 / 向左旋转 / 向右旋转 / 解构粒子 / 重聚粒子 / 切换城市 / 查看天气 / 重播动画 / 停止语音”。每次主动启用只识别一句，不后台监听。分解视图可在底部文字栏或语音说“分解模型 / 分解百分之六十 / 重组模型 / 独显屋面 / 展示建筑结构 / 取消独显”，确认后执行。</p>
+            <p data-i18n="field_help36"><b>隐私</b> 摄像头仅在你点击“启用手势”后开启，MediaPipe 本地推理，不上传、不录制、不保存画面。关闭手势或离开页面即释放摄像头与识别资源。</p>
+            <p data-i18n="field_help37"><b>语音隐私</b> 麦克风仅在你主动启用语音后开启，不保存录音或语音历史。优先使用设备端中文识别；浏览器没有本地语音包时会先征得单独同意，才调用浏览器在线识别服务。</p>
+          </div>
+        </details>
+      </div>
+
+      <details id="field-more" class="pl-more">
+        <summary>MORE / 预报 · 画质 · 长按解构</summary>
+        <div class="pl-more-body">
+          <div class="pl-forecast-deck">
+            <div class="pl-forecast-row">
+              <span class="pl-label">7-DAY FORECAST <em id="forecast-place">长沙</em></span>
+              <div id="forecast-days" class="pl-forecast-days" role="group" aria-label="七日预报">
+                <span class="pl-forecast-empty" data-i18n="field_forecast">等待实时数据…</span>
+              </div>
+            </div>
+          </div>
+          <div class="pl-deck-block">
+            <span class="pl-label">PARTICLE TIER</span>
+            <div class="pl-seg pl-seg-count" role="group" aria-label="粒子数量">
+              <button type="button" data-count="30000" data-needs-engine aria-pressed="false" disabled>30K <span data-i18n="field_mobile">移动</span></button>
+              <button type="button" data-count="80000" class="is-active" data-needs-engine aria-pressed="true" disabled>80K <span data-i18n="field_standard">标准</span></button>
+              <button type="button" data-count="150000" data-needs-engine aria-pressed="false" disabled>150K <span data-i18n="field_high">高画质</span></button>
+            </div>
+          </div>
+          <button id="hold-btn" class="pl-hold" type="button" data-needs-engine disabled>
+            <span class="pl-hold-main" data-i18n="field_hold">长按解构</span>
+            <span class="pl-hold-sub">HOLD / RELEASE</span>
+          </button>
+          <p id="terrain-note" class="pl-panel-note">原创抽象地形 · 非测绘数据 · 非标准地图 · 城市仅改变艺术化地形参数 · 低档位向等高线倾斜</p>
+          <p id="field-mix" class="pl-panel-note">FIELD MIX · 85% CONTOUR · 10% BODY · 5% FLOW</p>
+        </div>
+      </details>
+    </section>
 
     <div id="pl-loader" class="pl-loader" role="status" aria-live="polite">
       <div class="pl-loader-mark">HJ<span>.</span>FORM</div>
       <div class="pl-loader-line" aria-hidden="true"><i></i></div>
-      <p>SAMPLING TIMBER PAVILION</p>
-
+      <p>BUILDING CONTOUR FIELD</p>
     </div>
 
     <div id="pl-fallback" class="pl-fallback" hidden>
@@ -303,7 +250,6 @@
         <p class="pl-eyebrow">FIELD OFFLINE</p>
         <h2 data-i18n="field_error">无法建立粒子场</h2>
         <p id="fallback-msg">当前设备无法建立 WebGL2 粒子场。</p>
-
         <a class="pl-fallback-link" href="index.html?home=1" data-i18n="field_return">返回首页</a>
       </div>
     </div>
@@ -318,6 +264,6 @@
   <script src="scripts/skin.js?v=602"></script>
   <script src="scripts/weather-location.js?v=8301"></script>
   <script src="scripts/city-picker.js?v=526"></script>
-<script type="module" src="scripts/particle-lab/page.js?v=8700"></script>
+  <script type="module" src="scripts/particle-lab/page.js?v=8807"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8600';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8807';
 import { EarthIntro } from './earth-transition.js?v=8500';
 import {
   GestureFeedback,
@@ -26,9 +26,12 @@ import {
   DEFAULT_MODEL_ID,
   modelFor,
   modelIdForMode,
-  nextModelId,
+  modelGroup,
+  modelsInGroup,
+  nextTopModelId,
+  nextGroupModelId,
   resolveModelId
-} from './model-registry.js?v=8500';
+} from './model-registry.js?v=8807';
 import { parseSpatialVoiceCommand } from './voice-commands.js?v=1200';
 
 const $ = (id) => document.getElementById(id);
@@ -59,7 +62,10 @@ const MODE_TEXT = {
   EXPAND: 'EXPAND · 范围扩张',
   CONTRACT: 'CONTRACT · 收缩密织',
   DECOMPOSE: 'DECOMPOSE · 构件分解',
-  RECOMPOSE: 'RECOMPOSE · 恢复装配'
+  RECOMPOSE: 'RECOMPOSE · 恢复装配',
+  BURST: 'BURST · 星雪爆发',
+  REPEL: 'REPEL · 排斥粒子',
+  ATTRACT: 'ATTRACT · 吸引粒子'
 };
 
 const MODE_COPY = {
@@ -103,6 +109,15 @@ const MODE_COPY = {
     title: ['ATMOSPHERIC', 'FIELD'],
     lede: '三股时变流体被拆成数万枚光点，再沿同一采样域连续变形。晴日舒展，阴云聚合，雨下沉分流，风与雾改变空间结构，雪悬浮成晶体。',
     note: '形态模式'
+  },
+  christmas: {
+    docTitle: 'CHRISTMAS TREE FIELD · HJ.FORM V8.4.1',
+    eyebrow: ['CHRISTMAS TREE FIELD', '5 TREE MODES · 1 PARTICLE SYSTEM', 'HJ.FORM · NOËL'],
+    title: ['CHRISTMAS', 'FIELD'],
+    lede: '五棵由同一粒子场重组的圣诞树：螺旋光带、松针霜雪、彩灯脉冲、星顶礼物与极光雪夜。轻点爆发星星与雪花，指针吸引、长按排斥；节日色只作低饱和点缀，荧光绿仍是主色。',
+    ledeEn: 'Five Christmas trees rebuilt from one particle field: spiral garlands, frosted cedar, pulsing lights, a star with gifts and an aurora night. Tap to scatter stars and snow, move to attract, hold to repel. Festival hues stay muted; lime remains the lead.',
+    note: '手势：左右滑动切换树形，握拳爆发星星与雪花 · 键盘 1–5 切换，A 开关自动巡游 · 所有交互只改变粒子显示',
+    noteEn: 'Gesture: swipe left/right to change tree, fist to burst stars and snow · Keys 1–5 select, A toggles auto tour · Display only, geometry is untouched'
   }
 };
 
@@ -159,7 +174,7 @@ const COVER = query.get('cover') === '1' || TOP_COVER;
 const INITIAL_MODEL_ID = initialModel();
 const INITIAL_MODEL = modelFor(INITIAL_MODEL_ID) || modelFor(DEFAULT_MODEL_ID);
 const app = {
-  form: INITIAL_MODEL.form || (['liquid','legacy'].includes(query.get('form')) ? query.get('form') : 'helix'),
+  form: INITIAL_MODEL.form || 'helix',
   model: INITIAL_MODEL.id,
   engine: null,
   active: 'live',
@@ -187,6 +202,12 @@ const app = {
   gestureView: 'particles',
   gestureZoomDirection: '',
   gestureExplode: false,
+  xmasBurstAt: 0,
+  xmasFistLatch: false,
+  xmasBlessingTimer: 0,
+  xmasBoardOpen: false,
+  xmasMessages: null,
+  xmasImmersive: false,
   scene: COVER ? 'EARTH' : 'TERRAIN',
   cover: COVER,
   dayMode: false,
@@ -204,6 +225,7 @@ const app = {
   voicePausedGesture: false,
   spatialInfo: null,
   spatialPending: null,
+  urbanPanelOpen: false,
   intro: null,
   introPlaying: false,
   lastFps: 0,
@@ -265,9 +287,11 @@ function onCityChange(event) {
 
 function applyModeCopy(mode) {
   const copy = mode === 'pavilion' && PAVILION_VARIANT === 'timber' ? TIMBER_COPY : (MODE_COPY[mode] || MODE_COPY.terrain);
+  if (mode !== 'urban') app.urbanPanelOpen = false;
   app.model = mode === 'atmosphere'
     ? modelIdForMode('atmosphere', app.form)
     : modelIdForMode(mode, app.form);
+  const group = modelGroup(app.model);
   document.title = copy.docTitle;
   setText('eyebrow-a', copy.eyebrow[0]);
   setText('eyebrow-b', copy.eyebrow[1]);
@@ -277,39 +301,384 @@ function applyModeCopy(mode) {
   setText('lede', english()
     ? (copy.ledeEn || (mode === 'atmosphere' ? 'Weather shapes three flowing particle streams.' : copy.lede))
     : copy.lede);
-  if (mode === 'atmosphere') renderForms();
+  renderForms();
   setText('terrain-note', english()
     ? (copy.noteEn || (mode === 'terrain' ? 'Procedural terrain · No survey data' : 'Atmospheric field'))
     : copy.note);
   document.documentElement.setAttribute('data-lab-mode', mode);
   document.documentElement.setAttribute('data-lab-model', app.model);
+  document.documentElement.setAttribute('data-lab-group', group.id);
+  setText('hud-mode', (english() ? group.label : group.name) + ' / ' + app.model.toUpperCase());
   renderSceneUi();
   renderUrbanHud();
+  renderChristmasHud();
+  setDockOpen(mode === 'christmas');
+  if (mode !== 'christmas' && (app.xmasImmersive || document.documentElement.hasAttribute('data-xmas-immersive'))) {
+    setXmasImmersive(false);
+  }
 }
 
 function renderForms() {
-  for (const b of document.querySelectorAll('[data-form]')) {
-    b.setAttribute('aria-pressed', String(b.dataset.form === app.form));
+  const group = modelGroup(app.model);
+  for (const b of document.querySelectorAll('button[data-mode-group]')) {
+    const on = b.dataset.modeGroup === group.id;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
-  if (app.form !== 'legacy') {
+  for (const b of document.querySelectorAll('button[data-submodel]')) {
+    const on = resolveModelId(b.dataset.submodel) === app.model;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  for (const el of document.querySelectorAll('[data-subgroup]')) {
+    el.hidden = el.dataset.subgroup !== group.id;
+  }
+  if (group.id === 'fluid' && app.form !== 'legacy') {
     setText('lede', english() ? 'Weather bends a spiral ribbon into a liquid shell. Hold to scatter, release to gather.'
       : '气象驱动螺旋流体与液态曲面。长按解构，松开聚合。');
   }
 }
 
 function setModeButtons() {
-  const buttons = document.querySelectorAll('button[data-lab-model]');
-  for (let i = 0; i < buttons.length; i += 1) {
-    const on = buttons[i].getAttribute('data-lab-model') === app.model;
-    buttons[i].classList.toggle('is-active', on);
-    buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  renderForms();
+}
+
+function renderChristmasHud() {
+  ensureChristmasSocialUi();
+  const panel = $('christmas-panel');
+  const isChristmas = app.mode === 'christmas';
+  if (panel) panel.hidden = !isChristmas;
+  if (!isChristmas) {
+    renderChristmasFallbackBadge();
+    closeChristmasBoard(false);
+    dismissChristmasBlessing();
+    return null;
+  }
+  const engine = app.engine;
+  const snap = engine && typeof engine.christmasSnapshot === 'function' ? engine.christmasSnapshot() : null;
+  const treeButtons = document.querySelectorAll('[data-tree-mode]');
+  for (let i = 0; i < treeButtons.length; i += 1) {
+    const btn = treeButtons[i];
+    const on = !!snap && Number(btn.getAttribute('data-tree-mode')) === snap.treeMode;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.disabled = !snap || app.switching;
+  }
+  const autoBtn = $('christmas-auto');
+  if (autoBtn) {
+    const on = !!snap && snap.auto && !snap.reduced;
+    autoBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    autoBtn.textContent = snap && snap.reduced ? '自动巡游 · 低动态关闭' : ('自动巡游 · ' + (on ? 'ON' : 'OFF'));
+    autoBtn.disabled = !snap || app.switching || snap.reduced;
+  }
+  const burstBtn = $('christmas-burst');
+  if (burstBtn) burstBtn.disabled = !snap || app.switching;
+  const introBtn = $('christmas-intro');
+  if (introBtn) introBtn.disabled = !snap || app.switching;
+  const immersiveBtn = $('christmas-immersive');
+  if (immersiveBtn) {
+    immersiveBtn.disabled = !snap || app.switching;
+    immersiveBtn.setAttribute('aria-pressed', app.xmasImmersive ? 'true' : 'false');
+    immersiveBtn.textContent = app.xmasImmersive ? '沉浸观赏 · ON' : '沉浸观赏';
+  }
+  const boardToggle = $('christmas-board-toggle');
+  if (boardToggle) {
+    boardToggle.disabled = !snap || app.switching;
+    boardToggle.setAttribute('aria-expanded', app.xmasBoardOpen ? 'true' : 'false');
+  }
+  renderChristmasFallbackBadge();
+  if (!snap) return null;
+  setText('christmas-state', (snap.labelEn || 'TREE') + ' · ' + (snap.treeMode + 1) + '/5');
+  const mode = engine._mode || 'FLOW';
+  const interaction = mode === 'BURST' ? '星雪爆发'
+    : mode === 'REPEL' ? '长按 · 排斥粒子'
+      : (mode === 'DISTURB' || mode === 'ATTRACT') ? '指针 · 吸引粒子'
+        : mode === 'ORBIT' ? '拖拽 · 旋转观察' : '待机 · 内部流动';
+  setText('christmas-hud', '模式 ' + (snap.treeMode + 1) + '/5 · ' + snap.label + ' · ' + interaction);
+  return snap;
+}
+
+function onChristmasTreeMode() {
+  renderChristmasHud();
+}
+
+function renderChristmasFallbackBadge(info) {
+  const badge = $('christmas-fallback-badge');
+  if (!badge) return;
+  const engine = app.engine;
+  const fallback = !!(info && info.reason) || !!(engine && engine._christmasFallback);
+  if (!fallback || app.mode !== 'christmas') {
+    badge.hidden = true;
+    badge.textContent = '';
+    return;
+  }
+  const raw = String((info && info.reason) || (engine && engine._shaderError) || '高级圣诞着色器不可用');
+  const reason = raw.replace(/^CHRISTMAS_/, '').replace(/_/g, ' ').slice(0, 96);
+  badge.textContent = '基础粒子树回退 · ' + reason;
+  badge.hidden = false;
+}
+
+const CHRISTMAS_WISH_SEED = [
+  { nick: '林鹿', text: '愿每一颗迟到的星，都刚好落在你回家的路上。' },
+  { nick: 'NOVA', text: '把今年的忙碌挂在树上，亮一亮就好。' },
+  { nick: '小满', text: '冬夜很长，愿灯一直亮，愿你想见的人就在身旁。' },
+  { nick: 'MOSS', text: 'Merry Christmas. May your code compile on the first try.' }
+];
+const CHRISTMAS_GREETINGS = [
+  '灯已经亮了，愿你的愿望正在赶来。',
+  '礼物盒打开的一刻，把好运也一并送给你。',
+  '冬夜有雪，树顶有星，新的一年有盼头。',
+  '愿所有微小的光，都在今天找到你。'
+];
+
+function xmasNode(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+/* One DOM source for both index.html and particle-lab.html. Message bodies are
+   written with textContent only; nothing from the local preview is parsed as HTML. */
+function ensureChristmasSocialUi() {
+  const actions = $('christmas-panel')?.querySelector('.pl-xmas-actions');
+  if (actions && !$('christmas-intro')) {
+    const intro = xmasNode('button', 'pl-ghost pl-xmas-btn', '点亮圣诞树');
+    intro.id = 'christmas-intro';
+    intro.type = 'button';
+    intro.title = '从头重播点亮开场（I）';
+    intro.setAttribute('data-needs-engine', '');
+    intro.disabled = !app.engine;
+    actions.insertBefore(intro, actions.firstChild);
+  }
+  if (actions && !$('christmas-board-toggle')) {
+    const toggle = xmasNode('button', 'pl-ghost pl-xmas-btn', '留言板');
+    toggle.id = 'christmas-board-toggle';
+    toggle.type = 'button';
+    toggle.setAttribute('aria-controls', 'christmas-board');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('data-needs-engine', '');
+    toggle.disabled = !app.engine;
+    actions.appendChild(toggle);
+  }
+  if (!$('christmas-board')) {
+    const board = xmasNode('section', 'pl-xmas-board');
+    board.id = 'christmas-board';
+    board.hidden = true;
+    board.setAttribute('role', 'dialog');
+    board.setAttribute('aria-labelledby', 'christmas-board-title');
+    const head = xmasNode('div', 'pl-xmas-board-head');
+    const titles = xmasNode('div', 'pl-xmas-board-titles');
+    titles.appendChild(xmasNode('span', 'pl-xmas-board-kicker', 'WISHES / 许愿墙'));
+    const title = xmasNode('h2', 'pl-xmas-board-title', '挂一个愿望在树上');
+    title.id = 'christmas-board-title';
+    titles.appendChild(title);
+    const close = xmasNode('button', 'pl-xmas-icon-btn', '×');
+    close.id = 'christmas-board-close';
+    close.type = 'button';
+    close.setAttribute('aria-label', '关闭留言板');
+    head.append(titles, close);
+    board.appendChild(head);
+    board.appendChild(xmasNode('p', 'pl-xmas-board-note', '本地预览留言 · 不会上传；后续再接入留言板后端。'));
+    const form = xmasNode('form', 'pl-xmas-wish-form');
+    form.id = 'christmas-wish-form';
+    form.setAttribute('novalidate', '');
+    const nickLabel = xmasNode('label', 'pl-xmas-field');
+    nickLabel.appendChild(xmasNode('span', null, '昵称 · 20 字内'));
+    const nick = xmasNode('input', 'pl-xmas-input');
+    nick.id = 'christmas-wish-nick';
+    nick.name = 'nick';
+    nick.type = 'text';
+    nick.maxLength = 20;
+    nick.autocomplete = 'off';
+    nick.placeholder = '怎么称呼你';
+    nickLabel.appendChild(nick);
+    const textLabel = xmasNode('label', 'pl-xmas-field');
+    textLabel.appendChild(xmasNode('span', null, '留言 · 140 字内'));
+    const text = xmasNode('textarea', 'pl-xmas-input pl-xmas-textarea');
+    text.id = 'christmas-wish-text';
+    text.name = 'text';
+    text.rows = 3;
+    text.maxLength = 140;
+    text.placeholder = '写下一句祝福或愿望…';
+    textLabel.appendChild(text);
+    const foot = xmasNode('div', 'pl-xmas-wish-foot');
+    const count = xmasNode('span', 'pl-xmas-wish-count', '');
+    count.id = 'christmas-wish-count';
+    count.setAttribute('role', 'status');
+    const submit = xmasNode('button', 'pl-xmas-submit', '挂上圣诞树');
+    submit.type = 'submit';
+    foot.append(count, submit);
+    form.append(nickLabel, textLabel, foot);
+    board.appendChild(form);
+    const list = xmasNode('ul', 'pl-xmas-wish-list');
+    list.id = 'christmas-wish-list';
+    board.appendChild(list);
+    document.body.appendChild(board);
+  }
+  if (!$('christmas-blessing')) {
+    const blessing = xmasNode('aside', 'pl-xmas-blessing');
+    blessing.id = 'christmas-blessing';
+    blessing.hidden = true;
+    blessing.setAttribute('role', 'status');
+    blessing.setAttribute('aria-live', 'polite');
+    blessing.appendChild(xmasNode('span', 'pl-xmas-blessing-kicker', 'MERRY CHRISTMAS'));
+    const msg = xmasNode('strong', 'pl-xmas-blessing-text', '');
+    msg.id = 'christmas-blessing-text';
+    blessing.appendChild(msg);
+    blessing.appendChild(xmasNode('span', 'pl-xmas-blessing-note', '礼物盒已打开 · 祝福已送达'));
+    const close = xmasNode('button', 'pl-xmas-icon-btn pl-xmas-blessing-close', '×');
+    close.id = 'christmas-blessing-close';
+    close.type = 'button';
+    close.setAttribute('aria-label', '关闭祝福卡片');
+    blessing.appendChild(close);
+    document.body.appendChild(blessing);
+  }
+}
+
+function christmasMessages() {
+  if (Array.isArray(app.xmasMessages)) return app.xmasMessages;
+  let saved = null;
+  try { saved = JSON.parse(window.localStorage.getItem('hj-xmas-wishes-v1') || 'null'); } catch (err) { saved = null; }
+  if (Array.isArray(saved)) {
+    const clean = saved.filter((item) => item && typeof item.nick === 'string' && typeof item.text === 'string')
+      .slice(0, 12)
+      .map((item) => ({ nick: Array.from(item.nick).slice(0, 20).join(''), text: Array.from(item.text).slice(0, 140).join('') }))
+      .filter((item) => item.nick.trim() && item.text.trim());
+    if (clean.length >= 3) app.xmasMessages = clean;
+  }
+  if (!Array.isArray(app.xmasMessages)) app.xmasMessages = CHRISTMAS_WISH_SEED.map((item) => ({ nick: item.nick, text: item.text }));
+  return app.xmasMessages;
+}
+
+function renderChristmasMessages(message) {
+  const list = $('christmas-wish-list');
+  const count = $('christmas-wish-count');
+  if (!list) return;
+  const wishes = christmasMessages();
+  list.replaceChildren();
+  for (const wish of wishes) {
+    const item = xmasNode('li', 'pl-xmas-wish');
+    item.appendChild(xmasNode('strong', 'pl-xmas-wish-nick', wish.nick));
+    item.appendChild(xmasNode('p', 'pl-xmas-wish-text', wish.text));
+    list.appendChild(item);
+  }
+  if (count) count.textContent = message || (wishes.length + ' 条留言 · LOCAL PREVIEW');
+}
+
+function openChristmasBoard() {
+  ensureChristmasSocialUi();
+  const board = $('christmas-board');
+  if (!board || app.disposed) return;
+  app.xmasBoardOpen = true;
+  board.hidden = false;
+  $('christmas-board-toggle')?.setAttribute('aria-expanded', 'true');
+  document.documentElement.setAttribute('data-xmas-board', 'open');
+  renderChristmasMessages();
+  const nick = $('christmas-wish-nick');
+  if (nick) nick.focus({ preventScroll: true });
+}
+
+function closeChristmasBoard(restoreFocus) {
+  const board = $('christmas-board');
+  if (board) board.hidden = true;
+  const wasOpen = app.xmasBoardOpen;
+  app.xmasBoardOpen = false;
+  $('christmas-board-toggle')?.setAttribute('aria-expanded', 'false');
+  document.documentElement.removeAttribute('data-xmas-board');
+  if (restoreFocus && wasOpen) $('christmas-board-toggle')?.focus({ preventScroll: true });
+}
+
+function dismissChristmasBlessing() {
+  if (app.xmasBlessingTimer) clearTimeout(app.xmasBlessingTimer);
+  app.xmasBlessingTimer = 0;
+  const card = $('christmas-blessing');
+  if (card) {
+    card.hidden = true;
+    card.classList.remove('is-showing');
+  }
+  document.documentElement.removeAttribute('data-xmas-blessing');
+}
+
+function showChristmasBlessing(info) {
+  ensureChristmasSocialUi();
+  const card = $('christmas-blessing');
+  if (!card || app.disposed) return;
+  const index = info && Number.isFinite(Number(info.index)) ? Math.max(0, Number(info.index)) : 0;
+  const label = info && info.label ? String(info.label) : 'GIFT ' + String(index + 1).padStart(2, '0');
+  setText('christmas-blessing-kicker', label + ' · MERRY CHRISTMAS');
+  setText('christmas-blessing-text', CHRISTMAS_GREETINGS[index % CHRISTMAS_GREETINGS.length]);
+  card.hidden = false;
+  card.classList.remove('is-showing');
+  void card.offsetWidth;
+  card.classList.add('is-showing');
+  document.documentElement.setAttribute('data-xmas-blessing', 'open');
+  if (app.xmasBlessingTimer) clearTimeout(app.xmasBlessingTimer);
+  app.xmasBlessingTimer = setTimeout(() => {
+    if (app.disposed) return;
+    dismissChristmasBlessing();
+  }, reduceMotion ? 7000 : 5200);
+}
+
+function bindChristmasSocialUi() {
+  ensureChristmasSocialUi();
+  const introBtn = $('christmas-intro');
+  if (introBtn) {
+    introBtn.addEventListener('click', () => {
+      if (!app.engine || app.mode !== 'christmas' || app.switching) return;
+      app.engine.replayChristmasIntro?.();
+      setText('tier-note', 'CHRISTMAS · 点亮开场');
+      renderChristmasHud();
+    }, { signal: app.lifecycle.signal });
+  }
+  const toggle = $('christmas-board-toggle');
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      if (app.mode !== 'christmas' || app.switching) return;
+      if (app.xmasBoardOpen) closeChristmasBoard(true);
+      else openChristmasBoard();
+    }, { signal: app.lifecycle.signal });
+  }
+  const close = $('christmas-board-close');
+  if (close) close.addEventListener('click', () => closeChristmasBoard(true), { signal: app.lifecycle.signal });
+  const BlessingClose = $('christmas-blessing-close');
+  if (BlessingClose) BlessingClose.addEventListener('click', dismissChristmasBlessing, { signal: app.lifecycle.signal });
+  const form = $('christmas-wish-form');
+  if (form) {
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (app.disposed) return;
+      const nickInput = $('christmas-wish-nick');
+      const textInput = $('christmas-wish-text');
+      const clean = (value) => String(value || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().normalize('NFC');
+      const nick = Array.from(clean(nickInput && nickInput.value)).slice(0, 20).join('');
+      const text = Array.from(clean(textInput && textInput.value)).slice(0, 140).join('');
+      if (!nick || !text) {
+        renderChristmasMessages('请填写昵称和留言（各限 20 / 140 字）。');
+        (nick ? textInput : nickInput)?.focus();
+        return;
+      }
+      const next = [{ nick, text }, ...christmasMessages()].slice(0, 12);
+      app.xmasMessages = next;
+      try { window.localStorage.setItem('hj-xmas-wishes-v1', JSON.stringify(next)); } catch (err) { /* preview only */ }
+      if (nickInput) nickInput.value = '';
+      if (textInput) textInput.value = '';
+      renderChristmasMessages('已挂上树 · ' + next.length + ' 条本地预览留言');
+      if (textInput) textInput.focus();
+    }, { signal: app.lifecycle.signal });
   }
 }
 
 function renderUrbanHud() {
   const isUrban = app.mode === 'urban';
   const panel = $('urban-panel');
-  if (panel) panel.hidden = !isUrban;
+  const editor = $('urban-edit-toggle');
+  if (panel) panel.hidden = !isUrban || !app.urbanPanelOpen;
+  if (editor) {
+    editor.hidden = !isUrban;
+    editor.setAttribute('aria-expanded', app.urbanPanelOpen ? 'true' : 'false');
+  }
+  document.documentElement.setAttribute('data-urban-open', isUrban && app.urbanPanelOpen ? 'on' : 'off');
   if (!isUrban || !app.engine || typeof app.engine.urbanSnapshot !== 'function') return null;
   const snap = app.engine.urbanSnapshot();
   if (!snap) return null;
@@ -406,6 +775,11 @@ function paintWeather(env, sourceLabel) {
   setText('wx-wind', w.wind == null ? '—' : fmt(w.wind, 1) + ' km/h');
   setText('wx-city', cityLabel(app.city || currentCity()));
   setText('wx-source', english() ? sourceLabel.split(' · ')[0] : sourceLabel);
+  setText('hud-wx-temp', w.temp == null ? '—' : fmt(w.temp, 1) + '°');
+  setText('hud-wx-hum', w.hum == null ? '—' : fmt(w.hum, 0) + '%');
+  setText('hud-wx-wind', w.wind == null ? '—' : fmt(w.wind, 1) + ' km/h');
+  setText('hud-wx-city', cityLabel(app.city || currentCity()));
+  setText('hud-wx-name', w.temp == null ? '—' : (WEATHER_TEXT[w.wx] || '阴 / OVERCAST').split(' / ')[english() ? 1 : 0]);
 }
 
 function enableControls(on) {
@@ -439,6 +813,7 @@ function onReady(info) {
   setModeButtons();
   renderUrbanHud();
   renderDecomposeUi();
+  renderChristmasHud();
 }
 
 function onStats(s) {
@@ -461,6 +836,7 @@ function onMode(mode) {
   setText('state', MODE_TEXT[mode] || mode);
   if (app.mode === 'urban') renderUrbanHud();
   if (app.mode === 'pavilion') renderDecomposeUi();
+  if (app.mode === 'christmas') renderChristmasHud();
 }
 
 function onWeather(target) {
@@ -651,11 +1027,13 @@ async function loadLive(userInitiated) {
   }
 }
 
-function engineOptions() {
+function engineOptions(overrides) {
   return {
     reduced: reduceMotion,
+    forceChristmasFallback: !!(overrides && overrides.forceChristmasFallback),
     form: app.form,
     mode: app.mode,
+    treeMode: Number(query.get('tree')) || 0,
     pavilionModel: PAVILION_VARIANT,
     scene: app.scene,
     city: app.city || currentCity(),
@@ -672,10 +1050,25 @@ function engineOptions() {
     onStats,
     onMode,
     onWeather,
+    onFallback: (info) => {
+      if (!info || !info.reason) return;
+      if (typeof console !== 'undefined' && console.warn) console.warn('[particle-lab] visual fallback:', info);
+      setText('tier-note', 'CHRISTMAS · 基础粒子树回退 · ' + String(info.reason).slice(0, 64));
+      renderChristmasFallbackBadge(info);
+    },
     onSceneChange: (state) => onSceneChangeForPage(state),
-    onModelStep: (direction) => switchModel(nextModelId(app.model, direction), true),
+    onModelStep: (direction) => switchModel(nextTopModelId(app.model, direction), true),
     onTier: (t) => setText('tier-note', 'TIER · ' + tierText(t.count)),
-    onDecompose: (info) => renderDecomposeUi(info)
+    onDecompose: (info) => renderDecomposeUi(info),
+    onTreeMode: () => onChristmasTreeMode(),
+    onIntro: () => renderChristmasHud(),
+    onGift: (info) => showChristmasBlessing(info),
+    onOrnament: (info) => {
+      const kind = info && (info.kind === 'light' || info.kind === 11) ? 'LIGHT'
+        : info && (info.kind === 'star' || info.kind === 12) ? 'STAR' : 'BELL';
+      setText('tier-note', 'ORNAMENT · ' + kind + ' · ' + String(info && info.label ? info.label : '').slice(0, 24));
+      renderChristmasHud();
+    }
   };
 }
 
@@ -1024,7 +1417,9 @@ function renderGestureUi(info) {
     btn.textContent = voiceActive ? '语音聆听中' : info.active ? '关闭手势' : busy ? '启动中…' : '启用手势';
   }
   const en = english();
-  if (status) status.textContent = gestureStatusText(info, en);
+  const statusText = gestureStatusText(info, en);
+  if (status) status.textContent = statusText;
+  setText('hud-gesture', statusText);
   if (en && btn) {
     btn.textContent = info.active ? 'Stop gestures' : 'Enable gestures';
   }
@@ -1125,8 +1520,28 @@ function handleGestureHands(hands, result) {
   };
   const vMode = result && Object.prototype.hasOwnProperty.call(vLabels, result.mode) ? result.mode : '';
   const explodeMode = app.mode === 'pavilion' && app.gestureExplode === true;
+  const christmasMode = app.mode === 'christmas' && app.engine && app.engine.mode === 'christmas';
   let resolved;
-  if (vMode) {
+  if (christmasMode) {
+    const r = result || {};
+    let label = '圣诞树 · 待命';
+    if (r.pose === 'fist') {
+      label = '握拳 · 星雪爆发';
+      if (!r.paused && !app.xmasFistLatch) {
+        app.xmasFistLatch = true;
+        app.xmasBurstAt = performance.now();
+        app.engine.christmasBurst();
+      }
+    } else {
+      app.xmasFistLatch = false;
+      if (r.mode === 'sceneNext' || r.mode === 'vNext' || r.mode === 'modelNext') label = '展开 / 滑向 · 下一树形';
+      else if (r.mode === 'scenePrev' || r.mode === 'vPrev' || r.mode === 'modelPrev') label = '合拢 / 滑向 · 上一树形';
+      else if (r.mode === 'scatter') label = '张掌 · 观察（不改变几何）';
+      else if (r.mode === 'rotate') label = '手掌移动 · 旋转观察';
+      else if (r.mode === 'zoom') label = '双手间距 · 缩放观察';
+    }
+    resolved = { label, zoomDirection: '' };
+  } else if (vMode) {
     resolved = { label: vLabels[vMode], zoomDirection: '' };
   } else if (explodeMode) {
     let label = 'EXPLODE · 等待双手';
@@ -1162,7 +1577,7 @@ function handleGestureHands(hands, result) {
   } else {
     resolved = resolveGestureAction(result, app.gestureZoomDirection, app.scene, app.engine?.hasRegion);
   }
-  app.gestureZoomDirection = !vMode && !urbanEditing && result && result.mode === 'zoom'
+  app.gestureZoomDirection = !christmasMode && !vMode && !urbanEditing && result && result.mode === 'zoom'
     ? resolved.zoomDirection
     : (urbanEditing && !vMode ? resolved.zoomDirection : '');
   const lost = !result?.paused && (!Array.isArray(hands) || hands.length === 0) && !(result && result.holding);
@@ -1178,6 +1593,7 @@ function handleGestureHands(hands, result) {
     feedback.setAction(label);
   }
   if (urbanEditing) renderUrbanHud();
+  if (christmasMode) renderChristmasHud();
   updateGestureDiag();
 }
 
@@ -1905,7 +2321,7 @@ function handleVoiceTranscript(text) {
 function createApi() {
   const get = () => app.engine;
   return {
-    version: '8.4.0',
+    version: '8.4.1',
     /* live getters: switching model or city swaps / mutates app state, so the
        API must never pin a disposed engine or a stale city snapshot. */
     get mode() { return app.mode; },
@@ -1916,8 +2332,8 @@ function createApi() {
     setPreset: (key) => setPreset(key, true),
     setMode: (mode) => switchModel(mode, false),
     setModel: (model) => switchModel(model, false),
-    nextModel: () => switchModel(nextModelId(app.model, 1), false),
-    prevModel: () => switchModel(nextModelId(app.model, -1), false),
+    nextModel: () => switchModel(nextTopModelId(app.model, 1), false),
+    prevModel: () => switchModel(nextTopModelId(app.model, -1), false),
     setCity: (city) => {
       if (!city) return false;
       if (typeof city === 'string' && window.HJ_CITY && typeof window.HJ_CITY.select === 'function') {
@@ -1936,6 +2352,10 @@ function createApi() {
     urban: () => (get() && typeof get().urbanSnapshot === 'function' ? get().urbanSnapshot() : null),
     urbanEdit: (patch) => (get() && typeof get().setUrbanEdit === 'function' ? get().setUrbanEdit(patch) : false),
     urbanReset: () => (get() && typeof get().resetUrbanEdit === 'function' ? get().resetUrbanEdit() : false),
+    christmas: () => (get() && typeof get().christmasSnapshot === 'function' ? get().christmasSnapshot() : null),
+    setChristmasTree: (value) => (get() && typeof get().setTreeMode === 'function' ? get().setTreeMode(value) : false),
+    christmasBurst: (x, y) => (get() && typeof get().christmasBurst === 'function' ? get().christmasBurst(x, y) : false),
+    christmasAuto: (on) => (get() && typeof get().setChristmasAuto === 'function' ? get().setChristmasAuto(on) : false),
     enterTerrain: () => setScene('TERRAIN'),
     returnEarth: () => setScene('EARTH'),
     toggleScene: () => get()?.command('toggleScene'),
@@ -1992,6 +2412,10 @@ function setGestureView(view) {
 
 function setHudOpen(open) {
   const on = !!open;
+  if (on && app.urbanPanelOpen) {
+    app.urbanPanelOpen = false;
+    renderUrbanHud();
+  }
   document.documentElement.setAttribute('data-hud', on ? 'on' : 'off');
   const hud = $('pl-hud');
   if (hud) hud.hidden = !on;
@@ -2001,6 +2425,35 @@ function setHudOpen(open) {
     toggle.setAttribute('aria-label', on ? '关闭遥测与设置' : '打开遥测与设置');
   }
   setText('hud-label', on ? 'HUD ON' : 'HUD');
+  if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
+}
+
+function setDockOpen(open) {
+  const on = !!open;
+  document.documentElement.setAttribute('data-dock', on ? 'open' : 'closed');
+  const toggle = $('dock-toggle');
+  if (toggle) {
+    toggle.setAttribute('aria-expanded', on ? 'true' : 'false');
+    toggle.setAttribute('aria-label', on ? '收起底部控制栏' : '展开底部控制栏');
+    toggle.classList.toggle('is-open', on);
+  }
+  if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
+}
+
+function setXmasImmersive(on) {
+  const next = !!on && app.mode === 'christmas';
+  app.xmasImmersive = next;
+  if (next) document.documentElement.setAttribute('data-xmas-immersive', 'on');
+  else document.documentElement.removeAttribute('data-xmas-immersive');
+  const btn = $('christmas-immersive');
+  if (btn) {
+    btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+    btn.textContent = next ? '沉浸观赏 · ON' : '沉浸观赏';
+  }
+  const exit = $('christmas-immersive-exit');
+  if (exit) exit.hidden = !next;
+  if (app.engine && typeof app.engine.setPureView === 'function') app.engine.setPureView(next);
+  if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
 }
 
 /* ------------------------------------------ light/dark cover (V8.3.6) */
@@ -2044,6 +2497,8 @@ function disposeLab() {
   app.disposed = true;
   app.liveSeq += 1;
   app.entering = false;
+  closeChristmasBoard(false);
+  dismissChristmasBlessing();
   if (app.intro) {
     try { if (app.intro.playing) app.intro.skip(); } catch (err) { /* best effort */ }
     try { app.intro.dispose(); } catch (err) { /* best effort */ }
@@ -2116,6 +2571,17 @@ function updateModelUrl(model) {
   } catch (err) { /* URL sync is best-effort only */ }
 }
 
+function switchTopGroup(groupId) {
+  const group = modelGroup(groupId);
+  if (!group || group.id !== groupId) return false;
+  const members = modelsInGroup(group.id);
+  const sameGroup = modelGroup(app.model).id === group.id;
+  const target = sameGroup && members.length > 1
+    ? nextGroupModelId(app.model, 1)
+    : members[0].id;
+  return switchModel(target, true);
+}
+
 async function switchModel(value, updateUrl) {
   return switchMode(value, updateUrl);
 }
@@ -2156,7 +2622,10 @@ async function switchMode(value, updateUrl) {
     return true;
   }
 
-  if (target.id === app.model && target.mode === app.mode) return true;
+  if (target.id === app.model && target.mode === app.mode) {
+    if (updateUrl) updateModelUrl(target);
+    return true;
+  }
   app.switching = true;
   disposeVoice();
   enableControls(false);
@@ -2188,10 +2657,14 @@ async function switchMode(value, updateUrl) {
     /* Keep the old engine/canvas alive until the replacement is ready. The
        disposed engine's WebGL context is force-lost and can never be reused. */
     if (typeof old.pause === 'function') old.pause();
-    const fresh = document.createElement('canvas');
-    fresh.className = oldCanvas.className;
-    const aria = oldCanvas.getAttribute('aria-label');
-    if (aria) fresh.setAttribute('aria-label', aria);
+    const makeFresh = () => {
+      const fresh = document.createElement('canvas');
+      fresh.className = oldCanvas.className;
+      const aria = oldCanvas.getAttribute('aria-label');
+      if (aria) fresh.setAttribute('aria-label', aria);
+      return fresh;
+    };
+    let fresh = makeFresh();
     mount = mountFreshCanvas(oldCanvas, fresh);
     app.mode = target.mode;
     app.model = target.id;
@@ -2199,7 +2672,25 @@ async function switchMode(value, updateUrl) {
     app.engine = null;
     applyModeCopy(target.mode);
     setModeButtons();
-    await startEngine(count, fresh);
+    try {
+      await startEngine(count, fresh);
+    } catch (initError) {
+      if (target.mode !== 'christmas') throw initError;
+      if (typeof console !== 'undefined' && console.error) {
+        console.error('[particle-lab] Christmas init failed; retrying with base particles only:', initError && initError.stack ? initError.stack : initError);
+      }
+      if (app.engine) {
+        try { app.engine.dispose(); } catch (disposeError) { /* best effort */ }
+        app.engine = null;
+      }
+      if (mount) { mount.restore(); mount = null; }
+      fresh = makeFresh();
+      mount = mountFreshCanvas(oldCanvas, fresh);
+      app.mode = 'christmas';
+      app.model = target.id;
+      if (target.form) app.form = target.form;
+      await startEngine(count, fresh, { forceChristmasFallback: true });
+    }
     next = app.engine;
     if (app.lastLiveEnv && app.live) next?.setWeather(app.lastLiveEnv);
     if (!next) throw new Error('ENGINE_NOT_READY');
@@ -2208,23 +2699,48 @@ async function switchMode(value, updateUrl) {
     try { old.dispose(); } catch (err) { /* best effort */ }
     if (updateUrl) updateModelUrl(target);
   } catch (err) {
-    if (next) {
-      try { next.dispose(); } catch (disposeError) { /* best effort */ }
+    if (target.mode === 'christmas') {
+      /* Never restore TERRAIN (or any old model) after the user chose XMAS.
+         If even the forced PointsMaterial retry fails, keep the XMAS shell and
+         expose the real error instead of silently showing another model. */
+      if (next) {
+        try { next.dispose(); } catch (disposeError) { /* best effort */ }
+      } else if (app.engine && app.engine !== old) {
+        try { app.engine.dispose(); } catch (disposeError) { /* best effort */ }
+      }
+      if (mount) { mount.restore(); mount = null; }
+      try { old.dispose(); } catch (disposeError) { /* best effort */ }
+      app.engine = null;
+      app.mode = 'christmas';
+      app.model = target.id;
+      if (target.form) app.form = target.form;
+      applyModeCopy('christmas');
+      setModeButtons();
+      if (updateUrl) updateModelUrl(target);
+      const detail = err && err.message ? err.message : 'unknown';
+      setText('tier-note', 'XMAS 渲染失败 · ' + detail + ' · 已保持 XMAS 模式');
+      if (window.console && console.error) {
+        console.error('[particle-lab] Christmas switch failed; keeping XMAS active:', err && err.stack ? err.stack : err);
+      }
+    } else {
+      if (next) {
+        try { next.dispose(); } catch (disposeError) { /* best effort */ }
+      }
+      if (mount) mount.restore();
+      app.engine = old;
+      app.mode = oldMode;
+      app.model = oldModel;
+      app.form = oldForm;
+      applyModeCopy(oldMode);
+      setModeButtons();
+      if (typeof old.resume === 'function') {
+        try { old.resume(); } catch (resumeError) { /* best effort */ }
+      }
+      const detail = err && err.message ? err.message : 'unknown';
+      const oldName = modelFor(oldModel)?.label || oldMode.toUpperCase();
+      setText('tier-note', '切换失败，已恢复 ' + oldName + ' · ' + detail);
+      if (window.console && console.error) console.error('[particle-lab] model switch failed:', err);
     }
-    if (mount) mount.restore();
-    app.engine = old;
-    app.mode = oldMode;
-    app.model = oldModel;
-    app.form = oldForm;
-    applyModeCopy(oldMode);
-    setModeButtons();
-    if (typeof old.resume === 'function') {
-      try { old.resume(); } catch (resumeError) { /* best effort */ }
-    }
-    const detail = err && err.message ? err.message : 'unknown';
-    const oldName = modelFor(oldModel)?.label || oldMode.toUpperCase();
-    setText('tier-note', '切换失败，已恢复 ' + oldName + ' · ' + detail);
-    if (window.console && console.warn) console.warn('[particle-lab] model switch failed:', err);
   } finally {
     app.switching = false;
     if (app.mode !== 'pavilion') {
@@ -2244,22 +2760,27 @@ async function switchMode(value, updateUrl) {
     renderSceneUi();
     renderUrbanHud();
     renderDecomposeUi();
-    if (app.mode === 'urban' && app.engine) setHudOpen(true);
+    /* Mode controls live in the bottom dock; the HUD stays a small telemetry drawer. */
     if (app.engine) enableControls(true);
+    renderChristmasHud();
   }
 }
 
-async function startEngine(count, canvas) {
+async function startEngine(count, canvas, overrides) {
   canvas = canvas || $('field-canvas');
-  const engine = new ParticleEngine(canvas, engineOptions());
+  const engine = new ParticleEngine(canvas, engineOptions(overrides));
   app.engine = engine;
   try {
     await engine.init();
     if (typeof engine.setDayMode === 'function') engine.setDayMode(app.dayMode);
+    if (app.mode === 'christmas' && typeof engine.setPureView === 'function') {
+      engine.setPureView(!!app.xmasImmersive);
+    }
     if (count && engine.state.count !== count) engine.setCount(count);
     app.lastCount = engine.state.count;
     renderUrbanHud();
     renderDecomposeUi();
+    renderChristmasHud();
     window.__particleLab = createApi();
     if (app.ready) enableControls(true);
     syncTierButtons(engine.state.count);
@@ -2268,6 +2789,8 @@ async function startEngine(count, canvas) {
   } catch (err) {
     /* A failed replacement must not leave a half-built engine or its detached
        canvas behind; the caller restores the previous engine/canvas. */
+    if (typeof console !== 'undefined' && console.error) console.error('[particle-lab] engine init failed:', err);
+    setText('tier-note', '初始化失败 · ' + (err && err.message ? err.message : 'unknown'));
     try { engine.dispose(); } catch (disposeError) { /* best effort */ }
     if (app.engine === engine) app.engine = null;
     throw err;
@@ -2275,6 +2798,22 @@ async function startEngine(count, canvas) {
 }
 
 function bindControls() {
+  bindChristmasSocialUi();
+  const immersiveBtn = $('christmas-immersive');
+  if (immersiveBtn) {
+    immersiveBtn.addEventListener('click', () => {
+      if (app.mode !== 'christmas' || app.switching) return;
+      setXmasImmersive(!app.xmasImmersive);
+      renderChristmasHud();
+    }, { signal: app.lifecycle.signal });
+  }
+  const immersiveExit = $('christmas-immersive-exit');
+  if (immersiveExit) {
+    immersiveExit.addEventListener('click', () => {
+      setXmasImmersive(false);
+      renderChristmasHud();
+    }, { signal: app.lifecycle.signal });
+  }
   const weatherButtons = document.querySelectorAll('[data-weather]');
   for (let i = 0; i < weatherButtons.length; i += 1) {
     weatherButtons[i].addEventListener('click', () => {
@@ -2300,10 +2839,42 @@ function bindControls() {
     });
   }
 
-  const modeButtons = document.querySelectorAll('button[data-lab-model]');
+  const modeButtons = document.querySelectorAll('button[data-mode-group]');
   for (let i = 0; i < modeButtons.length; i += 1) {
     modeButtons[i].addEventListener('click', () => {
-      switchModel(modeButtons[i].getAttribute('data-lab-model'), true);
+      switchTopGroup(modeButtons[i].getAttribute('data-mode-group'));
+    });
+  }
+  const subButtons = document.querySelectorAll('button[data-submodel]');
+  for (let i = 0; i < subButtons.length; i += 1) {
+    subButtons[i].addEventListener('click', () => {
+      switchModel(subButtons[i].getAttribute('data-submodel'), true);
+    });
+  }
+
+  const treeButtons = document.querySelectorAll('[data-tree-mode]');
+  for (let i = 0; i < treeButtons.length; i += 1) {
+    treeButtons[i].addEventListener('click', () => {
+      if (!app.engine || app.mode !== 'christmas' || app.switching) return;
+      app.engine.setTreeMode(Number(treeButtons[i].getAttribute('data-tree-mode')));
+      renderChristmasHud();
+    });
+  }
+  const christmasAuto = $('christmas-auto');
+  if (christmasAuto) {
+    christmasAuto.addEventListener('click', () => {
+      if (!app.engine || app.mode !== 'christmas' || app.switching) return;
+      app.engine.toggleChristmasAuto();
+      renderChristmasHud();
+    });
+  }
+  const christmasBurst = $('christmas-burst');
+  if (christmasBurst) {
+    christmasBurst.addEventListener('click', () => {
+      if (!app.engine || app.mode !== 'christmas' || app.switching) return;
+      app.xmasBurstAt = performance.now();
+      app.engine.christmasBurst();
+      renderChristmasHud();
     });
   }
 
@@ -2379,7 +2950,61 @@ function bindControls() {
   }
   const hudClose = $('hud-close');
   if (hudClose) hudClose.addEventListener('click', () => setHudOpen(false));
-  setHudOpen(false);
+  setHudOpen(window.innerWidth >= 1180);
+
+  const dockToggle = $('dock-toggle');
+  if (dockToggle) {
+    dockToggle.addEventListener('click', () => {
+      setDockOpen(document.documentElement.getAttribute('data-dock') !== 'open');
+    }, { signal: app.lifecycle.signal });
+  }
+
+  const urbanEditToggle = $('urban-edit-toggle');
+  if (urbanEditToggle) {
+    urbanEditToggle.addEventListener('click', () => {
+      if (app.mode !== 'urban') return;
+      const next = !app.urbanPanelOpen;
+      if (next) setHudOpen(false);
+      app.urbanPanelOpen = next;
+      renderUrbanHud();
+      if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
+    }, { signal: app.lifecycle.signal });
+  }
+
+  const navToggle = $('pl-nav-toggle');
+  const head = document.querySelector('.pl-head');
+  const topnav = $('pl-topnav');
+  if (navToggle && head) {
+    const setNavOpen = (open) => {
+      head.classList.toggle('nav-open', open);
+      navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      navToggle.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+      navToggle.textContent = open ? '×' : '☰';
+    };
+    navToggle.addEventListener('click', () => setNavOpen(!head.classList.contains('nav-open')), { signal: app.lifecycle.signal });
+    if (topnav) {
+      for (const link of topnav.querySelectorAll('a')) {
+        link.addEventListener('click', () => setNavOpen(false), { signal: app.lifecycle.signal });
+      }
+    }
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setNavOpen(false);
+    }, { signal: app.lifecycle.signal });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 760) setNavOpen(false);
+    }, { signal: app.lifecycle.signal });
+  }
+
+  const spatialToggle = $('spatial-toggle');
+  const spatialBody = $('spatial-body');
+  if (spatialToggle && spatialBody) {
+    spatialToggle.addEventListener('click', () => {
+      const open = spatialBody.hidden;
+      spatialBody.hidden = !open;
+      spatialToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      spatialToggle.textContent = open ? '收起' : '展开工具';
+    }, { signal: app.lifecycle.signal });
+  }
 
   const gestureBtn = $('gesture-btn');
   const previewToggle = $('gesture-preview-toggle');
@@ -2592,6 +3217,7 @@ function bindControls() {
       reduceMotion = event.matches;
       if (reduceMotion && app.intro?.playing) skipIntro();
       setIntroUi(false, app.mode === 'terrain' && !reduceMotion);
+      renderChristmasHud();
     };
     if (typeof motionQuery.addEventListener === 'function') {
       motionQuery.addEventListener('change', onMotion, { signal: app.lifecycle.signal });
@@ -2616,6 +3242,46 @@ function bindControls() {
       app.engine?.interact(e.code === 'ArrowUp' ? 'sceneNext' : 'scenePrev');
       return;
     }
+    if (app.mode === 'christmas') {
+      if (!e.repeat && e.code === 'Escape') {
+        if (app.xmasBoardOpen) {
+          e.preventDefault();
+          closeChristmasBoard(true);
+          return;
+        }
+        const blessing = $('christmas-blessing');
+        if (blessing && !blessing.hidden) {
+          e.preventDefault();
+          dismissChristmasBlessing();
+          return;
+        }
+        if (app.xmasImmersive) {
+          e.preventDefault();
+          setXmasImmersive(false);
+          renderChristmasHud();
+          return;
+        }
+      }
+      if (!e.repeat && e.code === 'KeyI') {
+        e.preventDefault();
+        app.engine.replayChristmasIntro?.();
+        setText('tier-note', 'CHRISTMAS · 点亮开场');
+        renderChristmasHud();
+        return;
+      }
+      if (!e.repeat && /^Digit[1-5]$/.test(e.code)) {
+        e.preventDefault();
+        app.engine.setTreeMode(Number(e.code.slice(5)) - 1);
+        renderChristmasHud();
+        return;
+      }
+      if (!e.repeat && e.code === 'KeyA') {
+        e.preventDefault();
+        app.engine.toggleChristmasAuto();
+        renderChristmasHud();
+        return;
+      }
+    }
     if (e.code === 'Digit1') setPreset('clear', true);
     else if (e.code === 'Digit2') setPreset('clouds', true);
     else if (e.code === 'Digit3') setPreset('rain', true);
@@ -2623,7 +3289,7 @@ function bindControls() {
     else if (e.code === 'Digit5') setPreset('storm', true);
     else if (e.code === 'Digit6') setPreset('fog', true);
     else if (e.code === 'KeyL') loadLive(true);
-    else if (e.code === 'KeyM' && !e.repeat) switchModel(nextModelId(app.model, 1), true);
+    else if (e.code === 'KeyM' && !e.repeat) switchModel(nextTopModelId(app.model, 1), true);
     else if (e.code === 'KeyU' && !e.repeat) switchModel('urban', true);
     else if (e.code === 'KeyD') {
       setHudOpen(document.documentElement.getAttribute('data-hud') === 'off');
@@ -2660,6 +3326,7 @@ async function boot() {
   syncSkinMode();
   applyModeCopy(app.mode);
   setModeButtons();
+  if (query.has('model') || query.has('mode') || query.has('form')) updateModelUrl(app.model);
   paintWeather(initial, 'SYNC · Open-Meteo');
   setActiveWeather('live');
   setText('forecast-place', cityLabel(app.city));
@@ -2686,7 +3353,6 @@ async function boot() {
      header, theme, language, city, gesture and voice entries without handlers. */
   bindControls();
   renderUrbanHud();
-  if (app.mode === 'urban') setHudOpen(true);
 
   if (!window.WebGL2RenderingContext) {
     showFallback('此浏览器没有 WebGL2。粒子雕塑需要硬件 WebGL2 画布。');
