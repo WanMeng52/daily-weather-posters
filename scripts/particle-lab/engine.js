@@ -47,12 +47,12 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8600';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles
-} from './christmas.js?v=8807';
+} from './christmas.js?v=8808';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=8807';
+} from './christmas-shaders.js?v=8808';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -108,7 +108,7 @@ const TERRAIN_PITCH_MIN = 0.16;
 const TERRAIN_PITCH_MAX = 1.15;
 const TERRAIN_ZOOM_MIN = 0.72;
 const TERRAIN_ZOOM_MAX = 1.45;
-const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8807', import.meta.url).href;
+const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8808', import.meta.url).href;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -408,6 +408,12 @@ export class ParticleEngine {
     };
     const gl = this.canvas.getContext('webgl2', contextAttrs);
     if (!gl) throw new Error('WEBGL2_UNAVAILABLE');
+    if (this.mode === 'christmas' && typeof document !== 'undefined') {
+      /* The DOM skin is the single source of truth before the first frame. */
+      const labSkin = document.documentElement && document.documentElement.getAttribute('data-lab-skin');
+      if (labSkin === 'light') this._dayMode = true;
+      else if (labSkin === 'dark') this._dayMode = false;
+    }
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
@@ -540,6 +546,7 @@ export class ParticleEngine {
     this._bindEvents();
     this._resize();
     this._applyQuality();
+    if (this.mode === 'christmas') this._resetChristmasRenderState('first-frame');
 
     this._initialized = true;
     this._enabled = true;
@@ -1279,6 +1286,64 @@ export class ParticleEngine {
      linear target; a threshold extract + separable blur + toned composite
      returns to the canvas. Any failure drops back to the direct renderer
      path without touching the particle material or animation loop. */
+  /* V8.8.2 — first-switch and first-frame parity. A fresh XMAS engine may be
+     created while the previous model's canvas/theme is still on screen, so
+     normalize every renderer/post-process value that can leak into frame 0. */
+  _resetChristmasRenderState(reason) {
+    if (this.mode !== 'christmas' || !this.renderer) return;
+    const renderer = this.renderer;
+    const THREE = this.THREE;
+    try {
+      if (typeof renderer.setRenderTarget === 'function') renderer.setRenderTarget(null);
+      renderer.autoClear = true;
+      if ('autoClearColor' in renderer) {
+        renderer.autoClearColor = true;
+        renderer.autoClearDepth = true;
+        renderer.autoClearStencil = true;
+      }
+      if (typeof renderer.setClearColor === 'function') renderer.setClearColor(0x000000, 1);
+      if (typeof renderer.setScissorTest === 'function') renderer.setScissorTest(false);
+      if (typeof renderer.setViewport === 'function') {
+        const vw = Math.max(1, Math.floor(this.canvas.clientWidth || 1));
+        const vh = Math.max(1, Math.floor(this.canvas.clientHeight || 1));
+        renderer.setViewport(0, 0, vw, vh);
+      }
+      if (THREE) renderer.toneMapping = THREE.NoToneMapping;
+      renderer.toneMappingExposure = 1;
+      if (this.scene && THREE) {
+        if (!(this._christmasFallbackBackground instanceof THREE.Color)) {
+          this._christmasFallbackBackground = new THREE.Color(0x04070a);
+        }
+        this.scene.background = this._christmasFallbackBackground;
+      }
+      const day = !!this._dayMode;
+      if (this._bloomExtractMaterial) {
+        this._bloomExtractMaterial.uniforms.uThreshold.value = day ? 0.72 : 0.62;
+      }
+      if (this._bloomCompositeMaterial) {
+        this._bloomCompositeMaterial.uniforms.uStrength.value = day ? 0.22 : 0.44;
+      }
+      if (this._auroraUniforms) {
+        const U = this._auroraUniforms;
+        U.uAuroraTime.value = Number.isFinite(U.uAuroraTime.value) ? U.uAuroraTime.value : 0;
+        U.uAuroraIntensity.value = this.reduced ? 0.42 : 0.90;
+        U.uDayMode.value = day ? 1 : 0;
+      }
+      if (this._bloomEnabled) {
+        const valid = !!(this._bloomTargetMain && this._bloomTargetA && this._bloomTargetB
+          && this._bloomExtractMaterial && this._bloomBlurMaterial && this._bloomCompositeMaterial
+          && this._bloomBlurMaterial.uniforms.uTexel.value.x > 0
+          && this._bloomBlurMaterial.uniforms.uTexel.value.y > 0);
+        if (!valid) this._bloomEnabled = false;
+      }
+    } catch (err) {
+      this._bloomEnabled = false;
+      if (typeof console !== 'undefined' && console.error) {
+        console.error('[ParticleLab] Christmas render-state reset failed; using direct dark render:', reason || '', err && err.stack ? err.stack : err);
+      }
+    }
+  }
+
   _initChristmasBloom(w, h, pixelRatio) {
     const THREE = this.THREE;
     if (!THREE || !this.renderer) return;
@@ -1297,14 +1362,14 @@ export class ParticleEngine {
         this._bloomCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
         this._bloomGeometry = new THREE.PlaneGeometry(2, 2);
         this._bloomExtractMaterial = makeMaterial(CHRISTMAS_BLOOM_EXTRACT, {
-          tBase: { value: null }, uThreshold: { value: 0.52 }
+          tBase: { value: null }, uThreshold: { value: 0.62 }
         });
         this._bloomBlurMaterial = makeMaterial(CHRISTMAS_BLOOM_BLUR, {
           tInput: { value: null }, uTexel: { value: new THREE.Vector2(1, 1) },
           uDirection: { value: new THREE.Vector2(1, 0) }
         });
         this._bloomCompositeMaterial = makeMaterial(CHRISTMAS_BLOOM_COMPOSITE, {
-          tBase: { value: null }, tBloom: { value: null }, uStrength: { value: 0.95 }
+          tBase: { value: null }, tBloom: { value: null }, uStrength: { value: 0.44 }
         });
         this._bloomQuad = new THREE.Mesh(this._bloomGeometry, this._bloomExtractMaterial);
         this._bloomQuad.frustumCulled = false;
@@ -1388,7 +1453,7 @@ export class ParticleEngine {
       renderer.autoClear = true;
       quad.material = this._bloomExtractMaterial;
       this._bloomExtractMaterial.uniforms.tBase.value = this._bloomTargetMain.texture;
-      this._bloomExtractMaterial.uniforms.uThreshold.value = this._dayMode ? 0.7 : 0.52;
+      this._bloomExtractMaterial.uniforms.uThreshold.value = this._dayMode ? 0.72 : 0.62;
       renderer.setRenderTarget(this._bloomTargetA);
       renderer.render(this._bloomScene, this._bloomCamera);
       const blur = this._bloomBlurMaterial;
@@ -1407,7 +1472,7 @@ export class ParticleEngine {
       quad.material = this._bloomCompositeMaterial;
       this._bloomCompositeMaterial.uniforms.tBase.value = this._bloomTargetMain.texture;
       this._bloomCompositeMaterial.uniforms.tBloom.value = this._bloomTargetA.texture;
-      this._bloomCompositeMaterial.uniforms.uStrength.value = this._dayMode ? 0.46 : 0.95;
+      this._bloomCompositeMaterial.uniforms.uStrength.value = this._dayMode ? 0.22 : 0.44;
       renderer.setRenderTarget(null);
       renderer.render(this._bloomScene, this._bloomCamera);
     } finally {
@@ -1419,12 +1484,14 @@ export class ParticleEngine {
   _renderChristmasScene() {
     const renderer = this.renderer;
     if (!renderer || !this.scene || !this.camera) return;
+    this._resetChristmasRenderState('render');
     if (this._bloomEnabled) {
       try {
         this._renderChristmasBloom();
         return;
       } catch (err) {
         this._bloomEnabled = false;
+        this._resetChristmasRenderState('bloom-fallback');
         if (typeof console !== 'undefined' && console.error) {
           console.error('[ParticleLab] Christmas bloom pass failed; direct render continues:', err && err.stack ? err.stack : err);
         }
@@ -1959,6 +2026,7 @@ export class ParticleEngine {
     const phase = clamp(age / 1.45, 0, 1);
     U.uTime.value = this.time;
     U.uSize.value = 1;
+    U.uOpacity.value = clamp(0.80 * (Number.isFinite(this._opacityScale) ? this._opacityScale : 1), 0.5, 0.92);
     U.uPointer.value.copy(this._mouse);
     U.uPointerStrength.value = this.mouseStrength;
     U.uPointerPolarity.value = CH.polarity;
@@ -1983,7 +2051,7 @@ export class ParticleEngine {
     if (this.material) {
       const intro = this.reduced ? 1 : clamp(CH.introAge / 2.35, 0, 1);
       this.material.size = 0.068 * (1 + 0.45 * pulse) * (0.78 + 0.22 * intro);
-      this.material.opacity = 0.96;
+      this.material.opacity = 0.84;
     }
     const geom = this.geometry;
     const attr = geom && typeof geom.getAttribute === 'function' ? geom.getAttribute('position') : null;

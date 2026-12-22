@@ -388,8 +388,9 @@ uniform float uThreshold;
 varying vec2 vUv;
 void main() {
   vec3 c = max(texture2D(tBase, vUv).rgb, vec3(0.0));
+  c = clamp(c, vec3(0.0), vec3(8.0));
   float l = max(c.r, max(c.g, c.b));
-  float w = clamp((l - uThreshold) / 0.50, 0.0, 1.0);
+  float w = clamp((l - clamp(uThreshold, 0.45, 0.92)) / 0.50, 0.0, 1.0);
   w = w * w;
   gl_FragColor = vec4(c * w, 1.0);
 }
@@ -419,8 +420,13 @@ varying vec2 vUv;
 void main() {
   vec3 base = texture2D(tBase, vUv).rgb;
   vec3 glow = texture2D(tBloom, vUv).rgb;
-  vec3 c = base + glow * uStrength;
+  /* Never let a residual/hostile post-process value turn the frame white. */
+  bool badBase = !(base.r >= 0.0 && base.r < 16.0 && base.g >= 0.0 && base.g < 16.0 && base.b >= 0.0 && base.b < 16.0);
+  bool badGlow = !(glow.r >= 0.0 && glow.r < 16.0 && glow.g >= 0.0 && glow.g < 16.0 && glow.b >= 0.0 && glow.b < 16.0);
+  if (badBase) base = vec3(0.0);
+  if (badGlow) glow = vec3(0.0);
+  vec3 c = clamp(base, vec3(0.0), vec3(1.0)) + clamp(glow, vec3(0.0), vec3(1.0)) * clamp(uStrength, 0.0, 0.55);
   c = c / (1.0 + max(c - 0.72, 0.0) * 0.38);
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(clamp(c, vec3(0.0), vec3(0.92)), 1.0);
 }
 `;

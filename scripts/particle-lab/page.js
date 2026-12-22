@@ -6,7 +6,7 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8807';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8808';
 import { EarthIntro } from './earth-transition.js?v=8500';
 import {
   GestureFeedback,
@@ -31,7 +31,7 @@ import {
   nextTopModelId,
   nextGroupModelId,
   resolveModelId
-} from './model-registry.js?v=8807';
+} from './model-registry.js?v=8808';
 import { parseSpatialVoiceCommand } from './voice-commands.js?v=1200';
 
 const $ = (id) => document.getElementById(id);
@@ -1030,6 +1030,8 @@ async function loadLive(userInitiated) {
 function engineOptions(overrides) {
   return {
     reduced: reduceMotion,
+    /* Read the live DOM skin so the very first XMAS frame matches F5 boot. */
+    dayMode: currentSkinMode() === 'light',
     forceChristmasFallback: !!(overrides && overrides.forceChristmasFallback),
     form: app.form,
     mode: app.mode,
@@ -2595,6 +2597,9 @@ async function switchMode(value, updateUrl) {
   const wanted = resolveModelId(value);
   const target = wanted ? modelFor(wanted) : null;
   if (!app.engine || app.switching || !target) return false;
+  /* Re-sync before the swap so a theme change can never leave app.dayMode
+     stale while a fresh XMAS renderer is being created. */
+  syncSkinMode();
   if (app.spatialPending) {
     clearSpatialPending(commandDefaultText());
     const commandInput = $('command-input');
@@ -2768,11 +2773,13 @@ async function switchMode(value, updateUrl) {
 
 async function startEngine(count, canvas, overrides) {
   canvas = canvas || $('field-canvas');
+  const liveDayMode = currentSkinMode() === 'light';
+  app.dayMode = liveDayMode;
   const engine = new ParticleEngine(canvas, engineOptions(overrides));
   app.engine = engine;
   try {
     await engine.init();
-    if (typeof engine.setDayMode === 'function') engine.setDayMode(app.dayMode);
+    if (typeof engine.setDayMode === 'function') engine.setDayMode(liveDayMode);
     if (app.mode === 'christmas' && typeof engine.setPureView === 'function') {
       engine.setPureView(!!app.xmasImmersive);
     }
