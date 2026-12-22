@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas tree field sampler (v=8818).
+/* HJ.FORM — Christmas tree field sampler (v=8822).
    Astral-noel inspired layered sampling, still deterministic pure CPU:
    drooping tiered boughs, winding ribbons, ornament clusters on the shared
    raycast anchors, a five-arm crown star and the original gift boxes.
@@ -18,6 +18,32 @@ const BASE_Y = 0.55;
 const TREE_H = 4.08;
 const RADIUS = 1.40;
 const STAR_Y = 4.96;
+
+// Seconds on the existing intro clock. Local +Z faces the opening camera.
+// A single turn through the foreground connects two tangent, receding arcs.
+export const FLIGHT = Object.freeze({ drop: 1.32, start: 2.45, lap: 5.6, end: 10.55 });
+export function sampleSleigh(age, out) {
+  const t = age - FLIGHT.start;
+  const omega = TAU / FLIGHT.lap;
+  const radius = 1.88;
+  const speed = radius * omega;
+  const leg = t < 0 ? t : Math.max(0, t - FLIGHT.lap);
+  const phase = (t - leg) * omega;
+  const rise = 1.48 / FLIGHT.lap;
+  // First and second derivatives agree at both joins. The exit keeps moving
+  // away from the viewer, so the apparent scale falls before the light fades.
+  const side = Math.sqrt(1 + 0.42 * leg * leg);
+  const climb = leg < 0 ? 0.46 : 0.075;
+  out.x = radius * Math.sin(phase) + speed * leg / side;
+  out.z = radius * Math.cos(phase) - 0.5 * speed * omega * leg * leg;
+  out.y = 1.55 + rise * t + 0.16 * Math.sin(2 * phase) + 0.32 * omega * leg
+    + climb * leg ** 4 / (1 + leg * leg);
+  out.dx = leg ? speed / side ** 3 : speed * Math.cos(phase);
+  out.dz = leg ? -speed * omega * leg : -speed * Math.sin(phase);
+  out.dy = rise + 0.32 * omega * Math.cos(2 * phase)
+    + 2 * climb * leg ** 3 * (2 + leg * leg) / (1 + leg * leg) ** 2;
+  return out;
+}
 
 /* Canopy, halo, garlands, gifts, aurora motes, ornaments, trunk, crown.
    v8810 removes local snowfall and low mist: the tree itself must read. */
@@ -134,6 +160,7 @@ export function sampleChristmasParticles(count, modeValue = 0) {
   const aSize = new Float32Array(n);
   const width = mode === 3 ? 1.10 : (mode === 4 ? 0.90 : (mode === 1 ? 1.01 : 1.04));
   const anchors = christmasOrnamentAnchors(mode);
+  const frostRatio = [0.25, 0.52, 0.17, 0.22, 0.43][mode];
 
   const treeEnd = Math.floor(n * recipe.tree);
   const snowEnd = treeEnd + Math.floor(n * recipe.snow);
@@ -144,7 +171,6 @@ export function sampleChristmasParticles(count, modeValue = 0) {
   const auroraEnd = mistEnd + Math.floor(n * recipe.aurora);
   const ornamentsEnd = auroraEnd + Math.floor(n * recipe.ornaments);
   const trunkEnd = ornamentsEnd + Math.floor(n * recipe.trunk);
-  const starStart = Math.min(n - 2, trunkEnd);
 
   const write = (i, x, y, z, kind, seed, size) => {
     const k = i * 3;
@@ -157,55 +183,44 @@ export function sampleChristmasParticles(count, modeValue = 0) {
   };
 
   const whorlCount = mode === 1 ? 15 : (mode === 2 ? 12 : (mode === 4 ? 10 : 13));
-  const branchCount = mode === 1 ? 20 : (mode === 3 ? 18 : 18);
+  const branchCount = mode === 1 ? 18 : 15;
 
   for (let i = 0; i < n; i += 1) {
     const seed = rng();
 
     /* ---- Layered Astral-style boughs: whorled tiers, drooping tips ------- */
     if (i < treeEnd) {
-      const spiralMode = mode === 0 && rng() < 0.34;
-      let t;
-      let angle;
-      let radialFrac;
-      let droop;
-      let ribbon;
-      if (spiralMode) {
-        t = Math.min(0.992, Math.pow(rng(), 0.92));
-        angle = t * TAU * 5.2 + (rng() - 0.5) * 0.44;
-        radialFrac = 0.66 + 0.30 * Math.pow(rng(), 0.6);
-        droop = 0.06;
-        ribbon = seed > 0.80;
-      } else {
-        const raw = rng();
-        const layer = Math.floor(raw * whorlCount);
-        const local = Math.pow(rng(), 0.86);
-        t = Math.min(0.992, (layer + 0.05 + local * 0.94) / whorlCount);
-        const branch = Math.floor(rng() * branchCount);
-        const reach = Math.pow(rng(), 0.62);
-        const tierTwist = layer * (mode === 1 ? 0.36 : 0.58) + (mode === 4 ? layer * 0.16 : 0);
-        angle = branch * (TAU / branchCount) + tierTwist + (rng() - 0.5) * (0.07 + 0.14 * reach);
-        radialFrac = mode === 1 ? 0.22 + reach * 0.76 : 0.35 + reach * 0.64;
-        droop = reach * (mode === 1 ? 0.17 : 0.12) - reach * reach * (mode === 1 ? 0.29 : 0.23);
-        ribbon = mode !== 1 && reach > 0.58 && seed > 0.84;
+      // Give each bough a coherent spine and short paired sprays. Less
+      // material near the tip keeps the upper tiers open instead of conical.
+      if (rng() < 0.012) {
+        // The terminal shoot meets the lower points of the crown.
+        const u = rng(), a = TAU * rng(), r = (1 - u) * 0.084 * rng();
+        write(i, r * Math.cos(a), 4.32 + 0.46 * u, r * Math.sin(a),
+          u > 0.77 ? 1 : 0, seed, 0.52 + 0.24 * seed);
+        continue;
       }
-      const envelope = RADIUS * width * Math.pow(1 - t, 0.98) + 0.022;
-      const rad = Math.max(0.018, envelope * radialFrac + (rng() - 0.5) * 0.028);
-      const wave = Math.sin(t * 38 + angle * 0.7) * 0.020;
-      const y = BASE_Y + t * TREE_H + droop + wave + (rng() - 0.5) * 0.030;
-      if (ribbon) {
-        const ribbonTurns = mode === 2 ? 4.2 : 3.4;
-        const ribbonAngle = t * TAU * ribbonTurns + (seed > 0.9 ? 1.2 : 0.2);
-        const ribbonRad = envelope * 0.985 + 0.045 + (rng() - 0.5) * 0.026;
-        write(i, Math.cos(ribbonAngle) * ribbonRad, BASE_Y + t * TREE_H + 0.015, Math.sin(ribbonAngle) * ribbonRad,
-          1, seed, 0.72 + rng() * 0.40);
-      } else {
-        const highFrost = mode === 4 && seed < 0.22;
-        const frost = highFrost || (radialFrac > 0.78 && seed < 0.14) || seed < 0.018;
-        const kind = frost ? 9 : 0;
-        write(i, Math.cos(angle) * rad, y, Math.sin(angle) * rad,
-          kind, seed, (frost ? 0.66 : 0.50) + rng() * (mode === 4 ? 0.34 : 0.46));
-      }
+      const layer = Math.floor((1 - Math.pow(1 - rng(), 0.74)) * whorlCount);
+      const tier = (layer + 0.53) / whorlCount;
+      const branches = Math.round(branchCount * (1 - 0.57 * tier));
+      const branch = Math.floor(rng() * branches);
+      const spine = branch * TAU / branches + layer * 2.39996;
+      const phase = Math.sin(layer * 31.7 + branch * 11.3);
+      const reach = Math.pow(rng(), 0.68);
+      const spray = Math.floor(reach * 9);
+      const lateral = (rng() < 0.5 ? -1 : 1) * rng() * (0.28 + 0.72 * Math.sin(reach * Math.PI));
+      const angle = spine + 0.11 * phase * reach + lateral * 2.95 / branches
+        + 0.025 * Math.sin(3.7 * spray + phase) + (rng() - 0.5) * 0.032;
+      const tierHeight = TREE_H / whorlCount;
+      const bend = (mode === 1 ? 1.06 : 0.82) * reach * reach;
+      const lift = 0.36 * reach - bend + 0.12 * phase + 0.18 * Math.abs(lateral);
+      const y = BASE_Y + TREE_H * tier + tierHeight * (lift + (rng() - 0.5) * 0.32);
+      const taper = Math.pow(1 - tier, 0.92);
+      const radius = RADIUS * width * taper * (0.98 + 0.065 * phase);
+      const rad = 0.019 + radius * (0.12 + 0.88 * reach) + 0.015 * (rng() - 0.5);
+      const rim = reach > 0.79;
+      const frost = seed < (rim ? frostRatio : 0.025);
+      write(i, Math.cos(angle) * rad, y, Math.sin(angle) * rad,
+        frost ? 9 : 0, seed, (frost ? 0.67 : 0.39 + 0.23 * reach) + rng() * 0.32);
       continue;
     }
 
@@ -227,17 +242,19 @@ export function sampleChristmasParticles(count, modeValue = 0) {
 
     /* ---- Breathing spiral garlands (bell gold, warm + mint bulbs) -------- */
     if (i < lightsEnd) {
-      const t = rng();
-      const strandCount = mode === 2 ? 6 : (mode === 0 ? 4 : 5);
-      const strand = Math.floor(rng() * strandCount);
-      const envelope = RADIUS * width * Math.pow(1 - t, 0.98);
-      const rad = envelope + 0.055 + (rng() - 0.5) * 0.034;
-      const angle = t * TAU * (mode === 0 ? 5.0 : (mode === 2 ? 4.6 : 3.9)) + strand * (TAU / strandCount) + (rng() - 0.5) * 0.05;
-      const y = BASE_Y + t * TREE_H - (mode === 1 ? 0.03 : 0) + (rng() - 0.5) * 0.030;
-      const pick = rng();
-      const kind = pick < 0.16 ? 10 : (pick < 0.52 ? 11 : 2);
-      write(i, Math.cos(angle) * rad, y, Math.sin(angle) * rad, kind, seed,
-        (kind === 10 ? 1.28 : (kind === 11 ? 1.08 : 1.22)) + rng() * 0.52);
+      // One fine catenary-like garland per helix, with distinct spaced bulbs.
+      const turns = mode === 0 ? 4.65 : (mode === 1 ? 3.2 : 3.8);
+      const paired = mode === 2 || mode === 4;
+      const strand = paired && rng() < 0.5 ? Math.PI : 0;
+      const bulb = rng() < (mode === 2 ? 0.34 : 0.18);
+      const u = bulb ? (Math.floor(rng() * 68) + rng() * 0.18) / 68 : rng();
+      const t = 0.038 + u * 0.925;
+      const angle = t * TAU * turns + strand + 0.45 + (rng() - 0.5) * 0.032;
+      const sag = (1 - Math.cos(angle * 5)) * 0.033 * (1 - t);
+      const rad = RADIUS * width * Math.pow(1 - t, 0.92) + 0.043 + (rng() - 0.5) * 0.025;
+      const y = BASE_Y + t * TREE_H - sag + (rng() - 0.5) * 0.024;
+      write(i, Math.cos(angle) * rad, y, Math.sin(angle) * rad, bulb ? 2 : 1,
+        bulb ? seed : 0.55 + seed * 0.44, bulb ? 1.15 + rng() * 0.40 : 0.47 + rng() * 0.26);
       continue;
     }
 
@@ -302,23 +319,20 @@ export function sampleChristmasParticles(count, modeValue = 0) {
       continue;
     }
 
-    /* ---- Five-arm crown star with dense warm core ------------------------- */
-    if (i < starStart) {
-      const arm = Math.floor(rng() * 8);
-      const core = rng() < 0.34;
-      const ray = (arm % 2 === 0) ? 0.46 : 0.28;
-      const rad = core ? Math.pow(rng(), 1.3) * 0.16 : Math.pow(rng(), 1.42) * ray;
-      const angle = arm * (TAU / 8) + Math.PI / 2 + (rng() - 0.5) * 0.085;
-      write(i, Math.cos(angle) * rad + (rng() - 0.5) * 0.022, STAR_Y + Math.sin(angle) * rad, (rng() - 0.5) * 0.070,
-        4, seed, (core ? 1.65 : 1.88) + rng() * 0.95);
-      continue;
-    }
-
-    /* ---- The few remaining points reinforce the crown core ---------------- */
-    const fade = Math.pow(rng(), 1.15) * 0.30;
-    const theta = rng() * TAU;
-    write(i, Math.cos(theta) * fade, STAR_Y + Math.sin(theta) * fade, (rng() - 0.5) * 0.05,
-      4, seed, 1.75 + rng() * 0.85);
+    // Faceted five-point crown. Two faces share the ridge and the outer
+    // contour so that the star still has volume when viewed edge-on.
+    const vertex = Math.floor(rng() * 10);
+    const a = Math.PI / 2 + vertex * TAU / 10;
+    const b = a + TAU / 10;
+    const r0 = vertex % 2 ? 0.147 : 0.354;
+    const r1 = vertex % 2 ? 0.354 : 0.147;
+    const u = rng();
+    const edge = seed < 0.50;
+    const v = edge ? 0.96 + 0.04 * rng() : Math.sqrt(rng());
+    const x = (Math.cos(a) * r0 * (1 - u) + Math.cos(b) * r1 * u) * v;
+    const y = (Math.sin(a) * r0 * (1 - u) + Math.sin(b) * r1 * u) * v;
+    const z = (rng() < 0.5 ? -1 : 1) * (1 - v) * 0.145;
+    write(i, x, STAR_Y + y, z, 4, seed, (edge ? 0.95 : 0.57) + rng() * 0.32);
   }
 
   return {

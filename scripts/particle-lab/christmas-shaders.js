@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas field shaders (v=8818).
+/* HJ.FORM — Christmas field shaders (v=8822).
    Astral visual language adapted to Three.js GLSL1: analytic premultiplied
    sprites (no texture/asset requests), layered particle motion, a two-curtain
    procedural aurora, and a three-level HDR bloom compositor. */
@@ -74,14 +74,17 @@ void main() {
     col = mix(uColorMint, uColorLime, smoothstep(0.06, 0.92, height) * (0.38 + 0.22 * seed));
     col = mix(col, uColorIce, smoothstep(0.72, 1.0, height) * 0.20);
     if (uMode > 3.5) col = mix(col, uColorIce, 0.22);
-    alpha = 0.60;
+    // Separate shaded inner needles from the lit branch tips.
+    float rim = smoothstep(0.22, 0.95, length(basePos.xz) / max(0.075, 1.44 * (1.0 - height)));
+    col *= mix(vec3(0.45, 0.58, 0.63), vec3(1.03, 1.05, 1.01), rim);
+    alpha = mix(0.43, 0.71, rim);
   } else if (kind < 1.5) {
     type = 5.0;
     col = mix(uColorIce, uColorWarm, smoothstep(0.18, 0.92, seed));
-    col = mix(col, uColorLime, 0.25);
+    col = mix(col, vec3(1.0, 0.65, 0.22), 0.50);
     if (uMode > 3.5) col = mix(col, uColorIce, 0.30);
-    sizeMul = 1.06;
-    alpha = 0.54;
+    sizeMul = 1.08;
+    alpha = 0.73;
   } else if (kind < 2.5) {
     if (seed < 0.46) { type = 8.0; col = mix(uColorLime, uColorIce, 0.18); }
     else if (seed < 0.72) { type = 9.0; col = uColorWarm; }
@@ -100,7 +103,9 @@ void main() {
     if (crown > 0.5) {
       type = 6.0;
       col = mix(vec3(1.0, 0.62, 0.20), uColorWarm, 0.28);
-      sizeMul = 1.46;
+      // The crown shape comes from its geometry. Keep the facets legible.
+      col *= mix(0.72, 1.08, smoothstep(0.02, 0.24, length(basePos.xy - vec2(0.0, 4.96))));
+      sizeMul = 1.16;
     } else {
       type = seed < 0.44 ? 4.0 : 8.0;
       col = mix(uColorWarm, uColorRose, 0.20 + 0.45 * seed);
@@ -194,7 +199,7 @@ void main() {
   if ((kind > 1.5 && kind < 2.5) || (kind > 9.5 && kind < 11.5)) revealDelay = max(revealDelay, 0.48 + seed * 0.22);
   else if ((kind > 2.5 && kind < 3.5) || (kind > 6.5 && kind < 7.5) || kind > 11.5) revealDelay = 0.12;
   else if (kind > 4.5 && kind < 5.5) revealDelay = 0.26;
-  float localIntro = smoothstep(0.0, 0.44, introRaw - revealDelay);
+  float localIntro = smoothstep(0.0, min(0.44, 1.0 - revealDelay), introRaw - revealDelay);
   float spin = (1.0 - localIntro) * (2.4 + seed * 2.4);
   p.xz = rotate2(spin) * p.xz * mix(0.035, 1.0, localIntro);
   p.y = mix(0.55 + (basePos.y - 0.55) * 0.03, p.y, localIntro);

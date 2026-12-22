@@ -46,13 +46,13 @@ import { pavilionModelFor } from './particle-pavilion-models.js?v=8818';
 import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
-  normalizeChristmasMode, sampleChristmasParticles
-} from './christmas.js?v=8818';
+  normalizeChristmasMode, sampleChristmasParticles, FLIGHT, sampleSleigh
+} from './christmas.js?v=8822';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=8818';
+} from './christmas-shaders.js?v=8822';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -224,6 +224,81 @@ const christmasEase = (t) => {
   return x * x * (3 - 2 * x);
 };
 const christmasSeg = (age, from, to) => christmasEase((age - from) / Math.max(0.0001, to - from));
+
+// The carriage and deer face local -X. Pitch, yaw and banking follow the
+// derivative, never a lerp between wrapped Euler angles.
+function poseCaravanPart(part, pose, scale, bank, lift) {
+  part.position.set(pose.x, pose.y + lift, pose.z);
+  part.rotation.set(bank, Math.atan2(pose.dz, -pose.dx),
+    -Math.atan2(pose.dy, Math.hypot(pose.dx, pose.dz)), 'YZX');
+  part.scale.setScalar(scale);
+}
+
+function flyCaravan(sky, tl, cameraYaw) {
+  const { age, sleighAlpha } = tl;
+  const { carriage, team, wake, reins, pose, sleigh } = sky;
+  if (sky.launchYaw == null) sky.launchYaw = cameraYaw;
+  sleigh.rotation.y = sky.launchYaw;
+  const departure = age - FLIGHT.start - FLIGHT.lap;
+  const bank = 0.14 * christmasSeg(age, 1.75, FLIGHT.start)
+    * (1 - christmasSeg(departure, 0, 0.85));
+  const size = 0.50 * (1 - 0.43 * christmasSeg(departure, 0, 2.45));
+  const view = cameraYaw - sky.launchYaw;
+  const sin = Math.sin(view), cos = Math.cos(view);
+  sampleSleigh(age, pose);
+  poseCaravanPart(carriage, pose, size, bank, 0);
+  const depth = pose.x * sin + pose.z * cos;
+  // Transparent particles don't write depth. Sort the whole convoy before
+  // the tree on the far arc, including nested GLB and deer groups.
+  const order = depth < 0 ? -2 : 2;
+  if (sleigh.renderOrder !== order) {
+    sleigh.traverse(o => { if (o.isGroup) o.renderOrder = order; });
+  }
+  const alpha = sleighAlpha * (0.65 + 0.35 * christmasSeg(depth, -1.6, 0.3));
+  for (const m of sky.sleighMats) m.opacity = m.userData.baseOpacity * alpha;
+
+  // Advance by arc length, not by a fixed time delay. This keeps the harness
+  // attached when the team accelerates away into the distance.
+  let time = age;
+  let previous = carriage;
+  for (let i = 0; i < team.length; i++) {
+    const deer = team[i];
+    const length = (i ? 0.97 : 1.48) * size;
+    for (let n = 0; n < 4; n++) {
+      time += length * 0.25 / Math.hypot(pose.dx, pose.dy, pose.dz);
+      sampleSleigh(time, pose);
+    }
+    const stride = age * 10.9 - i * 1.36;
+    poseCaravanPart(deer, pose, size, bank, size * (0.12 + 0.07 * Math.sin(stride)));
+    for (const leg of deer.userData.legs) {
+      const cycle = stride + leg.phase;
+      leg.hip.rotation.z = leg.rest + 0.54 * Math.sin(cycle);
+      leg.knee.rotation.z = leg.flex * (0.42 + 0.39 * Math.cos(cycle));
+    }
+    const line = reins[i];
+    const attr = line.geometry.attributes.position;
+    for (let k = 0; k < attr.count; k++) {
+      const u = k / (attr.count - 1);
+      const v = 1 - u, a = previous.position, b = deer.position;
+      attr.setXYZ(k, a.x*v + b.x*u, a.y*v + b.y*u + size * (0.09 - 0.50*u*v), a.z*v + b.z*u);
+    }
+    attr.needsUpdate = true;
+    previous = deer;
+  }
+
+  // Reconstruct a short wake on the same clock. No frame history is needed
+  // when replaying, restoring a hidden tab or dropping a frame.
+  const attr = wake.geometry.attributes.position;
+  for (let k = 0; k < attr.count; k++) {
+    const u = k / (attr.count - 1);
+    sampleSleigh(age - 0.095 - 0.73 * u, pose);
+    attr.setXYZ(k, pose.x + 0.085*u*Math.sin(k*4.1), pose.y + 0.045*Math.sin(k*2.3) - 0.16*u,
+      pose.z + 0.10*u*Math.cos(k*2.7));
+  }
+  attr.needsUpdate = true;
+  wake.material.opacity = 0.82 * christmasSeg(age, 0.68, 1.57)
+    * (1 - christmasSeg(departure, 1.22, FLIGHT.end - FLIGHT.start - FLIGHT.lap));
+}
 
 export class ParticleEngine {
   constructor(canvas, options) {
@@ -1162,23 +1237,24 @@ async _initialize() {
       };
     }
     const night = christmasSeg(age, 0.18, 1.95);
-    const sleigh = clamp((age - 0.45) / 2.85, 0, 1);
-    const sleighAlpha = christmasSeg(age, 0.38, 0.78) * (1 - christmasSeg(age, 3.0, 3.36));
-    const seedFall = clamp((age - 2.75) / 1.1, 0, 1);
-    const seedAlpha = christmasSeg(age, 2.7, 2.95) * (1 - christmasSeg(age, 3.76, 4.02));
-    const ripple = christmasSeg(age, 3.52, 5.25);
+    const sleigh = clamp((age - FLIGHT.start) / FLIGHT.lap, 0, 1);
+    const sleighAlpha = christmasSeg(age, 0.32, 1.42)
+      * (1 - christmasSeg(age, FLIGHT.start + FLIGHT.lap + 0.76, FLIGHT.end - 0.31));
+    const seedFall = clamp((age - FLIGHT.drop) / 1.08, 0, 1);
+    const seedAlpha = christmasSeg(age, FLIGHT.drop, 1.55) * (1 - christmasSeg(age, 2.36, 2.57));
+    const ripple = christmasSeg(age, 2.34, 4.12);
     const rippleAlpha = 1 - ripple;
-    const ground = christmasSeg(age, 3.48, 5.45);
-    const grow = christmasSeg(age, 3.82, 7.72);
-    const star = christmasSeg(age, 6.95, 8.45);
+    const ground = christmasSeg(age, 2.32, 4.05);
+    const grow = christmasSeg(age, 2.36, 5.64);
+    const star = christmasSeg(age, 5.12, 6.46);
     const theme = christmasSeg(age, 6.45, 10.1);
     const title = christmasSeg(age, 7.1, 9.65);
     const ready = age >= CHRISTMAS_INTRO_DURATION;
     let phase = 6;
     if (age < 0.45) phase = 0;
-    else if (age < 3.36) phase = 1;
-    else if (age < 3.88) phase = 2;
-    else if (age < 7.72) phase = 3;
+    else if (age < FLIGHT.drop) phase = 1;
+    else if (age < 2.40) phase = 2;
+    else if (age < 5.64) phase = 3;
     else if (age < 10.1) phase = 4;
     else if (!ready) phase = 5;
     const phaseLabels = ['冬夜降临', '雪橇送福', '星种落地', '松针生长', '点亮圣诞', '温暖相伴', 'Merry Christmas'];
@@ -1742,7 +1818,6 @@ async _initialize() {
   _renderChristmasScene() {
     const renderer = this.renderer;
     if (!renderer || !this.scene || !this.camera) return;
-    this._pinChristmasSleighToStage();
     this._resetChristmasRenderState('render');
     if (this._bloomEnabled && this._txUniform.value <= 0.001) {
       try {
@@ -1881,7 +1956,11 @@ async _initialize() {
       const boxGeo = new THREE.BoxGeometry(1, 1, 1);
       const sphereGeo = new THREE.SphereGeometry(1, 8, 6);
       const sleigh = new THREE.Group();
-      sleigh.name = 'procedural-sleigh';
+      sleigh.name = 'solstice-flight';
+      const carriage = new THREE.Group();
+      const team = [];
+      const reins = [];
+      sleigh.add(carriage);
       const makeMat = (hex, opacity, additive, list) => {
         const m = new THREE.MeshBasicMaterial({
           color: hex, transparent: true, opacity, depthWrite: false, depthTest: false,
@@ -1912,40 +1991,47 @@ async _initialize() {
       };
       /* Sleigh: curved body, tall back, gold runners, two tied parcels and a
          warm lantern. All parts sit behind the particle tree during the fly-by. */
-      box(sleigh, 0.84, 0.20, 0.44, 0.18, 0.0, 0, 0x9b6b3f, 0.95, 0, 0, false, sleighMats);
-      ball(sleigh, 0.28, 0.13, 0.23, -0.28, 0.06, 0, 0xc99a59, 0.96, false, sleighMats);
-      box(sleigh, 0.17, 0.45, 0.44, 0.60, 0.18, 0, 0xb07a42, 0.96, 0.10, 0, false, sleighMats);
-      box(sleigh, 0.76, 0.085, 0.045, 0.17, 0.13, 0.21, 0xe5b45e, 0.95, 0, 0, false, sleighMats);
-      box(sleigh, 0.76, 0.085, 0.045, 0.17, 0.13, -0.21, 0xe5b45e, 0.95, 0, 0, false, sleighMats);
+      box(carriage, 0.84, 0.20, 0.44, 0.18, 0.0, 0, 0x9b6b3f, 0.95, 0, 0, false, sleighMats);
+      ball(carriage, 0.28, 0.13, 0.23, -0.28, 0.06, 0, 0xc99a59, 0.96, false, sleighMats);
+      box(carriage, 0.17, 0.45, 0.44, 0.60, 0.18, 0, 0xb07a42, 0.96, 0.10, 0, false, sleighMats);
+      box(carriage, 0.76, 0.085, 0.045, 0.17, 0.13, 0.21, 0xe5b45e, 0.95, 0, 0, false, sleighMats);
+      box(carriage, 0.76, 0.085, 0.045, 0.17, 0.13, -0.21, 0xe5b45e, 0.95, 0, 0, false, sleighMats);
       for (const side of [-1, 1]) {
-        box(sleigh, 1.06, 0.04, 0.045, 0.13, -0.30, side * 0.225, 0xf2d18a, 0.98, 0, 0, false, sleighMats);
-        box(sleigh, 0.035, 0.24, 0.035, -0.12, -0.18, side * 0.215, 0xe5b45e, 0.9, 0, 0, false, sleighMats);
-        box(sleigh, 0.035, 0.24, 0.035, 0.53, -0.18, side * 0.215, 0xe5b45e, 0.9, 0, 0, false, sleighMats);
+        box(carriage, 1.06, 0.04, 0.045, 0.13, -0.30, side * 0.225, 0xf2d18a, 0.98, 0, 0, false, sleighMats);
+        box(carriage, 0.035, 0.24, 0.035, -0.12, -0.18, side * 0.215, 0xe5b45e, 0.9, 0, 0, false, sleighMats);
+        box(carriage, 0.035, 0.24, 0.035, 0.53, -0.18, side * 0.215, 0xe5b45e, 0.9, 0, 0, false, sleighMats);
         const curl = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.025, 6, 14, Math.PI * 1.35), makeMat(0xf2d18a, 0.96, false, sleighMats));
         curl.position.set(-0.40, -0.25, side * 0.225);
         curl.rotation.z = 0.82;
         curl.renderOrder = 9;
-        sleigh.add(curl);
+        carriage.add(curl);
       }
-      box(sleigh, 0.27, 0.24, 0.26, 0.28, 0.24, 0.02, 0xb8463f, 0.97, 0.14, 0.32, false, sleighMats);
-      box(sleigh, 0.04, 0.26, 0.28, 0.28, 0.25, 0.02, 0xffdc8c, 0.96, 0.14, 0.32, false, sleighMats);
-      box(sleigh, 0.29, 0.05, 0.05, 0.28, 0.25, 0.03, 0xffdc8c, 0.96, 0.14, 0.32, false, sleighMats);
-      box(sleigh, 0.22, 0.19, 0.21, 0.52, 0.20, -0.04, 0x2b9f80, 0.97, -0.1, -0.22, false, sleighMats);
-      box(sleigh, 0.04, 0.21, 0.23, 0.52, 0.21, -0.04, 0xffe2a1, 0.95, -0.1, -0.22, false, sleighMats);
-      ball(sleigh, 0.07, 0.07, 0.07, -0.44, 0.17, 0.24, 0xffd47a, 0.98, true, sleighMats);
-      ball(sleigh, 0.15, 0.15, 0.09, -0.44, 0.17, 0.25, 0xffb64e, 0.22, true, sleighMats);
+      box(carriage, 0.27, 0.24, 0.26, 0.28, 0.24, 0.02, 0xb8463f, 0.97, 0.14, 0.32, false, sleighMats);
+      box(carriage, 0.04, 0.26, 0.28, 0.28, 0.25, 0.02, 0xffdc8c, 0.96, 0.14, 0.32, false, sleighMats);
+      box(carriage, 0.29, 0.05, 0.05, 0.28, 0.25, 0.03, 0xffdc8c, 0.96, 0.14, 0.32, false, sleighMats);
+      box(carriage, 0.22, 0.19, 0.21, 0.52, 0.20, -0.04, 0x2b9f80, 0.97, -0.1, -0.22, false, sleighMats);
+      box(carriage, 0.04, 0.21, 0.23, 0.52, 0.21, -0.04, 0xffe2a1, 0.95, -0.1, -0.22, false, sleighMats);
+      ball(carriage, 0.07, 0.07, 0.07, -0.44, 0.17, 0.24, 0xffd47a, 0.98, true, sleighMats);
+      ball(carriage, 0.15, 0.15, 0.09, -0.44, 0.17, 0.25, 0xffb64e, 0.22, true, sleighMats);
       /* Two reindeer in front, with antlers, legs, red harness and golden bells. */
-      const deer = (dx, dy, dz, tilt) => {
+      const deer = () => {
         const d = new THREE.Group();
-        d.position.set(dx, dy, dz);
-        d.rotation.z = tilt;
+        d.userData.legs = [];
         ball(d, 0.29, 0.14, 0.125, 0, 0.03, 0, 0x8a6a48, 0.95, false, sleighMats);
         box(d, 0.12, 0.31, 0.11, -0.21, 0.18, 0, 0x8a6a48, 0.95, -0.50, 0, false, sleighMats);
         ball(d, 0.115, 0.095, 0.09, -0.34, 0.35, 0, 0xb58b5b, 0.97, false, sleighMats);
         box(d, 0.10, 0.065, 0.08, -0.44, 0.31, 0, 0x6f533a, 0.95, -0.10, 0, false, sleighMats);
         for (const lx of [-0.19, 0.20]) {
           for (const lz of [-0.075, 0.075]) {
-            box(d, 0.042, 0.38, 0.042, lx, -0.20, lz, 0x6f533a, 0.94, lx < 0 ? -0.12 : 0.16, 0, false, sleighMats);
+            const hip = new THREE.Group(), knee = new THREE.Group();
+            hip.position.set(lx, -0.04, lz);
+            knee.position.y = -0.185;
+            d.add(hip);
+            hip.add(knee);
+            box(hip, 0.059, 0.205, 0.057, 0, -0.089, 0, 0x93653b, 0.98, 0, 0, false, sleighMats);
+            box(knee, 0.037, 0.19, 0.039, 0, -0.09, 0, 0x765030, 0.96, 0, 0, false, sleighMats);
+            d.userData.legs.push({ hip, knee, phase: (lx < 0 ? 0 : 2.65) + (lz < 0 ? 0.7 : 0),
+              rest: lx < 0 ? -0.55 : 0.55, flex: lx < 0 ? 1 : -1 });
           }
         }
         for (const side of [-1, 1]) {
@@ -1957,24 +2043,32 @@ async _initialize() {
         box(d, 0.055, 0.14, 0.13, -0.19, 0.13, 0, 0xc54f43, 0.98, -0.45, 0, false, sleighMats);
         ball(d, 0.034, 0.034, 0.034, -0.155, 0.075, 0, 0xffd577, 0.98, true, sleighMats);
         ball(d, 0.055, 0.055, 0.055, 0.28, 0.08, 0, 0xffe3bf, 0.92, false, sleighMats);
+        ball(d, 0.036, 0.032, 0.034, -0.49, 0.315, 0, 0xff6443, 0.92, true, sleighMats);
+        team.push(d);
         sleigh.add(d);
+        const rope = new THREE.BufferGeometry();
+        rope.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9 * 3), 3));
+        const line = new THREE.Line(rope, makeMat(0xffcd7d, 0.78, true, sleighMats));
+        line.frustumCulled = false;
+        reins.push(line);
+        sleigh.add(line);
       };
-      deer(-1.52, 0.05, -0.11, -0.03);
-      deer(-2.24, 0.12, 0.14, -0.05);
-      box(sleigh, 1.00, 0.018, 0.018, -0.91, 0.08, -0.08, 0xffd27a, 0.66, 0.04, -0.16, false, sleighMats);
-      box(sleigh, 0.67, 0.018, 0.018, -1.89, 0.13, 0.06, 0xffd27a, 0.62, 0.02, 0.20, false, sleighMats);
-      for (let t = 0; t < 3; t += 1) {
-        const pts = [];
-        for (let k = 0; k < 22; k += 1) {
-          const q = k / 21;
-          pts.push(new THREE.Vector3(0.65 + q * 0.95, 0.08 + Math.sin(q * 6 + t * 1.7) * 0.05 + q * 0.05, -0.22 + t * 0.16 + q * 0.1));
-        }
-        const trailGeo = new THREE.BufferGeometry().setFromPoints(pts);
-        const trail = new THREE.Line(trailGeo, makeMat(t % 2 ? 0xffd88a : 0x7effc4, 0.34 - t * 0.07, true, sleighMats));
-        trail.renderOrder = 8;
-        sleigh.add(trail);
+      deer();
+      deer();
+      const dust = new THREE.BufferGeometry();
+      const colors = new Float32Array(96 * 3);
+      for (let k = 0; k < 96; k++) {
+        const light = (1 - k / 96) ** 1.65 * (0.72 + 0.28 * Math.cos(k * 2.79));
+        colors.set([light, light * 0.62, light * 0.22], k * 3);
       }
-      sleigh.scale.setScalar(0.68);
+      dust.setAttribute('position', new THREE.BufferAttribute(new Float32Array(96 * 3), 3));
+      dust.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const wake = new THREE.Points(dust, new THREE.PointsMaterial({
+        vertexColors: true, size: 0.075, transparent: true, depthWrite: false,
+        toneMapped: false, blending: THREE.AdditiveBlending
+      }));
+      wake.frustumCulled = false;
+      sleigh.add(wake);
       root.add(sleigh);
 
       const seed = new THREE.Group();
@@ -1991,7 +2085,7 @@ async _initialize() {
       ringA.renderOrder = ringB.renderOrder = 7;
       root.add(ringA, ringB);
       this.scene.add(root);
-      this._christmasSky = { root, sleigh, seed, rings: [ringA, ringB], sleighMats, seedMats };
+      this._christmasSky = { root, sleigh, carriage, team, reins, wake, pose: {}, drop: sampleSleigh(FLIGHT.drop, {}), up: new THREE.Vector3(0, 1, 0), seed, rings: [ringA, ringB], sleighMats, seedMats };
       this._updateChristmasSkyStory(this._christmasTimeline());
       this._initChristmasSleighModel();
     } catch (err) {
@@ -2005,33 +2099,27 @@ async _initialize() {
   _updateChristmasSkyStory(tl) {
     const sky = this._christmasSky;
     if (!sky || !tl) return;
-    const sleighVisible = tl.sleighAlpha > 0.002;
-    sky.sleigh.visible = sleighVisible;
-    if (sleighVisible) {
-      const p = tl.sleigh;
-      sky.sleigh.position.set(
-        -6.3 + 12.35 * p,
-        5.18 + 0.20 * Math.sin(p * Math.PI) + 0.055 * Math.sin(p * 17),
-        -4.9
-      );
-      sky.sleigh.rotation.set(0.05 * Math.sin(p * 11), 0.10 * Math.sin(p * Math.PI), -0.10 * Math.sin(p * Math.PI) + 0.045 * Math.sin(p * 15));
-      const sc = 0.68 * (0.80 + 0.20 * tl.sleighAlpha);
-      sky.sleigh.scale.set(sc, sc, sc);
-      for (const m of sky.sleighMats) m.opacity = m.userData.baseOpacity * tl.sleighAlpha;
+    sky.sleigh.visible = !tl.reduced && tl.age > 0.32 && tl.age < FLIGHT.end;
+    if (sky.sleigh.visible) {
+      flyCaravan(sky, tl, this.yaw);
+      sky.carriage.visible = tl.sleighAlpha > 0;
+      // A slow GLB decode must not replace the carriage during a pass.
+      if (sky.model && !sky.usingModel && tl.age < 0.40) this._showChristmasCarriage(sky);
     }
     const seedVisible = tl.seedAlpha > 0.002;
     sky.seed.visible = seedVisible;
     if (seedVisible) {
       const p = tl.seedFall;
       const fall = p * p;
-      const bob = Math.sin(p * Math.PI) * 0.14;
-      sky.seed.position.set(0.55 * (1 - fall), 6.65 * (1 - fall) + 0.10 + bob, 0.10);
+      const rem = 1 - christmasEase(p);
+      sky.seed.position.set(sky.drop.x * rem, sky.drop.y * (1 - fall) + 0.10 * fall, sky.drop.z * rem)
+        .applyAxisAngle(sky.up, sky.launchYaw || 0);
       const ss = (0.72 + 0.40 * Math.sin(p * Math.PI)) * (0.55 + 0.45 * tl.seedAlpha);
       sky.seed.scale.set(ss, ss, ss);
       for (const m of sky.seedMats) m.opacity = m.userData.baseOpacity * tl.seedAlpha;
     }
-    const rippleA = clamp((tl.age - 3.62) / 1.60, 0, 1);
-    const rippleB = clamp((tl.age - 3.82) / 1.62, 0, 1);
+    const rippleA = clamp((tl.age - 2.36) / 1.60, 0, 1);
+    const rippleB = clamp((tl.age - 2.56) / 1.62, 0, 1);
     const rA = sky.rings[0]; const rB = sky.rings[1];
     rA.visible = tl.reduced ? false : rippleA > 0.001 && rippleA < 1;
     rB.visible = tl.reduced ? false : rippleB > 0.001 && rippleB < 1;
@@ -2049,65 +2137,9 @@ async _initialize() {
     }
   }
 
-  /* v8818 — Keep the authored flight/timeline untouched, but project its real
-     world-space bounds (procedural fallback or decoded GLB) after the pose is
-     set. If the camera orbit would carry it into the fixed navigation, slide
-     the whole root just enough, in the camera's screen plane, to stay in the
-     unobstructed stage lane. */
-  _pinChristmasSleighToStage() {
-    const sky = this._christmasSky;
-    const THREE = this.THREE;
-    if (!sky || !sky.sleigh || !sky.sleigh.visible || !THREE || !this.camera) return;
-    const box = this._sleighWorldBox || (this._sleighWorldBox = new THREE.Box3());
-    sky.sleigh.updateMatrixWorld(true);
-    box.setFromObject(sky.sleigh);
-    if (box.isEmpty()) return;
-    this.camera.updateMatrixWorld(true);
-    this.camera.updateProjectionMatrix();
-    const w = Math.max(1, this.canvas.clientWidth || this.canvas.width || 1);
-    const h = Math.max(1, this.canvas.clientHeight || this.canvas.height || 1);
-    const doc = this.canvas.ownerDocument || (typeof document !== 'undefined' ? document : null);
-    const nav = doc && doc.querySelector('.site-nav');
-    const navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;
-    const navBottom = navRect && navRect.height > 0 ? clamp(navRect.bottom, 0, h * 0.25) : 0;
-    const safe = this._stageSafe(w, h);
-    const corner = this._sleighCorner || (this._sleighCorner = new THREE.Vector3());
-    let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
-    for (let i = 0; i < 8; i += 1) {
-      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(this.camera);
-      const x = (corner.x * 0.5 + 0.5) * w;
-      const y = (1 - (corner.y * 0.5 + 0.5)) * h;
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-    }
-    if (![minX, minY, maxX, maxY].every(Number.isFinite)) return;
-    /* Reserve the 60px nav plus a full 96px reading gap. Keep the sleigh out
-       of the left greeting column too, while the HUD-aware right edge comes
-       straight from _stageSafe (it follows the drawer toggle). */
-    const left = Math.max(safe.left + 12, w >= 960 ? 480 : 16);
-    const right = Math.max(left + 160, safe.right - 12);
-    const top = Math.max(safe.top + 8, navBottom + 96);
-    const bottom = Math.max(top + 100, safe.bottom - 10);
-    let sx = 0; let sy = 0;
-    if (minX < left) sx = left - minX;
-    else if (maxX > right) sx = right - maxX;
-    if (minY < top) sy = top - minY;
-    else if (maxY > bottom) sy = bottom - maxY;
-    if (Math.abs(sx) < 0.01 && Math.abs(sy) < 0.01) return;
-    const center = this._sleighCenter || (this._sleighCenter = new THREE.Vector3());
-    box.getCenter(center);
-    const depth = -center.clone().applyMatrix4(this.camera.matrixWorldInverse).z;
-    if (!(depth > 0.01)) return;
-    const worldPerPixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360) * depth) / h;
-    const rightAxis = this._sleighRightAxis || (this._sleighRightAxis = new THREE.Vector3());
-    const upAxis = this._sleighUpAxis || (this._sleighUpAxis = new THREE.Vector3());
-    rightAxis.setFromMatrixColumn(this.camera.matrixWorld, 0).normalize();
-    upAxis.setFromMatrixColumn(this.camera.matrixWorld, 1).normalize();
-    sky.sleigh.position.addScaledVector(rightAxis, sx * worldPerPixel);
-    sky.sleigh.position.addScaledVector(upAxis, -sy * worldPerPixel);
-    sky.sleigh.updateMatrixWorld(true);
+  _showChristmasCarriage(sky) {
+    for (const part of sky.carriage.children) part.visible = part === sky.model;
+    sky.usingModel = true;
   }
 
   /* Progressive enhancement only: a self-contained CC0 local GLB (Grab3D,
@@ -2149,16 +2181,13 @@ async _initialize() {
               });
               o.material = Array.isArray(old) ? next : next[0];
             });
-            /* Keep procedural reindeer and tracks; swap only the boxy carriage. */
-            for (const child of sky.sleigh.children) {
-              if (child.isMesh) child.visible = false;
-            }
             model.position.set(0.12, -0.34, 0);
             model.rotation.y = -Math.PI / 2;
             model.scale.setScalar(0.54);
-            sky.sleigh.add(model);
+            model.visible = false;
+            sky.carriage.add(model);
             sky.model = model;
-            sky.usingModel = true;
+            if (!sky.sleigh.visible) this._showChristmasCarriage(sky);
           });
       })
       .catch((err) => {
@@ -2355,7 +2384,7 @@ async _initialize() {
     if (this.gifts) {
       const { bases, lids, baseRibbons, lidRibbons, state, ribbonWidths, bows, starAura } = this.gifts;
       const [bowL, bowR, bowKnot] = bows || [];
-      const giftStarts = [4.52, 5.08, 5.58];
+      const giftStarts = [3.80, 4.36, 4.86];
       for (let i = 0; i < CHRISTMAS_GIFTS.length; i += 1) {
         const g = CHRISTMAS_GIFTS[i];
         const s = state[i];
@@ -2445,7 +2474,7 @@ async _initialize() {
       const { entries } = this.ornaments;
       const touched = new Set();
       for (const entry of entries) {
-        const lightStart = entry.kind === 12 ? 0 : 4.98 + entry.norm * 2.35;
+        const lightStart = entry.kind === 12 ? 0 : 4.26 + entry.norm * 2.35;
         const a = entry.kind === 12 ? tl.star : (tl.reduced ? 1 : christmasSeg(tl.age, lightStart, lightStart + 0.52));
         const pop = a < 1 ? a * (1.32 - 0.32 * a) : 1;
         const pulse = (entry.kind === 11 ? 1 + 0.14 * Math.sin(this.time * 2.8 + entry.phase) : 1) * pop;
@@ -3089,6 +3118,11 @@ async _initialize() {
   replayChristmasIntro() {
     if (this.mode !== 'christmas') return false;
     this.christmas.introAge = 0;
+    if (this._christmasSky) {
+      const sky = this._christmasSky;
+      sky.launchYaw = null;
+      if (sky.model && !sky.usingModel) this._showChristmasCarriage(sky);
+    }
     this.christmas.burstAge = Infinity;
     this.christmas.autoAge = 0;
     this._christmasSleighPlayed = false;
@@ -5390,7 +5424,7 @@ async _initialize() {
     }
     if (this.mode === 'christmas') {
       if (!this.reduced && this.christmas.auto && !this._down && !this._dragging) {
-        this.yaw += dt * 0.105;
+        this.yaw += dt * 0.105 * christmasSeg(this.christmas.introAge, FLIGHT.end - 0.4, FLIGHT.end + 0.5);
       }
       const dist = this.fitDistance / zoom;
       const cp = Math.cos(this.pitch);

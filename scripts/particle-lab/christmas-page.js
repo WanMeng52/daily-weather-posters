@@ -3,8 +3,8 @@
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=8818';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=8818';
+import { ParticleEngine } from './engine.js?v=8822';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=8822';
 import { createChristmasSky } from './christmas-sky.js?v=8818';
 
 const VERSION = '8818';
