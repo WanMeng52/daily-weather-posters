@@ -129,7 +129,7 @@ function stageComposition(safe, key) {
   // The standalone lab fits projected geometry directly. Never stack the
   // cover's calibration gains or pixel offsets on top of this fit.
   if (safe.viewportWidth) {
-    const fraction = { terrain: 0.44, urban: 0.50, mobius: 0.43 }[key];
+    const fraction = safe.focused ? null : { terrain: 0.44, urban: 0.50, mobius: 0.43 }[key];
     const w = Math.min(safe.width * 0.96, fraction ? safe.viewportWidth * fraction : Infinity);
     const h = safe.height * 0.92;
     return { x: safe.cx - w / 2, y: safe.cy - h / 2, w, h };
@@ -265,7 +265,7 @@ export class ParticleEngine {
     this._auroraUniforms = null;
     this._auroraEnabled = false;
     this._auroraRendering = false;
-    this._pureView = false;
+    this._pureView = !!(this.options.stageInsets && this.options.pureView);
     this.gifts = null;
     this.ornaments = null;
     this._audioCtx = null;
@@ -4903,21 +4903,54 @@ async _initialize() {
     this.options.onMode && this.options.onMode(mode);
   }
 
-  setPureView(on) {
+  setPureView(on, topDelta = 0) {
     this._pureView = !!on;
-    if (this.mode === 'christmas') this._resize();
+    if (this.mode === 'christmas') return this._resize();
+    if (!this.options.stageInsets) return;
+    const previous = this.camera?.view;
+    if (this.reduced || !previous?.enabled || !this._initialized) return this._resize();
+
+    // Map the last projection into the resized canvas before easing to the
+    // new fit. The orbit, user zoom and model transforms stay untouched.
+    const before = { ...previous };
+    const keys = this.mode === 'terrain' ? ['fitDistance', '_earthDistance', '_regionDistance'] : ['fitDistance'];
+    const distances = keys.map(key => this[key]);
+    this._resize();
+    const view = this.camera.view;
+    const ratio = view.fullHeight / before.fullHeight;
+    this._focusMove = {
+      elapsed: 0, w: view.fullWidth, h: view.fullHeight,
+      x: before.offsetX + (view.fullWidth - before.fullWidth) / 2,
+      y: before.offsetY + (view.fullHeight - before.fullHeight) / 2 + topDelta,
+      endX: view.offsetX, endY: view.offsetY,
+      distances: keys.map((key, i) => ({ key, start: distances[i] * ratio, end: this[key] }))
+    };
+    this._advanceFocus(0);
+  }
+
+  _advanceFocus(dt) {
+    const move = this._focusMove;
+    move.elapsed += dt;
+    const t = this.reduced ? 1 : Math.min(1, move.elapsed / 0.38);
+    const ease = t * t * (3 - 2 * t);
+    const blend = (a, b) => a + (b - a) * ease;
+    for (const d of move.distances) this[d.key] = blend(d.start, d.end);
+    this.camera.setViewOffset(move.w, move.h, blend(move.x, move.endX), blend(move.y, move.endY), move.w, move.h);
+    if (t === 1) this._focusMove = null;
   }
 
   /* --------------------------------------------------------------- render */
 
   _stageSafe(w, h) {
-    const insets = this.options.stageInsets?.();
+    const insets = this._pureView && this.options.stageInsets
+      ? { left: 0, right: 0, top: 0, bottom: 0 }
+      : this.options.stageInsets?.();
     if (insets) {
       const gap = clamp(w * 0.012, 10, 20);
       const left = insets.left + gap, right = w - insets.right - gap;
       const top = insets.top + gap, bottom = h - insets.bottom - gap;
       return {
-        left, right, top, bottom, viewportWidth: w,
+        left, right, top, bottom, viewportWidth: w, focused: this._pureView,
         width: Math.max(1, right - left), height: Math.max(1, bottom - top),
         cx: (left + right) / 2, cy: (top + bottom) / 2
       };
@@ -4995,6 +5028,11 @@ async _initialize() {
     if (!this.camera || typeof this.camera.setViewOffset !== 'function') return;
     const dx = safe.cx - w / 2 + shiftX;
     const dy = safe.cy - h / 2 + shiftY;
+    if (this._focusMove) {
+      this._focusMove.endX = -dx;
+      this._focusMove.endY = -dy;
+      return;
+    }
     this.camera.setViewOffset(w, h, -dx, -dy, w, h);
     this.camera.updateProjectionMatrix();
   }
@@ -5082,6 +5120,7 @@ async _initialize() {
 
   _resize() {
     if (!this.renderer || !this.camera || this._disposed) return;
+    this._focusMove = null;
     const w = Math.max(1, this.canvas.clientWidth || this.stage.clientWidth || 1);
     const h = Math.max(1, this.canvas.clientHeight || this.stage.clientHeight || 1);
 
@@ -5118,7 +5157,7 @@ async _initialize() {
       const shiftX = fit ? w / 2 - fit.offsetX - safe.cx : 0;
       const shiftY = fit ? h / 2 - fit.offsetY - safe.cy : 0;
       if (this.mode === 'terrain') {
-        const diameter = 0.76 * Math.min(safe.width, safe.height);
+        const diameter = (safe.focused ? 0.84 : 0.76) * Math.min(safe.width, safe.height);
         this._earthDistance = EARTH_RADIUS * Math.hypot(1, 2 * focal / diameter);
         this._regionDistance = (this._earthDistance + this.fitDistance) / 2;
         this._terrainFrame = { w, h, safe, shiftX, shiftY, mix: null };
@@ -5301,6 +5340,7 @@ async _initialize() {
   }
 
   _updateCamera(dt) {
+    if (this._focusMove) this._advanceFocus(dt);
     if (this._exit.active && this._exit.center && this._exit.dir) {
       const e = this._exitEase(this._exit.progress);
       const dist = this._exit.startDist + (this._exit.endDist - this._exit.startDist) * e;

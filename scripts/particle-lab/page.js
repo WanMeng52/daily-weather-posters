@@ -6,7 +6,7 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8820';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8821';
 import { EarthIntro } from './earth-transition.js?v=8818';
 import {
   GestureFeedback,
@@ -183,6 +183,7 @@ const standaloneLab = !COVER && document.documentElement.id === 'particle-lab';
 const INITIAL_MODEL_ID = initialModel();
 const INITIAL_MODEL = modelFor(INITIAL_MODEL_ID) || modelFor(DEFAULT_MODEL_ID);
 const app = {
+  focused: false,
   form: INITIAL_MODEL.form || 'helix',
   model: INITIAL_MODEL.id,
   engine: null,
@@ -336,7 +337,8 @@ function applyModeCopy(mode) {
   renderSceneUi();
   renderUrbanHud();
   renderChristmasHud();
-  setDockOpen(mode === 'christmas');
+  if (!app.focused) setDockOpen(mode === 'christmas');
+  if (standaloneLab) $('focus-toggle').hidden = mode === 'christmas';
   if (mode !== 'christmas' && (app.xmasImmersive || document.documentElement.hasAttribute('data-xmas-immersive'))) {
     setXmasImmersive(false);
   }
@@ -1066,6 +1068,7 @@ function enableControls(on) {
 }
 
 function showFallback(message) {
+  if (app.focused) setLabFocus(false);
   document.documentElement.setAttribute('data-ready', 'error');
   const loader = $('pl-loader');
   if (loader) loader.classList.add('is-done');
@@ -1313,6 +1316,7 @@ async function loadLive(userInitiated) {
 
 function engineOptions(overrides) {
   return {
+    pureView: app.focused,
     stageInsets: standaloneLab && app.mode !== 'christmas' ? () => labInsets : null,
     reduced: reduceMotion,
     /* XMAS owns a dark stage: never let the site's light cover leak into shader 0. */
@@ -1397,6 +1401,10 @@ function renderSceneUi() {
   const transitioning = st ? !!st.transitioning : false;
   const target = st ? st.target : scene;
   const shown = transitioning ? target : scene;
+  if (standaloneLab && app.mode !== 'christmas') {
+    const model = app.mode === 'terrain' ? shown : app.model.toUpperCase();
+    setText('hud-mode', model === 'MOBIUS' ? 'MÖBIUS' : model);
+  }
   app.scene = scene;
   app.sceneTransitioning = transitioning;
   const root = $('scene-switch');
@@ -2090,6 +2098,7 @@ function renderVoiceUi() {
           : '启用语音';
   }
   if (standaloneLab && panel?.hidden && ui.phase === 'consent') {
+    if (app.focused) setLabFocus(false);
     if (document.documentElement.dataset.dock !== 'open') setDockOpen(true);
     panel.hidden = false;
     panel.scrollIntoView({ block: 'nearest' });
@@ -2755,6 +2764,7 @@ function setGestureView(view) {
 }
 
 function setHudOpen(open) {
+  if (app.focused) return;
   const on = !!open;
   if (on && app.urbanPanelOpen) {
     app.urbanPanelOpen = false;
@@ -2863,7 +2873,7 @@ function measureLabInsets(dockRect) {
   const right = desktop ? Math.min(edge('#pl-hud', 'left', canvas.right),
     edge('#urban-panel', 'left', canvas.right)) : canvas.right;
   return {
-    width: canvas.width, height: canvas.height,
+    width: canvas.width, height: canvas.height, canvasTop: canvas.top,
     left: desktop ? Math.max(0, edge('.pl-intro', 'right', canvas.left) - canvas.left) : 0,
     right: Math.max(0, canvas.right - right),
     top: Math.max(0, top - canvas.top),
@@ -2880,14 +2890,18 @@ function syncDockMetricsNow() {
   if (!dock) return;
   const rect = dock.getBoundingClientRect();
   const h = Math.max(0, Math.round(rect.height));
+  const previousTop = labInsets?.canvasTop;
   if (standaloneLab) labInsets = measureLabInsets(rect);
-  const key = standaloneLab ? [h, app.model, ...Object.values(labInsets)].join(':') : h;
+  const key = standaloneLab ? [h, app.model, app.focused, ...Object.values(labInsets)].join(':') : h;
   if (key === dockMetricLast) return;
   dockMetricLast = key;
-  document.documentElement.style.setProperty('--pl-dock-h', h + 'px');
-  const shell = document.querySelector('.pl-shell');
-  if (shell) shell.style.setProperty('--pl-dock-real-h', h + 'px');
-  if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
+  if (!app.focused) {
+    document.documentElement.style.setProperty('--pl-dock-h', h + 'px');
+    document.querySelector('.pl-shell')?.style.setProperty('--pl-dock-real-h', h + 'px');
+  }
+  if (standaloneLab && app.mode !== 'christmas' && app.engine && app.engine._pureView !== app.focused) {
+    app.engine.setPureView(app.focused, labInsets.canvasTop - (previousTop ?? labInsets.canvasTop));
+  } else if (app.engine && typeof app.engine._resize === 'function') app.engine._resize();
   if (standaloneLab && app.engine?._initialized && app.engine.reduced) app.engine._requestRender();
 }
 function scheduleDockMetrics() {
@@ -2966,6 +2980,34 @@ async function resumeGestureOnce() {
     app.gestureBusy = false;
     if (!app.disposed) renderGestureUi(app.gesture ? app.gesture.getState() : gestureIdleInfo());
   }
+}
+
+// Hide the chrome without closing drawers, clearing controls or pausing input.
+let focusIdleTimer;
+function revealFocusExit(event) {
+  if (!app.focused) return;
+  const exit = $('focus-exit');
+  exit.classList.remove('is-idle');
+  clearTimeout(focusIdleTimer);
+  if (event?.pointerType !== 'touch') {
+    focusIdleTimer = setTimeout(() => exit.classList.add('is-idle'), 2500);
+  }
+}
+
+function setLabFocus(on) {
+  if (!standaloneLab || app.focused === on || app.mode === 'christmas') return;
+  if (on && (!app.ready || app.switching || !app.engine || app.voiceUi.phase === 'consent' ||
+      document.querySelector('#city-panel:not([hidden])'))) return;
+  app.focused = on;
+  document.documentElement.toggleAttribute('data-lab-focus', on);
+  $('focus-toggle').setAttribute('aria-pressed', String(on));
+  $('focus-exit').hidden = !on;
+  if (on) revealFocusExit();
+  else {
+    clearTimeout(focusIdleTimer);
+    $('focus-toggle').focus({ preventScroll: true });
+  }
+  syncDockMetricsNow();
 }
 
 function setXmasImmersive(on) {
@@ -3340,6 +3382,7 @@ async function switchMode(value, updateUrl) {
   const wanted = resolveModelId(value);
   const target = wanted ? modelFor(wanted) : null;
   if (!app.engine || app.switching || !target) return false;
+  if (app.focused && target.mode === 'christmas') setLabFocus(false);
   if (target.id !== app.model || target.mode !== app.mode) restartAutoTourClock();
   /* Re-sync before the swap so a theme change can never leave app.dayMode
      stale while a fresh XMAS renderer is being created. */
@@ -3602,6 +3645,13 @@ async function startEngine(count, canvas, overrides) {
 }
 
 function bindControls() {
+  if (standaloneLab) {
+    const { signal } = app.lifecycle;
+    $('focus-toggle').addEventListener('click', () => setLabFocus(true), { signal });
+    $('focus-exit').addEventListener('click', () => setLabFocus(false), { signal });
+    window.addEventListener('pointermove', revealFocusExit, { passive: true, signal });
+    signal.addEventListener('abort', () => clearTimeout(focusIdleTimer), { once: true });
+  }
   bindChristmasSocialUi();
   const immersiveBtn = $('christmas-immersive');
   if (immersiveBtn) {
@@ -4087,7 +4137,7 @@ function bindControls() {
   // The city picker owns Escape. Check it before its input closes on bubbling.
   if (standaloneLab) {
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || e.isComposing || app.disposed || app.mode === 'christmas') return;
+      if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229 || app.disposed || app.mode === 'christmas') return;
       if (e.repeat) {
         e.stopPropagation();
         return;
@@ -4099,6 +4149,8 @@ function bindControls() {
       if (document.querySelector('#city-panel:not([hidden])')) {
         document.querySelector('#city-panel .city-panel__close')?.click();
         $('loc-switch').focus();
+      } else if (app.focused) {
+        setLabFocus(false);
       } else if (head?.classList.contains('nav-open')) {
         navToggle?.click();
       } else if (app.introPlaying) {
@@ -4110,8 +4162,14 @@ function bindControls() {
         urbanEditToggle.click();
         urbanEditToggle.focus();
       } else if (!$('pl-hud').hidden && (!expanded || sideFocused)) {
-        setHudOpen(false);
-        hudToggle.focus();
+        const telemetry = $('hud-details');
+        if (telemetry.open) {
+          telemetry.open = false;
+          telemetry.querySelector('summary').focus();
+        } else {
+          setHudOpen(false);
+          hudToggle.focus();
+        }
       } else if (expanded && detail) {
         detail.open = false;
         detail.querySelector('summary')?.focus();
@@ -4129,6 +4187,15 @@ function bindControls() {
     const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (standaloneLab && app.mode !== 'christmas') {
+      if (e.isComposing || e.keyCode === 229 || e.target?.isContentEditable || e.defaultPrevented) return;
+      if (e.code === 'KeyF') {
+        e.preventDefault();
+        if (!e.repeat) setLabFocus(!app.focused);
+        return;
+      }
+      if (tag === 'summary' && e.code === 'Space') return;
+    }
     if (app.introPlaying) {
       if (e.code === 'Escape') skipIntro();
       return;
