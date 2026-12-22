@@ -1,0 +1,31 @@
+ASSET PROVENANCE — christmas-bgm.mp3
+File: assets/audio/christmas-bgm.mp3
+Title: jingle-bells-instrumental ("jingle bells instrumental")
+Archive.org identifier: jingle-bells-instrumental
+Archive.org item page: https://archive.org/details/jingle-bells-instrumental
+Primary download URL (used, succeeded on the first attempt):
+https://archive.org/download/jingle-bells-instrumental/jingle-bells-instrumental.mp3
+Final CDN URL after redirect:
+https://dn710700.ca.archive.org/0/items/jingle-bells-instrumental/jingle-bells-instrumental.mp3
+Fallback URL (not needed): https://archive.org/download/JingleBellroute9Lounge1978/Jingle-Bells_64kb.mp3
+
+Retrieved: 2026-12-22
+File size: 4,426,722 bytes
+SHA-256: 7ba286c78719c4b6c6d3eb5b0ce19eaf9e649f5d9da69cd2a1fa616c5ee2d132
+Format (from archive.org file metadata): 147 kbps VBR MP3, 147 s, with ID3v2 header (ID3\x04).
+Collection (archive.org): opensource_audio, community
+Added to archive.org: 2019-11-26
+Description (archive.org): "jingle bells instrumental"
+Subject: navidad | jingle bells
+
+LICENSE / TERMS
+The archive.org item metadata returned by https://archive.org/metadata/jingle-bells-instrumental
+contains NO explicit license field: licenseurl, rights and creator are empty; the uploader did not
+state a Creative Commons license or other terms. The item is a free, publicly accessible community
+upload in the "opensource_audio" / "community" collections ("open source audio" as an archive.org
+collection, not a Creative Commons licence declaration). It is used here as the user-designated
+free Jingle Bells instrumental for the seasonal Christmas background music, streamed from the local
+file only. Copyright in the recording/performance, if any, remains with its original creator/uploader;
+no endorsement or authorship by HJ.FORM is claimed. Review the archive.org item page before any
+commercial redistribution or public performance.
+Attribution: none specified by the uploader (courtesy credit: archive.org item "jingle-bells-instrumental").

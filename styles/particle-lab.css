@@ -2995,7 +2995,10 @@ html[data-hj-cover="1"] body.is-booting {
 html[data-hj-cover="1"] .pl-shell {
   position: fixed;
   inset: 0;
-  z-index: 2147483000;
+  /* v8.15: stay BELOW the shared site navigation (z-index 1000). The old
+     2147483000 stacking context let the opaque .pl-backdrop paint over the
+     nav strip, so the unified nav was present in the DOM but invisible. */
+  z-index: 900;
   height: 100svh;
   min-height: 0;
 }
@@ -3009,7 +3012,6 @@ html[data-hj-cover="1"] body > .wrap {
   visibility: hidden !important;
 }
 
-html[data-hj-cover="1"] body.has-site-nav:not(.gal-viewing) > .site-nav,
 html[data-hj-cover="1"] body > #site-quickbar,
 html[data-hj-cover="1"] body > .site-quickbar {
   display: none !important;
@@ -3690,6 +3692,12 @@ html[data-lab-skin="light"] .pl-shell .pl-dock-meta { color: #5b676e; }
   text-shadow: 0 2px 22px rgba(0, 0, 0, 0.42);
 }
 .pl-shell .pl-intro .pl-title > span { display: block !important; overflow-wrap: anywhere; }
+/* v8.15 — ATMOSPHERIC / CHRISTMAS / PAVILION are single nowrap words wider
+   than the 328px intro column at 4.5vw. Step only those titles down so the
+   whole word is visible; every other title keeps the existing scale. */
+.pl-shell .pl-intro .pl-title.is-long-word {
+  font-size: clamp(30px, 2.85vw, 40px) !important;
+}
 .pl-shell .pl-intro .pl-title #title-b { color: var(--lime) !important; }
 .pl-shell .pl-intro .pl-lede {
   max-width: 300px !important; margin: 12px 0 0 !important;

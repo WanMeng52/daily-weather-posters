@@ -723,7 +723,7 @@
 <link rel="stylesheet" href="styles/ambience.css">
 <!-- UI KIT · 启动台 / 故障标题 / 全站图标按钮（最后加载以覆盖旧按钮语言） -->
 <link rel="stylesheet" href="styles/ui-kit.css">
-<link rel="stylesheet" href="styles/site-nav.css?v=8814">
+<link rel="stylesheet" href="styles/site-nav.css?v=8815">
 <!-- COVER · 封面层：实时三维气象装置 / 电影级排版 / 系统索引 -->
 <link rel="stylesheet" href="styles/v4-ui.css?v=454">
 <link rel="stylesheet" href="styles/v41.css?v=454">
@@ -732,7 +732,7 @@
 <link rel="stylesheet" href="styles/form-field.css?v=8304">
 <!-- QUICK BAR · 全局固定悬浮控制栏（语言 / 明暗） -->
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
-<script src="scripts/site-nav.js?v=8814" defer></script>
+<script src="scripts/site-nav.js?v=8815" defer></script>
 <script src="scripts/site-quickbar.js?v=525" defer></script>
 <script>
 /* 顶层封面的实验室样式只在封面激活时加载：它使用自己的 :root 调色板与 body 规则，
@@ -742,7 +742,7 @@
   var link = document.createElement('link');
   link.id = 'particle-lab-css';
   link.rel = 'stylesheet';
-  link.href = 'styles/particle-lab.css?v=8814';
+  link.href = 'styles/particle-lab.css?v=8815';
   document.head.appendChild(link);
   var urbanLink = document.createElement('link');
   urbanLink.id = 'urban-field-css';
@@ -760,6 +760,38 @@
      [ ENTER / 进入网站 ] 推进地球并释放首屏；主页 .wrap 位于其下方。
      ========================================================================== -->
   <div class="pl-shell">
+    <!-- v8.12/v8.13: local procedural Christmas night sky + SVG night horizon.
+         Same markup as particle-lab.html so the root cover renders identically. -->
+    <div id="christmas-sky" aria-hidden="true">
+      <canvas id="christmas-sky-gl"></canvas>
+      <div id="christmas-landscape">
+        <svg viewBox="0 0 1440 360" preserveAspectRatio="none" focusable="false" aria-hidden="true">
+          <defs>
+            <linearGradient id="xmas-snow-gradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1a4548" stop-opacity=".62"/>
+              <stop offset="1" stop-color="#081b24" stop-opacity=".94"/>
+            </linearGradient>
+            <radialGradient id="xmas-village-warmth" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#e9b66d" stop-opacity=".36"/>
+              <stop offset="1" stop-color="#e9b66d" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <path d="M0 232 L112 182 L196 211 L306 145 L416 205 L526 171 L642 224 L782 158 L918 207 L1044 179 L1170 219 L1296 166 L1440 199 L1440 360 L0 360 Z" fill="#091a29" opacity=".78"/>
+          <path d="M0 272 C116 235 206 263 326 227 C448 191 528 256 656 238 C794 219 888 180 1028 216 C1176 254 1278 204 1440 238 L1440 360 L0 360 Z" fill="#103139" opacity=".86"/>
+          <ellipse cx="1070" cy="298" rx="318" ry="98" fill="url(#xmas-village-warmth)"/>
+          <path d="M0 318 C206 285 370 323 568 299 C768 274 952 304 1136 286 C1288 271 1370 285 1440 297 L1440 360 L0 360 Z" fill="url(#xmas-snow-gradient)"/>
+          <g fill="#071922" opacity=".8">
+            <path d="M956 306 v-25 l17 -13 l17 13 v25 Z"/><path d="M1004 310 v-21 l12 -10 l12 10 v21 Z"/>
+            <path d="M1100 302 v-29 l20 -15 l20 15 v29 Z"/><path d="M1161 307 v-18 l12 -9 l12 9 v18 Z"/>
+          </g>
+          <g fill="#f1c57e" opacity=".74">
+            <rect x="967" y="289" width="5" height="6" rx="1"/><rect x="979" y="289" width="5" height="6" rx="1"/>
+            <rect x="1012" y="297" width="4" height="5" rx="1"/><rect x="1113" y="284" width="5" height="6" rx="1"/>
+            <rect x="1127" y="284" width="5" height="6" rx="1"/><rect x="1172" y="297" width="4" height="5" rx="1"/>
+          </g>
+        </svg>
+      </div>
+    </div>
     <div class="pl-backdrop" aria-hidden="true"></div>
     <div class="pl-canvas-layer">
       <canvas id="field-canvas" class="pl-canvas" aria-label="交互粒子场 / Interactive particle field"></canvas>
@@ -920,6 +952,7 @@
         <div class="pl-xmas-actions">
           <button id="christmas-auto" class="pl-ghost pl-xmas-btn" type="button" data-needs-engine aria-pressed="true" disabled>自动巡游 · ON</button>
           <button id="christmas-burst" class="pl-ghost pl-xmas-btn" type="button" data-needs-engine disabled>星雪爆发</button>
+          <button id="christmas-immersive" class="pl-ghost pl-xmas-btn" type="button" data-needs-engine aria-pressed="false" disabled>沉浸观赏</button>
         </div>
         <p id="christmas-hud" class="pl-xmas-readout" role="status" aria-live="polite">模式 1/5 · 待机</p>
         <p class="pl-xmas-help">手势左右滑动切换树形，握拳爆发 · 键盘 1–5 切换树形，A 自动巡游，I 点亮开场 · 点击礼物开盒、铃铛/彩灯/树顶星触发合成音效 · 拖拽旋转，滚轮缩放。</p>
@@ -1022,6 +1055,15 @@
         <a class="pl-fallback-link" href="index.html?home=1" data-i18n="field_return">返回首页</a>
       </div>
     </div>
+
+    <div id="model-transition" class="pl-transition" aria-hidden="true">
+      <div class="pl-tx-vignette"></div>
+      <div class="pl-tx-nebula"></div>
+      <div class="pl-tx-scan"></div>
+    </div>
+
+    <div id="christmas-fallback-badge" class="pl-xmas-fallback-badge" role="status" aria-live="polite" hidden></div>
+    <button id="christmas-immersive-exit" class="pl-ghost pl-xmas-pure-exit" type="button" hidden>退出沉浸 · ESC</button>
 
     <noscript>
       <div class="pl-noscript">此原型需要 JavaScript 与 WebGL2。请启用后刷新。</div>
@@ -1583,7 +1625,11 @@
   }
 
   function syncURL(cat, y, mm, q) {
-    var sp = new URLSearchParams();
+    /* Archive filters only own ?category/search/year/month. Keep every other
+       parameter (?model/?mode/?form …) so the particle cover boot is not reset
+       to EARTH when the archive hydrates its filter state. */
+    var sp = new URLSearchParams(location.search);
+    ['category', 'm', 'search', 'q', 'year', 'month'].forEach(function (k) { sp.delete(k); });
     if (cat !== 'ALL') sp.set('category', cat.toUpperCase());
     if (q) sp.set('search', qInput.value.trim());
     if (y !== 'ALL') sp.set('year', y);
@@ -2240,7 +2286,7 @@
 </div>
 <script src="scripts/ambience.js?v=525"></script>
 <script src="scripts/skin.js?v=602"></script>
-<script src="scripts/page-shell.js?v=8814"></script>
+<script src="scripts/page-shell.js?v=8815"></script>
 <script src="scripts/transition.js?v=525"></script>
 
 <script>
@@ -3639,7 +3685,7 @@
     if (left) return;
     var script = document.createElement('script');
     script.type = 'module';
-  script.src = 'scripts/particle-lab/page.js?v=8814';
+  script.src = 'scripts/particle-lab/page.js?v=8815';
     script.setAttribute('data-particle-lab', '1');
     document.body.appendChild(script);
   }

@@ -6,22 +6,22 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8814';
-import { EarthIntro } from './earth-transition.js?v=8814';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8815';
+import { EarthIntro } from './earth-transition.js?v=8815';
 import {
   GestureFeedback,
   nextGestureView,
   normalizeGestureView,
   resolveGestureAction,
   viewLabel
-} from './gesture-feedback.js?v=8814';
+} from './gesture-feedback.js?v=8815';
 import {
   normalizeWeather,
   wxOf,
   qualityLabel
-} from './field.js?v=8814';
-import { localVoice, researchButton } from './scene-source.js?v=8814';
-import { mountFreshCanvas } from './canvas-lifecycle.js?v=8814';
+} from './field.js?v=8815';
+import { localVoice, researchButton } from './scene-source.js?v=8815';
+import { mountFreshCanvas } from './canvas-lifecycle.js?v=8815';
 import {
   DEFAULT_MODEL_ID,
   modelFor,
@@ -31,9 +31,9 @@ import {
   nextTopModelId,
   nextGroupModelId,
   resolveModelId
-} from './model-registry.js?v=8814';
-import { parseSpatialVoiceCommand } from './voice-commands.js?v=8814';
-import { createChristmasSky } from './christmas-sky.js?v=8814';
+} from './model-registry.js?v=8815';
+import { parseSpatialVoiceCommand } from './voice-commands.js?v=8815';
+import { createChristmasSky } from './christmas-sky.js?v=8815';
 
 const $ = (id) => document.getElementById(id);
 let reduceMotion = window.matchMedia
@@ -156,17 +156,18 @@ function initialModel() {
     const explicit = q.get('model');
     const explicitForm = q.get('form');
     const requestedMode = q.get('mode');
-    /* Explicit XMAS parameters win even on the root top-cover entry. The
-       cover still defaults to TERRAIN when no XMAS route was requested. */
+    /* Explicit model parameters win on the root top-cover entry too, so
+       ?model=helix&mode=atmosphere&form=helix / ?model=christmas / ?mode=urban
+       open that mode directly. A bare index.html still defaults to TERRAIN. */
     if (explicit && resolveModelId(explicit) === 'christmas') return 'christmas';
     if (explicitForm && resolveModelId(explicitForm) === 'christmas') return 'christmas';
     if (requestedMode && resolveModelId(requestedMode) === 'christmas') return 'christmas';
-    if (COVER) return 'terrain';
     if (window.HJ_PAVILION_VARIANT === 'timber') return 'pavilion';
     if (explicit) return resolveModelId(explicit) || DEFAULT_MODEL_ID;
     if (q.get('pavilion') === 'timber') return 'pavilion';
     if (requestedMode === 'atmosphere') return resolveModelId(explicitForm) || 'helix';
     if (requestedMode) return resolveModelId(requestedMode) || DEFAULT_MODEL_ID;
+    if (COVER) return 'terrain';
   } catch (err) { /* ignore */ }
   return DEFAULT_MODEL_ID;
 }
@@ -248,6 +249,16 @@ function setText(id, value) {
   if (node) node.textContent = value;
 }
 
+/* Long single-word titles (ATMOSPHERIC / CHRISTMAS / PAVILION) must fit the
+   328px intro column. Mark them so the CSS steps the type size down instead
+   of clipping the word at the column edge. */
+function fitFieldTitle() {
+  const title = $('field-title');
+  const first = $('title-a');
+  if (!title || !first) return;
+  title.classList.toggle('is-long-word', (first.textContent || '').trim().length > 7);
+}
+
 function fmt(n, digits) {
   if (!Number.isFinite(n)) return '—';
   return n.toFixed(digits == null ? 0 : digits);
@@ -309,6 +320,7 @@ function applyModeCopy(mode) {
   setText('eyebrow-c', copy.eyebrow[2]);
   setText('title-a', copy.title[0]);
   setText('title-b', copy.title[1]);
+  fitFieldTitle();
   setText('lede', english()
     ? (copy.ledeEn || (mode === 'atmosphere' ? 'Weather shapes three flowing particle streams.' : copy.lede))
     : copy.lede);
@@ -327,6 +339,7 @@ function applyModeCopy(mode) {
   if (mode !== 'christmas' && (app.xmasImmersive || document.documentElement.hasAttribute('data-xmas-immersive'))) {
     setXmasImmersive(false);
   }
+  if (mode !== 'christmas') stopChristmasMusic();
 }
 
 function renderForms() {
@@ -397,6 +410,7 @@ function renderChristmasHud() {
       : '主题 · 1/3';
     themeBtn.title = '切换极光与挂饰主题（T）';
   }
+  updateChristmasMusicUi();
   const immersiveBtn = $('christmas-immersive');
   if (immersiveBtn) {
     immersiveBtn.disabled = !snap || app.switching;
@@ -460,6 +474,160 @@ function xmasNode(tag, className, text) {
   return node;
 }
 
+/* ------------------------------------------- Christmas background music
+   One independent Web Audio channel (AudioContext → GainNode → destination)
+   that is created/resumed only from a real click. The local MP3 comes from
+   archive.org (see assets/audio/christmas-bgm.LICENSE.txt). Fade in 1.8 s to
+   0.22, fade out 1.0 s to near zero and then stop + suspend. Chimes and the
+   sleigh bells live on the engine's AudioContext with higher gain, so the
+   bed never replaces or masks them. If decoding fails we stay silent and
+   put the button back to off — the scene is never blocked. */
+const xmasBgm = {
+  ctx: null, master: null, buffer: null, loadPromise: null, source: null,
+  on: false, target: 0.22, fadeInSec: 1.8, fadeOutSec: 1.0, fadeTimer: 0, error: ''
+};
+
+function ensureChristmasMusicContext() {
+  if (xmasBgm.ctx) return xmasBgm.ctx;
+  const AudioCtor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtor) return null;
+  try {
+    const ctx = new AudioCtor();
+    const master = ctx.createGain();
+    master.gain.value = 0.0001;
+    master.connect(ctx.destination);
+    xmasBgm.ctx = ctx;
+    xmasBgm.master = master;
+  } catch (err) { xmasBgm.error = 'context'; return null; }
+  return xmasBgm.ctx;
+}
+
+function decodeChristmasAudio(ctx, data) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const ok = (buf) => { if (!settled) { settled = true; resolve(buf); } };
+    const no = (err) => { if (!settled) { settled = true; reject(err); } };
+    try {
+      const p = ctx.decodeAudioData(data, ok, no);
+      if (p && typeof p.then === 'function') p.then(ok, no);
+    } catch (err) { no(err); }
+  });
+}
+
+function loadChristmasMusicBuffer() {
+  if (xmasBgm.buffer) return Promise.resolve(xmasBgm.buffer);
+  if (xmasBgm.loadPromise) return xmasBgm.loadPromise;
+  if (!xmasBgm.ctx) return Promise.resolve(null);
+  xmasBgm.loadPromise = fetch(new URL('../../assets/audio/christmas-bgm.mp3', import.meta.url).href, { cache: 'force-cache' })
+    .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.arrayBuffer(); })
+    .then((data) => decodeChristmasAudio(xmasBgm.ctx, data))
+    .then((buffer) => { xmasBgm.buffer = buffer || null; xmasBgm.loadPromise = null; return xmasBgm.buffer; })
+    .catch(() => { xmasBgm.loadPromise = null; xmasBgm.error = 'load'; return null; });
+  return xmasBgm.loadPromise;
+}
+
+function updateChristmasMusicUi() {
+  const btn = $('christmas-music');
+  if (!btn) return;
+  const on = !!xmasBgm.on;
+  btn.textContent = '音乐 · ' + (on ? '开' : '关');
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.classList.toggle('is-active', on);
+  btn.title = on
+    ? '圣诞背景音乐开启 · 点击关闭（约 1 秒淡出）'
+    : (xmasBgm.error === 'load' ? '背景音乐不可用（已静默回退）· 点击重试'
+      : xmasBgm.error ? '背景音乐暂不可用 · 点击重试'
+        : '圣诞背景音乐 · 点击开启（约 1.8 秒淡入）');
+  btn.disabled = !!app.switching;
+}
+
+async function startChristmasMusic() {
+  if (app.mode !== 'christmas' || app.switching) return;
+  const ctx = ensureChristmasMusicContext();
+  if (!ctx) { xmasBgm.on = false; updateChristmasMusicUi(); return; }
+  if (xmasBgm.fadeTimer) { clearTimeout(xmasBgm.fadeTimer); xmasBgm.fadeTimer = 0; }
+  xmasBgm.on = true;
+  xmasBgm.error = '';
+  updateChristmasMusicUi();
+  /* Do not hold the fade hostage to resume(): right after an engine swap Chrome
+     can settle a resumed context a couple of seconds later. The gain ramp is
+     scheduled on the context clock, so it still fades in from 0 once running. */
+  if (ctx.state === 'suspended') {
+    try {
+      const resuming = ctx.resume();
+      if (resuming && typeof resuming.catch === 'function') resuming.catch(() => {});
+    } catch (err) { /* a later click retries the resume */ }
+  }
+  const buffer = await loadChristmasMusicBuffer();
+  if (!xmasBgm.on || app.mode !== 'christmas') return;
+  if (!buffer) { xmasBgm.on = false; updateChristmasMusicUi(); return; }
+  try {
+    if (!xmasBgm.source) {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(xmasBgm.master);
+      source.onended = () => {
+        if (xmasBgm.source === source) xmasBgm.source = null;
+        try { source.disconnect(); } catch (err) { /* already torn down */ }
+      };
+      xmasBgm.source = source;
+      const startAt = ctx.currentTime;
+      xmasBgm.master.gain.cancelScheduledValues(startAt);
+      xmasBgm.master.gain.setValueAtTime(0.0001, startAt);
+      source.start(startAt);
+    }
+    const gain = xmasBgm.master.gain;
+    const now = ctx.currentTime;
+    if (typeof gain.cancelAndHoldAtTime === 'function') gain.cancelAndHoldAtTime(now);
+    else { gain.cancelScheduledValues(now); gain.setValueAtTime(Math.max(0.0001, gain.value), now); }
+    gain.linearRampToValueAtTime(xmasBgm.target, now + xmasBgm.fadeInSec);
+    updateChristmasMusicUi();
+  } catch (err) {
+    xmasBgm.error = 'play';
+    xmasBgm.on = false;
+    updateChristmasMusicUi();
+  }
+}
+
+function stopChristmasMusic(immediate) {
+  xmasBgm.on = false;
+  const ctx = xmasBgm.ctx;
+  const gain = xmasBgm.master && xmasBgm.master.gain;
+  if (!xmasBgm.source && !xmasBgm.fadeTimer) { updateChristmasMusicUi(); return; }
+  if (xmasBgm.fadeTimer) { clearTimeout(xmasBgm.fadeTimer); xmasBgm.fadeTimer = 0; }
+  const finish = () => {
+    xmasBgm.fadeTimer = 0;
+    if (xmasBgm.source) {
+      const source = xmasBgm.source;
+      xmasBgm.source = null;
+      try { source.onended = null; source.stop(); source.disconnect(); } catch (err) { /* already stopped */ }
+    }
+    if (ctx && gain) {
+      try {
+        gain.cancelScheduledValues(ctx.currentTime);
+        gain.setValueAtTime(0.0001, ctx.currentTime);
+      } catch (err) { /* best effort */ }
+    }
+    if (ctx && ctx.state === 'running') {
+      try {
+        const p = ctx.suspend();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (err) { /* best effort */ }
+    }
+    updateChristmasMusicUi();
+  };
+  if (immediate || !ctx || !gain) { finish(); return; }
+  const now = ctx.currentTime;
+  try {
+    if (typeof gain.cancelAndHoldAtTime === 'function') gain.cancelAndHoldAtTime(now);
+    else { gain.cancelScheduledValues(now); gain.setValueAtTime(Math.max(0.0001, gain.value), now); }
+    gain.linearRampToValueAtTime(0.0001, now + xmasBgm.fadeOutSec);
+  } catch (err) { finish(); return; }
+  xmasBgm.fadeTimer = setTimeout(finish, Math.round(xmasBgm.fadeOutSec * 1000) + 80);
+  updateChristmasMusicUi();
+}
+
 /* One DOM source for both index.html and particle-lab.html. Message bodies are
    written with textContent only; nothing from the local preview is parsed as HTML. */
 function ensureChristmasSocialUi() {
@@ -482,6 +650,15 @@ function ensureChristmasSocialUi() {
     theme.disabled = !app.engine;
     const intro = $('christmas-intro');
     actions.insertBefore(theme, intro && intro.nextSibling ? intro.nextSibling : actions.firstChild);
+  }
+  if (actions && !$('christmas-music')) {
+    const music = xmasNode('button', 'pl-ghost pl-xmas-btn', '音乐 · 关');
+    music.id = 'christmas-music';
+    music.type = 'button';
+    music.setAttribute('aria-pressed', 'false');
+    music.title = '圣诞背景音乐 · 点击开启（约 1.8 秒淡入）';
+    const theme = $('christmas-theme');
+    actions.insertBefore(music, theme && theme.nextSibling ? theme.nextSibling : actions.firstChild);
   }
   if (actions && !$('christmas-board-toggle')) {
     const toggle = xmasNode('button', 'pl-ghost pl-xmas-btn', '留言板');
@@ -703,6 +880,19 @@ function bindChristmasSocialUi() {
       renderChristmasHud();
     }, { signal: app.lifecycle.signal });
   }
+  const musicBtn = $('christmas-music');
+  if (musicBtn) {
+    musicBtn.addEventListener('click', () => {
+      if (app.mode !== 'christmas' || app.switching) return;
+      if (xmasBgm.on) stopChristmasMusic();
+      else startChristmasMusic();
+    }, { signal: app.lifecycle.signal });
+  }
+  /* Hidden tabs fade the bed out instead of leaving it looping forever. The
+     button stays off after returning; music only resumes on a fresh click. */
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopChristmasMusic();
+  }, { signal: app.lifecycle.signal });
   const toggle = $('christmas-board-toggle');
   if (toggle) {
     toggle.addEventListener('click', () => {
@@ -1244,6 +1434,7 @@ function renderSceneUi() {
       setText('title-b', copy.title[1]);
       setText('lede', copy.lede);
     }
+    fitFieldTitle();
   }
   if (english() && app.mode === 'terrain') {
     setText('lede', shown === 'REGION' ? 'Local study · Unreviewed boundary' : shown === 'EARTH'
@@ -1758,7 +1949,7 @@ let gestureModulePromise = null;
 
 function loadGestureModule() {
   if (!gestureModulePromise) {
-    gestureModulePromise = import('./gesture-controller.js?v=8814').catch((err) => {
+    gestureModulePromise = import('./gesture-controller.js?v=8815').catch((err) => {
       gestureModulePromise = null;
       throw err;
     });
@@ -1977,7 +2168,7 @@ let voiceModulePromise = null;
 
 function loadVoiceModule() {
   if (!voiceModulePromise) {
-    voiceModulePromise = import('./voice-controller.js?v=8814').catch((err) => {
+    voiceModulePromise = import('./voice-controller.js?v=8815').catch((err) => {
       voiceModulePromise = null;
       throw err;
     });
@@ -2492,9 +2683,17 @@ function createApi() {
     urbanReset: () => (get() && typeof get().resetUrbanEdit === 'function' ? get().resetUrbanEdit() : false),
     christmas: () => (get() && typeof get().christmasSnapshot === 'function' ? get().christmasSnapshot() : null),
     setChristmasTree: (value) => (get() && typeof get().setTreeMode === 'function' ? get().setTreeMode(value) : false),
-    christmasBurst: (x, y) => (get() && typeof get().christmasBurst === 'function' ? get().christmasBurst(x, y) : false),
-    christmasAuto: (on) => (get() && typeof get().setChristmasAuto === 'function' ? get().setChristmasAuto(on) : false),
-    enterTerrain: () => setScene('TERRAIN'),
+  christmasBurst: (x, y) => (get() && typeof get().christmasBurst === 'function' ? get().christmasBurst(x, y) : false),
+  christmasAuto: (on) => (get() && typeof get().setChristmasAuto === 'function' ? get().setChristmasAuto(on) : false),
+  christmasMusic: () => ({
+    on: xmasBgm.on,
+    context: xmasBgm.ctx ? xmasBgm.ctx.state : 'idle',
+    source: !!xmasBgm.source,
+    gain: xmasBgm.master ? Number(xmasBgm.master.gain.value.toFixed(4)) : 0,
+    bufferSec: xmasBgm.buffer ? Number(xmasBgm.buffer.duration.toFixed(2)) : 0,
+    error: xmasBgm.error
+  }),
+  enterTerrain: () => setScene('TERRAIN'),
     returnEarth: () => setScene('EARTH'),
     toggleScene: () => get()?.command('toggleScene'),
     /* Reserved voice bridge: transcript-level commands only, no microphone. */
@@ -2832,6 +3031,7 @@ function disposeLab() {
   app.disposed = true;
   app.liveSeq += 1;
   app.entering = false;
+  stopChristmasMusic();
   closeChristmasBoard(false);
   dismissChristmasBlessing();
   if (app.intro) {
@@ -3959,7 +4159,12 @@ async function boot() {
   syncSkinMode();
   applyModeCopy(app.mode);
   setModeButtons();
-  if (query.has('model') || query.has('mode') || query.has('form')) updateModelUrl(app.model);
+  if (query.has('model') || query.has('mode') || query.has('form')) {
+    /* app.model is the registry id (string); updateModelUrl expects the model
+       record. Passing the string wrote ?model=undefined&mode=undefined. */
+    const activeModel = modelFor(app.model);
+    if (activeModel) updateModelUrl(activeModel);
+  }
   paintWeather(initial, 'SYNC · Open-Meteo');
   setActiveWeather('live');
   setText('forecast-place', cityLabel(app.city));

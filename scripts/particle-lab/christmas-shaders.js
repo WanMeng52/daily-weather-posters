@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas field shaders (v=8814).
+/* HJ.FORM — Christmas field shaders (v=8815).
    Astral visual language adapted to Three.js GLSL1: analytic premultiplied
    sprites (no texture/asset requests), layered particle motion, a two-curtain
    procedural aurora, and a three-level HDR bloom compositor. */

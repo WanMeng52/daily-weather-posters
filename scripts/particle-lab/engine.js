@@ -23,51 +23,51 @@ import {
   PARTICLE_TIERS,
   MOTION_CYCLE,
   clamp01
-} from './field.js?v=8814';
-import { applyPalette } from './palette.js?v=8814';
-import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8814';
+} from './field.js?v=8815';
+import { applyPalette } from './palette.js?v=8815';
+import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8815';
 import {
   buildTerrainState,
   easeTerrainState,
   terrainStateDelta,
   sampleTerrainParticles,
   terrainVariantFor
-} from './terrain.js?v=8814';
-import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8814';
+} from './terrain.js?v=8815';
+import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8815';
 import {
   sampleUrbanParticles, urbanWeatherProfile, URBAN_CAMERA
-} from './urban.js?v=8814';
-import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8814';
+} from './urban.js?v=8815';
+import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8815';
 import {
   sampleMobiusParticles, mobiusWeatherProfile, MOBIUS_CAMERA
-} from './mobius.js?v=8814';
-import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8814';
-import { pavilionModelFor } from './particle-pavilion-models.js?v=8814';
-import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8814';
+} from './mobius.js?v=8815';
+import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8815';
+import { pavilionModelFor } from './particle-pavilion-models.js?v=8815';
+import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8815';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles
-} from './christmas.js?v=8814';
+} from './christmas.js?v=8815';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=8814';
+} from './christmas-shaders.js?v=8815';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
-} from './scene-source.js?v=8814';
+} from './scene-source.js?v=8815';
 import {
   EARTH_FRAME_FILL,
   SCENE_TRANSITION_MS,
   cameraRigAt,
   TERRAIN_CAMERA_PITCH,
   TERRAIN_CAMERA_YAW
-} from './earth-transition.js?v=8814';
+} from './earth-transition.js?v=8815';
 import {
   SpatialMachine, SCENES, SPATIAL_VERSION, normalizeScene
-} from './spatial-state.js?v=8814';
-import { createWeatherLayer } from './weather-layer.js?v=8814';
+} from './spatial-state.js?v=8815';
+import { createWeatherLayer } from './weather-layer.js?v=8815';
 
 const THREE_VERSION = '0.160.1';
 const TERRAIN_FOV = 30;
@@ -108,7 +108,7 @@ const TERRAIN_PITCH_MIN = 0.16;
 const TERRAIN_PITCH_MAX = 1.15;
 const TERRAIN_ZOOM_MIN = 0.72;
 const TERRAIN_ZOOM_MAX = 1.45;
-const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8814', import.meta.url).href;
+const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8815', import.meta.url).href;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -1418,7 +1418,7 @@ async _initialize() {
         renderer.autoClearDepth = true;
         renderer.autoClearStencil = true;
       }
-      /* v=8814 — XMAS is an opaque midnight stage. A transparent clear let a
+      /* v=8815 — XMAS is an opaque midnight stage. A transparent clear let a
          stale paper/light page (or a not-yet-visible sky layer) show through
          as pure white during the first dynamic switch. */
       if (typeof renderer.setClearColor === 'function') renderer.setClearColor(0x050807, 1);
@@ -2000,7 +2000,7 @@ async _initialize() {
     const sky = this._christmasSky;
     if (!sky || !sky.sleigh || this.reduced || this.mode !== 'christmas') return;
     const THREE = this.THREE;
-    import('../../vendor/three/GLTFLoader.js?v=8814')
+    import('../../vendor/three/GLTFLoader.js?v=8815')
       .then((mod) => {
         if (this._christmasSky !== sky) return null;
         const loader = new mod.GLTFLoader();
@@ -2428,7 +2428,8 @@ async _initialize() {
       if (!this._christmasSleighEl && typeof Audio !== 'undefined') {
         const el = new Audio(new URL('../../assets/audio/sleigh-bells.ogg', import.meta.url).href);
         el.preload = 'auto';
-        el.volume = 0.22;
+        /* v8.15 — keep the sleigh bells above the 0.22 background-music bed. */
+        el.volume = 0.30;
         this._christmasSleighEl = el;
       }
     } catch (err) { /* Web Audio fallback remains available */ }
@@ -2482,7 +2483,8 @@ async _initialize() {
           : [[1, 0.095], [2.01, 0.055], [2.99, 0.028]];
       const duration = kind === 'gift' ? 1.15 : kind === 'sleigh' ? 1.35 : 0.9;
       const master = ctx.createGain();
-      master.gain.value = kind === 'sleigh' ? 0.12 : 0.24;
+      /* v8.15 — chime / sleigh-bell channel stays above the BGM master (0.22). */
+      master.gain.value = kind === 'sleigh' ? 0.16 : 0.30;
       master.connect(ctx.destination);
       this._audioMasters.add(master);
       let remaining = partials.length;
@@ -3768,7 +3770,16 @@ async _initialize() {
   setWeather(env) {
     if (this._disposed) return;
     if (!this._initialized) this._pendingWeather = env;
-    if (this.mode === 'mobius') {
+    /* Christmas owns its palette, sky and aurora. Weather must never fall
+       through to the field pipeline: its uniforms (uRadius …) do not exist
+       on the Christmas material, and the thrown TypeError used to tear the
+       whole engine down right after the switch, leaving a blank canvas. */
+  if (this.mode === 'christmas') return;
+  /* PAVILION / timber is a drawing with its own uniform set (uColorRoof …),
+     not the shared field material: the generic fallback below has no uRadius.
+     Weather never drove the pavilion palette, so skip it like Christmas. */
+  if (this.mode === 'pavilion') return;
+  if (this.mode === 'mobius') {
       this.mobius.weather = mobiusWeatherProfile(env || null);
       if (this.uniforms) {
         const p = this.mobius.weather;
