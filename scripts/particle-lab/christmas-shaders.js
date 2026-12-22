@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas field shaders (v=8822).
+﻿/* HJ.FORM 鈥?Christmas field shaders (v=8822).
    Astral visual language adapted to Three.js GLSL1: analytic premultiplied
    sprites (no texture/asset requests), layered particle motion, a two-curtain
    procedural aurora, and a three-level HDR bloom compositor. */
@@ -47,7 +47,7 @@ void main() {
   float morphT = smoothstep(0.0, 1.0, clamp(uMorph, 0.0, 1.0));
   float morphArc = sin(morphT * 3.14159265);
   vec3 basePos = mix(position, aMorphTarget, morphT);
-  /* v8.12 — the actual vertices co-spiral, pinch, widen and untwist while
+  /* v8.12 鈥?the actual vertices co-spiral, pinch, widen and untwist while
      morphing from the old tree shape into the new one. No buffer rebuild. */
   vec2 morphXZ = rotate2(morphArc * (1.1 + morphT * 1.4) * (0.55 + 0.45 * aSeed)) * basePos.xz;
   morphXZ *= 1.0 - 0.30 * morphArc + 0.12 * morphArc * sin(aSeed * 19.0 + morphT * 6.0);
@@ -500,7 +500,7 @@ void main() {
   /* Low horizon haze anchors the aurora behind the tree and gifts. */
   col += uAuroraA * 0.014 * (1.0 - smoothstep(0.0, 0.22, abs(uv.y - 0.36))) * intensity;
 
-  /* v8.12 — restrained free local scenery, all procedural: a far midnight
+  /* v8.12 鈥?restrained free local scenery, all procedural: a far midnight
      ridge, a snowline and a faint frost sheen. Kept under the tree's light. */
   float ridge = 0.245 + 0.082 * (auroraFbm(vec2(uv.x * 4.1 + 1.7, 2.3)) - 0.5)
               + 0.034 * (auroraNoise(vec2(uv.x * 11.0 + 4.0, 7.0)) - 0.5);

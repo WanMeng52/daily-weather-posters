@@ -1,5 +1,5 @@
-/* ==========================================================================
-   HJ.FORM V4.9d.1 · TERRAIN FIELD / V4.9b · ATMOSPHERIC FIELD — engine
+﻿/* ==========================================================================
+   HJ.FORM V4.9d.1 路 TERRAIN FIELD / V4.9b 路 ATMOSPHERIC FIELD 鈥?engine
    --------------------------------------------------------------------------
    One THREE.Points, one additive draw call, one GPU vertex program. There is
    no per-frame CPU loop over particles: either the V4.6.8 body (atmosphere
@@ -23,27 +23,27 @@ import {
   PARTICLE_TIERS,
   MOTION_CYCLE,
   clamp01
-} from './field.js?v=8818';
-import { applyPalette } from './palette.js?v=8818';
-import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8818';
+} from './field.js?v=8819';
+import { applyPalette } from './palette.js?v=8819';
+import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8819';
 import {
   buildTerrainState,
   easeTerrainState,
   terrainStateDelta,
   sampleTerrainParticles,
   terrainVariantFor
-} from './terrain.js?v=8818';
-import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8818';
+} from './terrain.js?v=8819';
+import { TERRAIN_VERT, TERRAIN_FRAG } from './terrain-shaders.js?v=8819';
 import {
   sampleUrbanParticles, urbanWeatherProfile, URBAN_CAMERA
-} from './urban.js?v=8818';
-import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8818';
+} from './urban.js?v=8819';
+import { URBAN_VERT, URBAN_FRAG } from './urban-shaders.js?v=8819';
 import {
   sampleMobiusParticles, mobiusWeatherProfile, MOBIUS_CAMERA
-} from './mobius.js?v=8818';
-import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8818';
-import { pavilionModelFor } from './particle-pavilion-models.js?v=8818';
-import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
+} from './mobius.js?v=8819';
+import { MOBIUS_VERTEX, MOBIUS_FRAGMENT } from './mobius-shaders.js?v=8819';
+import { pavilionModelFor } from './particle-pavilion-models.js?v=8819';
+import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8819';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, FLIGHT, sampleSleigh
@@ -56,23 +56,23 @@ import {
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
-} from './scene-source.js?v=8818';
+} from './scene-source.js?v=8819';
 import {
   EARTH_FRAME_FILL,
   SCENE_TRANSITION_MS,
   cameraRigAt,
   TERRAIN_CAMERA_PITCH,
   TERRAIN_CAMERA_YAW
-} from './earth-transition.js?v=8818';
+} from './earth-transition.js?v=8819';
 import {
   SpatialMachine, SCENES, SPATIAL_VERSION, normalizeScene
-} from './spatial-state.js?v=8818';
-import { createWeatherLayer } from './weather-layer.js?v=8818';
+} from './spatial-state.js?v=8819';
+import { createWeatherLayer } from './weather-layer.js?v=8819';
 
 const THREE_VERSION = '0.160.1';
 const TERRAIN_FOV = 30;
 const PAVILION_FOV = 36;
-/* V1.2 visual fix — Timber-only look. The procedural pavilion keeps its
+/* V1.2 visual fix 鈥?Timber-only look. The procedural pavilion keeps its
    original framing, palette, blending and point program defaults. */
 const TIMBER_LOOK = Object.freeze({
   yaw: 0.72,
@@ -108,11 +108,11 @@ const TERRAIN_PITCH_MIN = 0.16;
 const TERRAIN_PITCH_MAX = 1.15;
 const TERRAIN_ZOOM_MIN = 0.72;
 const TERRAIN_ZOOM_MAX = 1.45;
-const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8818', import.meta.url).href;
+const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8819', import.meta.url).href;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-/* v8818 — measured against the visible centre stage (not the full canvas).
+/* v8819 鈥?measured against the visible centre stage (not the full canvas).
    The gains fill the free stage; the shifts compensate for each silhouette's
    camera-space bias so HUD panels, the title column and dock never cover it. */
 const STAGE_MODEL_GAIN = Object.freeze({
@@ -195,26 +195,26 @@ async function loadThree() {
   }
 }
 
-/* V8809 — three palettes map Astral's aurora/curtain colours onto the
+/* V8809 鈥?three palettes map Astral's aurora/curtain colours onto the
    existing fluorescent-lime particle field without changing other modes. */
 const CHRISTMAS_THEMES = Object.freeze([
   Object.freeze({
-    id: 'borealis', label: '极光青', en: 'BOREALIS',
+    id: 'borealis', label: '鏋佸厜闈?, en: 'BOREALIS',
     aurora: [[0.12, 0.72, 0.55], [0.10, 0.42, 0.80], [0.42, 0.26, 0.86]],
     palette: [[0.64, 1.00, 0.23], [0.80, 0.90, 1.00], [1.00, 0.72, 0.45], [0.92, 0.48, 0.43], [0.38, 0.80, 0.66], [0.58, 0.56, 0.96]]
   }),
   Object.freeze({
-    id: 'ember', label: '鎏金星河', en: 'EMBER GALAXY',
+    id: 'ember', label: '閹忛噾鏄熸渤', en: 'EMBER GALAXY',
     aurora: [[0.95, 0.55, 0.25], [0.72, 0.28, 0.58], [0.36, 0.28, 0.82]],
     palette: [[1.00, 0.82, 0.44], [0.95, 0.90, 1.00], [1.00, 0.74, 0.45], [1.00, 0.50, 0.55], [0.78, 0.60, 0.36], [0.72, 0.52, 0.90]]
   }),
   Object.freeze({
-    id: 'rose', label: '冰玫极夜', en: 'ROSE POLAR',
+    id: 'rose', label: '鍐扮帿鏋佸', en: 'ROSE POLAR',
     aurora: [[0.92, 0.30, 0.52], [0.24, 0.55, 0.92], [0.54, 0.34, 0.90]],
     palette: [[0.76, 1.00, 0.56], [0.88, 0.93, 1.00], [1.00, 0.76, 0.66], [1.00, 0.48, 0.66], [0.52, 0.88, 0.92], [0.84, 0.58, 1.00]]
   })
 ]);
-/* v8813 — one clock for the whole Christmas opening. Sky, sledge, seed,
+/* v8813 鈥?one clock for the whole Christmas opening. Sky, sledge, seed,
    particle growth, gifts, ornaments, crown star, theme UI and title all read
    these eased segments from the same frame, never independent timers. */
 const CHRISTMAS_INTRO_DURATION = 10.8;
@@ -331,7 +331,7 @@ export class ParticleEngine {
     this._christmasFallbackBursting = false;
     this._shaderError = null;
     this._shaderNeedsFallback = false;
-    /* V8806 — procedural sky, low-poly gifts and synthetic ornaments. All
+    /* V8806 鈥?procedural sky, low-poly gifts and synthetic ornaments. All
        three are self-contained Three/WebAudio resources owned by this engine. */
     this.auroraScene = null;
     this.auroraCamera = null;
@@ -472,7 +472,7 @@ export class ParticleEngine {
     this._lastInteract = 0;
     this._mode = 'FLOW';
     this._gatherUntil = 0;
-    /* V8.4.0 — independent, persistent city-editing state. Recognition stays
+    /* V8.4.0 鈥?independent, persistent city-editing state. Recognition stays
        in the existing gesture controller; this state only receives deltas
        and maps them to continuous GPU uniforms. */
     this.urban = {
@@ -491,7 +491,7 @@ export class ParticleEngine {
       mode: this.reduced ? 'STILL' : 'FLOW'
     };
     this._mobiusFlowTime = 0;
-    /* V1.2 — display-only decomposition state, independent of the exported
+    /* V1.2 鈥?display-only decomposition state, independent of the exported
        construction geometry and its numeric parameters. */
     this.decompose = {
       value: 0,
@@ -533,7 +533,7 @@ export class ParticleEngine {
       resolve: null,
       timer: 0
     };
-    /* v8.11 — shared model-switch nebula transition drive.
+    /* v8.11 鈥?shared model-switch nebula transition drive.
        One uniform is injected into the active particle vertex shader so the
        old field can spin/scatter away before a rebuild and the new field can
        gather back from the nebula centre without touching particle buffers. */
@@ -741,7 +741,7 @@ async _initialize() {
     return this;
   }
 
-  /* V4.9b atmospheric pipeline — byte-for-byte the same contract the
+  /* V4.9b atmospheric pipeline 鈥?byte-for-byte the same contract the
      homepage cover adapter and the V4.9b lab mode already rely on. */
   _initAtmospherePipeline() {
     const THREE = this.THREE;
@@ -844,7 +844,7 @@ async _initialize() {
     this._applyMorphUniforms(this.currentState);
   }
 
-  /* V4.9d terrain pipeline — same renderer, same quality governor, same
+  /* V4.9d terrain pipeline 鈥?same renderer, same quality governor, same
      one-draw-call lifecycle; only the sampling law and shader change. */
   _initTerrainPipeline() {
     const THREE = this.THREE;
@@ -880,9 +880,9 @@ async _initialize() {
       uEarthTilt: { value: 0 },
       uEarthRadius: { value: EARTH_RADIUS },
       uEarthMode: { value: 0 },
-      /* V8.0bc.1: direct blend stage 0 EARTH · 1 REGION · 2 TERRAIN;
-         weather vocabulary index 0 clear · 1 clouds · 2 rain · 3 snow ·
-         4 wind · 5 fog, applied to the existing flow particles only. */
+      /* V8.0bc.1: direct blend stage 0 EARTH 路 1 REGION 路 2 TERRAIN;
+         weather vocabulary index 0 clear 路 1 clouds 路 2 rain 路 3 snow 路
+         4 wind 路 5 fog, applied to the existing flow particles only. */
       uStage: { value: 2 },
       uWeatherMode: { value: 1 },
       uLegacyWeather: { value: 0 },
@@ -942,7 +942,7 @@ async _initialize() {
     this._applyTerrainUniforms(this.currentState.terrain, this.currentState.weather && this.currentState.weather.wx);
   }
 
-  /* V1.2 — PAVILION FIELD. One more sampling law on the same renderer,
+  /* V1.2 鈥?PAVILION FIELD. One more sampling law on the same renderer,
      scene, quality governor and Points lifecycle; no second WebGL context. */
   _initPavilionPipeline() {
     const THREE = this.THREE;
@@ -1168,7 +1168,7 @@ async _initialize() {
     if (structural) this._emitDecompose(true);
   }
 
-  /* V8.4.0 — URBAN FIELD. Same renderer/scene/Points contract as TERRAIN;
+  /* V8.4.0 鈥?URBAN FIELD. Same renderer/scene/Points contract as TERRAIN;
      only the target-point generator and vertex stage are new. */
   _initUrbanPipeline() {
     const THREE = this.THREE;
@@ -1213,7 +1213,7 @@ async _initialize() {
     this._applyUrbanUniforms();
   }
 
-  /* V8.4.1 — CHRISTMAS TREE FIELD. Five deterministic samplers share one
+  /* V8.4.1 鈥?CHRISTMAS TREE FIELD. Five deterministic samplers share one
      Points object, one material and one GPU program. Tree mode changes swap
      only static attributes (no timers, textures or extra render passes). */
   /* Public, side-effect-free view of the shared opening clock. The page overlay
@@ -1233,7 +1233,7 @@ async _initialize() {
         night: progress, sleigh: 0, sleighAlpha: 0, seedFall: 0, seedAlpha: 0,
         ripple: 1, rippleAlpha: 0, ground: 1, grow: 1, star: 1, theme: progress,
         title: progress, skyReveal: progress, phase: progress < 1 ? 5 : 6,
-        phaseLabel: progress < 1 ? '温暖渐显' : 'Merry Christmas'
+        phaseLabel: progress < 1 ? '娓╂殩娓愭樉' : 'Merry Christmas'
       };
     }
     const night = christmasSeg(age, 0.18, 1.95);
@@ -1257,7 +1257,7 @@ async _initialize() {
     else if (age < 5.64) phase = 3;
     else if (age < 10.1) phase = 4;
     else if (!ready) phase = 5;
-    const phaseLabels = ['冬夜降临', '雪橇送福', '星种落地', '松针生长', '点亮圣诞', '温暖相伴', 'Merry Christmas'];
+    const phaseLabels = ['鍐闄嶄复', '闆﹪閫佺', '鏄熺钀藉湴', '鏉鹃拡鐢熼暱', '鐐逛寒鍦ｈ癁', '娓╂殩鐩镐即', 'Merry Christmas'];
     return {
       age, duration, progress, reduced: false, ready,
       night, sleigh, sleighAlpha, seedFall, seedAlpha, ripple, rippleAlpha,
@@ -1342,7 +1342,7 @@ async _initialize() {
     this._notifyChristmasFallback();
   }
 
-  /* V8806 — pure-code aurora sky. A single full-screen triangle is rendered
+  /* V8806 鈥?pure-code aurora sky. A single full-screen triangle is rendered
      into the same WebGL canvas before the particle scene. It never touches
      the tree material, geometry or rAF loop, and any failure disables only
      the sky layer. */
@@ -1440,7 +1440,7 @@ async _initialize() {
     }
   }
 
-  /* V8807 — one 256px canvas atlas keeps every festive point shape in a
+  /* V8807 鈥?one 256px canvas atlas keeps every festive point shape in a
      single GPU draw: soft dot, four-ray star, six-arm snowflake, and bokeh. */
   _createChristmasSpriteAtlas() {
     const THREE = this.THREE;
@@ -1528,11 +1528,11 @@ async _initialize() {
     this._christmasSpriteAtlas = null;
   }
 
-  /* V8807 — two-pass, half-resolution bloom. The base scene renders to a
+  /* V8807 鈥?two-pass, half-resolution bloom. The base scene renders to a
      linear target; a threshold extract + separable blur + toned composite
      returns to the canvas. Any failure drops back to the direct renderer
      path without touching the particle material or animation loop. */
-  /* V8.8.2 — first-switch and first-frame parity. A fresh XMAS engine may be
+  /* V8.8.2 鈥?first-switch and first-frame parity. A fresh XMAS engine may be
      created while the previous model's canvas/theme is still on screen, so
      normalize every renderer/post-process value that can leak into frame 0. */
   _resetChristmasRenderState(reason) {
@@ -1547,7 +1547,7 @@ async _initialize() {
         renderer.autoClearDepth = true;
         renderer.autoClearStencil = true;
       }
-      /* v=8818 — the standalone Christmas page passes transparentStage:true so
+      /* v=8819 鈥?the standalone Christmas page passes transparentStage:true so
          its own aurora sky layer shows through the particle stage. Root XMAS
          (now only a redirect) keeps an opaque midnight clear. Never force
          opaque here when transparentStage is explicitly requested. */
@@ -1557,7 +1557,7 @@ async _initialize() {
       if (typeof renderer.setViewport === 'function') {
         /* Viewport is in CSS pixels. Derive it from the drawing buffer we just
            sized in _resize(); a freshly mounted canvas can still report 0
-           clientWidth on its first frame, which would leave a 1×1 scissor. */
+           clientWidth on its first frame, which would leave a 1脳1 scissor. */
         const pr = typeof renderer.getPixelRatio === 'function' ? Math.max(0.01, renderer.getPixelRatio()) : 1;
         const vw = Math.floor((this.canvas.width || 0) / pr);
         const vh = Math.floor((this.canvas.height || 0) / pr);
@@ -1649,7 +1649,7 @@ async _initialize() {
           tBloom2: { value: null }, uStrength: { value: 0.14 }, uExposure: { value: 0.82 },
           uDayMode: { value: 0 }
         });
-        /* v8.13 — the bloom pass now paints premultiplied coverage onto the
+        /* v8.13 鈥?the bloom pass now paints premultiplied coverage onto the
            transparent canvas. The opening sky stays visible behind it and the
            local WebGL sky hands over to the aurora without a hard cut. */
         this._bloomCompositeMaterial.transparent = true;
@@ -2149,7 +2149,7 @@ async _initialize() {
     const sky = this._christmasSky;
     if (!sky || !sky.sleigh || this.reduced || this.mode !== 'christmas') return;
     const THREE = this.THREE;
-    import('../../vendor/three/GLTFLoader.js?v=8818')
+    import('../../vendor/three/GLTFLoader.js?v=8819')
       .then((mod) => {
         if (this._christmasSky !== sky) return null;
         const loader = new mod.GLTFLoader();
@@ -2575,7 +2575,7 @@ async _initialize() {
       if (!this._christmasSleighEl && typeof Audio !== 'undefined') {
         const el = new Audio(new URL('../../assets/audio/sleigh-bells.ogg', import.meta.url).href);
         el.preload = 'auto';
-        /* v8.15 — keep the sleigh bells above the 0.22 background-music bed. */
+        /* v8.15 鈥?keep the sleigh bells above the 0.22 background-music bed. */
         el.volume = 0.30;
         this._christmasSleighEl = el;
       }
@@ -2630,7 +2630,7 @@ async _initialize() {
           : [[1, 0.095], [2.01, 0.055], [2.99, 0.028]];
       const duration = kind === 'gift' ? 1.15 : kind === 'sleigh' ? 1.35 : 0.9;
       const master = ctx.createGain();
-      /* v8.15 — chime / sleigh-bell channel stays above the BGM master (0.22). */
+      /* v8.15 鈥?chime / sleigh-bell channel stays above the BGM master (0.22). */
       master.gain.value = kind === 'sleigh' ? 0.16 : 0.30;
       master.connect(ctx.destination);
       this._audioMasters.add(master);
@@ -3170,7 +3170,7 @@ async _initialize() {
     }
   }
 
-  /* V8.4.0 — MÖBIUS FIELD. A single half-twisted ribbon sampled once into
+  /* V8.4.0 鈥?M脰BIUS FIELD. A single half-twisted ribbon sampled once into
      GPU attributes. Woven dust, counterflowing lanes and the single boundary
      all share this renderer, Points object, quality governor and dispose path. */
   _initMobiusPipeline() {
@@ -3469,7 +3469,7 @@ async _initialize() {
     if (wx !== undefined && u.uWeatherIntensity) u.uWeatherIntensity.value = weatherIntensity(wx);
   }
 
-  /* V8.4.0 — city uniforms. Targets ease a few frames toward the new value,
+  /* V8.4.0 鈥?city uniforms. Targets ease a few frames toward the new value,
      so both held gestures and sliders produce continuous edits. */
   _applyUrbanUniforms(dt) {
     if (this.mode !== 'urban' || !this.uniforms) return;
@@ -3497,7 +3497,7 @@ async _initialize() {
     u.uExit.value = this._exit.active ? this._exitEase(this._exit.progress) : 0;
   }
 
-  /* Möbius flow integrates wind speed into stream phase (no time
+  /* M枚bius flow integrates wind speed into stream phase (no time
      discontinuities), while humidity thickens the same woven filaments and
      weather re-tints the restrained accent. This is an artistic mapping. */
   _applyMobiusUniforms(dt) {
@@ -3667,7 +3667,7 @@ async _initialize() {
 
   /* ---------------------------------------------------------------- public */
 
-  /* V8.0bc — FROM EARTH TO HERE. The intro only overrides the vertex position,
+  /* V8.0bc 鈥?FROM EARTH TO HERE. The intro only overrides the vertex position,
      point size, alpha and colour while uEarthProgress < 1; at exactly 1 the
      shader takes the untouched V4.9d.3 path and the camera rig equals the
      accepted terrain framing, so the final terrain is pixel-identical. */
@@ -3757,7 +3757,7 @@ async _initialize() {
     };
   }
 
-  /* V8.0bc — unified scene command entry. Accepts scene names or command
+  /* V8.0bc 鈥?unified scene command entry. Accepts scene names or command
      aliases: 'earth' / 'returnEarth' / 'terrain' / 'enterTerrain'. */
   goToScene(command, opts = {}) {
     if (this._disposed || this.mode !== 'terrain' || !this._initialized || !this.uniforms) return false;
@@ -3923,11 +3923,11 @@ async _initialize() {
     if (this._disposed) return;
     if (!this._initialized) this._pendingWeather = env;
     /* Christmas owns its palette, sky and aurora. Weather must never fall
-       through to the field pipeline: its uniforms (uRadius …) do not exist
+       through to the field pipeline: its uniforms (uRadius 鈥? do not exist
        on the Christmas material, and the thrown TypeError used to tear the
        whole engine down right after the switch, leaving a blank canvas. */
   if (this.mode === 'christmas') return;
-  /* PAVILION / timber is a drawing with its own uniform set (uColorRoof …),
+  /* PAVILION / timber is a drawing with its own uniform set (uColorRoof 鈥?,
      not the shared field material: the generic fallback below has no uRadius.
      Weather never drove the pavilion palette, so skip it like Christmas. */
   if (this.mode === 'pavilion') return;
@@ -3978,7 +3978,7 @@ async _initialize() {
     this._requestRender();
   }
 
-  /* V8.3.6 — day/light cover tuning. No new geometry, camera or shader: only
+  /* V8.3.6 鈥?day/light cover tuning. No new geometry, camera or shader: only
      the existing material blend mode and the existing colour uniforms. */
   setDayMode(on) {
     const next = this.mode === 'christmas' ? false : !!on;
@@ -4086,13 +4086,13 @@ async _initialize() {
   }
 
   setCount(count) {
-    /* V8810 budget: 24k–80k keeps morph/update costs bounded on laptops. */
+    /* V8810 budget: 24k鈥?0k keeps morph/update costs bounded on laptops. */
     const n = clamp(Math.round(count || 0), 24000, 80000);
     if (this.data && this.data.count === n) return;
     this._rebuild(n);
   }
 
-  /* V4.9d.1 · city-driven artistic terrain variant. It only changes the
+  /* V4.9d.1 路 city-driven artistic terrain variant. It only changes the
      deterministic artistic parameters (rotation / shift / relief / contour
      count) of the terrain field, never the weather. */
   setCity(city) {
@@ -4167,7 +4167,7 @@ async _initialize() {
     this._requestRender();
   }
 
-  /* V1.2 — unified decomposition API. Display only; nothing here changes the
+  /* V1.2 鈥?unified decomposition API. Display only; nothing here changes the
      project geometry, named construction parts or DAE/JSON export paths. */
   _decomposeProfile(scene) {
     if (this.mode === 'pavilion') return 'pavilion';
@@ -4183,10 +4183,10 @@ async _initialize() {
 
   _decomposeLabels(profile) {
     if (profile === 'pavilion') return (this.pavilionModel || pavilionModelFor('procedural')).parts.map((p) => p.label);
-    if (profile === 'terrain') return ['等高线', '气象流', '低地体素', '高地层'];
-    if (profile === 'earth') return ['海洋底网', '陆地轮廓', '海岸亮线', '气象流线'];
-    if (profile === 'region') return ['城市光晕', '腹地网格', '行政边界', '城市标点'];
-    if (profile === 'urban') return ['基底线', '山体', '水系', '建筑体量', '路网', '桥梁', '原生岛'];
+    if (profile === 'terrain') return ['绛夐珮绾?, '姘旇薄娴?, '浣庡湴浣撶礌', '楂樺湴灞?];
+    if (profile === 'earth') return ['娴锋磱搴曠綉', '闄嗗湴杞粨', '娴峰哺浜嚎', '姘旇薄娴佺嚎'];
+    if (profile === 'region') return ['鍩庡競鍏夋檿', '鑵瑰湴缃戞牸', '琛屾斂杈圭晫', '鍩庡競鏍囩偣'];
+    if (profile === 'urban') return ['鍩哄簳绾?, '灞变綋', '姘寸郴', '寤虹瓚浣撻噺', '璺綉', '妗ユ', '鍘熺敓宀?];
     return [];
   }
 
@@ -4321,7 +4321,7 @@ async _initialize() {
     }
   }
 
-  /* V4.9d · unified interaction surface, reserved for the next-round
+  /* V4.9d 路 unified interaction surface, reserved for the next-round
      MediaPipe gesture layer. No camera is opened in this round.
        rotate  { dx, dy }            radians
        zoom    { delta }             -2..2 (positive = closer)
@@ -5001,7 +5001,7 @@ async _initialize() {
         cx: (left + right) / 2,
         cy: (top + bottom) / 2,
         /* Immersive Christmas view: ignore panel/dock insets and let the
-           model own 65–75% of the frame while keeping a 16px breathing edge. */
+           model own 65鈥?5% of the frame while keeping a 16px breathing edge. */
         scale: Math.min(1.2, Math.max(1.12, w / width, h / height))
       };
     }
@@ -5016,7 +5016,7 @@ async _initialize() {
     const dock = doc && doc.getElementById('mode-dock');
     if (dock) {
       const rect = dock.getBoundingClientRect();
-      /* v8.11 — expanded FIELD CONTROLS is taller; allow up to 64% of the
+      /* v8.11 鈥?expanded FIELD CONTROLS is taller; allow up to 64% of the
          stage so the safe centre still lifts every model fully above it. */
       if (rect && rect.height > 1) dockInset = Math.min(h * 0.64, rect.height + 12);
     }
@@ -5071,7 +5071,7 @@ async _initialize() {
     this.camera.updateProjectionMatrix();
   }
 
-  /* v8.11 — inject the shared vortex transition snippet into a particle
+  /* v8.11 鈥?inject the shared vortex transition snippet into a particle
      vertex shader once. Pure function of uTxMix: 0 is the untouched model. */
   _txAttach(material) {
     if (!material || material.isShaderMaterial !== true || !material.uniforms || typeof material.vertexShader !== 'string') return material;
@@ -5115,7 +5115,7 @@ async _initialize() {
   }
 
   /* Returns a promise that resolves when the eased vortex mix reaches its
-     target. 'out' = 0→1 (old field spins/scatters), 'in' = 1→0 (new field
+     target. 'out' = 0鈫? (old field spins/scatters), 'in' = 1鈫? (new field
      gathers back). A safety timer guarantees the page state machine settles
      even when rAF is throttled in a hidden tab. */
   playTransitionFx(mode, durationMs) {
@@ -5209,7 +5209,7 @@ async _initialize() {
       this._framingCompact = tight;
       this._framingZoom = 1;
       this._terrainLift = 0;
-      /* v8818 — desktop fills ~65–75% of the free height. Portrait/mobile
+      /* v8819 鈥?desktop fills ~65鈥?5% of the free height. Portrait/mobile
          drops exactly one framing tier (capped scale, not a tiny tree), so
          the star, gifts and ground halo remain fully visible below the title. */
       const shiftK = clamp((safe.width - 260) / 428, 0, 1);
@@ -5270,7 +5270,7 @@ async _initialize() {
       this._framingZoom = 1;
       this._terrainLift = 0;
       /* fitH / fitW below are the desired FULL visible extents in world
-         units; the camera distance to achieve them includes the 2·tan(θ)
+         units; the camera distance to achieve them includes the 2路tan(胃)
          half-angle factor. Without it the whole city would sit at ~30% of
          the viewport, so keep this at one half. */
       const fitV = URBAN_CAMERA.fitH / (2 * tanV);
@@ -5603,7 +5603,7 @@ async _initialize() {
 
   /* V8.2.1: the local weather field belongs to TERRAIN only. The replay
      intro keeps the spatial machine parked at TERRAIN while uEarthProgress
-     runs 0→1, so spatial.progress alone would leave the full weather field
+     runs 0鈫?, so spatial.progress alone would leave the full weather field
      visible on the replayed globe. Gate on the actual earth blend instead. */
   _weatherVisibility() {
     if (!this._earth) return 0;
@@ -5738,7 +5738,7 @@ async _initialize() {
     }
     if (this.mode === 'christmas') this._renderChristmasScene();
     else this.renderer.render(this.scene, this.camera);
-    /* v8.12 — optional inspection hook; normal model switches keep one rAF and
+    /* v8.12 鈥?optional inspection hook; normal model switches keep one rAF and
        expose renderMorphFrame() for a deterministic manual frame if needed. */
     if (typeof this.options.onMorphFrame === 'function') this.options.onMorphFrame(this, step);
     if (typeof this.options.onRenderFrame === 'function') this.options.onRenderFrame(step);

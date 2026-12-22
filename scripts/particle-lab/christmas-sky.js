@@ -1,4 +1,4 @@
-/* v=8818 — local, dependency-free Christmas night sky.
+/* v=8819 — local, dependency-free Christmas night sky.
    One tiny low-DPR WebGL1 pass: midnight/teal gradient, layered aurora veils,
    fine + coarse twinkling stars, warm hillside lights and mountain ridges. The host engine's own rAF
    calls render(dt), so there is no second animation loop. CSS on the layer is

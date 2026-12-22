@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html id="particle-lab" lang="zh-CN" data-model="V8.10.0" data-ready="loading" data-hud="on" data-mode="dark" data-lab-mode="terrain" data-lab-model="terrain" data-lab-group="earth" data-lab-skin="dark" data-cover="0" data-intro="off">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script>
-  /* v=8818 — christmas is no longer a mode of the multi-field lab. */
+  /* v=8819 鈥?christmas is no longer a mode of the multi-field lab. */
   (function () {
     try {
       var q = new URLSearchParams(window.location.search);
@@ -17,21 +17,21 @@
   <script src="scripts/raf-hub.js?v=8700"></script>
   <meta name="theme-color" content="#04070a">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="HJ.FORM · EARTH, CITY, FLUID and CHRISTMAS particle fields — one stage, four modes.">
-  <title>FIELD · HJ.FORM V8.8.1</title>
+  <meta name="description" content="HJ.FORM 路 EARTH, CITY, FLUID and CHRISTMAS particle fields 鈥?one stage, four modes.">
+  <title>FIELD 路 HJ.FORM V8.8.1</title>
   <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
-  <link rel="modulepreload" href="scripts/particle-lab/christmas.js?v=8818">
-  <link rel="modulepreload" href="scripts/particle-lab/christmas-shaders.js?v=8818">
-  <link rel="modulepreload" href="scripts/particle-lab/christmas-sky.js?v=8818">
+  <link rel="modulepreload" href="scripts/particle-lab/christmas.js?v=8819">
+  <link rel="modulepreload" href="scripts/particle-lab/christmas-shaders.js?v=8819">
+  <link rel="modulepreload" href="scripts/particle-lab/christmas-sky.js?v=8819">
   <link rel="stylesheet" href="styles/skin.css?v=602">
-  <link rel="stylesheet" href="styles/site-nav.css?v=8818">
+  <link rel="stylesheet" href="styles/site-nav.css?v=8819">
   <link rel="stylesheet" href="styles/particle-lab.css?v=8821">
   <link rel="stylesheet" href="styles/form-field.css?v=8500">
   <link rel="stylesheet" href="styles/urban-field.css?v=8500">
   <link rel="stylesheet" href="styles/decomposition.css?v=1200">
 </head>
 <body class="has-site-nav lab-nav-page">
-  <nav class="site-nav" data-site-nav aria-label="全站导航 / Site navigation"></nav>
+  <nav class="site-nav" data-site-nav aria-label="鍏ㄧ珯瀵艰埅 / Site navigation"></nav>
   <div class="pl-shell">
     <!-- v8.12: local procedural Christmas night sky; behind particles, no pointer events -->
     <div id="christmas-sky" aria-hidden="true">
@@ -68,115 +68,115 @@
     </div>
     <div class="pl-backdrop" aria-hidden="true"></div>
     <div class="pl-canvas-layer">
-      <canvas id="field-canvas" class="pl-canvas" aria-label="交互粒子场 / Interactive particle field"></canvas>
+      <canvas id="field-canvas" class="pl-canvas" aria-label="浜や簰绮掑瓙鍦?/ Interactive particle field"></canvas>
     </div>
     <div class="pl-grid" aria-hidden="true"></div>
     <div class="pl-vignette" aria-hidden="true"></div>
 
     <header class="pl-head">
-      <a class="pl-brand" href="index.html" target="_top" aria-label="返回 HJ.FORM 首页">
+      <a class="pl-brand" href="index.html" target="_top" aria-label="杩斿洖 HJ.FORM 棣栭〉">
         <span class="pl-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M12 7 H18 V20 H30 V7 H36 V31 L26 41 H21 V35 H24 L30 29 V26 H18 V41 H12 Z" fill="currentColor"/></svg></span>
         <span class="pl-brand-txt">HJ<span>.</span>FORM</span>
         <span class="pl-brand-sub">COMPUTATIONAL ART</span>
       </a>
       <div class="pl-head-actions">
-        <button id="lab-theme-toggle" class="pl-ghost" type="button" aria-label="切换明暗 / Toggle light and dark" aria-pressed="false"><span id="lab-theme-glyph">☾</span></button>
-        <button class="pl-ghost lang-toggle" type="button"><span data-lang-opt="zh">中</span> / <span data-lang-opt="en">EN</span></button>
-        <button id="intro-skip" class="pl-ghost pl-intro-btn" type="button" hidden data-i18n="field_skip">跳过动画</button>
-        <button id="intro-replay" class="pl-ghost pl-intro-btn" type="button" hidden data-i18n="field_play">重播序幕</button>
-        <button id="focus-toggle" class="pl-ghost" type="button" aria-pressed="false" aria-keyshortcuts="F" aria-label="FOCUS / 沉浸观赏" title="沉浸观赏 · F" data-needs-engine disabled hidden>FOCUS<span> / 沉浸观赏</span></button>
-        <button id="hud-toggle" class="pl-ghost" type="button" aria-pressed="false" aria-controls="pl-hud" aria-label="打开核心遥测"><span id="hud-label">HUD</span></button>
-        <button id="urban-edit-toggle" class="pl-ghost" type="button" aria-controls="urban-panel" aria-expanded="false" hidden>编辑城市</button>
-        <button id="loc-switch" class="pl-ghost loc-switch" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="city-panel" title="切换实时天气城市" data-i18n="field_city">切换城市</button>
+        <button id="lab-theme-toggle" class="pl-ghost" type="button" aria-label="鍒囨崲鏄庢殫 / Toggle light and dark" aria-pressed="false"><span id="lab-theme-glyph">鈽?/span></button>
+        <button class="pl-ghost lang-toggle" type="button"><span data-lang-opt="zh">涓?/span> / <span data-lang-opt="en">EN</span></button>
+        <button id="intro-skip" class="pl-ghost pl-intro-btn" type="button" hidden data-i18n="field_skip">璺宠繃鍔ㄧ敾</button>
+        <button id="intro-replay" class="pl-ghost pl-intro-btn" type="button" hidden data-i18n="field_play">閲嶆挱搴忓箷</button>
+        <button id="focus-toggle" class="pl-ghost" type="button" aria-pressed="false" aria-keyshortcuts="F" aria-label="FOCUS / 娌夋蹈瑙傝祻" title="娌夋蹈瑙傝祻 路 F" data-needs-engine disabled hidden>FOCUS<span> / 娌夋蹈瑙傝祻</span></button>
+        <button id="hud-toggle" class="pl-ghost" type="button" aria-pressed="false" aria-controls="pl-hud" aria-label="鎵撳紑鏍稿績閬ユ祴"><span id="hud-label">HUD</span></button>
+        <button id="urban-edit-toggle" class="pl-ghost" type="button" aria-controls="urban-panel" aria-expanded="false" hidden>缂栬緫鍩庡競</button>
+        <button id="loc-switch" class="pl-ghost loc-switch" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="city-panel" title="鍒囨崲瀹炴椂澶╂皵鍩庡競" data-i18n="field_city">鍒囨崲鍩庡競</button>
       </div>
     </header>
 
     <main class="pl-main">
       <section class="pl-intro" aria-labelledby="field-title">
-        <div id="scene-switch" class="pl-scene" role="group" aria-label="地球内部场景切换" data-scene="TERRAIN" data-pending="off">
-          <button class="pl-scene-btn" type="button" data-scene-target="EARTH" aria-pressed="false" data-i18n="field_earth">EARTH / 地球</button>
-          <span class="pl-scene-link" aria-hidden="true">↔</span>
-          <button class="pl-scene-btn" type="button" data-scene-target="TERRAIN" aria-pressed="true" data-i18n="field_terrain">TERRAIN / 地形</button>
+        <div id="scene-switch" class="pl-scene" role="group" aria-label="鍦扮悆鍐呴儴鍦烘櫙鍒囨崲" data-scene="TERRAIN" data-pending="off">
+          <button class="pl-scene-btn" type="button" data-scene-target="EARTH" aria-pressed="false" data-i18n="field_earth">EARTH / 鍦扮悆</button>
+          <span class="pl-scene-link" aria-hidden="true">鈫?/span>
+          <button class="pl-scene-btn" type="button" data-scene-target="TERRAIN" aria-pressed="true" data-i18n="field_terrain">TERRAIN / 鍦板舰</button>
           <span id="scene-city" class="pl-scene-city"></span>
         </div>
         <h1 id="field-title" class="pl-title" translate="no">
           <span id="title-a">TERRAIN</span>
           <span id="title-b" class="form-subtitle">FIELD</span>
         </h1>
-        <div class="pl-forms pl-mode-list" role="group" aria-label="主模式 / Primary mode">
-          <button class="pl-mode-btn is-active" type="button" data-mode-group="earth" aria-pressed="true" data-needs-engine disabled><span>01 / EARTH</span><b>地球 / 地形</b><small>↔</small></button>
-          <button class="pl-mode-btn" type="button" data-mode-group="city" aria-pressed="false" data-needs-engine disabled><span>02 / CITY</span><b>建筑 / 城市</b><small>↔</small></button>
-          <button class="pl-mode-btn" type="button" data-mode-group="fluid" aria-pressed="false" data-needs-engine disabled><span>03 / FLUID</span><b>抽象流体</b><small>↔</small></button>
-          <a class="pl-mode-btn" href="christmas.html" data-mode-group="christmas" aria-label="打开圣诞限定独立页 / Open Christmas Limited"><span>04 / XMAS</span><b>圣诞树</b><small>→</small></a>
+        <div class="pl-forms pl-mode-list" role="group" aria-label="涓绘ā寮?/ Primary mode">
+          <button class="pl-mode-btn is-active" type="button" data-mode-group="earth" aria-pressed="true" data-needs-engine disabled><span>01 / EARTH</span><b>鍦扮悆 / 鍦板舰</b><small>鈫?/small></button>
+          <button class="pl-mode-btn" type="button" data-mode-group="city" aria-pressed="false" data-needs-engine disabled><span>02 / CITY</span><b>寤虹瓚 / 鍩庡競</b><small>鈫?/small></button>
+          <button class="pl-mode-btn" type="button" data-mode-group="fluid" aria-pressed="false" data-needs-engine disabled><span>03 / FLUID</span><b>鎶借薄娴佷綋</b><small>鈫?/small></button>
+          <a class="pl-mode-btn" href="christmas.html" data-mode-group="christmas" aria-label="鎵撳紑鍦ｈ癁闄愬畾鐙珛椤?/ Open Christmas Limited"><span>04 / XMAS</span><b>鍦ｈ癁鏍?/b><small>鈫?/small></a>
         </div>
-        <div id="city-forms" class="pl-subforms" data-subgroup="city" role="group" aria-label="建筑子形态" hidden>
-          <button type="button" data-submodel="urban" class="pl-sub-btn is-active" aria-pressed="true" data-needs-engine disabled>URBAN / 城市</button>
-          <button type="button" data-submodel="pavilion" class="pl-sub-btn" aria-pressed="false" data-needs-engine disabled>PAVILION / 展亭</button>
+        <div id="city-forms" class="pl-subforms" data-subgroup="city" role="group" aria-label="寤虹瓚瀛愬舰鎬? hidden>
+          <button type="button" data-submodel="urban" class="pl-sub-btn is-active" aria-pressed="true" data-needs-engine disabled>URBAN / 鍩庡競</button>
+          <button type="button" data-submodel="pavilion" class="pl-sub-btn" aria-pressed="false" data-needs-engine disabled>PAVILION / 灞曚涵</button>
         </div>
-        <div id="fluid-forms" class="pl-subforms" data-subgroup="fluid" role="group" aria-label="流体子形态" hidden>
+        <div id="fluid-forms" class="pl-subforms" data-subgroup="fluid" role="group" aria-label="娴佷綋瀛愬舰鎬? hidden>
           <button type="button" data-submodel="helix" class="pl-sub-btn is-active" aria-pressed="true" data-needs-engine disabled>HELIX</button>
           <button type="button" data-submodel="liquid" class="pl-sub-btn" aria-pressed="false" data-needs-engine disabled>LIQUID</button>
           <button type="button" data-submodel="legacy" class="pl-sub-btn" aria-pressed="false" data-needs-engine disabled>V4.9</button>
-          <button type="button" data-submodel="mobius" class="pl-sub-btn" aria-pressed="false" data-needs-engine disabled>MÖBIUS</button>
+          <button type="button" data-submodel="mobius" class="pl-sub-btn" aria-pressed="false" data-needs-engine disabled>M脰BIUS</button>
         </div>
-        <p id="lede" class="pl-lede">等高线粒子层叠成山脊、谷地与高差。张开手掌，地形解构为流；握紧双拳，它回到原来的形状。</p>
+        <p id="lede" class="pl-lede">绛夐珮绾跨矑瀛愬眰鍙犳垚灞辫剨銆佽胺鍦颁笌楂樺樊銆傚紶寮€鎵嬫帉锛屽湴褰㈣В鏋勪负娴侊紱鎻＄揣鍙屾嫵锛屽畠鍥炲埌鍘熸潵鐨勫舰鐘躲€?/p>
       </section>
 
     </main>
 
 
-    <button id="cover-enter" class="pl-cover-enter" type="button" hidden aria-label="进入网站 / Enter site">
+    <button id="cover-enter" class="pl-cover-enter" type="button" hidden aria-label="杩涘叆缃戠珯 / Enter site">
       <span class="pl-cover-enter-dot" aria-hidden="true"></span>
-      <span class="pl-cover-enter-label">ENTER / 进入网站</span>
-      <span class="pl-cover-enter-arrow" aria-hidden="true">→</span>
+      <span class="pl-cover-enter-label">ENTER / 杩涘叆缃戠珯</span>
+      <span class="pl-cover-enter-arrow" aria-hidden="true">鈫?/span>
     </button>
 
-    <button id="focus-exit" type="button" aria-keyshortcuts="Escape F" hidden>退出沉浸 · ESC</button>
-    <aside id="pl-hud" class="pl-hud" aria-label="核心遥测">
+    <button id="focus-exit" type="button" aria-keyshortcuts="Escape F" hidden>閫€鍑烘矇娴?路 ESC</button>
+    <aside id="pl-hud" class="pl-hud" aria-label="鏍稿績閬ユ祴">
       <div class="pl-hud-head">
-        <span>FIELD / 实时概览</span>
-        <button id="hud-close" class="pl-ghost" type="button" data-i18n="field_close">关闭</button>
+        <span>FIELD / 瀹炴椂姒傝</span>
+        <button id="hud-close" class="pl-ghost" type="button" data-i18n="field_close">鍏抽棴</button>
       </div>
       <div class="pl-hud-scroll">
-        <div class="pl-hud-weather" aria-label="当前天气">
-          <div class="pl-hud-wx-main"><strong id="hud-wx-temp">—</strong><span id="hud-wx-city">—</span><em id="hud-wx-name">—</em></div>
+        <div class="pl-hud-weather" aria-label="褰撳墠澶╂皵">
+          <div class="pl-hud-wx-main"><strong id="hud-wx-temp">鈥?/strong><span id="hud-wx-city">鈥?/span><em id="hud-wx-name">鈥?/em></div>
         </div>
         <dl class="pl-core-telemetry">
-          <div><dt>MODEL / 模型</dt><dd id="hud-mode">—</dd></div>
-          <div><dt>POINTS / 粒子</dt><dd id="particles">—</dd></div>
+          <div><dt>MODEL / 妯″瀷</dt><dd id="hud-mode">鈥?/dd></div>
+          <div><dt>POINTS / 绮掑瓙</dt><dd id="particles">鈥?/dd></div>
         </dl>
         <details id="hud-details">
-          <summary>详细遥测 / TELEMETRY</summary>
-          <p class="pl-hud-wx-meta"><span>湿度 <b id="hud-wx-hum">—</b></span><span>风速 <b id="hud-wx-wind">—</b></span></p>
+          <summary>璇︾粏閬ユ祴 / TELEMETRY</summary>
+          <p class="pl-hud-wx-meta"><span>婀垮害 <b id="hud-wx-hum">鈥?/b></span><span>椋庨€?<b id="hud-wx-wind">鈥?/b></span></p>
           <dl class="pl-core-telemetry">
-            <div><dt>FPS</dt><dd id="fps">—</dd></div>
-            <div><dt>帧耗时 (ms)</dt><dd id="frame">—</dd></div>
-            <div><dt>DPR</dt><dd id="dpr">—</dd></div>
-            <div><dt>渲染分辨率</dt><dd id="res">—</dd></div>
-            <div><dt>动态画质</dt><dd id="gov">—</dd></div>
-            <div><dt>交互状态</dt><dd id="state">—</dd></div>
-            <div><dt>形态过渡</dt><dd id="morph">—</dd></div>
+            <div><dt>FPS</dt><dd id="fps">鈥?/dd></div>
+            <div><dt>甯ц€楁椂 (ms)</dt><dd id="frame">鈥?/dd></div>
+            <div><dt>DPR</dt><dd id="dpr">鈥?/dd></div>
+            <div><dt>娓叉煋鍒嗚鲸鐜?/dt><dd id="res">鈥?/dd></div>
+            <div><dt>鍔ㄦ€佺敾璐?/dt><dd id="gov">鈥?/dd></div>
+            <div><dt>浜や簰鐘舵€?/dt><dd id="state">鈥?/dd></div>
+            <div><dt>褰㈡€佽繃娓?/dt><dd id="morph">鈥?/dd></div>
           </dl>
           <dl id="gesture-diag" class="pl-core-telemetry">
-            <div><dt>手势识别</dt><dd id="gesture-diag-state">OFF</dd></div>
-            <div><dt>识别频率</dt><dd id="gesture-diag-hz">— Hz</dd></div>
-            <div><dt>推理耗时</dt><dd id="gesture-diag-infer">— ms</dd></div>
-            <div><dt>追踪手数</dt><dd id="gesture-diag-hands">0</dd></div>
-            <div><dt>当前手势</dt><dd id="gesture-diag-pose">—</dd></div>
+            <div><dt>鎵嬪娍璇嗗埆</dt><dd id="gesture-diag-state">OFF</dd></div>
+            <div><dt>璇嗗埆棰戠巼</dt><dd id="gesture-diag-hz">鈥?Hz</dd></div>
+            <div><dt>鎺ㄧ悊鑰楁椂</dt><dd id="gesture-diag-infer">鈥?ms</dd></div>
+            <div><dt>杩借釜鎵嬫暟</dt><dd id="gesture-diag-hands">0</dd></div>
+            <div><dt>褰撳墠鎵嬪娍</dt><dd id="gesture-diag-pose">鈥?/dd></div>
           </dl>
-          <p id="hud-gesture">摄像头关闭</p>
-          <section id="gesture-preview" class="pl-gesture-preview" data-view="particles" hidden aria-label="GESTURE FIELD 动作捕捉窗口">
+          <p id="hud-gesture">鎽勫儚澶村叧闂?/p>
+          <section id="gesture-preview" class="pl-gesture-preview" data-view="particles" hidden aria-label="GESTURE FIELD 鍔ㄤ綔鎹曟崏绐楀彛">
             <header class="pl-gf-head">
               <span class="pl-gf-title">GESTURE FIELD</span>
-              <span id="gesture-action" class="pl-gf-action" data-action="wait" data-i18n="field_wait">等待识别</span>
+              <span id="gesture-action" class="pl-gf-action" data-action="wait" data-i18n="field_wait">绛夊緟璇嗗埆</span>
             </header>
             <div class="pl-gf-stage">
-              <video id="gesture-video" muted playsinline aria-label="手势摄像头原始画面"></video>
-              <canvas id="gesture-canvas" class="pl-gf-canvas" aria-label="手部粒子与骨架反馈"></canvas>
+              <video id="gesture-video" muted playsinline aria-label="鎵嬪娍鎽勫儚澶村師濮嬬敾闈?></video>
+              <canvas id="gesture-canvas" class="pl-gf-canvas" aria-label="鎵嬮儴绮掑瓙涓庨鏋跺弽棣?></canvas>
             </div>
             <footer class="pl-gf-foot">
-              <span id="gesture-hands" class="pl-gf-meta">0 手追踪</span>
-              <span id="gesture-view-note" class="pl-gf-mode-note">粒子视图</span>
+              <span id="gesture-hands" class="pl-gf-meta">0 鎵嬭拷韪?/span>
+              <span id="gesture-view-note" class="pl-gf-mode-note">绮掑瓙瑙嗗浘</span>
             </footer>
           </section>
         </details>
@@ -189,159 +189,159 @@
       <div class="pl-tx-scan"></div>
     </div>
 
-    <section id="mode-dock" class="pl-mode-dock" aria-label="当前模式控制">
+    <section id="mode-dock" class="pl-mode-dock" aria-label="褰撳墠妯″紡鎺у埗">
       <div class="pl-dock-head">
-        <span class="pl-dock-title">FIELD CONTROLS <span class="pl-dock-meta">天气 / 手势 / 语音 / 预报</span></span>
-        <button id="dock-toggle" class="pl-ghost pl-dock-toggle" type="button" aria-expanded="false" aria-controls="mode-dock">控制 <span aria-hidden="true">⌃</span></button>
+        <span class="pl-dock-title">FIELD CONTROLS <span class="pl-dock-meta">澶╂皵 / 鎵嬪娍 / 璇煶 / 棰勬姤</span></span>
+        <button id="dock-toggle" class="pl-ghost pl-dock-toggle" type="button" aria-expanded="false" aria-controls="mode-dock">鎺у埗 <span aria-hidden="true">鈱?/span></button>
       </div>
-      <section id="spatial-dock" class="pl-spatial-dock" aria-label="构件分解与精确命令" hidden>
+      <section id="spatial-dock" class="pl-spatial-dock" aria-label="鏋勪欢鍒嗚В涓庣簿纭懡浠? hidden>
         <div class="pl-spatial-head">
-          <span>FIELD TOOLS / 分解 · 命令</span>
-          <button id="spatial-toggle" class="pl-ghost" type="button" aria-expanded="false" aria-controls="spatial-body">展开工具</button>
+          <span>FIELD TOOLS / 鍒嗚В 路 鍛戒护</span>
+          <button id="spatial-toggle" class="pl-ghost" type="button" aria-expanded="false" aria-controls="spatial-body">灞曞紑宸ュ叿</button>
         </div>
         <div id="spatial-body" class="pl-spatial-body" hidden>
         <div id="part-controls" class="pl-part-controls" hidden>
           <div class="pl-part-title">
-            <span class="pl-part-kicker">PARTS / 构件分解</span>
-            <span id="decomp-state" class="pl-part-state">完整装配 · 0%</span>
+            <span class="pl-part-kicker">PARTS / 鏋勪欢鍒嗚В</span>
+            <span id="decomp-state" class="pl-part-state">瀹屾暣瑁呴厤 路 0%</span>
           </div>
           <div class="pl-part-explode">
-            <label for="decomp-range">分解 <span id="decomp-value">0%</span></label>
-            <input id="decomp-range" type="range" min="0" max="100" value="0" step="1" aria-label="分解程度">
+            <label for="decomp-range">鍒嗚В <span id="decomp-value">0%</span></label>
+            <input id="decomp-range" type="range" min="0" max="100" value="0" step="1" aria-label="鍒嗚В绋嬪害">
           </div>
-          <div id="decomp-parts" class="pl-part-buttons" role="group" aria-label="构件高亮选择"></div>
-          <label class="pl-part-isolate"><input id="decomp-isolate" type="checkbox"> 独显</label>
-          <button id="decomp-reset" class="pl-part-reset" type="button">完整重组</button>
+          <div id="decomp-parts" class="pl-part-buttons" role="group" aria-label="鏋勪欢楂樹寒閫夋嫨"></div>
+          <label class="pl-part-isolate"><input id="decomp-isolate" type="checkbox"> 鐙樉</label>
+          <button id="decomp-reset" class="pl-part-reset" type="button">瀹屾暣閲嶇粍</button>
         </div>
         <form id="command-form" class="pl-command" autocomplete="off">
-          <label class="pl-command-label" for="command-input">VOICE / 精确命令</label>
-          <input id="command-input" class="pl-command-input" type="text" maxlength="80" enterkeyhint="done" aria-describedby="command-status" placeholder="说或输入：分解模型 / 分解60% / 独显框架 / 取消独显">
-          <button id="command-run" class="pl-command-run" type="submit">执行</button>
-          <button id="command-confirm" class="pl-command-confirm" type="button" hidden>确认</button>
-          <button id="command-cancel" class="pl-command-cancel" type="button" hidden>取消</button>
+          <label class="pl-command-label" for="command-input">VOICE / 绮剧‘鍛戒护</label>
+          <input id="command-input" class="pl-command-input" type="text" maxlength="80" enterkeyhint="done" aria-describedby="command-status" placeholder="璇存垨杈撳叆锛氬垎瑙ｆā鍨?/ 鍒嗚В60% / 鐙樉妗嗘灦 / 鍙栨秷鐙樉">
+          <button id="command-run" class="pl-command-run" type="submit">鎵ц</button>
+          <button id="command-confirm" class="pl-command-confirm" type="button" hidden>纭</button>
+          <button id="command-cancel" class="pl-command-cancel" type="button" hidden>鍙栨秷</button>
         </form>
-        <p id="command-status" class="pl-command-status" role="status" aria-live="polite">文字命令备用中 · 语音识别结果显示于此，确认后才执行</p>
+        <p id="command-status" class="pl-command-status" role="status" aria-live="polite">鏂囧瓧鍛戒护澶囩敤涓?路 璇煶璇嗗埆缁撴灉鏄剧ず浜庢锛岀‘璁ゅ悗鎵嶆墽琛?/p>
         </div>
       </section>
-      <div id="weather-rail" class="pl-weather-rail" aria-label="实时天气与天气模拟">
+      <div id="weather-rail" class="pl-weather-rail" aria-label="瀹炴椂澶╂皵涓庡ぉ姘旀ā鎷?>
         <div class="pl-weather-summary">
-          <span id="wx-city" class="pl-weather-city">—</span>
-          <b id="wx-temp" class="pl-weather-temp">—</b>
-          <span id="wx-name" class="pl-weather-name">—</span>
-          <span class="pl-weather-meta"><span data-i18n="field_humidity">湿度</span> <strong id="wx-hum">—</strong> · <span data-i18n="field_wind">风速</span> <strong id="wx-wind">—</strong> · <span id="wx-time">—</span></span>
-          <span id="wx-source" class="pl-weather-source">SYNC · Open-Meteo</span>
+          <span id="wx-city" class="pl-weather-city">鈥?/span>
+          <b id="wx-temp" class="pl-weather-temp">鈥?/b>
+          <span id="wx-name" class="pl-weather-name">鈥?/span>
+          <span class="pl-weather-meta"><span data-i18n="field_humidity">婀垮害</span> <strong id="wx-hum">鈥?/strong> 路 <span data-i18n="field_wind">椋庨€?/span> <strong id="wx-wind">鈥?/strong> 路 <span id="wx-time">鈥?/span></span>
+          <span id="wx-source" class="pl-weather-source">SYNC 路 Open-Meteo</span>
         </div>
-        <div class="pl-seg pl-weather-seg" role="group" aria-label="天气模拟">
-          <button type="button" data-weather="clear" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_clear">晴</button>
-          <button type="button" data-weather="clouds" class="is-active" data-needs-engine aria-pressed="true" disabled data-i18n="field_opt_clouds">阴</button>
-          <button type="button" data-weather="rain" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_rain">雨</button>
-          <button type="button" data-weather="snow" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_snow">雪</button>
-          <button type="button" data-weather="storm" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_storm">大风</button>
-          <button type="button" data-weather="fog" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_fog">雾</button>
-          <button type="button" data-weather="live" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_live">实时</button>
+        <div class="pl-seg pl-weather-seg" role="group" aria-label="澶╂皵妯℃嫙">
+          <button type="button" data-weather="clear" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_clear">鏅?/button>
+          <button type="button" data-weather="clouds" class="is-active" data-needs-engine aria-pressed="true" disabled data-i18n="field_opt_clouds">闃?/button>
+          <button type="button" data-weather="rain" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_rain">闆?/button>
+          <button type="button" data-weather="snow" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_snow">闆?/button>
+          <button type="button" data-weather="storm" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_storm">澶ч</button>
+          <button type="button" data-weather="fog" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_fog">闆?/button>
+          <button type="button" data-weather="live" data-needs-engine aria-pressed="false" disabled data-i18n="field_opt_live">瀹炴椂</button>
         </div>
       </div>
 
       <div id="christmas-panel" class="pl-xmas-panel" hidden>
-        <div class="pl-xmas-head"><span>CHRISTMAS FIELD / 圣诞树系列</span><span id="christmas-state">SPIRAL</span></div>
-        <div id="christmas-modes" class="pl-xmas-modes" hidden aria-hidden="true" role="group" aria-label="圣诞树形态">
-          <button type="button" data-tree-mode="0" data-needs-engine aria-pressed="true" disabled><b>1</b> 经典螺旋</button>
-          <button type="button" data-tree-mode="1" data-needs-engine aria-pressed="false" disabled><b>2</b> 松针雪松</button>
-          <button type="button" data-tree-mode="2" data-needs-engine aria-pressed="false" disabled><b>3</b> 彩灯脉冲</button>
-          <button type="button" data-tree-mode="3" data-needs-engine aria-pressed="false" disabled><b>4</b> 星顶礼物</button>
-          <button type="button" data-tree-mode="4" data-needs-engine aria-pressed="false" disabled><b>5</b> 极光雪夜</button>
+        <div class="pl-xmas-head"><span>CHRISTMAS FIELD / 鍦ｈ癁鏍戠郴鍒?/span><span id="christmas-state">SPIRAL</span></div>
+        <div id="christmas-modes" class="pl-xmas-modes" hidden aria-hidden="true" role="group" aria-label="鍦ｈ癁鏍戝舰鎬?>
+          <button type="button" data-tree-mode="0" data-needs-engine aria-pressed="true" disabled><b>1</b> 缁忓吀铻烘棆</button>
+          <button type="button" data-tree-mode="1" data-needs-engine aria-pressed="false" disabled><b>2</b> 鏉鹃拡闆澗</button>
+          <button type="button" data-tree-mode="2" data-needs-engine aria-pressed="false" disabled><b>3</b> 褰╃伅鑴夊啿</button>
+          <button type="button" data-tree-mode="3" data-needs-engine aria-pressed="false" disabled><b>4</b> 鏄熼《绀肩墿</button>
+          <button type="button" data-tree-mode="4" data-needs-engine aria-pressed="false" disabled><b>5</b> 鏋佸厜闆</button>
         </div>
         <div class="pl-xmas-actions">
-          <button id="christmas-auto" class="pl-ghost pl-xmas-btn" type="button" data-needs-engine aria-pressed="true" disabled>自动巡游 · ON</button>
-          <button id="christmas-burst" class="pl-ghost pl-xmas-btn" type="button" data-needs-engine disabled>星雪爆发</button>
-          <button id="christmas-immersive" class="pl-ghost pl-xmas-btn" type="button" data-needs-engine aria-pressed="false" disabled>沉浸观赏</button>
+          <button id="christmas-auto" class="pl-ghost pl-xmas-btn" type="button" data-needs-engine aria-pressed="true" disabled>鑷姩宸℃父 路 ON</button>
+          <button id="christmas-burst" class="pl-ghost pl-xmas-btn" type="button" data-needs-engine disabled>鏄熼洩鐖嗗彂</button>
+          <button id="christmas-immersive" class="pl-ghost pl-xmas-btn" type="button" data-needs-engine aria-pressed="false" disabled>娌夋蹈瑙傝祻</button>
         </div>
-        <p id="christmas-hud" class="pl-xmas-readout" role="status" aria-live="polite">模式 1/5 · 待机</p>
-        <p class="pl-xmas-help">手势左右滑动切换树形，握拳爆发 · 键盘 1–5 切换树形，A 自动巡游，I 点亮开场 · 点击礼物开盒、铃铛/彩灯/树顶星触发合成音效 · 拖拽旋转，滚轮缩放。</p>
+        <p id="christmas-hud" class="pl-xmas-readout" role="status" aria-live="polite">妯″紡 1/5 路 寰呮満</p>
+        <p class="pl-xmas-help">鎵嬪娍宸﹀彸婊戝姩鍒囨崲鏍戝舰锛屾彙鎷崇垎鍙?路 閿洏 1鈥? 鍒囨崲鏍戝舰锛孉 鑷姩宸℃父锛孖 鐐逛寒寮€鍦?路 鐐瑰嚮绀肩墿寮€鐩掋€侀搩閾?褰╃伅/鏍戦《鏄熻Е鍙戝悎鎴愰煶鏁?路 鎷栨嫿鏃嬭浆锛屾粴杞缉鏀俱€?/p>
       </div>
 
       <div id="pl-gesture" class="pl-gesture" data-state="idle">
         <div class="pl-gesture-head">
-          <button id="gesture-btn" class="pl-ghost pl-gesture-btn" type="button" data-needs-engine aria-pressed="false" disabled>启用手势</button>
-          <button id="voice-btn" class="pl-voice-btn" type="button" aria-pressed="false" disabled>启用语音</button>
-          <button id="gesture-explode" class="pl-gesture-mini" type="button" aria-pressed="false" hidden>EXPLODE · 解构模式</button>
-          <button id="gesture-preview-toggle" class="pl-gesture-mini" type="button" aria-pressed="true" hidden>视图 · 粒子</button>
+          <button id="gesture-btn" class="pl-ghost pl-gesture-btn" type="button" data-needs-engine aria-pressed="false" disabled>鍚敤鎵嬪娍</button>
+          <button id="voice-btn" class="pl-voice-btn" type="button" aria-pressed="false" disabled>鍚敤璇煶</button>
+          <button id="gesture-explode" class="pl-gesture-mini" type="button" aria-pressed="false" hidden>EXPLODE 路 瑙ｆ瀯妯″紡</button>
+          <button id="gesture-preview-toggle" class="pl-gesture-mini" type="button" aria-pressed="true" hidden>瑙嗗浘 路 绮掑瓙</button>
         </div>
-        <span id="gesture-status" class="pl-gesture-status" role="status" aria-live="polite">摄像头关闭 · 仅本地识别，不上传不录制</span>
-        <span id="voice-status" class="pl-gesture-status pl-voice-status" role="status" aria-live="polite">麦克风关闭 · 语音默认不启用，主动开启后仅识别单句</span>
+        <span id="gesture-status" class="pl-gesture-status" role="status" aria-live="polite">鎽勫儚澶村叧闂?路 浠呮湰鍦拌瘑鍒紝涓嶄笂浼犱笉褰曞埗</span>
+        <span id="voice-status" class="pl-gesture-status pl-voice-status" role="status" aria-live="polite">楹﹀厠椋庡叧闂?路 璇煶榛樿涓嶅惎鐢紝涓诲姩寮€鍚悗浠呰瘑鍒崟鍙?/span>
         <div id="voice-consent" class="pl-voice-consent" role="dialog" aria-modal="false" aria-labelledby="voice-consent-title" hidden>
           <p id="voice-consent-title" class="pl-voice-consent-title"></p>
           <p id="voice-consent-text" class="pl-voice-consent-text"></p>
           <div class="pl-voice-consent-actions">
-            <button id="voice-consent-ok" class="pl-ghost pl-gesture-btn" type="button">允许在线识别</button>
-            <button id="voice-consent-cancel" class="pl-gesture-mini" type="button" data-i18n="field_cancel">取消</button>
+            <button id="voice-consent-ok" class="pl-ghost pl-gesture-btn" type="button">鍏佽鍦ㄧ嚎璇嗗埆</button>
+            <button id="voice-consent-cancel" class="pl-gesture-mini" type="button" data-i18n="field_cancel">鍙栨秷</button>
           </div>
         </div>
         <details class="pl-help">
-          <summary data-i18n="field_help">操作说明</summary>
+          <summary data-i18n="field_help">鎿嶄綔璇存槑</summary>
           <div class="pl-help-body">
-            <p data-i18n="field_help33"><b>手势</b> 张开手掌解构 · 握拳重聚 · 单手移动旋转 · 双手小幅拉开 / 合拢为放大 / 缩小 · 大幅拉开并保持在地球与地形之间切换 · 大幅合拢并保持返回上一级 · 手离开画面即回稳。</p>
-            <p data-i18n="field_help_vsign"><b>V 形模型切换</b> 单手比出 V 形并保持约 0.4 秒，看到“V 形 · 可滑动”后向左或向上滑＝下一主模式，向右或向下滑＝上一主模式。流体组内用左侧子形态切换器选择 HELIX / LIQUID / V4.9 / MÖBIUS，再次点击 FLUID 也可循环。</p>
-            <p data-i18n="field_help34"><b>鼠标与键盘</b> 移动扰动 · 拖动旋转 · 长按解构；空格长按解构，1–6 切换天气模拟，L 实时天气，M 轮换四个主模式，U 直达城市，D 开关遥测；E 地球 / T 地形用于 EARTH 组内的场景切换。</p>
-            <p><b>URBAN / 城市</b> 单手上抬增高、下压降低；双手展开扩张、合拢收缩并增密；张开手掌解构为流动粒子，握拳恢复并保留当前编辑。底部城市编辑器滑块可替代手势，并可恢复默认形态。</p>
-            <p data-i18n="field_help_mobius"><b>MÖBIUS</b> 位于 FLUID 组内：持续半扭转的闭合粒子带，宽面翻入窄脊再向景深回卷；风影响流速，湿度影响聚合层次。</p>
-            <p data-i18n="field_help35"><b>语音</b> 启用后说“返回地球 / 查看地形 / 放大 / 缩小 / 向左旋转 / 向右旋转 / 解构粒子 / 重聚粒子 / 切换城市 / 查看天气 / 重播动画 / 停止语音”。每次主动启用只识别一句，不后台监听。分解视图可在底部文字栏或语音说“分解模型 / 分解百分之六十 / 重组模型 / 独显屋面 / 展示建筑结构 / 取消独显”，确认后执行。</p>
-            <p data-i18n="field_help36"><b>隐私</b> 摄像头仅在你点击“启用手势”后开启，MediaPipe 本地推理，不上传、不录制、不保存画面。关闭手势或离开页面即释放摄像头与识别资源。</p>
-            <p data-i18n="field_help37"><b>语音隐私</b> 麦克风仅在你主动启用语音后开启，不保存录音或语音历史。优先使用设备端中文识别；浏览器没有本地语音包时会先征得单独同意，才调用浏览器在线识别服务。</p>
+            <p data-i18n="field_help33"><b>鎵嬪娍</b> 寮犲紑鎵嬫帉瑙ｆ瀯 路 鎻℃嫵閲嶈仛 路 鍗曟墜绉诲姩鏃嬭浆 路 鍙屾墜灏忓箙鎷夊紑 / 鍚堟嫝涓烘斁澶?/ 缂╁皬 路 澶у箙鎷夊紑骞朵繚鎸佸湪鍦扮悆涓庡湴褰箣闂村垏鎹?路 澶у箙鍚堟嫝骞朵繚鎸佽繑鍥炰笂涓€绾?路 鎵嬬寮€鐢婚潰鍗冲洖绋炽€?/p>
+            <p data-i18n="field_help_vsign"><b>V 褰㈡ā鍨嬪垏鎹?/b> 鍗曟墜姣斿嚭 V 褰㈠苟淇濇寔绾?0.4 绉掞紝鐪嬪埌鈥淰 褰?路 鍙粦鍔ㄢ€濆悗鍚戝乏鎴栧悜涓婃粦锛濅笅涓€涓绘ā寮忥紝鍚戝彸鎴栧悜涓嬫粦锛濅笂涓€涓绘ā寮忋€傛祦浣撶粍鍐呯敤宸︿晶瀛愬舰鎬佸垏鎹㈠櫒閫夋嫨 HELIX / LIQUID / V4.9 / M脰BIUS锛屽啀娆＄偣鍑?FLUID 涔熷彲寰幆銆?/p>
+            <p data-i18n="field_help34"><b>榧犳爣涓庨敭鐩?/b> 绉诲姩鎵板姩 路 鎷栧姩鏃嬭浆 路 闀挎寜瑙ｆ瀯锛涚┖鏍奸暱鎸夎В鏋勶紝1鈥? 鍒囨崲澶╂皵妯℃嫙锛孡 瀹炴椂澶╂皵锛孧 杞崲鍥涗釜涓绘ā寮忥紝U 鐩磋揪鍩庡競锛孌 寮€鍏抽仴娴嬶紱E 鍦扮悆 / T 鍦板舰鐢ㄤ簬 EARTH 缁勫唴鐨勫満鏅垏鎹€?/p>
+            <p><b>URBAN / 鍩庡競</b> 鍗曟墜涓婃姮澧為珮銆佷笅鍘嬮檷浣庯紱鍙屾墜灞曞紑鎵╁紶銆佸悎鎷㈡敹缂╁苟澧炲瘑锛涘紶寮€鎵嬫帉瑙ｆ瀯涓烘祦鍔ㄧ矑瀛愶紝鎻℃嫵鎭㈠骞朵繚鐣欏綋鍓嶇紪杈戙€傚簳閮ㄥ煄甯傜紪杈戝櫒婊戝潡鍙浛浠ｆ墜鍔匡紝骞跺彲鎭㈠榛樿褰㈡€併€?/p>
+            <p data-i18n="field_help_mobius"><b>M脰BIUS</b> 浣嶄簬 FLUID 缁勫唴锛氭寔缁崐鎵浆鐨勯棴鍚堢矑瀛愬甫锛屽闈㈢炕鍏ョ獎鑴婂啀鍚戞櫙娣卞洖鍗凤紱椋庡奖鍝嶆祦閫燂紝婀垮害褰卞搷鑱氬悎灞傛銆?/p>
+            <p data-i18n="field_help35"><b>璇煶</b> 鍚敤鍚庤鈥滆繑鍥炲湴鐞?/ 鏌ョ湅鍦板舰 / 鏀惧ぇ / 缂╁皬 / 鍚戝乏鏃嬭浆 / 鍚戝彸鏃嬭浆 / 瑙ｆ瀯绮掑瓙 / 閲嶈仛绮掑瓙 / 鍒囨崲鍩庡競 / 鏌ョ湅澶╂皵 / 閲嶆挱鍔ㄧ敾 / 鍋滄璇煶鈥濄€傛瘡娆′富鍔ㄥ惎鐢ㄥ彧璇嗗埆涓€鍙ワ紝涓嶅悗鍙扮洃鍚€傚垎瑙ｈ鍥惧彲鍦ㄥ簳閮ㄦ枃瀛楁爮鎴栬闊宠鈥滃垎瑙ｆā鍨?/ 鍒嗚В鐧惧垎涔嬪叚鍗?/ 閲嶇粍妯″瀷 / 鐙樉灞嬮潰 / 灞曠ず寤虹瓚缁撴瀯 / 鍙栨秷鐙樉鈥濓紝纭鍚庢墽琛屻€?/p>
+            <p data-i18n="field_help36"><b>闅愮</b> 鎽勫儚澶翠粎鍦ㄤ綘鐐瑰嚮鈥滃惎鐢ㄦ墜鍔库€濆悗寮€鍚紝MediaPipe 鏈湴鎺ㄧ悊锛屼笉涓婁紶銆佷笉褰曞埗銆佷笉淇濆瓨鐢婚潰銆傚叧闂墜鍔挎垨绂诲紑椤甸潰鍗抽噴鏀炬憚鍍忓ご涓庤瘑鍒祫婧愩€?/p>
+            <p data-i18n="field_help37"><b>璇煶闅愮</b> 楹﹀厠椋庝粎鍦ㄤ綘涓诲姩鍚敤璇煶鍚庡紑鍚紝涓嶄繚瀛樺綍闊虫垨璇煶鍘嗗彶銆備紭鍏堜娇鐢ㄨ澶囩涓枃璇嗗埆锛涙祻瑙堝櫒娌℃湁鏈湴璇煶鍖呮椂浼氬厛寰佸緱鍗曠嫭鍚屾剰锛屾墠璋冪敤娴忚鍣ㄥ湪绾胯瘑鍒湇鍔°€?/p>
           </div>
         </details>
       </div>
 
       <details id="field-more" class="pl-more">
-        <summary>MORE / 预报 · 画质 · 长按解构</summary>
+        <summary>MORE / 棰勬姤 路 鐢昏川 路 闀挎寜瑙ｆ瀯</summary>
         <div class="pl-more-body">
           <div class="pl-forecast-deck">
             <div class="pl-forecast-row">
-              <span class="pl-label">7-DAY FORECAST <em id="forecast-place">长沙</em></span>
-              <div id="forecast-days" class="pl-forecast-days" role="group" aria-label="七日预报">
-                <span class="pl-forecast-empty" data-i18n="field_forecast">等待实时数据…</span>
+              <span class="pl-label">7-DAY FORECAST <em id="forecast-place">闀挎矙</em></span>
+              <div id="forecast-days" class="pl-forecast-days" role="group" aria-label="涓冩棩棰勬姤">
+                <span class="pl-forecast-empty" data-i18n="field_forecast">绛夊緟瀹炴椂鏁版嵁鈥?/span>
               </div>
             </div>
           </div>
           <div class="pl-deck-block">
             <span class="pl-label">PARTICLE TIER</span>
-            <div class="pl-seg pl-seg-count" role="group" aria-label="粒子数量">
-              <button type="button" data-count="30000" data-needs-engine aria-pressed="false" disabled>30K <span data-i18n="field_mobile">移动</span></button>
-              <button type="button" data-count="80000" class="is-active" data-needs-engine aria-pressed="true" disabled>80K <span data-i18n="field_standard">标准</span></button>
-              <button type="button" data-count="48000" data-needs-engine aria-pressed="false" disabled>48K <span data-i18n="field_high">均衡</span></button>
+            <div class="pl-seg pl-seg-count" role="group" aria-label="绮掑瓙鏁伴噺">
+              <button type="button" data-count="30000" data-needs-engine aria-pressed="false" disabled>30K <span data-i18n="field_mobile">绉诲姩</span></button>
+              <button type="button" data-count="80000" class="is-active" data-needs-engine aria-pressed="true" disabled>80K <span data-i18n="field_standard">鏍囧噯</span></button>
+              <button type="button" data-count="48000" data-needs-engine aria-pressed="false" disabled>48K <span data-i18n="field_high">鍧囪　</span></button>
             </div>
           </div>
           <button id="hold-btn" class="pl-hold" type="button" data-needs-engine disabled>
-            <span class="pl-hold-main" data-i18n="field_hold">长按解构</span>
+            <span class="pl-hold-main" data-i18n="field_hold">闀挎寜瑙ｆ瀯</span>
             <span class="pl-hold-sub">HOLD / RELEASE</span>
           </button>
-          <p id="terrain-note" class="pl-panel-note">原创抽象地形 · 非测绘数据 · 非标准地图 · 城市仅改变艺术化地形参数 · 低档位向等高线倾斜</p>
-          <p id="field-mix" class="pl-panel-note">FIELD MIX · 85% CONTOUR · 10% BODY · 5% FLOW</p>
+          <p id="terrain-note" class="pl-panel-note">鍘熷垱鎶借薄鍦板舰 路 闈炴祴缁樻暟鎹?路 闈炴爣鍑嗗湴鍥?路 鍩庡競浠呮敼鍙樿壓鏈寲鍦板舰鍙傛暟 路 浣庢。浣嶅悜绛夐珮绾垮€炬枩</p>
+          <p id="field-mix" class="pl-panel-note">FIELD MIX 路 85% CONTOUR 路 10% BODY 路 5% FLOW</p>
         </div>
       </details>
     </section>
 
     <div id="christmas-fallback-badge" class="pl-xmas-fallback-badge" role="status" aria-live="polite" hidden></div>
-    <button id="christmas-immersive-exit" class="pl-ghost pl-xmas-pure-exit" type="button" hidden>退出沉浸 · ESC</button>
+    <button id="christmas-immersive-exit" class="pl-ghost pl-xmas-pure-exit" type="button" hidden>閫€鍑烘矇娴?路 ESC</button>
 
-    <aside id="urban-panel" class="pl-urban-panel" aria-label="URBAN EDIT / 城市编辑" hidden>
-      <div class="pl-urban-head"><span>URBAN EDIT / 城市编辑</span><span class="pl-urban-dot">CITY STATE</span></div>
+    <aside id="urban-panel" class="pl-urban-panel" aria-label="URBAN EDIT / 鍩庡競缂栬緫" hidden>
+      <div class="pl-urban-head"><span>URBAN EDIT / 鍩庡競缂栬緫</span><span class="pl-urban-dot">CITY STATE</span></div>
       <div class="pl-urban-state">
-        <span class="pl-label">OP / 操作状态</span>
-        <strong id="urban-op">待编辑 · 城市结构稳定</strong>
+        <span class="pl-label">OP / 鎿嶄綔鐘舵€?/span>
+        <strong id="urban-op">寰呯紪杈?路 鍩庡競缁撴瀯绋冲畾</strong>
       </div>
       <label class="pl-urban-control" for="urban-height">
-        <span class="pl-urban-label">HEIGHT / 建筑高度 <b id="urban-height-value">1.00×</b></span>
+        <span class="pl-urban-label">HEIGHT / 寤虹瓚楂樺害 <b id="urban-height-value">1.00脳</b></span>
         <input id="urban-height" class="pl-urban-range" type="range" min="0.60" max="1.68" step="0.01" value="1" data-needs-engine disabled>
       </label>
       <label class="pl-urban-control" for="urban-range">
-        <span class="pl-urban-label">SPAN / 城市范围 <b id="urban-range-value">50%</b></span>
+        <span class="pl-urban-label">SPAN / 鍩庡競鑼冨洿 <b id="urban-range-value">50%</b></span>
         <input id="urban-range" class="pl-urban-range" type="range" min="0" max="1" step="0.001" value="0.5" data-needs-engine disabled>
       </label>
-      <p id="urban-span" class="pl-urban-span">SPAN 1.00 · DENSITY 100%</p>
+      <p id="urban-span" class="pl-urban-span">SPAN 1.00 路 DENSITY 100%</p>
       <div class="pl-urban-actions">
-        <button id="urban-gather" class="pl-ghost pl-urban-btn" type="button" data-needs-engine disabled>握拳替代 · 重组</button>
-        <button id="urban-reset" class="pl-ghost pl-urban-btn pl-urban-reset" type="button" data-needs-engine disabled>恢复默认形态</button>
+        <button id="urban-gather" class="pl-ghost pl-urban-btn" type="button" data-needs-engine disabled>鎻℃嫵鏇夸唬 路 閲嶇粍</button>
+        <button id="urban-reset" class="pl-ghost pl-urban-btn pl-urban-reset" type="button" data-needs-engine disabled>鎭㈠榛樿褰㈡€?/button>
       </div>
     </aside>
 
@@ -355,14 +355,14 @@
       <div class="pl-fallback-field" aria-hidden="true"></div>
       <div class="pl-fallback-copy">
         <p class="pl-eyebrow">FIELD OFFLINE</p>
-        <h2 data-i18n="field_error">无法建立粒子场</h2>
-        <p id="fallback-msg">当前设备无法建立 WebGL2 粒子场。</p>
-        <a class="pl-fallback-link" href="index.html?home=1" data-i18n="field_return">返回首页</a>
+        <h2 data-i18n="field_error">鏃犳硶寤虹珛绮掑瓙鍦?/h2>
+        <p id="fallback-msg">褰撳墠璁惧鏃犳硶寤虹珛 WebGL2 绮掑瓙鍦恒€?/p>
+        <a class="pl-fallback-link" href="index.html?home=1" data-i18n="field_return">杩斿洖棣栭〉</a>
       </div>
     </div>
 
     <noscript>
-      <div class="pl-noscript">此原型需要 JavaScript 与 WebGL2。请启用后刷新。</div>
+      <div class="pl-noscript">姝ゅ師鍨嬮渶瑕?JavaScript 涓?WebGL2銆傝鍚敤鍚庡埛鏂般€?/div>
     </noscript>
   </div>
 
@@ -370,7 +370,7 @@
   <script src="scripts/skin.js?v=602"></script>
   <script src="scripts/weather-location.js?v=8301"></script>
   <script src="scripts/city-picker.js?v=526"></script>
-  <script src="scripts/site-nav.js?v=8818" defer></script>
+  <script src="scripts/site-nav.js?v=8819" defer></script>
   <script type="module" src="scripts/particle-lab/page.js?v=8821"></script>
 </body>
 </html>

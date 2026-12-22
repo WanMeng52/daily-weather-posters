@@ -24,6 +24,7 @@ import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WHEEL, SEASONS } from './season.mjs';
 import { planV5Slot, posterSeedFor, V5_VERSION } from './v5/engine.mjs';
+import { isChristmasDate, christmasPlans } from './v5/christmas.mjs';
 import { materialPlan } from './v5/materials.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1155,6 +1156,9 @@ function pick(pastEntries, dateStr) {
  * 近 14 天 style、近 3 天 layout、近 2 天 motif 只作“弱偏好”，
  * 只有当天内唯一才是硬约束，避免近期池耗尽时生成重复版式。 */
 function dailySlots(entries, dateStr, count = DAILY_POSTER_COUNT) {
+  /* V5.5.0 · 2026-12-25 明确节日调度：三个 slot 自动使用圣诞限定体系。
+     返回结构与常规计划一致；其余日期仍走原有确定性 seed/轮转，不受影响。 */
+  if (isChristmasDate(dateStr)) return christmasPlans(count);
   const past = entries.filter(e => e.date < dateStr)
     .sort((a, b) => (a.date < b.date ? 1 : -1));
   const today = entries.filter(e => e.date === dateStr);
@@ -1521,13 +1525,13 @@ function checked(html, where) {
   return html;
 }
 
-/* ---------------------------- 统一站点导航注入（v8817） ----------------------------
+/* ---------------------------- 统一站点导航注入（v8819） ----------------------------
  * 每日海报是自包含 HTML（内联 CSS/图片）。为让新产出的 archive/poster_*.html 与
  * products/YYYY-MM-DD/poster*.html 也带上与根页面一致的全站导航，这里在写盘前把
  * 导航标记与内联样式注入页面：不依赖外部脚本/样式/字体，不影响既有海报画面。
  * 仅注入本次新生成的内容；历史海报保持原样。archive/ 激活「归档」，products/ 激活「今日海报」。
  * ------------------------------------------------------------------------------- */
-const POSTER_NAV_CSS = `<style data-hj-poster-nav="8817">
+const POSTER_NAV_CSS = `<style data-hj-poster-nav="8819">
 :root{--pnav-h:60px}
 body.has-site-nav{padding-top:var(--pnav-h)!important}
 .site-nav{position:fixed;inset:0 0 auto 0;z-index:2147483000;height:var(--pnav-h);display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 clamp(14px,3vw,44px);background:rgba(4,7,10,.94);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid rgba(232,255,220,.14);box-shadow:0 8px 26px rgba(0,0,0,.22);color:#f4f8f9;font-family:"JetBrains Mono","SF Mono",Consolas,"Liberation Mono",monospace;letter-spacing:.16em;text-transform:uppercase;line-height:normal;text-align:left;-webkit-font-smoothing:antialiased}
@@ -1620,6 +1624,10 @@ function injectPosterNav(html, kind, dateStr) {
     else nextAttrs = `${attrs} class="has-site-nav"`;
     return `<body${nextAttrs}>\n${nav}`;
   });
+  /* 圣诞限定版式复用本地 Great Vibes：归档页 ../assets/…，产物页再深一层 ../../assets/… */
+  if (kind === 'product') {
+    out = out.replaceAll('url("../assets/fonts/christmas-display.woff2")', 'url("../../assets/fonts/christmas-display.woff2")');
+  }
   return out;
 }
 
@@ -2010,7 +2018,9 @@ async function main() {
 
   /* 每日 3 张；--suffix 保留单张定向生成能力，便于手工补档 */
   const plans = suffix
-    ? (() => {
+    ? (isChristmasDate(dateStr)
+      ? [{ ...christmasPlans(1)[0], file: `poster_${ymd}-${suffix}.html` }]
+      : (() => {
       const chosen = pick(entries, dateStr);
       return [{
         slot: 1,
@@ -2023,7 +2033,7 @@ async function main() {
         direction: directionForSlot(1),
         file: `poster_${ymd}-${suffix}.html`,
       }];
-    })()
+    })())
     : dailySlots(entries, dateStr);
 
   if (DRY) {
@@ -2062,14 +2072,15 @@ async function main() {
     const plan = plans[0];
     const idx = pad3(maxIdx + 1);
     const posterId = plan.file || dailyPosterFile(dateStr, plan.slot);
-    const photo = await dailyPhoto(dateStr, plan.slot, plan.style.id, usedPhotos, posterId);
+    const xmasDay = isChristmasDate(dateStr);
+    const photo = xmasDay ? null : await dailyPhoto(dateStr, plan.slot, plan.style.id, usedPhotos, posterId);
     const ctx = fillCtx({
       dateStr, file: plan.file || dailyPosterFile(dateStr, plan.slot),
       module: 'WEATHER', style: plan.style, layout: plan.layout, motif: plan.motif,
       idx, wx, photo, sponsor,
       pal: plan.pal, treat: plan.treat, viz: plan.viz, slot: plan.slot,
     });
-    const remoteMaterial = await materialRemoteFor(plan.style, dateStr, plan.slot, posterId);
+    const remoteMaterial = xmasDay ? null : await materialRemoteFor(plan.style, dateStr, plan.slot, posterId);
     const v5 = planV5Slot({
       ctx, style: plan.style, dateStr, entries, used: {},
       wx, weatherSource, maxCandidates: 4, remoteMaterial, posterId,
@@ -2108,7 +2119,8 @@ async function main() {
     const idxNum = maxIdx + 1;
     const idx = pad3(idxNum);
     const posterId = plan.file || dailyPosterFile(dateStr, plan.slot);
-    const photo = await dailyPhoto(dateStr, plan.slot, plan.style.id, usedPhotos, posterId);
+    const xmasDay = isChristmasDate(dateStr);
+    const photo = xmasDay ? null : await dailyPhoto(dateStr, plan.slot, plan.style.id, usedPhotos, posterId);
     const ctx = fillCtx({
       dateStr,
       file,
@@ -2126,7 +2138,7 @@ async function main() {
       slot: plan.slot,
     });
 
-    const remoteMaterial = await materialRemoteFor(plan.style, dateStr, plan.slot, posterId);
+    const remoteMaterial = xmasDay ? null : await materialRemoteFor(plan.style, dateStr, plan.slot, posterId);
     const v5 = planV5Slot({
       ctx, style: plan.style, dateStr, entries, used: usedV5,
       wx, weatherSource, maxCandidates: 4, remoteMaterial, posterId,
@@ -2193,7 +2205,7 @@ async function main() {
       term: term ? term.name : '',
       festival: holiday || '',
       photo,
-      photoSource: `Unsplash${photoId ? ` / ${photoId}` : ''}`,
+      photoSource: xmasDay ? 'Inline SVG · Christmas Limited 2026' : `Unsplash${photoId ? ` / ${photoId}` : ''}`,
       palette: ctx.pal.id,
       treatment: ctx.treat,
       viz: ctx.viz.join('+'),

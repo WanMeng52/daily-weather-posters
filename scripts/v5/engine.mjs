@@ -19,7 +19,7 @@ import { join, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const V5_VERSION = '5.4.0';
+export const V5_VERSION = '5.5.0';
 export const ROOT = join(HERE, '..', '..');
 
 // P0-3：种子只由发布键组成，generatedAt / 天气抓取时刻等运行态绝不入种子。
@@ -43,6 +43,7 @@ import {
 import {
   SIGNATURE_THRESHOLDS, visualSignature, signatureFromEntry, similarity, sameStructure,
 } from './signature.mjs';
+import { isChristmasDate, planChristmasSlot } from './christmas.mjs';
 
 const SCHOOL_DOC = JSON.parse(readFileSync(join(HERE, 'schools.json'), 'utf8'));
 export const SCHOOLS = SCHOOL_DOC.schools;
@@ -3285,6 +3286,44 @@ function noiseDataUri() {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
+/* V5.5.0 · 每日通用质感收尾层。
+   只增强既有十种流派的纸张光泽、边角记号、摄影对比与轻动效；不改 seed、文案选择、
+   指纹、安全区、缓存 key 或底图清理。全部装饰 pointer-events:none，静态同样成立。 */
+const DAILY_POLISH_CSS = `
+  .v5-finish{position:absolute;inset:calc(13 * var(--u));z-index:3;pointer-events:none}
+  .v5-finish::before{content:"";position:absolute;inset:calc(-13 * var(--u));pointer-events:none;opacity:.85;mix-blend-mode:soft-light;
+    background:
+      radial-gradient(72% 44% at 78% -6%, rgba(255,255,255,.16), rgba(255,255,255,0) 68%),
+      radial-gradient(60% 42% at 8% 104%, rgba(255,255,255,.09), rgba(255,255,255,0) 70%),
+      linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,0) 17% 82%, rgba(0,0,0,.14));
+    animation:v5-sheen 26s ease-in-out infinite alternate}
+  .v5-finish::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+    background:
+      linear-gradient(var(--accent),var(--accent)) left top/calc(15 * var(--u)) 1px no-repeat,
+      linear-gradient(var(--accent),var(--accent)) left top/1px calc(15 * var(--u)) no-repeat,
+      linear-gradient(var(--accent),var(--accent)) right top/calc(15 * var(--u)) 1px no-repeat,
+      linear-gradient(var(--accent),var(--accent)) right top/1px calc(15 * var(--u)) no-repeat,
+      linear-gradient(var(--accent),var(--accent)) left bottom/calc(15 * var(--u)) 1px no-repeat,
+      linear-gradient(var(--accent),var(--accent)) left bottom/1px calc(15 * var(--u)) no-repeat,
+      linear-gradient(var(--accent),var(--accent)) right bottom/calc(15 * var(--u)) 1px no-repeat,
+      linear-gradient(var(--accent),var(--accent)) right bottom/1px calc(15 * var(--u)) no-repeat}
+  .v5-photo img{filter:grayscale(1) contrast(1.18) brightness(1.035);transform:scale(1.045);transform-origin:50% 45%;animation:v5-photo-drift 30s ease-in-out infinite alternate}
+  .v5-photo::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0) 34%,rgba(0,0,0,.16));mix-blend-mode:soft-light}
+  .v5-art .v5-svg{transform-origin:50% 42%;animation:v5-art-breathe 28s ease-in-out infinite alternate}
+  .title{font-synthesis:none;text-wrap:balance;text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased;text-shadow:0 calc(2 * var(--u)) calc(20 * var(--u)) color-mix(in srgb,var(--bg) 42%,transparent)}
+  .note{text-wrap:pretty;text-shadow:0 1px calc(10 * var(--u)) color-mix(in srgb,var(--bg) 68%,transparent)}
+  .meta,.wx-row,.wx-term{text-shadow:0 1px calc(10 * var(--u)) color-mix(in srgb,var(--bg) 68%,transparent)}
+  .wx-temp,.meta-temp,.wx-sky{text-shadow:0 calc(2 * var(--u)) calc(16 * var(--u)) color-mix(in srgb,var(--bg) 48%,transparent)}
+  .meta-date,.wx-temp,.meta-temp{font-variant-numeric:tabular-nums lining-nums}
+  .sp{transition:color .22s ease,border-color .22s ease}
+  .sp:hover,.sp:focus-visible{color:var(--ink);border-color:var(--ink)}
+  @keyframes v5-sheen{0%{transform:translate3d(-1.8%,-1%,0) scale(1)}100%{transform:translate3d(1.8%,1.2%,0) scale(1.04)}}
+  @keyframes v5-photo-drift{0%{transform:scale(1.045) translate3d(-.6%,-.4%,0)}100%{transform:scale(1.068) translate3d(.7%,.55%,0)}}
+  @keyframes v5-art-breathe{0%{transform:scale(1)}100%{transform:scale(1.012)}}
+  @media (prefers-reduced-motion:reduce){.v5-finish::before,.v5-photo img,.v5-art .v5-svg{animation:none!important}.v5-photo img{transform:none}.v5-art .v5-svg{transform:none}}
+  @media print{.v5-finish::before,.v5-photo img,.v5-art .v5-svg{animation:none!important}}
+`;
+
 function baseCss(c) {
   const { school, palette: pal, typography: t } = c;
   const grain = school.material.grain || 0.04;
@@ -3329,7 +3368,7 @@ function baseCss(c) {
   .wx-term{font-family:var(--mono);font-size:clamp(9px,calc(11 * var(--u)),11px);line-height:1.4;letter-spacing:.14em;color:var(--accent);margin:calc(6 * var(--u)) 0 0}
   .mode-dark .p{background:var(--bg)}
   @media (max-width:420px){.v5-top{letter-spacing:.1em}.sp{padding-bottom:0}}
-  `;
+  ` + DAILY_POLISH_CSS;
 }
 
 function contentPad(c) {
@@ -3433,6 +3472,7 @@ export function renderV5(ctx, c) {
 ${matLayer ? materialDefs() : ''}
 ${photoHtml}
 <div class="v5-art" aria-hidden="true">${artSvg}</div>
+<div class="v5-finish" aria-hidden="true"></div>
 ${c.direction === 'editorial' ? '' : '<div class="v5-grid" aria-hidden="true"></div>'}
 ${protectHtml}
 ${built.html}
@@ -4056,6 +4096,13 @@ export function planV5Slot(opts) {
 
   const posterId = String(opts.posterId || ctx.posterId || ctx.file || `slot-${ctx.slot || 1}`);
   const posterSeed = opts.posterSeed || ctx.posterSeed || posterSeedFor(dateStr, posterId, style.id);
+  /* 2026-12-25 由生成器确定性调度到三套圣诞限定版式，自动生效于正式生成、dry 与周模拟。 */
+  if (isChristmasDate(dateStr)) {
+    return planChristmasSlot({
+      ctx, style, dateStr, wx, weatherSource, posterId, posterSeed,
+      direction, v5Version: V5_VERSION,
+    });
+  }
   const planCtx = { ...ctx, style, dateStr, posterId, posterSeed };
   const school = schoolForStyle(style.id);
   const sig = weatherSignature(wx, {

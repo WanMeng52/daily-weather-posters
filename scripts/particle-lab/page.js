@@ -1,5 +1,5 @@
-/* ==========================================================================
-   HJ.FORM V8.3.6 · page controller
+﻿/* ==========================================================================
+   HJ.FORM V8.3.6 路 page controller
    Terrain mode is the default; the original V4.9b atmospheric field stays
    selectable in the same page (and on the homepage via cover.js).
    Owns the DOM, city-aware artistic terrain variant, live weather + 7-day
@@ -7,21 +7,21 @@
    ========================================================================== */
 
 import { ParticleEngine, THREE_VERSION } from './engine.js?v=8821';
-import { EarthIntro } from './earth-transition.js?v=8818';
+import { EarthIntro } from './earth-transition.js?v=8819';
 import {
   GestureFeedback,
   nextGestureView,
   normalizeGestureView,
   resolveGestureAction,
   viewLabel
-} from './gesture-feedback.js?v=8818';
+} from './gesture-feedback.js?v=8819';
 import {
   normalizeWeather,
   wxOf,
   qualityLabel
-} from './field.js?v=8818';
-import { localVoice, researchButton } from './scene-source.js?v=8818';
-import { mountFreshCanvas } from './canvas-lifecycle.js?v=8818';
+} from './field.js?v=8819';
+import { localVoice, researchButton } from './scene-source.js?v=8819';
+import { mountFreshCanvas } from './canvas-lifecycle.js?v=8819';
 import {
   DEFAULT_MODEL_ID,
   modelFor,
@@ -31,9 +31,9 @@ import {
   nextTopModelId,
   nextGroupModelId,
   resolveModelId
-} from './model-registry.js?v=8818';
-import { parseSpatialVoiceCommand } from './voice-commands.js?v=8818';
-import { createChristmasSky } from './christmas-sky.js?v=8818';
+} from './model-registry.js?v=8819';
+import { parseSpatialVoiceCommand } from './voice-commands.js?v=8819';
+import { createChristmasSky } from './christmas-sky.js?v=8819';
 
 const $ = (id) => document.getElementById(id);
 let reduceMotion = window.matchMedia
@@ -42,110 +42,110 @@ let reduceMotion = window.matchMedia
 
 const english = () => window.HJ_I18N?.lang === 'en';
 const WEATHER_TEXT = {
-  clear: '晴 / CLEAR',
-  clouds: '阴 / OVERCAST',
-  rain: '雨 / RAIN',
-  snow: '雪 / SNOW',
-  storm: '大风 / WIND',
-  fog: '雾 / FOG'
+  clear: '鏅?/ CLEAR',
+  clouds: '闃?/ OVERCAST',
+  rain: '闆?/ RAIN',
+  snow: '闆?/ SNOW',
+  storm: '澶ч / WIND',
+  fog: '闆?/ FOG'
 };
 
-const WX_GLYPH = { clear: '晴', clouds: '阴', rain: '雨', snow: '雪', storm: '风', fog: '雾' };
+const WX_GLYPH = { clear: '鏅?, clouds: '闃?, rain: '闆?, snow: '闆?, storm: '椋?, fog: '闆? };
 
 const MODE_TEXT = {
-  FLOW: 'FLOW · 自然流动',
-  DISTURB: 'DISTURB · 局部扰动',
-  ORBIT: 'ORBIT · 拖动观察',
-  DISSOLVE: 'DISSOLVE · 解构扩散',
-  GATHER: 'GATHER · 重新聚合',
-  RAISE: 'RAISE · 建筑增高',
-  LOWER: 'LOWER · 建筑降低',
-  EXPAND: 'EXPAND · 范围扩张',
-  CONTRACT: 'CONTRACT · 收缩密织',
-  DECOMPOSE: 'DECOMPOSE · 构件分解',
-  RECOMPOSE: 'RECOMPOSE · 恢复装配',
-  BURST: 'BURST · 星雪爆发',
-  REPEL: 'REPEL · 排斥粒子',
-  ATTRACT: 'ATTRACT · 吸引粒子'
+  FLOW: 'FLOW 路 鑷劧娴佸姩',
+  DISTURB: 'DISTURB 路 灞€閮ㄦ壈鍔?,
+  ORBIT: 'ORBIT 路 鎷栧姩瑙傚療',
+  DISSOLVE: 'DISSOLVE 路 瑙ｆ瀯鎵╂暎',
+  GATHER: 'GATHER 路 閲嶆柊鑱氬悎',
+  RAISE: 'RAISE 路 寤虹瓚澧為珮',
+  LOWER: 'LOWER 路 寤虹瓚闄嶄綆',
+  EXPAND: 'EXPAND 路 鑼冨洿鎵╁紶',
+  CONTRACT: 'CONTRACT 路 鏀剁缉瀵嗙粐',
+  DECOMPOSE: 'DECOMPOSE 路 鏋勪欢鍒嗚В',
+  RECOMPOSE: 'RECOMPOSE 路 鎭㈠瑁呴厤',
+  BURST: 'BURST 路 鏄熼洩鐖嗗彂',
+  REPEL: 'REPEL 路 鎺掓枼绮掑瓙',
+  ATTRACT: 'ATTRACT 路 鍚稿紩绮掑瓙'
 };
 
 const MODE_COPY = {
   pavilion: {
-    docTitle: 'PAVILION FIELD · HJ.FORM V1.2',
-    eyebrow: ['PAVILION FIELD', 'CURVED CANOPY / PORTAL FRAMES / 276K POINTS', 'SURFACE → PARTS → FLOW'],
+    docTitle: 'PAVILION FIELD 路 HJ.FORM V1.2',
+    eyebrow: ['PAVILION FIELD', 'CURVED CANOPY / PORTAL FRAMES / 276K POINTS', 'SURFACE 鈫?PARTS 鈫?FLOW'],
     title: ['PAVILION', 'FIELD'],
-    lede: '连续曲线折板雨棚、四榀门式刚架、竖向格栅与圆形展陈台构成一座建筑展亭。张掌连续分解，握拳平滑重组；开启 EXPLODE 后以双手开合控制同一分解量。',
+    lede: '杩炵画鏇茬嚎鎶樻澘闆ㄦ銆佸洓姒€闂ㄥ紡鍒氭灦銆佺珫鍚戞牸鏍呬笌鍦嗗舰灞曢檲鍙版瀯鎴愪竴搴у缓绛戝睍浜€傚紶鎺岃繛缁垎瑙ｏ紝鎻℃嫵骞虫粦閲嶇粍锛涘紑鍚?EXPLODE 鍚庝互鍙屾墜寮€鍚堟帶鍒跺悓涓€鍒嗚В閲忋€?,
     ledeEn: 'A continuous curved canopy, four portal frames, vertical screens and a circular exhibition core form one architectural pavilion. Open palm to decompose, make a fist to reassemble; enable EXPLODE to drive the same amount with two hands.',
-    note: '原创程序化建筑展亭 · 构件位移仅用于粒子分解视图 · 不改变展厅工程几何与导出 · 张掌分解 / 握拳重组 / EXPLODE 双手模式',
-    noteEn: 'Original procedural architectural pavilion · Part displacement is a display-only particle view · Not structural calculation'
+    note: '鍘熷垱绋嬪簭鍖栧缓绛戝睍浜?路 鏋勪欢浣嶇Щ浠呯敤浜庣矑瀛愬垎瑙ｈ鍥?路 涓嶆敼鍙樺睍鍘呭伐绋嬪嚑浣曚笌瀵煎嚭 路 寮犳帉鍒嗚В / 鎻℃嫵閲嶇粍 / EXPLODE 鍙屾墜妯″紡',
+    noteEn: 'Original procedural architectural pavilion 路 Part displacement is a display-only particle view 路 Not structural calculation'
   },
   mobius: {
-    docTitle: 'MÖBIUS FIELD · HJ.FORM V8.4.0',
-    eyebrow: ['MÖBIUS FIELD', 'SEMI-TWISTED PARTICLE BAND', 'OPEN-METEO · ART MAPPING'],
-    title: ['MÖBIUS', 'FIELD'],
-    lede: '粒子沿一条半扭转的闭合带流动，宽面翻入窄脊，又向景深与内缘回卷。V 形手势滑过，模型在手中轮换；风雨只改变流速、密度与辅助色，不拆散带的结构。',
+    docTitle: 'M脰BIUS FIELD 路 HJ.FORM V8.4.0',
+    eyebrow: ['M脰BIUS FIELD', 'SEMI-TWISTED PARTICLE BAND', 'OPEN-METEO 路 ART MAPPING'],
+    title: ['M脰BIUS', 'FIELD'],
+    lede: '绮掑瓙娌夸竴鏉″崐鎵浆鐨勯棴鍚堝甫娴佸姩锛屽闈㈢炕鍏ョ獎鑴婏紝鍙堝悜鏅繁涓庡唴缂樺洖鍗枫€俈 褰㈡墜鍔挎粦杩囷紝妯″瀷鍦ㄦ墜涓疆鎹紱椋庨洦鍙敼鍙樻祦閫熴€佸瘑搴︿笌杈呭姪鑹诧紝涓嶆媶鏁ｅ甫鐨勭粨鏋勩€?,
     ledeEn: 'Particles stream along a single half-twisted closed band: a wide veil folds into a narrow ridge, then turns through depth and back to its inner edge. Swipe a V-sign to change model; wind and rain alter velocity, density and accent only, never the band itself.',
-    note: '原创参数化拓扑 · 非真实材料或物理模拟 · 气象为艺术化数据映射 · V 形手势：保持后左/上滑下一模型，右/下滑上一模型',
-    noteEn: 'Original parametric topology · Not a material or physics simulation · Art-mapped weather · V-sign: hold then swipe left/up for next, right/down for previous'
+    note: '鍘熷垱鍙傛暟鍖栨嫇鎵?路 闈炵湡瀹炴潗鏂欐垨鐗╃悊妯℃嫙 路 姘旇薄涓鸿壓鏈寲鏁版嵁鏄犲皠 路 V 褰㈡墜鍔匡細淇濇寔鍚庡乏/涓婃粦涓嬩竴妯″瀷锛屽彸/涓嬫粦涓婁竴妯″瀷',
+    noteEn: 'Original parametric topology 路 Not a material or physics simulation 路 Art-mapped weather 路 V-sign: hold then swipe left/up for next, right/down for previous'
   },
   urban: {
-    docTitle: 'URBAN FIELD / CHANGSHA · HJ.FORM V8.4.0',
-    eyebrow: ['CHANGSHA · CITY EDIT', 'URBAN FIELD / 80K', 'PROCEDURAL · NOT SURVEY DATA'],
+    docTitle: 'URBAN FIELD / CHANGSHA 路 HJ.FORM V8.4.0',
+    eyebrow: ['CHANGSHA 路 CITY EDIT', 'URBAN FIELD / 80K', 'PROCEDURAL 路 NOT SURVEY DATA'],
     title: ['URBAN', 'FIELD'],
-    lede: '岳麓山脊与湘江洲岛铺开暗场。单手上抬或下压编辑楼群高度，双手展开或合拢延展城市肌理；张掌解构为流，握拳重建编辑后的长沙。',
+    lede: '宀抽簱灞辫剨涓庢箻姹熸床宀涢摵寮€鏆楀満銆傚崟鎵嬩笂鎶垨涓嬪帇缂栬緫妤肩兢楂樺害锛屽弻鎵嬪睍寮€鎴栧悎鎷㈠欢灞曞煄甯傝倢鐞嗭紱寮犳帉瑙ｆ瀯涓烘祦锛屾彙鎷抽噸寤虹紪杈戝悗鐨勯暱娌欍€?,
     ledeEn: 'Yuelu ridges and the Xiang River frame a procedural city of light. Lift or press one hand to edit building height; spread or close both hands to change urban span. Open palm dissolves the city into flow; a fist rebuilds your edited Changsha.',
-    note: '原创程序化艺术抽象 · 非测绘成果 · 非真实地理边界 · 未使用未经授权地理数据 · 建筑锚定两岸，保护湘江、橘子洲与桥轴',
-    noteEn: 'Original procedural artwork · Not a survey or geographic boundary · No unauthorised geodata used · Buildings stay on both banks; water, the island and bridge axes are protected'
+    note: '鍘熷垱绋嬪簭鍖栬壓鏈娊璞?路 闈炴祴缁樻垚鏋?路 闈炵湡瀹炲湴鐞嗚竟鐣?路 鏈娇鐢ㄦ湭缁忔巿鏉冨湴鐞嗘暟鎹?路 寤虹瓚閿氬畾涓ゅ哺锛屼繚鎶ゆ箻姹熴€佹瀛愭床涓庢ˉ杞?,
+    noteEn: 'Original procedural artwork 路 Not a survey or geographic boundary 路 No unauthorised geodata used 路 Buildings stay on both banks; water, the island and bridge axes are protected'
   },
   terrain: {
-  docTitle: 'TERRAIN FIELD · HJ.FORM V8.3.4',
-    eyebrow: ['EARTH → TERRAIN', '85% CONTOUR · 10% BODY · 5% FLOW', 'OPEN-METEO'],
+  docTitle: 'TERRAIN FIELD 路 HJ.FORM V8.3.4',
+    eyebrow: ['EARTH 鈫?TERRAIN', '85% CONTOUR 路 10% BODY 路 5% FLOW', 'OPEN-METEO'],
     title: ['TERRAIN', 'FIELD'],
-    lede: '等高线粒子层叠成山脊、谷地与高差。张开手掌，地形解构为流；握紧双拳，它回到原来的形状。',
-    note: '原创抽象地形 · 非测绘数据 · 非标准地图 · 城市仅改变艺术化地形参数 · 低档位向等高线倾斜'
+    lede: '绛夐珮绾跨矑瀛愬眰鍙犳垚灞辫剨銆佽胺鍦颁笌楂樺樊銆傚紶寮€鎵嬫帉锛屽湴褰㈣В鏋勪负娴侊紱鎻＄揣鍙屾嫵锛屽畠鍥炲埌鍘熸潵鐨勫舰鐘躲€?,
+    note: '鍘熷垱鎶借薄鍦板舰 路 闈炴祴缁樻暟鎹?路 闈炴爣鍑嗗湴鍥?路 鍩庡競浠呮敼鍙樿壓鏈寲鍦板舰鍙傛暟 路 浣庢。浣嶅悜绛夐珮绾垮€炬枩'
   },
   atmosphere: {
-  docTitle: 'ATMOSPHERIC FIELD · HJ.FORM V8.3.4',
+  docTitle: 'ATMOSPHERIC FIELD 路 HJ.FORM V8.3.4',
     eyebrow: ['ATMOSPHERE', 'GPU VERTEX FIELD', 'OPEN-METEO'],
     title: ['ATMOSPHERIC', 'FIELD'],
-    lede: '三股时变流体被拆成数万枚光点，再沿同一采样域连续变形。晴日舒展，阴云聚合，雨下沉分流，风与雾改变空间结构，雪悬浮成晶体。',
-    note: '形态模式'
+    lede: '涓夎偂鏃跺彉娴佷綋琚媶鎴愭暟涓囨灇鍏夌偣锛屽啀娌垮悓涓€閲囨牱鍩熻繛缁彉褰€傛櫞鏃ヨ垝灞曪紝闃翠簯鑱氬悎锛岄洦涓嬫矇鍒嗘祦锛岄涓庨浘鏀瑰彉绌洪棿缁撴瀯锛岄洩鎮诞鎴愭櫠浣撱€?,
+    note: '褰㈡€佹ā寮?
   },
   christmas: {
-    docTitle: 'CHRISTMAS TREE FIELD · HJ.FORM V8.4.1',
-    eyebrow: ['CHRISTMAS TREE FIELD', '5 TREE MODES · 1 PARTICLE SYSTEM', 'HJ.FORM · NOËL'],
+    docTitle: 'CHRISTMAS TREE FIELD 路 HJ.FORM V8.4.1',
+    eyebrow: ['CHRISTMAS TREE FIELD', '5 TREE MODES 路 1 PARTICLE SYSTEM', 'HJ.FORM 路 NO脣L'],
     title: ['CHRISTMAS', 'FIELD'],
-    lede: '五棵由同一粒子场重组的圣诞树：螺旋光带、松针霜雪、彩灯脉冲、星顶礼物与极光雪夜。轻点爆发星星与雪花，指针吸引、长按排斥；节日色只作低饱和点缀，荧光绿仍是主色。',
+    lede: '浜旀５鐢卞悓涓€绮掑瓙鍦洪噸缁勭殑鍦ｈ癁鏍戯細铻烘棆鍏夊甫銆佹澗閽堥湝闆€佸僵鐏剦鍐层€佹槦椤剁ぜ鐗╀笌鏋佸厜闆銆傝交鐐圭垎鍙戞槦鏄熶笌闆姳锛屾寚閽堝惛寮曘€侀暱鎸夋帓鏂ワ紱鑺傛棩鑹插彧浣滀綆楗卞拰鐐圭紑锛岃崸鍏夌豢浠嶆槸涓昏壊銆?,
     ledeEn: 'Five Christmas trees rebuilt from one particle field: spiral garlands, frosted cedar, pulsing lights, a star with gifts and an aurora night. Tap to scatter stars and snow, move to attract, hold to repel. Festival hues stay muted; lime remains the lead.',
-    note: '手势：左右滑动切换树形，握拳爆发星星与雪花 · 键盘 1–5 切换，A 开关自动巡游 · 所有交互只改变粒子显示',
-    noteEn: 'Gesture: swipe left/right to change tree, fist to burst stars and snow · Keys 1–5 select, A toggles auto tour · Display only, geometry is untouched'
+    note: '鎵嬪娍锛氬乏鍙虫粦鍔ㄥ垏鎹㈡爲褰紝鎻℃嫵鐖嗗彂鏄熸槦涓庨洩鑺?路 閿洏 1鈥? 鍒囨崲锛孉 寮€鍏宠嚜鍔ㄥ贰娓?路 鎵€鏈変氦浜掑彧鏀瑰彉绮掑瓙鏄剧ず',
+    noteEn: 'Gesture: swipe left/right to change tree, fist to burst stars and snow 路 Keys 1鈥? select, A toggles auto tour 路 Display only, geometry is untouched'
   }
 };
 
 /* V1.2 third-party pavilion preview. The procedural PAVILION above remains
    the default; this copy is used only by the independent Timber preview. */
 const TIMBER_COPY = {
-  docTitle: 'TIMBER PAVILION · HJ.FORM × INNERSCENE',
-  eyebrow: ['TIMBER PAVILION', 'CC0 IFC · 27 BODIES · 276K PARTICLES', 'SURFACE → PARTS → STRUCTURE'],
+  docTitle: 'TIMBER PAVILION 路 HJ.FORM 脳 INNERSCENE',
+  eyebrow: ['TIMBER PAVILION', 'CC0 IFC 路 27 BODIES 路 276K PARTICLES', 'SURFACE 鈫?PARTS 鈫?STRUCTURE'],
   title: ['TIMBER', 'PAVILION'],
-    lede: '十根木柱、九根椽条与两道边梁托起一块独立屋面板，三步踏步与后侧栏板构成完整入口。粒子采自真实 IFC 构件的表面与边线；张掌分解，握拳重组，开启 EXPLODE 后以双手开合控制同一分解量。',
+    lede: '鍗佹牴鏈ㄦ煴銆佷節鏍规そ鏉′笌涓ら亾杈规鎵樿捣涓€鍧楃嫭绔嬪眿闈㈡澘锛屼笁姝ヨ笍姝ヤ笌鍚庝晶鏍忔澘鏋勬垚瀹屾暣鍏ュ彛銆傜矑瀛愰噰鑷湡瀹?IFC 鏋勪欢鐨勮〃闈笌杈圭嚎锛涘紶鎺屽垎瑙ｏ紝鎻℃嫵閲嶇粍锛屽紑鍚?EXPLODE 鍚庝互鍙屾墜寮€鍚堟帶鍒跺悓涓€鍒嗚В閲忋€?,
     ledeEn: 'Ten timber posts, nine rafters and two edge beams carry a separate roof, with three steps and a rear rail completing the entrance. Particles are sampled from real IFC surfaces and edges. Open palm to decompose, make a fist to reassemble; enable EXPLODE to drive separation with two hands.',
-  note: '第三方建筑模型：Innerscene《Timber Pavilion》· CC0 1.0 · 非 HJ.FORM 原创建筑。HJ.FORM 原创贡献为 IFC 坐标转换、表面与边缘粒子采样、着色与交互设计；构件位移仅为粒子展示，非结构计算。',
-  noteEn: 'Third-party architecture: Innerscene Timber Pavilion, CC0 1.0 — not an HJ.FORM original building. HJ.FORM authorship covers IFC coordinate conversion, surface/edge particle sampling, shading and interaction. Part displacement is a display view, not structural analysis.'
+  note: '绗笁鏂瑰缓绛戞ā鍨嬶細Innerscene銆奣imber Pavilion銆嬄?CC0 1.0 路 闈?HJ.FORM 鍘熷垱寤虹瓚銆侶J.FORM 鍘熷垱璐＄尞涓?IFC 鍧愭爣杞崲銆佽〃闈笌杈圭紭绮掑瓙閲囨牱銆佺潃鑹蹭笌浜や簰璁捐锛涙瀯浠朵綅绉讳粎涓虹矑瀛愬睍绀猴紝闈炵粨鏋勮绠椼€?,
+  noteEn: 'Third-party architecture: Innerscene Timber Pavilion, CC0 1.0 鈥?not an HJ.FORM original building. HJ.FORM authorship covers IFC coordinate conversion, surface/edge particle sampling, shading and interaction. Part displacement is a display view, not structural analysis.'
 };
 
 const SCENE_COPY = {
   EARTH: {
     title: ['EARTH', 'FIELD'],
-    lede: '完整冷白粒子球壳环绕抽象球体，低亮海洋与克制边缘光拉开前后层次。拖动旋转，双手拉开进入地形，合拢返回。'
+    lede: '瀹屾暣鍐风櫧绮掑瓙鐞冨３鐜粫鎶借薄鐞冧綋锛屼綆浜捣娲嬩笌鍏嬪埗杈圭紭鍏夋媺寮€鍓嶅悗灞傛銆傛嫋鍔ㄦ棆杞紝鍙屾墜鎷夊紑杩涘叆鍦板舰锛屽悎鎷㈣繑鍥炪€?
   }
 };
 
 function sceneTransitionLabel(state) {
   if (!state) return '';
-  if (state.target === 'EARTH') return '返回地球';
-  if (state.target === 'TERRAIN') return '进入地形';
-  return '过渡中';
+  if (state.target === 'EARTH') return '杩斿洖鍦扮悆';
+  if (state.target === 'TERRAIN') return '杩涘叆鍦板舰';
+  return '杩囨浮涓?;
 }
 
 const SCENE_ORDER = ['EARTH', 'REGION', 'TERRAIN'];
@@ -262,12 +262,12 @@ function fitFieldTitle() {
 }
 
 function fmt(n, digits) {
-  if (!Number.isFinite(n)) return '—';
+  if (!Number.isFinite(n)) return '鈥?;
   return n.toFixed(digits == null ? 0 : digits);
 }
 
 function countText(n) {
-  return Number.isFinite(n) ? Math.round(n).toLocaleString('en-US') : '—';
+  return Number.isFinite(n) ? Math.round(n).toLocaleString('en-US') : '鈥?;
 }
 
 function currentCity() {
@@ -279,13 +279,13 @@ function currentCity() {
     }
     if (loc.DEFAULT_CITY) return loc.DEFAULT_CITY;
   }
-  return { id: 'changsha', zh: '长沙', name: '长沙', lat: 28.1941, lon: 112.9823, tz: 'Asia/Shanghai' };
+  return { id: 'changsha', zh: '闀挎矙', name: '闀挎矙', lat: 28.1941, lon: 112.9823, tz: 'Asia/Shanghai' };
 }
 
 function cityLabel(city) {
-  if (!city) return '长沙';
+  if (!city) return '闀挎矙';
   if (english()) return city.en || city.id || 'Changsha';
-  return city.zh || city.name || '长沙';
+  return city.zh || city.name || '闀挎矙';
 }
 
 function onCityChange(event) {
@@ -297,7 +297,7 @@ function onCityChange(event) {
   app.lastLiveEnv = null;
   app.live = false;
   app.lastEnv = null;
-  paintWeather({}, 'SYNC · Open-Meteo');
+  paintWeather({}, 'SYNC 路 Open-Meteo');
   setText('forecast-place', cityLabel(city));
   if (app.engine && typeof app.engine.setCity === 'function') {
     app.engine.setCity(city);
@@ -328,7 +328,7 @@ function applyModeCopy(mode) {
     : copy.lede);
   renderForms();
   setText('terrain-note', english()
-    ? (copy.noteEn || (mode === 'terrain' ? 'Procedural terrain · No survey data' : 'Atmospheric field'))
+    ? (copy.noteEn || (mode === 'terrain' ? 'Procedural terrain 路 No survey data' : 'Atmospheric field'))
     : copy.note);
   document.documentElement.setAttribute('data-lab-mode', mode);
   document.documentElement.setAttribute('data-lab-model', app.model);
@@ -364,7 +364,7 @@ function renderForms() {
   }
   if (group.id === 'fluid' && app.form !== 'legacy') {
     setText('lede', english() ? 'Weather bends a spiral ribbon into a liquid shell. Hold to scatter, release to gather.'
-      : '气象驱动螺旋流体与液态曲面。长按解构，松开聚合。');
+      : '姘旇薄椹卞姩铻烘棆娴佷綋涓庢恫鎬佹洸闈€傞暱鎸夎В鏋勶紝鏉惧紑鑱氬悎銆?);
   }
 }
 
@@ -398,7 +398,7 @@ function renderChristmasHud() {
   if (autoBtn) {
     const on = !!snap && snap.auto && !snap.reduced;
     autoBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    autoBtn.textContent = snap && snap.reduced ? '自动巡游 · 低动态关闭' : ('自动巡游 · ' + (on ? 'ON' : 'OFF'));
+    autoBtn.textContent = snap && snap.reduced ? '鑷姩宸℃父 路 浣庡姩鎬佸叧闂? : ('鑷姩宸℃父 路 ' + (on ? 'ON' : 'OFF'));
     autoBtn.disabled = !snap || app.switching || snap.reduced;
   }
   const burstBtn = $('christmas-burst');
@@ -409,16 +409,16 @@ function renderChristmasHud() {
   if (themeBtn) {
     themeBtn.disabled = !snap || app.switching;
     themeBtn.textContent = snap
-      ? ((english() ? (snap.themeLabelEn || 'Theme') : (snap.themeLabel || '主题')) + ' · ' + ((snap.theme || 0) + 1) + '/3')
-      : '主题 · 1/3';
-    themeBtn.title = '切换极光与挂饰主题（T）';
+      ? ((english() ? (snap.themeLabelEn || 'Theme') : (snap.themeLabel || '涓婚')) + ' 路 ' + ((snap.theme || 0) + 1) + '/3')
+      : '涓婚 路 1/3';
+    themeBtn.title = '鍒囨崲鏋佸厜涓庢寕楗颁富棰橈紙T锛?;
   }
   updateChristmasMusicUi();
   const immersiveBtn = $('christmas-immersive');
   if (immersiveBtn) {
     immersiveBtn.disabled = !snap || app.switching;
     immersiveBtn.setAttribute('aria-pressed', app.xmasImmersive ? 'true' : 'false');
-    immersiveBtn.textContent = app.xmasImmersive ? '沉浸观赏 · ON' : '沉浸观赏';
+    immersiveBtn.textContent = app.xmasImmersive ? '娌夋蹈瑙傝祻 路 ON' : '娌夋蹈瑙傝祻';
   }
   const boardToggle = $('christmas-board-toggle');
   if (boardToggle) {
@@ -427,13 +427,13 @@ function renderChristmasHud() {
   }
   renderChristmasFallbackBadge();
   if (!snap) return null;
-  setText('christmas-state', (snap.labelEn || 'TREE') + ' · ' + (snap.treeMode + 1) + '/5 · ' + (snap.themeLabelEn || 'THEME').toUpperCase());
+  setText('christmas-state', (snap.labelEn || 'TREE') + ' 路 ' + (snap.treeMode + 1) + '/5 路 ' + (snap.themeLabelEn || 'THEME').toUpperCase());
   const mode = engine._mode || 'FLOW';
-  const interaction = mode === 'BURST' ? '星雪爆发'
-    : mode === 'REPEL' ? '长按 · 排斥粒子'
-      : (mode === 'DISTURB' || mode === 'ATTRACT') ? '指针 · 吸引粒子'
-        : mode === 'ORBIT' ? '拖拽 · 旋转观察' : '待机 · 内部流动';
-  setText('christmas-hud', '模式 ' + (snap.treeMode + 1) + '/5 · ' + snap.label + ' · ' + (snap.themeLabel || '极光') + ' · ' + interaction);
+  const interaction = mode === 'BURST' ? '鏄熼洩鐖嗗彂'
+    : mode === 'REPEL' ? '闀挎寜 路 鎺掓枼绮掑瓙'
+      : (mode === 'DISTURB' || mode === 'ATTRACT') ? '鎸囬拡 路 鍚稿紩绮掑瓙'
+        : mode === 'ORBIT' ? '鎷栨嫿 路 鏃嬭浆瑙傚療' : '寰呮満 路 鍐呴儴娴佸姩';
+  setText('christmas-hud', '妯″紡 ' + (snap.treeMode + 1) + '/5 路 ' + snap.label + ' 路 ' + (snap.themeLabel || '鏋佸厜') + ' 路 ' + interaction);
   return snap;
 }
 
@@ -451,23 +451,23 @@ function renderChristmasFallbackBadge(info) {
     badge.textContent = '';
     return;
   }
-  const raw = String((info && info.reason) || (engine && engine._shaderError) || '高级圣诞着色器不可用');
+  const raw = String((info && info.reason) || (engine && engine._shaderError) || '楂樼骇鍦ｈ癁鐫€鑹插櫒涓嶅彲鐢?);
   const reason = raw.replace(/^CHRISTMAS_/, '').replace(/_/g, ' ').slice(0, 96);
-  badge.textContent = '基础粒子树回退 · ' + reason;
+  badge.textContent = '鍩虹绮掑瓙鏍戝洖閫€ 路 ' + reason;
   badge.hidden = false;
 }
 
 const CHRISTMAS_WISH_SEED = [
-  { nick: '林鹿', text: '愿每一颗迟到的星，都刚好落在你回家的路上。' },
-  { nick: 'NOVA', text: '把今年的忙碌挂在树上，亮一亮就好。' },
-  { nick: '小满', text: '冬夜很长，愿灯一直亮，愿你想见的人就在身旁。' },
+  { nick: '鏋楅箍', text: '鎰挎瘡涓€棰楄繜鍒扮殑鏄燂紝閮藉垰濂借惤鍦ㄤ綘鍥炲鐨勮矾涓娿€? },
+  { nick: 'NOVA', text: '鎶婁粖骞寸殑蹇欑鎸傚湪鏍戜笂锛屼寒涓€浜氨濂姐€? },
+  { nick: '灏忔弧', text: '鍐寰堥暱锛屾効鐏竴鐩翠寒锛屾効浣犳兂瑙佺殑浜哄氨鍦ㄨ韩鏃併€? },
   { nick: 'MOSS', text: 'Merry Christmas. May your code compile on the first try.' }
 ];
 const CHRISTMAS_GREETINGS = [
-  '灯已经亮了，愿你的愿望正在赶来。',
-  '礼物盒打开的一刻，把好运也一并送给你。',
-  '冬夜有雪，树顶有星，新的一年有盼头。',
-  '愿所有微小的光，都在今天找到你。'
+  '鐏凡缁忎寒浜嗭紝鎰夸綘鐨勬効鏈涙鍦ㄨ刀鏉ャ€?,
+  '绀肩墿鐩掓墦寮€鐨勪竴鍒伙紝鎶婂ソ杩愪篃涓€骞堕€佺粰浣犮€?,
+  '鍐鏈夐洩锛屾爲椤舵湁鏄燂紝鏂扮殑涓€骞存湁鐩煎ご銆?,
+  '鎰挎墍鏈夊井灏忕殑鍏夛紝閮藉湪浠婂ぉ鎵惧埌浣犮€?
 ];
 
 function xmasNode(tag, className, text) {
@@ -478,13 +478,13 @@ function xmasNode(tag, className, text) {
 }
 
 /* ------------------------------------------- Christmas background music
-   One independent Web Audio channel (AudioContext → GainNode → destination)
+   One independent Web Audio channel (AudioContext 鈫?GainNode 鈫?destination)
    that is created/resumed only from a real click. The local MP3 comes from
    archive.org (see assets/audio/christmas-bgm.LICENSE.txt). Fade in 1.8 s to
    0.22, fade out 1.0 s to near zero and then stop + suspend. Chimes and the
    sleigh bells live on the engine's AudioContext with higher gain, so the
    bed never replaces or masks them. If decoding fails we stay silent and
-   put the button back to off — the scene is never blocked. */
+   put the button back to off 鈥?the scene is never blocked. */
 const xmasBgm = {
   ctx: null, master: null, buffer: null, loadPromise: null, source: null,
   on: false, target: 0.22, fadeInSec: 1.8, fadeOutSec: 1.0, fadeTimer: 0, error: ''
@@ -533,14 +533,14 @@ function updateChristmasMusicUi() {
   const btn = $('christmas-music');
   if (!btn) return;
   const on = !!xmasBgm.on;
-  btn.textContent = '音乐 · ' + (on ? '开' : '关');
+  btn.textContent = '闊充箰 路 ' + (on ? '寮€' : '鍏?);
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   btn.classList.toggle('is-active', on);
   btn.title = on
-    ? '圣诞背景音乐开启 · 点击关闭（约 1 秒淡出）'
-    : (xmasBgm.error === 'load' ? '背景音乐不可用（已静默回退）· 点击重试'
-      : xmasBgm.error ? '背景音乐暂不可用 · 点击重试'
-        : '圣诞背景音乐 · 点击开启（约 1.8 秒淡入）');
+    ? '鍦ｈ癁鑳屾櫙闊充箰寮€鍚?路 鐐瑰嚮鍏抽棴锛堢害 1 绉掓贰鍑猴級'
+    : (xmasBgm.error === 'load' ? '鑳屾櫙闊充箰涓嶅彲鐢紙宸查潤榛樺洖閫€锛壜?鐐瑰嚮閲嶈瘯'
+      : xmasBgm.error ? '鑳屾櫙闊充箰鏆備笉鍙敤 路 鐐瑰嚮閲嶈瘯'
+        : '鍦ｈ癁鑳屾櫙闊充箰 路 鐐瑰嚮寮€鍚紙绾?1.8 绉掓贰鍏ワ級');
   btn.disabled = !!app.switching;
 }
 
@@ -636,35 +636,35 @@ function stopChristmasMusic(immediate) {
 function ensureChristmasSocialUi() {
   const actions = $('christmas-panel')?.querySelector('.pl-xmas-actions');
   if (actions && !$('christmas-intro')) {
-    const intro = xmasNode('button', 'pl-ghost pl-xmas-btn', '点亮圣诞树');
+    const intro = xmasNode('button', 'pl-ghost pl-xmas-btn', '鐐逛寒鍦ｈ癁鏍?);
     intro.id = 'christmas-intro';
     intro.type = 'button';
-    intro.title = '从头重播点亮开场（I）';
+    intro.title = '浠庡ご閲嶆挱鐐逛寒寮€鍦猴紙I锛?;
     intro.setAttribute('data-needs-engine', '');
     intro.disabled = !app.engine;
     actions.insertBefore(intro, actions.firstChild);
   }
   if (actions && !$('christmas-theme')) {
-    const theme = xmasNode('button', 'pl-ghost pl-xmas-btn', '主题 · 1/3');
+    const theme = xmasNode('button', 'pl-ghost pl-xmas-btn', '涓婚 路 1/3');
     theme.id = 'christmas-theme';
     theme.type = 'button';
-    theme.title = '切换极光与挂饰主题（T）';
+    theme.title = '鍒囨崲鏋佸厜涓庢寕楗颁富棰橈紙T锛?;
     theme.setAttribute('data-needs-engine', '');
     theme.disabled = !app.engine;
     const intro = $('christmas-intro');
     actions.insertBefore(theme, intro && intro.nextSibling ? intro.nextSibling : actions.firstChild);
   }
   if (actions && !$('christmas-music')) {
-    const music = xmasNode('button', 'pl-ghost pl-xmas-btn', '音乐 · 关');
+    const music = xmasNode('button', 'pl-ghost pl-xmas-btn', '闊充箰 路 鍏?);
     music.id = 'christmas-music';
     music.type = 'button';
     music.setAttribute('aria-pressed', 'false');
-    music.title = '圣诞背景音乐 · 点击开启（约 1.8 秒淡入）';
+    music.title = '鍦ｈ癁鑳屾櫙闊充箰 路 鐐瑰嚮寮€鍚紙绾?1.8 绉掓贰鍏ワ級';
     const theme = $('christmas-theme');
     actions.insertBefore(music, theme && theme.nextSibling ? theme.nextSibling : actions.firstChild);
   }
   if (actions && !$('christmas-board-toggle')) {
-    const toggle = xmasNode('button', 'pl-ghost pl-xmas-btn', '留言板');
+    const toggle = xmasNode('button', 'pl-ghost pl-xmas-btn', '鐣欒█鏉?);
     toggle.id = 'christmas-board-toggle';
     toggle.type = 'button';
     toggle.setAttribute('aria-controls', 'christmas-board');
@@ -681,44 +681,44 @@ function ensureChristmasSocialUi() {
     board.setAttribute('aria-labelledby', 'christmas-board-title');
     const head = xmasNode('div', 'pl-xmas-board-head');
     const titles = xmasNode('div', 'pl-xmas-board-titles');
-    titles.appendChild(xmasNode('span', 'pl-xmas-board-kicker', 'POSTCARDS / 冬日明信片'));
-    const title = xmasNode('h2', 'pl-xmas-board-title', '写一张圣诞明信片');
+    titles.appendChild(xmasNode('span', 'pl-xmas-board-kicker', 'POSTCARDS / 鍐棩鏄庝俊鐗?));
+    const title = xmasNode('h2', 'pl-xmas-board-title', '鍐欎竴寮犲湥璇炴槑淇＄墖');
     title.id = 'christmas-board-title';
     titles.appendChild(title);
-    const close = xmasNode('button', 'pl-xmas-icon-btn', '×');
+    const close = xmasNode('button', 'pl-xmas-icon-btn', '脳');
     close.id = 'christmas-board-close';
     close.type = 'button';
-    close.setAttribute('aria-label', '关闭留言板');
+    close.setAttribute('aria-label', '鍏抽棴鐣欒█鏉?);
     head.append(titles, close);
     board.appendChild(head);
-    board.appendChild(xmasNode('p', 'pl-xmas-board-note', '礼物签式本地预览 · 仅保存在这台设备，不会上传；已预留留言板后端接口。'));
+    board.appendChild(xmasNode('p', 'pl-xmas-board-note', '绀肩墿绛惧紡鏈湴棰勮 路 浠呬繚瀛樺湪杩欏彴璁惧锛屼笉浼氫笂浼狅紱宸查鐣欑暀瑷€鏉垮悗绔帴鍙ｃ€?));
     const form = xmasNode('form', 'pl-xmas-wish-form');
     form.id = 'christmas-wish-form';
     form.setAttribute('novalidate', '');
     const nickLabel = xmasNode('label', 'pl-xmas-field');
-    nickLabel.appendChild(xmasNode('span', null, '昵称 · 20 字内'));
+    nickLabel.appendChild(xmasNode('span', null, '鏄电О 路 20 瀛楀唴'));
     const nick = xmasNode('input', 'pl-xmas-input');
     nick.id = 'christmas-wish-nick';
     nick.name = 'nick';
     nick.type = 'text';
     nick.maxLength = 20;
     nick.autocomplete = 'off';
-    nick.placeholder = '怎么称呼你';
+    nick.placeholder = '鎬庝箞绉板懠浣?;
     nickLabel.appendChild(nick);
     const textLabel = xmasNode('label', 'pl-xmas-field');
-    textLabel.appendChild(xmasNode('span', null, '留言 · 140 字内'));
+    textLabel.appendChild(xmasNode('span', null, '鐣欒█ 路 140 瀛楀唴'));
     const text = xmasNode('textarea', 'pl-xmas-input pl-xmas-textarea');
     text.id = 'christmas-wish-text';
     text.name = 'text';
     text.rows = 3;
     text.maxLength = 140;
-    text.placeholder = '写下一句祝福或愿望…';
+    text.placeholder = '鍐欎笅涓€鍙ョ绂忔垨鎰挎湜鈥?;
     textLabel.appendChild(text);
     const foot = xmasNode('div', 'pl-xmas-wish-foot');
     const count = xmasNode('span', 'pl-xmas-wish-count', '');
     count.id = 'christmas-wish-count';
     count.setAttribute('role', 'status');
-    const submit = xmasNode('button', 'pl-xmas-submit', '挂上圣诞树');
+    const submit = xmasNode('button', 'pl-xmas-submit', '鎸備笂鍦ｈ癁鏍?);
     submit.type = 'submit';
     foot.append(count, submit);
     form.append(nickLabel, textLabel, foot);
@@ -738,11 +738,11 @@ function ensureChristmasSocialUi() {
     const msg = xmasNode('strong', 'pl-xmas-blessing-text', '');
     msg.id = 'christmas-blessing-text';
     blessing.appendChild(msg);
-    blessing.appendChild(xmasNode('span', 'pl-xmas-blessing-note', '礼物盒已打开 · 祝福已送达'));
-    const close = xmasNode('button', 'pl-xmas-icon-btn pl-xmas-blessing-close', '×');
+    blessing.appendChild(xmasNode('span', 'pl-xmas-blessing-note', '绀肩墿鐩掑凡鎵撳紑 路 绁濈宸查€佽揪'));
+    const close = xmasNode('button', 'pl-xmas-icon-btn pl-xmas-blessing-close', '脳');
     close.id = 'christmas-blessing-close';
     close.type = 'button';
-    close.setAttribute('aria-label', '关闭祝福卡片');
+    close.setAttribute('aria-label', '鍏抽棴绁濈鍗＄墖');
     blessing.appendChild(close);
     document.body.appendChild(blessing);
   }
@@ -750,7 +750,7 @@ function ensureChristmasSocialUi() {
     const story = xmasNode('div', 'pl-christmas-story');
     story.id = 'christmas-story';
     story.setAttribute('aria-label', 'Christmas Limited opening');
-    const kicker = xmasNode('span', 'pl-christmas-kicker', 'CHRISTMAS LIMITED · WINTER SOLSTICE');
+    const kicker = xmasNode('span', 'pl-christmas-kicker', 'CHRISTMAS LIMITED 路 WINTER SOLSTICE');
     kicker.setAttribute('aria-hidden', 'true');
     const merry = xmasNode('span', 'pl-christmas-merry', 'Merry Christmas');
     merry.id = 'christmas-merry';
@@ -758,7 +758,7 @@ function ensureChristmasSocialUi() {
     merry.setAttribute('aria-hidden', 'true');
     const sub = xmasNode('span', 'pl-christmas-sub', 'A quiet promise, written in light.');
     sub.setAttribute('aria-hidden', 'true');
-    const phase = xmasNode('span', 'pl-christmas-phase', '01 · 极光苏醒');
+    const phase = xmasNode('span', 'pl-christmas-phase', '01 路 鏋佸厜鑻忛啋');
     phase.id = 'christmas-phase';
     phase.setAttribute('role', 'status');
     phase.setAttribute('aria-live', 'polite');
@@ -794,7 +794,7 @@ function renderChristmasMessages(message) {
     item.appendChild(xmasNode('p', 'pl-xmas-wish-text', wish.text));
     list.appendChild(item);
   }
-  if (count) count.textContent = message || (wishes.length + ' 条留言 · LOCAL PREVIEW');
+  if (count) count.textContent = message || (wishes.length + ' 鏉＄暀瑷€ 路 LOCAL PREVIEW');
 }
 
 function openChristmasBoard() {
@@ -837,7 +837,7 @@ function showChristmasBlessing(info) {
   if (!card || app.disposed) return;
   const index = info && Number.isFinite(Number(info.index)) ? Math.max(0, Number(info.index)) : 0;
   const label = info && info.label ? String(info.label) : 'GIFT ' + String(index + 1).padStart(2, '0');
-  setText('christmas-blessing-kicker', label + ' · MERRY CHRISTMAS');
+  setText('christmas-blessing-kicker', label + ' 路 MERRY CHRISTMAS');
   setText('christmas-blessing-text', CHRISTMAS_GREETINGS[index % CHRISTMAS_GREETINGS.length]);
   card.hidden = false;
   card.classList.remove('is-showing');
@@ -871,7 +871,7 @@ function bindChristmasSocialUi() {
     introBtn.addEventListener('click', () => {
       if (!app.engine || app.mode !== 'christmas' || app.switching) return;
       app.engine.replayChristmasIntro?.();
-      setText('tier-note', 'CHRISTMAS · 点亮开场');
+      setText('tier-note', 'CHRISTMAS 路 鐐逛寒寮€鍦?);
       renderChristmasHud();
     }, { signal: app.lifecycle.signal });
   }
@@ -916,7 +916,7 @@ function bindChristmasSocialUi() {
     if (!count) return;
     const nickLen = Array.from(String(nickInput && nickInput.value || '').trim()).slice(0, 20).length;
     const textLen = Array.from(String(textInput && textInput.value || '').trim()).slice(0, 140).length;
-    count.textContent = '昵称 ' + nickLen + '/20 · 留言 ' + textLen + '/140';
+    count.textContent = '鏄电О ' + nickLen + '/20 路 鐣欒█ ' + textLen + '/140';
   };
   nickInput?.addEventListener('input', updateWishCounter, { signal: app.lifecycle.signal });
   textInput?.addEventListener('input', updateWishCounter, { signal: app.lifecycle.signal });
@@ -928,7 +928,7 @@ function bindChristmasSocialUi() {
       const nick = Array.from(clean(nickInput && nickInput.value)).slice(0, 20).join('');
       const text = Array.from(clean(textInput && textInput.value)).slice(0, 140).join('');
       if (!nick || !text) {
-        renderChristmasMessages('请填写昵称和留言（各限 20 / 140 字）。');
+        renderChristmasMessages('璇峰～鍐欐樀绉板拰鐣欒█锛堝悇闄?20 / 140 瀛楋級銆?);
         (nick ? textInput : nickInput)?.focus();
         return;
       }
@@ -943,7 +943,7 @@ function bindChristmasSocialUi() {
       }
       if (nickInput) nickInput.value = '';
       if (textInput) textInput.value = '';
-      renderChristmasMessages('已挂上树 · ' + next.length + ' 条本地预览留言');
+      renderChristmasMessages('宸叉寕涓婃爲 路 ' + next.length + ' 鏉℃湰鍦伴瑙堢暀瑷€');
       if (textInput) textInput.focus();
     }, { signal: app.lifecycle.signal });
   }
@@ -966,26 +966,26 @@ function renderUrbanHud() {
   const op = snap.operation || 'idle';
   const recent = snap.operationAge < 1.8;
   const MAP = {
-    idle: ['待编辑 · 城市结构稳定', 'CITY READY'],
-    raise: ['上抬 · 建筑增高', 'RAISE / HEIGHT +'],
-    lower: ['下压 · 建筑降低', 'PRESS / HEIGHT −'],
-    expand: ['双手展开 · 城市范围扩张', 'SPREAD / SPAN +'],
-    contract: ['双手合拢 · 范围收缩与密织', 'CLOSE / SPAN −'],
-    dissolve: ['张掌 · 解构为流动粒子', 'OPEN PALM / DISSOLVE'],
-    gather: ['握拳 · 重组并保留编辑', 'FIST / REASSEMBLE'],
-    'slider-height': ['手动 · 建筑高度编辑', 'MANUAL / HEIGHT'],
-    'slider-range': ['手动 · 范围与密度编辑', 'MANUAL / SPAN']
+    idle: ['寰呯紪杈?路 鍩庡競缁撴瀯绋冲畾', 'CITY READY'],
+    raise: ['涓婃姮 路 寤虹瓚澧為珮', 'RAISE / HEIGHT +'],
+    lower: ['涓嬪帇 路 寤虹瓚闄嶄綆', 'PRESS / HEIGHT 鈭?],
+    expand: ['鍙屾墜灞曞紑 路 鍩庡競鑼冨洿鎵╁紶', 'SPREAD / SPAN +'],
+    contract: ['鍙屾墜鍚堟嫝 路 鑼冨洿鏀剁缉涓庡瘑缁?, 'CLOSE / SPAN 鈭?],
+    dissolve: ['寮犳帉 路 瑙ｆ瀯涓烘祦鍔ㄧ矑瀛?, 'OPEN PALM / DISSOLVE'],
+    gather: ['鎻℃嫵 路 閲嶇粍骞朵繚鐣欑紪杈?, 'FIST / REASSEMBLE'],
+    'slider-height': ['鎵嬪姩 路 寤虹瓚楂樺害缂栬緫', 'MANUAL / HEIGHT'],
+    'slider-range': ['鎵嬪姩 路 鑼冨洿涓庡瘑搴︾紪杈?, 'MANUAL / SPAN']
   };
   let cn;
   let en;
   if ((Number(snap.deconstructTarget) || 0) > 0.015) {
     const pct = Math.round(snap.deconstructTarget * 100);
-    cn = '解构中 · 流动粒子 ' + pct + '%';
-    en = 'DISSOLVING · FLOW ' + pct + '%';
+    cn = '瑙ｆ瀯涓?路 娴佸姩绮掑瓙 ' + pct + '%';
+    en = 'DISSOLVING 路 FLOW ' + pct + '%';
   } else if ((Number(snap.deconstruct) || 0) > 0.015) {
     const pct = Math.round(snap.deconstruct * 100);
-    cn = '重组中 · 粒子回流 ' + pct + '%';
-    en = 'REASSEMBLING · ' + pct + '%';
+    cn = '閲嶇粍涓?路 绮掑瓙鍥炴祦 ' + pct + '%';
+    en = 'REASSEMBLING 路 ' + pct + '%';
   } else {
     const v = MAP[op] || MAP.idle;
     if (recent) {
@@ -995,17 +995,17 @@ function renderUrbanHud() {
       cn = v[0];
       en = v[1];
     } else {
-      cn = '保持 · 已保留' + v[0] + '后的编辑形态';
-      en = 'EDITS HELD · ' + v[1];
+      cn = '淇濇寔 路 宸蹭繚鐣? + v[0] + '鍚庣殑缂栬緫褰㈡€?;
+      en = 'EDITS HELD 路 ' + v[1];
     }
   }
   setText('urban-op', english() ? en : cn);
-  setText('state', 'CITY EDIT · ' + (english() ? en : cn));
+  setText('state', 'CITY EDIT 路 ' + (english() ? en : cn));
   setText('morph', flow > 0.02
     ? ((Number(snap.deconstructTarget) || 0) > 0.015 ? 'FLOW ' + Math.round(flow * 100) + '%' : 'GATHER ' + Math.round(flow * 100) + '%')
     : 'FORM HELD');
-  setText('urban-span', 'SPAN ' + fmt(snap.span, 2) + ' · DENSITY ' + Math.round(snap.density * 100) + '%');
-  setText('urban-height-value', fmt(snap.height, 2) + '×');
+  setText('urban-span', 'SPAN ' + fmt(snap.span, 2) + ' 路 DENSITY ' + Math.round(snap.density * 100) + '%');
+  setText('urban-height-value', fmt(snap.height, 2) + '脳');
   setText('urban-range-value', Math.round(snap.range * 100) + '%');
   const hIn = $('urban-height');
   if (hIn) {
@@ -1027,13 +1027,13 @@ function syncTierButtons(count) {
     buttons[i].classList.toggle('is-active', on);
     buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
   }
-  if (Number.isFinite(count)) setText('tier-note', 'TIER · ' + tierText(count));
+  if (Number.isFinite(count)) setText('tier-note', 'TIER 路 ' + tierText(count));
 }
 
 function tierText(count) {
   const n = Number(count) || 0;
-  const role = n >= 80000 ? '标准' : n >= 48000 ? '均衡' : '移动';
-  return countText(n) + ' · ' + role;
+  const role = n >= 80000 ? '鏍囧噯' : n >= 48000 ? '鍧囪　' : '绉诲姩';
+  return countText(n) + ' 路 ' + role;
 }
 
 function setActiveWeather(key) {
@@ -1049,17 +1049,17 @@ function setActiveWeather(key) {
 
 function paintWeather(env, sourceLabel) {
   const w = normalizeWeather(env);
-  setText('wx-name', w.temp == null ? '—' : (WEATHER_TEXT[w.wx] || '阴 / OVERCAST').split(' / ')[english() ? 1 : 0]);
-  setText('wx-temp', w.temp == null ? '—' : fmt(w.temp, 1) + '°');
-  setText('wx-hum', w.hum == null ? '—' : fmt(w.hum, 0) + '%');
-  setText('wx-wind', w.wind == null ? '—' : fmt(w.wind, 1) + ' km/h');
+  setText('wx-name', w.temp == null ? '鈥? : (WEATHER_TEXT[w.wx] || '闃?/ OVERCAST').split(' / ')[english() ? 1 : 0]);
+  setText('wx-temp', w.temp == null ? '鈥? : fmt(w.temp, 1) + '掳');
+  setText('wx-hum', w.hum == null ? '鈥? : fmt(w.hum, 0) + '%');
+  setText('wx-wind', w.wind == null ? '鈥? : fmt(w.wind, 1) + ' km/h');
   setText('wx-city', cityLabel(app.city || currentCity()));
-  setText('wx-source', english() ? sourceLabel.split(' · ')[0] : sourceLabel);
-  setText('hud-wx-temp', w.temp == null ? '—' : fmt(w.temp, 1) + '°');
-  setText('hud-wx-hum', w.hum == null ? '—' : fmt(w.hum, 0) + '%');
-  setText('hud-wx-wind', w.wind == null ? '—' : fmt(w.wind, 1) + ' km/h');
+  setText('wx-source', english() ? sourceLabel.split(' 路 ')[0] : sourceLabel);
+  setText('hud-wx-temp', w.temp == null ? '鈥? : fmt(w.temp, 1) + '掳');
+  setText('hud-wx-hum', w.hum == null ? '鈥? : fmt(w.hum, 0) + '%');
+  setText('hud-wx-wind', w.wind == null ? '鈥? : fmt(w.wind, 1) + ' km/h');
   setText('hud-wx-city', cityLabel(app.city || currentCity()));
-  setText('hud-wx-name', w.temp == null ? '—' : (WEATHER_TEXT[w.wx] || '阴 / OVERCAST').split(' / ')[english() ? 1 : 0]);
+  setText('hud-wx-name', w.temp == null ? '鈥? : (WEATHER_TEXT[w.wx] || '闃?/ OVERCAST').split(' / ')[english() ? 1 : 0]);
 }
 
 function enableControls(on) {
@@ -1074,7 +1074,7 @@ function showFallback(message) {
   if (loader) loader.classList.add('is-done');
   const fallback = $('pl-fallback');
   if (fallback) fallback.hidden = false;
-  setText('fallback-msg', message || '当前设备无法建立 WebGL2 粒子场。');
+  setText('fallback-msg', message || '褰撳墠璁惧鏃犳硶寤虹珛 WebGL2 绮掑瓙鍦恒€?);
   const canvas = $('field-canvas');
   if (canvas) canvas.style.opacity = '0';
 }
@@ -1087,7 +1087,7 @@ function onReady(info) {
     loader.classList.add('is-done');
     setTimeout(() => { loader.hidden = true; }, 900);
   }
-  setText('three-version', 'THREE ' + (info.three || THREE_VERSION) + ' · MIT');
+  setText('three-version', 'THREE ' + (info.three || THREE_VERSION) + ' 路 MIT');
   setText('particles', countText(info.count));
   enableControls(true);
   if (app.engine) syncTierButtons(app.engine.state.count);
@@ -1109,11 +1109,11 @@ function onStats(s) {
   if (app.mode === 'urban') renderUrbanHud();
   setText('fps-mini', fmt(s.fps, 0));
   const canvas = $('field-canvas');
-  if (canvas) setText('res', canvas.width + '×' + canvas.height);
+  if (canvas) setText('res', canvas.width + '脳' + canvas.height);
   if (app.mode === 'christmas' && app.engine && typeof app.engine.christmasSnapshot === 'function') {
     const cs = app.engine.christmasSnapshot();
     const state = $('christmas-state');
-    if (state) state.textContent = (cs.labelEn || 'TREE') + ' · ' + (cs.treeMode + 1) + '/5 · '
+    if (state) state.textContent = (cs.labelEn || 'TREE') + ' 路 ' + (cs.treeMode + 1) + '/5 路 '
       + (cs.morphing ? 'MORPH ' + Math.round(cs.morphProgress * 100) + '%' : 'STABLE');
   }
   updateGestureDiag();
@@ -1130,16 +1130,16 @@ function onWeather(target) {
   const w = target.weather;
   app.lastEnv = w;
   if (w.temp == null) {
-    paintWeather({}, w.source === 'offline' ? 'OFFLINE · 实时数据不可用' : 'SYNC · Open-Meteo');
+    paintWeather({}, w.source === 'offline' ? 'OFFLINE 路 瀹炴椂鏁版嵁涓嶅彲鐢? : 'SYNC 路 Open-Meteo');
     return;
   }
   const isLive = w.source === 'Open-Meteo';
   const isForecast = w.source === 'Open-Meteo-forecast';
   paintWeather(w, isLive
-    ? 'LIVE · 当前实时 · Open-Meteo'
-    : (isForecast ? 'FORECAST · 未来预报 · 非实时' : 'SIMULATED · 用户选择的模拟天气'));
+    ? 'LIVE 路 褰撳墠瀹炴椂 路 Open-Meteo'
+    : (isForecast ? 'FORECAST 路 鏈潵棰勬姤 路 闈炲疄鏃? : 'SIMULATED 路 鐢ㄦ埛閫夋嫨鐨勬ā鎷熷ぉ姘?));
   if (app.forecastDay >= 0 && app.forecast[app.forecastDay]) {
-    setText('wx-time', 'FORECAST · ' + app.forecast[app.forecastDay].date);
+    setText('wx-time', 'FORECAST 路 ' + app.forecast[app.forecastDay].date);
   } else if (w.hasData) {
     setText('wx-time', 'UPDATED ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }));
   }
@@ -1151,18 +1151,18 @@ function setPreset(key, userInitiated) {
   const env = app.engine.setPreset(key);
   app.live = false;
   app.forecastDay = -1;
-  paintWeather(env, 'SIMULATED · 用户选择的模拟天气');
+  paintWeather(env, 'SIMULATED 路 鐢ㄦ埛閫夋嫨鐨勬ā鎷熷ぉ姘?);
   setActiveWeather(key);
   paintForecastActive();
   if (userInitiated) setText('wx-time', 'LOCAL PREVIEW');
 }
 
 function weekdayLabel(dateStr, index) {
-  if (index === 0) return english() ? 'Today' : '今天';
+  if (index === 0) return english() ? 'Today' : '浠婂ぉ';
   const d = new Date(dateStr + 'T00:00:00');
   if (!Number.isFinite(d.getTime())) return 'D' + (index + 1);
   if (english()) return d.toLocaleDateString('en', { weekday: 'short' });
-  return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+  return ['鍛ㄦ棩', '鍛ㄤ竴', '鍛ㄤ簩', '鍛ㄤ笁', '鍛ㄥ洓', '鍛ㄤ簲', '鍛ㄥ叚'][d.getDay()];
 }
 
 function paintForecastActive() {
@@ -1182,7 +1182,7 @@ function renderForecast(days) {
   if (!days.length) {
     const span = document.createElement('span');
     span.className = 'pl-forecast-empty';
-    span.textContent = '暂无预报数据';
+    span.textContent = '鏆傛棤棰勬姤鏁版嵁';
     wrap.appendChild(span);
     return;
   }
@@ -1194,16 +1194,16 @@ function renderForecast(days) {
     btn.setAttribute('data-forecast-index', String(i));
     btn.setAttribute('data-forecast-wx', d.wx || 'clouds');
     btn.setAttribute('aria-pressed', 'false');
-    btn.title = d.date + ' · ' + (WEATHER_TEXT[d.wx] || '') + ' · ' + fmt(d.lo, 1) + '°~' + fmt(d.hi, 1) + '°';
+    btn.title = d.date + ' 路 ' + (WEATHER_TEXT[d.wx] || '') + ' 路 ' + fmt(d.lo, 1) + '掳~' + fmt(d.hi, 1) + '掳';
     const day = document.createElement('span');
     day.className = 'pl-fc-day';
     day.textContent = weekdayLabel(d.date, i);
     const wx = document.createElement('span');
     wx.className = 'pl-fc-wx';
-    wx.textContent = WX_GLYPH[d.wx] || '阴';
+    wx.textContent = WX_GLYPH[d.wx] || '闃?;
     const temp = document.createElement('span');
     temp.className = 'pl-fc-temp';
-    temp.textContent = fmt(d.hi, 1) + '° / ' + fmt(d.lo, 1) + '°';
+    temp.textContent = fmt(d.hi, 1) + '掳 / ' + fmt(d.lo, 1) + '掳';
     btn.appendChild(day);
     btn.appendChild(wx);
     btn.appendChild(temp);
@@ -1248,8 +1248,8 @@ function selectForecastDay(index) {
   app.forecastDay = index;
   const env = buildForecastEnv(day);
   app.engine.setWeather(env);
-  paintWeather(env, 'FORECAST · 未来预报 · 非实时');
-  setText('wx-time', 'FORECAST · ' + day.date);
+  paintWeather(env, 'FORECAST 路 鏈潵棰勬姤 路 闈炲疄鏃?);
+  setText('wx-time', 'FORECAST 路 ' + day.date);
   setActiveWeather('');
   paintForecastActive();
 }
@@ -1259,8 +1259,8 @@ async function loadLive(userInitiated) {
 
   if (userInitiated) {
     setActiveWeather('live');
-    paintWeather({}, 'SYNC · Open-Meteo');
-    setText('wx-time', '—');
+    paintWeather({}, 'SYNC 路 Open-Meteo');
+    setText('wx-time', '鈥?);
   }
   const loc = window.HJ_WEATHER;
   const city = app.city || currentCity();
@@ -1292,7 +1292,7 @@ async function loadLive(userInitiated) {
     app.forecastDay = -1;
     app.engine?.setWeather(env);
     app.live = true;
-    paintWeather(env, 'LIVE · 当前实时 · Open-Meteo');
+    paintWeather(env, 'LIVE 路 褰撳墠瀹炴椂 路 Open-Meteo');
     setActiveWeather('live');
     renderForecast(days);
     setText('forecast-place', cityLabel(city));
@@ -1306,8 +1306,8 @@ async function loadLive(userInitiated) {
     renderForecast([]);
     setActiveWeather('live');
     app.engine?.setWeather({source:'offline'});
-    paintWeather({}, 'OFFLINE · 实时数据不可用');
-    setText('wx-time', '—');
+    paintWeather({}, 'OFFLINE 路 瀹炴椂鏁版嵁涓嶅彲鐢?);
+    setText('wx-time', '鈥?);
     if (window.console && console.warn) {
       console.warn('[particle-lab] live weather unavailable:', err && err.message);
     }
@@ -1336,7 +1336,7 @@ function engineOptions(overrides) {
         disposeGesture();
         enableControls(false);
       }
-      if (s.state === 'lost') showFallback('WebGL 上下文已丢失。刷新页面重建粒子场。');
+      if (s.state === 'lost') showFallback('WebGL 涓婁笅鏂囧凡涓㈠け銆傚埛鏂伴〉闈㈤噸寤虹矑瀛愬満銆?);
     },
     onStats,
     onMode,
@@ -1344,12 +1344,12 @@ function engineOptions(overrides) {
     onFallback: (info) => {
       if (!info || !info.reason) return;
       if (typeof console !== 'undefined' && console.warn) console.warn('[particle-lab] visual fallback:', info);
-      setText('tier-note', 'CHRISTMAS · 基础粒子树回退 · ' + String(info.reason).slice(0, 64));
+      setText('tier-note', 'CHRISTMAS 路 鍩虹绮掑瓙鏍戝洖閫€ 路 ' + String(info.reason).slice(0, 64));
       renderChristmasFallbackBadge(info);
     },
     onSceneChange: (state) => onSceneChangeForPage(state),
     onModelStep: (direction) => switchModel(nextTopModelId(app.model, direction), true),
-    onTier: (t) => setText('tier-note', 'TIER · ' + tierText(t.count)),
+    onTier: (t) => setText('tier-note', 'TIER 路 ' + tierText(t.count)),
     onDecompose: (info) => renderDecomposeUi(info),
     onTreeMode: () => onChristmasTreeMode(),
     onRenderFrame: (dt) => renderChristmasSkyFrame(dt),
@@ -1363,7 +1363,7 @@ function engineOptions(overrides) {
     onOrnament: (info) => {
       const kind = info && (info.kind === 'light' || info.kind === 11) ? 'LIGHT'
         : info && (info.kind === 'star' || info.kind === 12) ? 'STAR' : 'BELL';
-      setText('tier-note', 'ORNAMENT · ' + kind + ' · ' + String(info && info.label ? info.label : '').slice(0, 24));
+      setText('tier-note', 'ORNAMENT 路 ' + kind + ' 路 ' + String(info && info.label ? info.label : '').slice(0, 24));
       renderChristmasHud();
     }
   };
@@ -1403,7 +1403,7 @@ function renderSceneUi() {
   const shown = transitioning ? target : scene;
   if (standaloneLab && app.mode !== 'christmas') {
     const model = app.mode === 'terrain' ? shown : app.model.toUpperCase();
-    setText('hud-mode', model === 'MOBIUS' ? 'MÖBIUS' : model);
+    setText('hud-mode', model === 'MOBIUS' ? 'M脰BIUS' : model);
   }
   app.scene = scene;
   app.sceneTransitioning = transitioning;
@@ -1427,14 +1427,14 @@ function renderSceneUi() {
     const copy = MODE_COPY.terrain;
     const city = cityLabel(app.city || currentCity());
     if (transitioning) {
-      setText('eyebrow-a', scene + ' → ' + target);
+      setText('eyebrow-a', scene + ' 鈫?' + target);
     } else {
       setText('eyebrow-a', city);
     }
     if (shown === 'REGION') {
       setText('title-a', shown);
       setText('title-b', 'FIELD');
-      setText('lede', app.engine.state.region.subtitle + ' · ' + app.engine.state.region.disclaimer);
+      setText('lede', app.engine.state.region.subtitle + ' 路 ' + app.engine.state.region.disclaimer);
     } else if (SCENE_COPY[shown]) {
       setText('title-a', SCENE_COPY[shown].title[0]);
       setText('title-b', SCENE_COPY[shown].title[1]);
@@ -1447,14 +1447,14 @@ function renderSceneUi() {
     fitFieldTitle();
   }
   if (english() && app.mode === 'terrain') {
-    setText('lede', shown === 'REGION' ? 'Local study · Unreviewed boundary' : shown === 'EARTH'
+    setText('lede', shown === 'REGION' ? 'Local study 路 Unreviewed boundary' : shown === 'EARTH'
       ? 'Drag to rotate. Spread or pinch both hands to move between scenes.'
       : 'Contours reveal ridges and valleys. Open your palm to scatter the field and close your fist to gather it.');
   }
   const cityNote = $('scene-city');
   if (cityNote) {
     if (shown === 'EARTH') {
-      cityNote.textContent = cityLabel(app.city || currentCity()) + (english() ? ' · Artistic globe' : ' · 艺术化地球，非测绘定位');
+      cityNote.textContent = cityLabel(app.city || currentCity()) + (english() ? ' 路 Artistic globe' : ' 路 鑹烘湳鍖栧湴鐞冿紝闈炴祴缁樺畾浣?);
     } else {
       cityNote.textContent = '';
     }
@@ -1465,7 +1465,7 @@ async function setScene(scene, opts) {
   if (!app.engine || app.mode !== 'terrain' || app.introPlaying || app.switching) return false;
   if (typeof app.engine.command !== 'function') return false;
   if (!SCENE_ORDER.includes(scene)) return false;
-  /* v8.11 — EARTH ↔ TERRAIN is a model switch too: the old field spins out
+  /* v8.11 鈥?EARTH 鈫?TERRAIN is a model switch too: the old field spins out
      into the nebula before the camera/scene command runs, then the new globe
      or relief gathers back in. Reduced motion takes the short path. */
   app.switching = true;
@@ -1549,7 +1549,7 @@ function gestureIdleInfo() {
     state: 'idle',
     stage: 'off',
     stageIndex: 1,
-    stageLabel: '摄像头关闭',
+    stageLabel: '鎽勫儚澶村叧闂?,
     backend: '',
     hz: 24,
     hands: 0,
@@ -1572,75 +1572,75 @@ function gestureErrorStatus(info, en) {
   const code = String(info.message || '').toUpperCase();
   if (info.state === 'denied') {
     return en
-      ? 'Camera permission denied · Allow camera in the address bar and retry, or keep using mouse / touch / keyboard'
-      : '摄像头未授权 · 请在地址栏允许摄像头后重试，仍可用鼠标 / 触屏 / 键盘';
+      ? 'Camera permission denied 路 Allow camera in the address bar and retry, or keep using mouse / touch / keyboard'
+      : '鎽勫儚澶存湭鎺堟潈 路 璇峰湪鍦板潃鏍忓厑璁告憚鍍忓ご鍚庨噸璇曪紝浠嶅彲鐢ㄩ紶鏍?/ 瑙﹀睆 / 閿洏';
   }
   if (info.state === 'no-camera') {
     return code === 'CAMERA_TRACK_ENDED'
-      ? (en ? 'Camera disconnected · Reconnect it and retry' : '摄像头连接已中断 · 请重新连接后重试，鼠标 / 触屏 / 键盘仍可用')
-      : (en ? 'No camera found · Connect a camera or keep using mouse / touch / keyboard'
-        : '未检测到摄像头 · 请连接摄像头后重试，仍可用鼠标 / 触屏 / 键盘');
+      ? (en ? 'Camera disconnected 路 Reconnect it and retry' : '鎽勫儚澶磋繛鎺ュ凡涓柇 路 璇烽噸鏂拌繛鎺ュ悗閲嶈瘯锛岄紶鏍?/ 瑙﹀睆 / 閿洏浠嶅彲鐢?)
+      : (en ? 'No camera found 路 Connect a camera or keep using mouse / touch / keyboard'
+        : '鏈娴嬪埌鎽勫儚澶?路 璇疯繛鎺ユ憚鍍忓ご鍚庨噸璇曪紝浠嶅彲鐢ㄩ紶鏍?/ 瑙﹀睆 / 閿洏');
   }
   if (info.state === 'unsupported') {
     return code === 'INSECURE_CONTEXT'
-      ? (en ? 'Camera needs HTTPS or localhost · Mouse / touch / keyboard still work'
-        : '摄像头需 HTTPS 或 localhost · 当前仍可用鼠标 / 触屏 / 键盘')
-      : (en ? 'Gesture camera is not supported here · Mouse / touch / keyboard still work'
-        : '当前浏览器不支持摄像头手势 · 仍可用鼠标 / 触屏 / 键盘');
+      ? (en ? 'Camera needs HTTPS or localhost 路 Mouse / touch / keyboard still work'
+        : '鎽勫儚澶撮渶 HTTPS 鎴?localhost 路 褰撳墠浠嶅彲鐢ㄩ紶鏍?/ 瑙﹀睆 / 閿洏')
+      : (en ? 'Gesture camera is not supported here 路 Mouse / touch / keyboard still work'
+        : '褰撳墠娴忚鍣ㄤ笉鏀寔鎽勫儚澶存墜鍔?路 浠嶅彲鐢ㄩ紶鏍?/ 瑙﹀睆 / 閿洏');
   }
   if (code.indexOf('PLAY') >= 0 || code.indexOf('AUTOPLAY') >= 0) {
-    return en ? 'Camera preview could not start · Check permission or whether another app is using it'
-      : '摄像头预览无法启动 · 请检查权限或是否被其他程序占用';
+    return en ? 'Camera preview could not start 路 Check permission or whether another app is using it'
+      : '鎽勫儚澶撮瑙堟棤娉曞惎鍔?路 璇锋鏌ユ潈闄愭垨鏄惁琚叾浠栫▼搴忓崰鐢?;
   }
   if (code.indexOf('WORKER') >= 0 || code.indexOf('MODEL') >= 0 || code.indexOf('GESTURE_INIT') >= 0) {
-    return en ? 'Local gesture model failed to load · Check local model files and retry'
-      : '本地手势模型加载失败 · 请检查模型文件后重试，仍可用鼠标 / 触屏 / 键盘';
+    return en ? 'Local gesture model failed to load 路 Check local model files and retry'
+      : '鏈湴鎵嬪娍妯″瀷鍔犺浇澶辫触 路 璇锋鏌ユā鍨嬫枃浠跺悗閲嶈瘯锛屼粛鍙敤榧犳爣 / 瑙﹀睆 / 閿洏';
   }
-  return en ? 'Gesture recognition failed · Mouse / touch / keyboard still work'
-    : '手势识别失败 · 仍可用鼠标 / 触屏 / 键盘';
+  return en ? 'Gesture recognition failed 路 Mouse / touch / keyboard still work'
+    : '鎵嬪娍璇嗗埆澶辫触 路 浠嶅彲鐢ㄩ紶鏍?/ 瑙﹀睆 / 閿洏';
 }
 
 function gestureStatusText(info, en) {
-  const poseText = { open: '张开', fist: '握拳', two: '双手', v: 'V 形', transition: '…', none: '—' };
+  const poseText = { open: '寮犲紑', fist: '鎻℃嫵', two: '鍙屾墜', v: 'V 褰?, transition: '鈥?, none: '鈥? };
   const stage = info.stage || 'off';
-  const prefix = (info.stageIndex || 1) + '/7 · ';
+  const prefix = (info.stageIndex || 1) + '/7 路 ';
   if (stage === 'error') return prefix + gestureErrorStatus(info, !!en);
   if (en) {
-    if (stage === 'permission') return prefix + 'Waiting for camera permission…';
-    if (stage === 'loading') return prefix + 'Loading local gesture model…';
-    if (stage === 'waiting') return prefix + 'No hands detected · Show your hand';
-    if (stage === 'detecting') return prefix + 'Hand detected · Stabilizing';
+    if (stage === 'permission') return prefix + 'Waiting for camera permission鈥?;
+    if (stage === 'loading') return prefix + 'Loading local gesture model鈥?;
+    if (stage === 'waiting') return prefix + 'No hands detected 路 Show your hand';
+    if (stage === 'detecting') return prefix + 'Hand detected 路 Stabilizing';
     if (stage === 'tracking') {
-      if (info.holding) return prefix + 'Tracking · Hands briefly lost, holding';
-      return prefix + 'Tracking · ' + (info.hands || 0) + ' hand · ' + (POSE_DIAG_EN[info.pose] || 'pose');
+      if (info.holding) return prefix + 'Tracking 路 Hands briefly lost, holding';
+      return prefix + 'Tracking 路 ' + (info.hands || 0) + ' hand 路 ' + (POSE_DIAG_EN[info.pose] || 'pose');
     }
-    return prefix + 'Camera off · On device only';
+    return prefix + 'Camera off 路 On device only';
   }
   switch (stage) {
-    case 'permission': return prefix + '等待摄像头授权…';
-    case 'loading': return prefix + '加载本地手势模型…';
-    case 'waiting': return prefix + '未检测到手部 · 请将手掌置于画面';
-    case 'detecting': return prefix + '检测到手部 · 等待稳定识别';
+    case 'permission': return prefix + '绛夊緟鎽勫儚澶存巿鏉冣€?;
+    case 'loading': return prefix + '鍔犺浇鏈湴鎵嬪娍妯″瀷鈥?;
+    case 'waiting': return prefix + '鏈娴嬪埌鎵嬮儴 路 璇峰皢鎵嬫帉缃簬鐢婚潰';
+    case 'detecting': return prefix + '妫€娴嬪埌鎵嬮儴 路 绛夊緟绋冲畾璇嗗埆';
     case 'tracking':
-      if (info.holding) return prefix + '识别保持 · 手部短暂丢失';
-      return prefix + '识别中 · ' + (info.hands || 0) + ' 手 · ' + (poseText[info.pose] || '—');
-    default: return prefix + '摄像头关闭 · 仅本地识别';
+      if (info.holding) return prefix + '璇嗗埆淇濇寔 路 鎵嬮儴鐭殏涓㈠け';
+      return prefix + '璇嗗埆涓?路 ' + (info.hands || 0) + ' 鎵?路 ' + (poseText[info.pose] || '鈥?);
+    default: return prefix + '鎽勫儚澶村叧闂?路 浠呮湰鍦拌瘑鍒?;
   }
 }
 
-const POSE_DIAG = { open: '张开', fist: '握拳', two: '双手', v: 'V 形', transition: '过渡', none: '未识别' };
+const POSE_DIAG = { open: '寮犲紑', fist: '鎻℃嫵', two: '鍙屾墜', v: 'V 褰?, transition: '杩囨浮', none: '鏈瘑鍒? };
 const POSE_DIAG_EN = { open: 'open', fist: 'fist', two: 'two hands', v: 'V pose', transition: 'transition', none: 'no pose' };
 const GESTURE_MODE_DIAG = {
-  idle: '待命',
-  rotate: '旋转 / 调节',
-  zoom: '双手缩放',
-  scatter: '张掌解构',
-  gather: '握拳重组',
-  vHold: 'V 形待确认',
-  vArmed: 'V 形已确认',
-  vNext: 'V · 下一模型',
-  vPrev: 'V · 上一模型',
-  paused: '过渡暂停'
+  idle: '寰呭懡',
+  rotate: '鏃嬭浆 / 璋冭妭',
+  zoom: '鍙屾墜缂╂斁',
+  scatter: '寮犳帉瑙ｆ瀯',
+  gather: '鎻℃嫵閲嶇粍',
+  vHold: 'V 褰㈠緟纭',
+  vArmed: 'V 褰㈠凡纭',
+  vNext: 'V 路 涓嬩竴妯″瀷',
+  vPrev: 'V 路 涓婁竴妯″瀷',
+  paused: '杩囨浮鏆傚仠'
 };
 const GESTURE_MODE_DIAG_EN = {
   idle: 'standby',
@@ -1656,33 +1656,33 @@ const GESTURE_MODE_DIAG_EN = {
 };
 
 function gestureModeDiagText(info, en) {
-  if (!info || !info.active) return en ? 'Not enabled' : '未启用';
-  if (info.holding) return en ? 'dropout hold' : '丢帧保持';
-  if (info.detected === 0) return en ? 'No hands detected' : '未检测到手部';
-  if (info.hands === 0) return en ? 'stabilizing' : '等待稳定';
+  if (!info || !info.active) return en ? 'Not enabled' : '鏈惎鐢?;
+  if (info.holding) return en ? 'dropout hold' : '涓㈠抚淇濇寔';
+  if (info.detected === 0) return en ? 'No hands detected' : '鏈娴嬪埌鎵嬮儴';
+  if (info.hands === 0) return en ? 'stabilizing' : '绛夊緟绋冲畾';
   const table = en ? GESTURE_MODE_DIAG_EN : GESTURE_MODE_DIAG;
-  return table[info.mode] || (en ? POSE_DIAG_EN[info.pose] : POSE_DIAG[info.pose]) || info.mode || (en ? 'tracking' : '识别中');
+  return table[info.mode] || (en ? POSE_DIAG_EN[info.pose] : POSE_DIAG[info.pose]) || info.mode || (en ? 'tracking' : '璇嗗埆涓?);
 }
 
 function gestureDiagText(info, en) {
   const hz = Math.round(info.hz || 0);
-  const infer = info.inferMs > 0 ? info.inferMs.toFixed(1) + 'ms' : '—';
-  const conf = info.confidence > 0 ? info.confidence.toFixed(2) : '—';
-  const pose = (en ? POSE_DIAG_EN[info.pose] : POSE_DIAG[info.pose]) || info.pose || (en ? 'none' : '未识别');
+  const infer = info.inferMs > 0 ? info.inferMs.toFixed(1) + 'ms' : '鈥?;
+  const conf = info.confidence > 0 ? info.confidence.toFixed(2) : '鈥?;
+  const pose = (en ? POSE_DIAG_EN[info.pose] : POSE_DIAG[info.pose]) || info.pose || (en ? 'none' : '鏈瘑鍒?);
   const detected = info.detected || 0;
   const lost = info.holding
-    ? (en ? 'dropout hold' : '丢帧保持')
+    ? (en ? 'dropout hold' : '涓㈠抚淇濇寔')
     : detected === 0
-      ? (en ? 'no hands' : '未识别')
+      ? (en ? 'no hands' : '鏈瘑鍒?)
       : info.hands === 0
-        ? (en ? 'filtered' : '置信过滤')
-        : (en ? 'tracking' : '连续');
+        ? (en ? 'filtered' : '缃俊杩囨护')
+        : (en ? 'tracking' : '杩炵画');
   const fps = Math.round(app.lastFps || 0);
   return en
-    ? 'TRACK ' + hz + 'Hz · INFER ' + infer + ' · CONF ' + conf + ' · POSE ' + pose
-      + ' · HANDS ' + detected + ' · ' + lost + ' · FPS ' + fps
-    : '识别 ' + hz + 'Hz · 推理 ' + infer + ' · 置信 ' + conf + ' · 手势 ' + pose
-      + ' · 手数 ' + detected + ' · ' + lost + ' · 渲染 ' + fps + 'FPS';
+    ? 'TRACK ' + hz + 'Hz 路 INFER ' + infer + ' 路 CONF ' + conf + ' 路 POSE ' + pose
+      + ' 路 HANDS ' + detected + ' 路 ' + lost + ' 路 FPS ' + fps
+    : '璇嗗埆 ' + hz + 'Hz 路 鎺ㄧ悊 ' + infer + ' 路 缃俊 ' + conf + ' 路 鎵嬪娍 ' + pose
+      + ' 路 鎵嬫暟 ' + detected + ' 路 ' + lost + ' 路 娓叉煋 ' + fps + 'FPS';
 }
 
 /* Low-frequency diagnostics reuse the existing HUD block and console. DOM is
@@ -1706,8 +1706,8 @@ function updateGestureDiag(force) {
   if (root) {
     root.setAttribute('data-active', active ? 'true' : 'false');
     setText('gesture-diag-state', active ? (info.state === 'active' ? 'LIVE' : String(info.state || 'ON').toUpperCase()) : 'OFF');
-    setText('gesture-diag-hz', active ? Math.round(info.hz || 0) + ' Hz' : '— Hz');
-    setText('gesture-diag-infer', active && info.inferMs > 0 ? info.inferMs.toFixed(1) + ' ms' : '— ms');
+    setText('gesture-diag-hz', active ? Math.round(info.hz || 0) + ' Hz' : '鈥?Hz');
+    setText('gesture-diag-infer', active && info.inferMs > 0 ? info.inferMs.toFixed(1) + ' ms' : '鈥?ms');
     setText('gesture-diag-hands', active ? String(shown.detected || 0) : '0');
     setText('gesture-diag-pose', gestureModeDiagText(shown, en));
   }
@@ -1732,7 +1732,7 @@ function renderGestureUi(info) {
     const voiceActive = !!(app.voice && (app.voice.active || app.voice.state.starting));
     btn.disabled = !app.engine || busy || app.introPlaying || voiceActive || app.switching;
     btn.setAttribute('aria-pressed', info.active ? 'true' : 'false');
-    btn.textContent = voiceActive ? '语音聆听中' : info.active ? '关闭手势' : busy ? '启动中…' : '启用手势';
+    btn.textContent = voiceActive ? '璇煶鑱嗗惉涓? : info.active ? '鍏抽棴鎵嬪娍' : busy ? '鍚姩涓€? : '鍚敤鎵嬪娍';
   }
   const en = english();
   const statusText = gestureStatusText(info, en);
@@ -1742,7 +1742,7 @@ function renderGestureUi(info) {
     btn.textContent = info.active ? 'Stop gestures' : 'Enable gestures';
   }
   const askedView = normalizeGestureView(app.gestureView);
-  /* v8.12 — the preview never reveals the camera image. The stream is used
+  /* v8.12 鈥?the preview never reveals the camera image. The stream is used
      only for landmarks; this canvas draws points, links and status on black. */
   const view = askedView === 'camera' ? 'particles' : askedView;
   if (preview) {
@@ -1755,22 +1755,22 @@ function renderGestureUi(info) {
   }
   if (toggle) {
     toggle.hidden = !info.hasStream;
-    toggle.textContent = '视图 · ' + (view === 'particles' ? '捕捉点' : '隐藏');
+    toggle.textContent = '瑙嗗浘 路 ' + (view === 'particles' ? '鎹曟崏鐐? : '闅愯棌');
     toggle.setAttribute('aria-pressed', view !== 'hidden' ? 'true' : 'false');
-    toggle.title = '切换捕捉点 / 隐藏（不显示摄像头实拍）';
+    toggle.title = '鍒囨崲鎹曟崏鐐?/ 闅愯棌锛堜笉鏄剧ず鎽勫儚澶村疄鎷嶏級';
   }
   if (explode) {
     const available = !!(app.engine && app.mode === 'pavilion');
     explode.hidden = !available;
     explode.disabled = !available || app.introPlaying;
     explode.setAttribute('aria-pressed', app.gestureExplode ? 'true' : 'false');
-    explode.textContent = app.gestureExplode ? 'EXPLODE · 已开启' : 'EXPLODE · 解构模式';
-    explode.title = '独立解构模式：仅双手拉开 / 合拢调整分解；关闭后恢复原有手势';
+    explode.textContent = app.gestureExplode ? 'EXPLODE 路 宸插紑鍚? : 'EXPLODE 路 瑙ｆ瀯妯″紡';
+    explode.title = '鐙珛瑙ｆ瀯妯″紡锛氫粎鍙屾墜鎷夊紑 / 鍚堟嫝璋冩暣鍒嗚В锛涘叧闂悗鎭㈠鍘熸湁鎵嬪娍';
   }
-  setText('gesture-view-note', view === 'particles' ? '捕捉点视图' : viewLabel(view));
+  setText('gesture-view-note', view === 'particles' ? '鎹曟崏鐐硅鍥? : viewLabel(view));
   if (!info.active || !info.hasStream) {
-    setText('gesture-action', '等待识别');
-    setText('gesture-hands', '0 手追踪');
+    setText('gesture-action', '绛夊緟璇嗗埆');
+    setText('gesture-hands', '0 鎵嬭拷韪?);
     app.gestureUiLabel = '';
     app.gestureUiCount = -1;
     app.gestureFeedbackAt = 0;
@@ -1801,7 +1801,7 @@ function handleGestureLandmarks(hands, meta) {
   if (count > 0) app.gestureVisualExpired = false;
   if (app.gestureUiCount !== count) {
     app.gestureUiCount = count;
-    setText('gesture-hands', count + ' 手追踪');
+    setText('gesture-hands', count + ' 鎵嬭拷韪?);
   }
   feedback.present(list, { aspect });
   if (count > 0 && wasExpired) {
@@ -1813,7 +1813,7 @@ function handleGestureLandmarks(hands, meta) {
    even if the next inference result never arrives. */
 function handleGestureLandmarksExpired() {
   if (!app.gesture || !app.gesture.active) return;
-  const label = english() ? 'No hands detected' : '未检测到手部';
+  const label = english() ? 'No hands detected' : '鏈娴嬪埌鎵嬮儴';
   app.gestureVisualExpired = true;
   app.gestureUiLabel = label;
   app.gestureUiCount = 0;
@@ -1823,7 +1823,7 @@ function handleGestureLandmarksExpired() {
     action.setAttribute('data-action', label);
   }
   if (app.feedback) app.feedback.setAction(label);
-  setText('gesture-hands', '0 手追踪');
+  setText('gesture-hands', '0 鎵嬭拷韪?);
   setText('gesture-status', gestureStatusText({
     ...app.gesture.getState(), stage: 'waiting', stageIndex: 4, detected: 0, hands: 0
   }, english()));
@@ -1831,15 +1831,15 @@ function handleGestureLandmarksExpired() {
 }
 
 function handleGestureHands(hands, result) {
-  /* v8.11 — no burst / slide / model command while a nebula switch is out. */
+  /* v8.11 鈥?no burst / slide / model command while a nebula switch is out. */
   if (app.switching) return;
   const feedback = ensureFeedback();
   const urbanEditing = app.mode === 'urban' && app.engine && app.engine.mode === 'urban';
   const vLabels = {
-    vHold: 'V 形 · 保持后滑动',
-    vArmed: 'V 形 · 左/上下一模型 · 右/下上一模型',
-    vNext: 'V 形 · 下一模型',
-    vPrev: 'V 形 · 上一模型'
+    vHold: 'V 褰?路 淇濇寔鍚庢粦鍔?,
+    vArmed: 'V 褰?路 宸?涓婁笅涓€妯″瀷 路 鍙?涓嬩笂涓€妯″瀷',
+    vNext: 'V 褰?路 涓嬩竴妯″瀷',
+    vPrev: 'V 褰?路 涓婁竴妯″瀷'
   };
   const vMode = result && Object.prototype.hasOwnProperty.call(vLabels, result.mode) ? result.mode : '';
   const explodeMode = app.mode === 'pavilion' && app.gestureExplode === true;
@@ -1862,9 +1862,9 @@ function handleGestureHands(hands, result) {
   let resolved;
   if (christmasMode) {
     const r = result || {};
-    let label = '圣诞树 · 待命';
+    let label = '鍦ｈ癁鏍?路 寰呭懡';
     if (r.pose === 'fist') {
-      label = '握拳 · 星雪爆发';
+      label = '鎻℃嫵 路 鏄熼洩鐖嗗彂';
       if (!r.paused && !app.xmasFistLatch) {
         app.xmasFistLatch = true;
         app.xmasBurstAt = performance.now();
@@ -1872,19 +1872,19 @@ function handleGestureHands(hands, result) {
       }
     } else {
       app.xmasFistLatch = false;
-      if (r.mode === 'sceneNext' || r.mode === 'vNext' || r.mode === 'modelNext') label = '展开 / 滑向 · 下一树形';
-      else if (r.mode === 'scenePrev' || r.mode === 'vPrev' || r.mode === 'modelPrev') label = '合拢 / 滑向 · 上一树形';
-      else if (r.mode === 'scatter') label = '张掌 · 观察（不改变几何）';
-      else if (r.mode === 'rotate') label = '手掌移动 · 旋转观察';
-      else if (r.mode === 'zoom') label = '双手间距 · 缩放观察';
+      if (r.mode === 'sceneNext' || r.mode === 'vNext' || r.mode === 'modelNext') label = '灞曞紑 / 婊戝悜 路 涓嬩竴鏍戝舰';
+      else if (r.mode === 'scenePrev' || r.mode === 'vPrev' || r.mode === 'modelPrev') label = '鍚堟嫝 / 婊戝悜 路 涓婁竴鏍戝舰';
+      else if (r.mode === 'scatter') label = '寮犳帉 路 瑙傚療锛堜笉鏀瑰彉鍑犱綍锛?;
+      else if (r.mode === 'rotate') label = '鎵嬫帉绉诲姩 路 鏃嬭浆瑙傚療';
+      else if (r.mode === 'zoom') label = '鍙屾墜闂磋窛 路 缂╂斁瑙傚療';
     }
     resolved = { label, zoomDirection: '' };
   } else if (vMode) {
     resolved = { label: vLabels[vMode], zoomDirection: '' };
   } else if (explodeMode) {
-    let label = 'EXPLODE · 等待双手';
-    if (result && result.holding) label = 'EXPLODE · 手部暂失 · 保持分解';
-    else if (result && result.mode === 'explodeTwo') label = 'EXPLODE · 双手拉开分解 / 合拢重组';
+    let label = 'EXPLODE 路 绛夊緟鍙屾墜';
+    if (result && result.holding) label = 'EXPLODE 路 鎵嬮儴鏆傚け 路 淇濇寔鍒嗚В';
+    else if (result && result.mode === 'explodeTwo') label = 'EXPLODE 路 鍙屾墜鎷夊紑鍒嗚В / 鍚堟嫝閲嶇粍';
     resolved = { label, zoomDirection: '' };
   } else if (urbanEditing) {
     const r = result || {};
@@ -1901,16 +1901,16 @@ function handleGestureHands(hands, result) {
       }
       if (cmd.action === 'rotate') rotateDy = Number(cmd.payload && cmd.payload.dy) || 0;
     }
-    let label = '城市编辑 · 待命';
-    if (r.mode === 'scatter') label = '张掌 · 解构 / 流动粒子';
-    else if (r.mode === 'gather') label = '握拳 · 重组 / 保留编辑';
-    else if (r.mode === 'zoom') label = direction === 'in' ? '双手展开 · 城市扩张' : direction === 'out' ? '双手合拢 · 收缩密织' : '双手 · 保持间距';
-    else if (r.mode === 'rotate' && rotateDy != null) label = rotateDy < 0 ? '上抬 · 建筑增高' : '下压 · 建筑降低';
-    else if (r.mode === 'sceneNext') label = '双手展开 · 城市扩张 / 亲水边界受保护';
-    else if (r.mode === 'scenePrev') label = '双手合拢 · 收缩密织 / 亲水边界受保护';
-    else if (r.pose === 'open') label = '张掌 · 解构保持';
-    else if (r.pose === 'fist') label = '握拳 · 重组保持';
-    else if (r.pose === 'transition') label = '手势稳定中…';
+    let label = '鍩庡競缂栬緫 路 寰呭懡';
+    if (r.mode === 'scatter') label = '寮犳帉 路 瑙ｆ瀯 / 娴佸姩绮掑瓙';
+    else if (r.mode === 'gather') label = '鎻℃嫵 路 閲嶇粍 / 淇濈暀缂栬緫';
+    else if (r.mode === 'zoom') label = direction === 'in' ? '鍙屾墜灞曞紑 路 鍩庡競鎵╁紶' : direction === 'out' ? '鍙屾墜鍚堟嫝 路 鏀剁缉瀵嗙粐' : '鍙屾墜 路 淇濇寔闂磋窛';
+    else if (r.mode === 'rotate' && rotateDy != null) label = rotateDy < 0 ? '涓婃姮 路 寤虹瓚澧為珮' : '涓嬪帇 路 寤虹瓚闄嶄綆';
+    else if (r.mode === 'sceneNext') label = '鍙屾墜灞曞紑 路 鍩庡競鎵╁紶 / 浜叉按杈圭晫鍙椾繚鎶?;
+    else if (r.mode === 'scenePrev') label = '鍙屾墜鍚堟嫝 路 鏀剁缉瀵嗙粐 / 浜叉按杈圭晫鍙椾繚鎶?;
+    else if (r.pose === 'open') label = '寮犳帉 路 瑙ｆ瀯淇濇寔';
+    else if (r.pose === 'fist') label = '鎻℃嫵 路 閲嶇粍淇濇寔';
+    else if (r.pose === 'transition') label = '鎵嬪娍绋冲畾涓€?;
     resolved = { label, zoomDirection: direction };
   } else {
     resolved = resolveGestureAction(result, app.gestureZoomDirection, app.scene, app.engine?.hasRegion);
@@ -1919,8 +1919,8 @@ function handleGestureHands(hands, result) {
     ? resolved.zoomDirection
     : (urbanEditing && !vMode ? resolved.zoomDirection : '');
   const lost = !result?.paused && (!Array.isArray(hands) || hands.length === 0) && !(result && result.holding);
-  let label = result && result.paused ? (app.gestureSceneLabel || '过渡中') : resolved.label;
-  if (lost) label = english() ? 'No hands detected' : '未检测到手部';
+  let label = result && result.paused ? (app.gestureSceneLabel || '杩囨浮涓?) : resolved.label;
+  if (lost) label = english() ? 'No hands detected' : '鏈娴嬪埌鎵嬮儴';
   if (app.gestureUiLabel !== label) {
     app.gestureUiLabel = label;
     const action = $('gesture-action');
@@ -1959,7 +1959,7 @@ let gestureModulePromise = null;
 
 function loadGestureModule() {
   if (!gestureModulePromise) {
-    gestureModulePromise = import('./gesture-controller.js?v=8818').catch((err) => {
+    gestureModulePromise = import('./gesture-controller.js?v=8819').catch((err) => {
       gestureModulePromise = null;
       throw err;
     });
@@ -1967,7 +1967,7 @@ function loadGestureModule() {
   return gestureModulePromise;
 }
 
-/* V8.3.8 — the camera / MediaPipe module is loaded only on the first gesture
+/* V8.3.8 鈥?the camera / MediaPipe module is loaded only on the first gesture
    request, never on page boot. A pending load is cancelled by incrementing the
    token in disposeGesture(), so a pagehide during loading cannot attach a
    camera controller afterwards. */
@@ -1998,7 +1998,7 @@ function ensureGesture() {
         state: 'error',
         stage: 'error',
         stageIndex: 7,
-        stageLabel: '手势不可用',
+        stageLabel: '鎵嬪娍涓嶅彲鐢?,
         message: 'MODULE_LOAD_FAILED'
       });
       if (window.console && console.error) console.error('[particle-lab] gesture', err);
@@ -2046,29 +2046,29 @@ function disposeGesture() {
 function voiceErrorMessage(code, mode) {
   switch (String(code || '')) {
     case 'not-allowed':
-      return '麦克风未授权 · 可继续使用按钮 / 手势';
+      return '楹﹀厠椋庢湭鎺堟潈 路 鍙户缁娇鐢ㄦ寜閽?/ 鎵嬪娍';
     case 'service-not-allowed':
       return mode === 'local'
-        ? '设备端中文语音包未就绪或未授权 · 可重试在线模式'
-        : '浏览器在线语音服务不可用或未授权';
+        ? '璁惧绔腑鏂囪闊冲寘鏈氨缁垨鏈巿鏉?路 鍙噸璇曞湪绾挎ā寮?
+        : '娴忚鍣ㄥ湪绾胯闊虫湇鍔′笉鍙敤鎴栨湭鎺堟潈';
     case 'language-not-supported':
-      return '当前浏览器不支持中文语音识别';
+      return '褰撳墠娴忚鍣ㄤ笉鏀寔涓枃璇煶璇嗗埆';
     case 'network':
-      return '在线语音识别网络不可用 · 可继续使用按钮 / 手势';
+      return '鍦ㄧ嚎璇煶璇嗗埆缃戠粶涓嶅彲鐢?路 鍙户缁娇鐢ㄦ寜閽?/ 鎵嬪娍';
     case 'no-speech':
-      return '未检测到语音 · 麦克风已关闭';
+      return '鏈娴嬪埌璇煶 路 楹﹀厠椋庡凡鍏抽棴';
     case 'audio-capture':
-      return '未检测到可用麦克风';
+      return '鏈娴嬪埌鍙敤楹﹀厠椋?;
     case 'aborted':
-      return '已停止语音 · 不保存录音';
+      return '宸插仠姝㈣闊?路 涓嶄繚瀛樺綍闊?;
     case 'local-unsupported':
-      return '当前浏览器未能启用设备端识别';
+      return '褰撳墠娴忚鍣ㄦ湭鑳藉惎鐢ㄨ澶囩璇嗗埆';
     case 'start-failed':
-      return '语音启动失败 · 麦克风可能被占用';
+      return '璇煶鍚姩澶辫触 路 楹﹀厠椋庡彲鑳借鍗犵敤';
     case 'unavailable':
-      return '当前浏览器不支持语音识别 · 按钮 / 手势仍可用';
+      return '褰撳墠娴忚鍣ㄤ笉鏀寔璇煶璇嗗埆 路 鎸夐挳 / 鎵嬪娍浠嶅彲鐢?;
     default:
-      return '语音识别不可用 · 可继续使用按钮 / 手势';
+      return '璇煶璇嗗埆涓嶅彲鐢?路 鍙户缁娇鐢ㄦ寜閽?/ 鎵嬪娍';
   }
 }
 
@@ -2088,14 +2088,14 @@ function renderVoiceUi() {
     btn.disabled = !supported || busyPhase || !app.engine;
     btn.setAttribute('aria-pressed', state && state.active ? 'true' : 'false');
     btn.textContent = state && state.active
-      ? '停止语音'
+      ? '鍋滄璇煶'
       : state && state.starting
-        ? '取消请求…'
+        ? '鍙栨秷璇锋眰鈥?
       : ui.phase === 'installing'
-        ? '下载语音包…'
+        ? '涓嬭浇璇煶鍖呪€?
         : ui.phase === 'probing'
-          ? '检查中…'
-          : '启用语音';
+          ? '妫€鏌ヤ腑鈥?
+          : '鍚敤璇煶';
   }
   if (standaloneLab && panel?.hidden && ui.phase === 'consent') {
     if (app.focused) setLabFocus(false);
@@ -2106,37 +2106,37 @@ function renderVoiceUi() {
   if (english() && btn && status) {
     btn.textContent = state?.active ? 'Stop listening' : state?.starting ? 'Cancel' : 'Enable voice';
     status.textContent = !srCtor ? 'Speech recognition unavailable' : state?.active ? 'Listening for one Chinese command'
-      : state?.starting ? 'Requesting microphone access…' : ui.phase === 'probing' ? 'Checking local recognition…'
-      : ui.phase === 'installing' ? 'Downloading speech pack…' : state?.error ? 'Speech unavailable · ' + state.error
-      : 'Microphone off · One command per request';
+      : state?.starting ? 'Requesting microphone access鈥? : ui.phase === 'probing' ? 'Checking local recognition鈥?
+      : ui.phase === 'installing' ? 'Downloading speech pack鈥? : state?.error ? 'Speech unavailable 路 ' + state.error
+      : 'Microphone off 路 One command per request';
     return;
   }
   if (status) {
     if (!ctrl) {
       status.textContent = srCtor
-        ? '麦克风关闭 · 语音默认不启用，主动开启后仅识别单句'
-        : '当前浏览器不支持语音 · 鼠标 / 按钮 / 手势仍可用';
+        ? '楹﹀厠椋庡叧闂?路 璇煶榛樿涓嶅惎鐢紝涓诲姩寮€鍚悗浠呰瘑鍒崟鍙?
+        : '褰撳墠娴忚鍣ㄤ笉鏀寔璇煶 路 榧犳爣 / 鎸夐挳 / 鎵嬪娍浠嶅彲鐢?;
     } else if (ui.phase === 'probing') {
-      status.textContent = '正在检查设备端中文语音包…';
+      status.textContent = '姝ｅ湪妫€鏌ヨ澶囩涓枃璇煶鍖呪€?;
     } else if (ui.phase === 'installing') {
-      status.textContent = '正在下载浏览器中文语音包…';
+      status.textContent = '姝ｅ湪涓嬭浇娴忚鍣ㄤ腑鏂囪闊冲寘鈥?;
     } else if (ui.phase === 'consent') {
       status.textContent = ui.consent === 'local'
-        ? '等待确认下载设备端语音包…'
-        : '等待确认在线语音识别…';
+        ? '绛夊緟纭涓嬭浇璁惧绔闊冲寘鈥?
+        : '绛夊緟纭鍦ㄧ嚎璇煶璇嗗埆鈥?;
     } else if (!state.supported) {
-      status.textContent = '当前浏览器不支持语音 · 鼠标 / 按钮 / 手势仍可用';
+      status.textContent = '褰撳墠娴忚鍣ㄤ笉鏀寔璇煶 路 榧犳爣 / 鎸夐挳 / 鎵嬪娍浠嶅彲鐢?;
     } else if (state.starting) {
-      status.textContent = '正在请求麦克风权限…';
+      status.textContent = '姝ｅ湪璇锋眰楹﹀厠椋庢潈闄愨€?;
     } else if (state.active) {
-      const mode = state.mode === 'local' ? '设备端识别中' : '在线识别中';
-      status.textContent = mode + (app.voicePreview ? ' · ' + app.voicePreview : ' · 请说指令');
+      const mode = state.mode === 'local' ? '璁惧绔瘑鍒腑' : '鍦ㄧ嚎璇嗗埆涓?;
+      status.textContent = mode + (app.voicePreview ? ' 路 ' + app.voicePreview : ' 路 璇疯鎸囦护');
     } else if (ui.message) {
       status.textContent = ui.message;
     } else if (state.error) {
       status.textContent = voiceErrorMessage(state.error, state.mode);
     } else {
-      status.textContent = '麦克风关闭 · 主动启用后仅识别单句，不后台监听、不保存录音';
+      status.textContent = '楹﹀厠椋庡叧闂?路 涓诲姩鍚敤鍚庝粎璇嗗埆鍗曞彞锛屼笉鍚庡彴鐩戝惉銆佷笉淇濆瓨褰曢煶';
     }
   }
 }
@@ -2159,23 +2159,23 @@ function showVoiceConsent(kind, localStatus) {
   }
   if (kind === 'local') {
     const downloading = localStatus === 'downloading';
-    if (title) title.textContent = downloading ? '等待设备端中文语音包' : '启用设备端中文识别';
+    if (title) title.textContent = downloading ? '绛夊緟璁惧绔腑鏂囪闊冲寘' : '鍚敤璁惧绔腑鏂囪瘑鍒?;
     if (text) {
       text.textContent = downloading
-        ? '浏览器已开始下载中文语音包。继续将等待下载完成并请求麦克风权限；识别在设备端完成，本站不上传、不录制、不保存音频。'
-        : '浏览器支持设备端中文识别，但中文语音包尚未就绪。继续将由浏览器下载该语音包（大小由浏览器决定，可能需要网络）并请求麦克风权限。识别在设备端完成，本站不上传、不录制、不保存音频。';
+        ? '娴忚鍣ㄥ凡寮€濮嬩笅杞戒腑鏂囪闊冲寘銆傜户缁皢绛夊緟涓嬭浇瀹屾垚骞惰姹傞害鍏嬮鏉冮檺锛涜瘑鍒湪璁惧绔畬鎴愶紝鏈珯涓嶄笂浼犮€佷笉褰曞埗銆佷笉淇濆瓨闊抽銆?
+        : '娴忚鍣ㄦ敮鎸佽澶囩涓枃璇嗗埆锛屼絾涓枃璇煶鍖呭皻鏈氨缁€傜户缁皢鐢辨祻瑙堝櫒涓嬭浇璇ヨ闊冲寘锛堝ぇ灏忕敱娴忚鍣ㄥ喅瀹氾紝鍙兘闇€瑕佺綉缁滐級骞惰姹傞害鍏嬮鏉冮檺銆傝瘑鍒湪璁惧绔畬鎴愶紝鏈珯涓嶄笂浼犮€佷笉褰曞埗銆佷笉淇濆瓨闊抽銆?;
     }
-    if (ok) ok.textContent = downloading ? '等待并启用本地识别' : '下载并启用本地识别';
+    if (ok) ok.textContent = downloading ? '绛夊緟骞跺惎鐢ㄦ湰鍦拌瘑鍒? : '涓嬭浇骞跺惎鐢ㄦ湰鍦拌瘑鍒?;
   } else {
-    if (title) title.textContent = '允许浏览器在线语音识别？';
+    if (title) title.textContent = '鍏佽娴忚鍣ㄥ湪绾胯闊宠瘑鍒紵';
     if (text) {
       const unknown = localStatus === 'unknown';
       text.textContent = (unknown
-        ? '未能确认当前浏览器是否有可用的设备端中文语音包。'
-        : '当前浏览器没有可用的设备端中文语音包。')
-        + '继续将调用浏览器 Web Speech API 的在线识别服务，音频可能发送至浏览器服务提供方的服务器（如 Google 或 Microsoft）进行识别。本站不录制、不保存音频，麦克风仅在本次说话期间开启。';
+        ? '鏈兘纭褰撳墠娴忚鍣ㄦ槸鍚︽湁鍙敤鐨勮澶囩涓枃璇煶鍖呫€?
+        : '褰撳墠娴忚鍣ㄦ病鏈夊彲鐢ㄧ殑璁惧绔腑鏂囪闊冲寘銆?)
+        + '缁х画灏嗚皟鐢ㄦ祻瑙堝櫒 Web Speech API 鐨勫湪绾胯瘑鍒湇鍔★紝闊抽鍙兘鍙戦€佽嚦娴忚鍣ㄦ湇鍔℃彁渚涙柟鐨勬湇鍔″櫒锛堝 Google 鎴?Microsoft锛夎繘琛岃瘑鍒€傛湰绔欎笉褰曞埗銆佷笉淇濆瓨闊抽锛岄害鍏嬮浠呭湪鏈璇磋瘽鏈熼棿寮€鍚€?;
     }
-    if (ok) ok.textContent = '允许在线识别';
+    if (ok) ok.textContent = '鍏佽鍦ㄧ嚎璇嗗埆';
   }
 }
 
@@ -2183,7 +2183,7 @@ let voiceModulePromise = null;
 
 function loadVoiceModule() {
   if (!voiceModulePromise) {
-    voiceModulePromise = import('./voice-controller.js?v=8818').catch((err) => {
+    voiceModulePromise = import('./voice-controller.js?v=8819').catch((err) => {
       voiceModulePromise = null;
       throw err;
     });
@@ -2191,7 +2191,7 @@ function loadVoiceModule() {
   return voiceModulePromise;
 }
 
-/* V8.3.8 — speech recognition code is loaded on the first voice request. */
+/* V8.3.8 鈥?speech recognition code is loaded on the first voice request. */
 function ensureVoice() {
   if (app.voice) return Promise.resolve(app.voice);
   if (app.voiceLoading) return app.voiceLoading;
@@ -2227,7 +2227,7 @@ function ensureVoice() {
       return app.voice;
     } catch (err) {
       if (app.voiceToken !== token) return null;
-      app.voiceUi.message = '语音模块加载失败 · 可重试或使用按钮 / 手势';
+      app.voiceUi.message = '璇煶妯″潡鍔犺浇澶辫触 路 鍙噸璇曟垨浣跨敤鎸夐挳 / 鎵嬪娍';
       renderVoiceUi();
       if (window.console && console.error) console.error('[particle-lab] voice', err);
       return null;
@@ -2283,7 +2283,7 @@ async function onVoiceButton() {
     return;
   }
   if (ctrl.active || ctrl.state.starting) {
-    app.voiceUi.message = '已停止语音 · 不保存录音';
+    app.voiceUi.message = '宸插仠姝㈣闊?路 涓嶄繚瀛樺綍闊?;
     ctrl.stop();
     return;
   }
@@ -2308,7 +2308,7 @@ function cancelVoiceConsent() {
   const wasConsent = app.voiceUi.phase === 'consent';
   app.voiceUi.phase = 'idle';
   app.voiceUi.consent = '';
-  if (wasConsent) app.voiceUi.message = '已取消 · 麦克风关闭';
+  if (wasConsent) app.voiceUi.message = '宸插彇娑?路 楹﹀厠椋庡叧闂?;
   renderVoiceUi();
 }
 
@@ -2328,7 +2328,7 @@ async function confirmVoiceConsent() {
     if (app.voice !== ctrl || document.hidden) return;
     if (!ok) {
       app.voiceUi.phase = 'idle';
-      app.voiceUi.message = '语音包下载未完成 · 可重试或继续使用按钮 / 手势';
+      app.voiceUi.message = '璇煶鍖呬笅杞芥湭瀹屾垚 路 鍙噸璇曟垨缁х画浣跨敤鎸夐挳 / 鎵嬪娍';
       renderVoiceUi();
       return;
     }
@@ -2338,7 +2338,7 @@ async function confirmVoiceConsent() {
     if (app.voice !== ctrl || document.hidden) return;
     app.voiceUi.phase = 'idle';
     if (status !== 'available') {
-      app.voiceUi.message = '本地语音包尚未就绪 · 可再次启用或使用按钮 / 手势';
+      app.voiceUi.message = '鏈湴璇煶鍖呭皻鏈氨缁?路 鍙啀娆″惎鐢ㄦ垨浣跨敤鎸夐挳 / 鎵嬪娍';
       renderVoiceUi();
       return;
     }
@@ -2381,19 +2381,19 @@ function voiceNextCity() {
 
 function voiceBlocked() {
   const st = app.engine && app.engine.sceneState ? app.engine.sceneState : null;
-  if (app.introPlaying) return '动画播放中，已忽略';
-  if (app.switching) return '页面切换中，已忽略';
-  if (st && st.transitioning) return '场景过渡中，已忽略';
+  if (app.introPlaying) return '鍔ㄧ敾鎾斁涓紝宸插拷鐣?;
+  if (app.switching) return '椤甸潰鍒囨崲涓紝宸插拷鐣?;
+  if (st && st.transitioning) return '鍦烘櫙杩囨浮涓紝宸插拷鐣?;
   return '';
 }
 
-/* V1.2 — decomposition controls and the local command bar. The bar is always
+/* V1.2 鈥?decomposition controls and the local command bar. The bar is always
    available for text, while the part row appears only for pipelines that
    expose named parts (PAVILION / URBAN / TERRAIN / EARTH / REGION). */
 function commandDefaultText() {
   return english()
-    ? 'Text backup ready · Spoken commands wait for confirmation'
-    : '文字命令备用中 · 语音识别结果显示于此，确认后才执行';
+    ? 'Text backup ready 路 Spoken commands wait for confirmation'
+    : '鏂囧瓧鍛戒护澶囩敤涓?路 璇煶璇嗗埆缁撴灉鏄剧ず浜庢锛岀‘璁ゅ悗鎵嶆墽琛?;
 }
 
 function setCommandStatus(message, state) {
@@ -2454,9 +2454,9 @@ function renderDecomposeUi(info) {
   if (value) value.textContent = pct + '%';
   if (state) {
     if (d.focus >= 0 && d.labels[d.focus]) {
-      state.textContent = d.labels[d.focus] + ' · ' + (d.isolate ? '独显' : '高亮') + ' · ' + pct + '%';
+      state.textContent = d.labels[d.focus] + ' 路 ' + (d.isolate ? '鐙樉' : '楂樹寒') + ' 路 ' + pct + '%';
     } else {
-      state.textContent = (pct > 1 ? '已分解' : '完整装配') + ' · ' + pct + '%';
+      state.textContent = (pct > 1 ? '宸插垎瑙? : '瀹屾暣瑁呴厤') + ' 路 ' + pct + '%';
     }
   }
   const parts = $('decomp-parts');
@@ -2491,9 +2491,9 @@ function renderDecomposeUi(info) {
 
 function dispatchSpatialCommand(command) {
   const engine = app.engine;
-  if (!engine) return { ok: false, message: '粒子场尚未就绪' };
+  if (!engine) return { ok: false, message: '绮掑瓙鍦哄皻鏈氨缁? };
   const action = command && command.action;
-  if (action === 'error') return { ok: false, message: (command && command.message) || '无法识别该命令' };
+  if (action === 'error') return { ok: false, message: (command && command.message) || '鏃犳硶璇嗗埆璇ュ懡浠? };
   let ok = false;
   if (action === 'explode') {
     const amount = Number.isFinite(Number(command.amount)) ? Math.max(0, Math.min(1, Number(command.amount))) : 1;
@@ -2506,7 +2506,7 @@ function dispatchSpatialCommand(command) {
   else if (action === 'clear') ok = engine.clearDecomposeSelection();
   else if (action === 'reset') ok = engine.interact('resetDecompose');
   if (ok) renderDecomposeUi();
-  return { ok, message: ok ? command.message : '当前模型不支持该构件分解操作' };
+  return { ok, message: ok ? command.message : '褰撳墠妯″瀷涓嶆敮鎸佽鏋勪欢鍒嗚В鎿嶄綔' };
 }
 
 function executeSpatialCommand(command) {
@@ -2521,14 +2521,14 @@ function setSpatialPending(raw, command) {
   const input = $('command-input');
   if (input) input.value = raw;
   syncCommandButtons();
-  setCommandStatus('语音识别：' + raw + ' · ' + command.message + ' · 请确认或取消', 'pending');
+  setCommandStatus('璇煶璇嗗埆锛? + raw + ' 路 ' + command.message + ' 路 璇风‘璁ゆ垨鍙栨秷', 'pending');
 }
 
 function confirmSpatialPending() {
   const pending = app.spatialPending;
   if (!pending) return false;
   const result = executeSpatialCommand(pending.command);
-  app.voiceUi.message = (result.ok ? '确认：' : '未执行：') + pending.command.message;
+  app.voiceUi.message = (result.ok ? '纭锛? : '鏈墽琛岋細') + pending.command.message;
   renderVoiceUi();
   return result.ok;
 }
@@ -2536,10 +2536,10 @@ function confirmSpatialPending() {
 function cancelSpatialPending() {
   const pending = app.spatialPending;
   if (!pending) return false;
-  clearSpatialPending('已取消 · 未执行');
+  clearSpatialPending('宸插彇娑?路 鏈墽琛?);
   const input = $('command-input');
   if (input) input.value = '';
-  app.voiceUi.message = '已取消 · 语音命令未执行';
+  app.voiceUi.message = '宸插彇娑?路 璇煶鍛戒护鏈墽琛?;
   renderVoiceUi();
   return true;
 }
@@ -2549,7 +2549,7 @@ function runCommandText(text) {
   const input = $('command-input');
   if (input) input.value = raw;
   if (!raw) {
-    setCommandStatus('请输入构件名称或分解命令', 'error');
+    setCommandStatus('璇疯緭鍏ユ瀯浠跺悕绉版垨鍒嗚В鍛戒护', 'error');
     return false;
   }
   if (app.spatialPending) clearSpatialPending();
@@ -2560,73 +2560,73 @@ function runCommandText(text) {
   const command = (app.voiceCommand ? app.voiceCommand(raw) : null) || localVoice(raw);
   if (command) {
     const result = dispatchVoiceCommand(command);
-    setCommandStatus((result.ok ? '命令：' : '未执行：') + raw + ' · ' + result.message, result.ok ? '' : 'error');
+    setCommandStatus((result.ok ? '鍛戒护锛? : '鏈墽琛岋細') + raw + ' 路 ' + result.message, result.ok ? '' : 'error');
     return result.ok;
   }
-  setCommandStatus('未识别该命令 · 示例：分解模型 / 独显框架 / 取消独显 / 重组模型', 'error');
+  setCommandStatus('鏈瘑鍒鍛戒护 路 绀轰緥锛氬垎瑙ｆā鍨?/ 鐙樉妗嗘灦 / 鍙栨秷鐙樉 / 閲嶇粍妯″瀷', 'error');
   return false;
 }
 
 function dispatchVoiceCommand(command) {
   const id = command.id;
   if (id === 'stopVoice') {
-    app.voiceUi.message = '识别：停止语音 · 已停止';
+    app.voiceUi.message = '璇嗗埆锛氬仠姝㈣闊?路 宸插仠姝?;
     if (app.voice) app.voice.stop();
-    return { ok: true, message: '已停止' };
+    return { ok: true, message: '宸插仠姝? };
   }
-  if (!app.engine) return { ok: false, message: '粒子场尚未就绪' };
+  if (!app.engine) return { ok: false, message: '绮掑瓙鍦哄皻鏈氨缁? };
   const now = window.performance && typeof window.performance.now === 'function'
     ? window.performance.now()
     : Date.now();
-  if (now - app.voiceActionAt < 450) return { ok: false, message: '指令过快，已忽略' };
+  if (now - app.voiceActionAt < 450) return { ok: false, message: '鎸囦护杩囧揩锛屽凡蹇界暐' };
   app.voiceActionAt = now;
 
   if (id === 'replayIntro') {
-    if (app.introPlaying) return { ok: false, message: '动画播放中' };
-    if (reduceMotion) return { ok: false, message: '减少动效已开启，不重播' };
+    if (app.introPlaying) return { ok: false, message: '鍔ㄧ敾鎾斁涓? };
+    if (reduceMotion) return { ok: false, message: '鍑忓皯鍔ㄦ晥宸插紑鍚紝涓嶉噸鎾? };
     const ok = playIntro(true);
-    return { ok, message: ok ? '重播开场' : '当前无法重播' };
+    return { ok, message: ok ? '閲嶆挱寮€鍦? : '褰撳墠鏃犳硶閲嶆挱' };
   }
   if (id === 'viewWeather') {
     loadLive(true);
-    return { ok: true, message: '正在同步实时天气' };
+    return { ok: true, message: '姝ｅ湪鍚屾瀹炴椂澶╂皵' };
   }
   if (id === 'switchCity') {
     const next = voiceNextCity();
-    if (!next) return { ok: false, message: '没有可切换的城市' };
-    return { ok: true, message: '已切换至 ' + cityLabel(next) };
+    if (!next) return { ok: false, message: '娌℃湁鍙垏鎹㈢殑鍩庡競' };
+    return { ok: true, message: '宸插垏鎹㈣嚦 ' + cityLabel(next) };
   }
 
   if (id === 'viewRegion') {
     const ok = setScene('REGION');
-    return { ok, message: ok ? '进入区域' : '当前城市没有区域研究数据' };
+    return { ok, message: ok ? '杩涘叆鍖哄煙' : '褰撳墠鍩庡競娌℃湁鍖哄煙鐮旂┒鏁版嵁' };
   }
   const sceneCommand = id === 'returnEarth' || id === 'viewTerrain';
   if (sceneCommand && app.mode !== 'terrain') {
-    return { ok: false, message: '大气场模式不支持场景切换' };
+    return { ok: false, message: '澶ф皵鍦烘ā寮忎笉鏀寔鍦烘櫙鍒囨崲' };
   }
   const blocked = voiceBlocked();
   if (blocked) return { ok: false, message: blocked };
 
   if (id === 'returnEarth' || id === 'viewTerrain') {
     const ok = setScene(id === 'returnEarth' ? 'EARTH' : 'TERRAIN');
-    return { ok, message: ok ? (id === 'returnEarth' ? '已返回地球' : '已进入地形') : '当前无法切换场景' };
+    return { ok, message: ok ? (id === 'returnEarth' ? '宸茶繑鍥炲湴鐞? : '宸茶繘鍏ュ湴褰?) : '褰撳墠鏃犳硶鍒囨崲鍦烘櫙' };
   }
   if (id === 'zoomIn' || id === 'zoomOut') {
     const ok = app.engine.command('zoom', { delta: id === 'zoomIn' ? 1 : -1 });
-    return { ok, message: ok ? (id === 'zoomIn' ? '已放大' : '已缩小') : '当前无法缩放' };
+    return { ok, message: ok ? (id === 'zoomIn' ? '宸叉斁澶? : '宸茬缉灏?) : '褰撳墠鏃犳硶缂╂斁' };
   }
   if (id === 'rotateLeft' || id === 'rotateRight') {
     const ok = app.engine.command('rotate', { dx: id === 'rotateLeft' ? 0.35 : -0.35, dy: 0 });
-    return { ok, message: ok ? (id === 'rotateLeft' ? '已向左旋转' : '已向右旋转') : '当前无法旋转' };
+    return { ok, message: ok ? (id === 'rotateLeft' ? '宸插悜宸︽棆杞? : '宸插悜鍙虫棆杞?) : '褰撳墠鏃犳硶鏃嬭浆' };
   }
   if (id === 'scatter' || id === 'gather') {
     const ok = id === 'scatter'
       ? app.engine.command('scatter', { amount: 1 })
       : app.engine.command('gather');
-    return { ok, message: ok ? (id === 'scatter' ? '已解构粒子' : '已重聚粒子') : '当前无法操作粒子' };
+    return { ok, message: ok ? (id === 'scatter' ? '宸茶В鏋勭矑瀛? : '宸查噸鑱氱矑瀛?) : '褰撳墠鏃犳硶鎿嶄綔绮掑瓙' };
   }
-  return { ok: false, message: '暂不支持该指令' };
+  return { ok: false, message: '鏆備笉鏀寔璇ユ寚浠? };
 }
 
 function handleVoiceTranscript(text) {
@@ -2638,26 +2638,26 @@ function handleVoiceTranscript(text) {
     if (spatial.action === 'error') {
       clearSpatialPending();
       const failed = executeSpatialCommand(spatial);
-      app.voiceUi.message = '识别：' + spoken + ' · ' + failed.message;
+      app.voiceUi.message = '璇嗗埆锛? + spoken + ' 路 ' + failed.message;
       renderVoiceUi();
       return false;
     }
     setSpatialPending(String(text || '').trim(), spatial);
-    app.voiceUi.message = '识别：' + spoken + ' · ' + spatial.message + ' · 等待确认';
+    app.voiceUi.message = '璇嗗埆锛? + spoken + ' 路 ' + spatial.message + ' 路 绛夊緟纭';
     renderVoiceUi();
     return true;
   }
   clearSpatialPending();
   const command = (app.voiceCommand ? app.voiceCommand(text) : null) || localVoice(text);
   if (!command) {
-    app.voiceUi.message = '识别：' + spoken + ' · 暂不支持，未执行';
-    setCommandStatus('语音识别：' + spoken + ' · 暂不支持，未执行', 'error');
+    app.voiceUi.message = '璇嗗埆锛? + spoken + ' 路 鏆備笉鏀寔锛屾湭鎵ц';
+    setCommandStatus('璇煶璇嗗埆锛? + spoken + ' 路 鏆備笉鏀寔锛屾湭鎵ц', 'error');
     renderVoiceUi();
     return false;
   }
   const result = dispatchVoiceCommand(command);
-  app.voiceUi.message = '识别：' + spoken + ' · ' + result.message;
-  setCommandStatus('语音识别：' + spoken + ' · ' + result.message, result.ok ? '' : 'error');
+  app.voiceUi.message = '璇嗗埆锛? + spoken + ' 路 ' + result.message;
+  setCommandStatus('璇煶璇嗗埆锛? + spoken + ' 路 ' + result.message, result.ok ? '' : 'error');
   renderVoiceUi();
   return result.ok;
 }
@@ -2718,7 +2718,7 @@ function createApi() {
     voiceEnable: () => onVoiceButton(),
     voiceDisable: () => { if (app.voice) app.voice.stop(); },
     voiceDispose: () => disposeVoice(),
-    /* V1.2 — display-only decomposition surface, safe for voice, gesture and
+    /* V1.2 鈥?display-only decomposition surface, safe for voice, gesture and
        future spatial-control modules. Engineering geometry is never changed. */
     decompose: () => (get() && typeof get().decomposeInfo === 'function' ? get().decomposeInfo() : null),
     setDecompose: (patch) => (get() && typeof get().setDecompose === 'function' ? get().setDecompose(patch) : false),
@@ -2776,7 +2776,7 @@ function setHudOpen(open) {
   const toggle = $('hud-toggle');
   if (toggle) {
     toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
-    toggle.setAttribute('aria-label', on ? '关闭遥测与设置' : '打开遥测与设置');
+    toggle.setAttribute('aria-label', on ? '鍏抽棴閬ユ祴涓庤缃? : '鎵撳紑閬ユ祴涓庤缃?);
   }
   setText('hud-label', on ? 'HUD ON' : 'HUD');
   if (standaloneLab) scheduleDockMetrics();
@@ -2797,17 +2797,17 @@ function setDockOpen(open) {
   const toggle = $('dock-toggle');
   if (toggle) {
     toggle.setAttribute('aria-expanded', on ? 'true' : 'false');
-    toggle.setAttribute('aria-label', on ? '收起底部控制栏' : '展开底部控制栏');
+    toggle.setAttribute('aria-label', on ? '鏀惰捣搴曢儴鎺у埗鏍? : '灞曞紑搴曢儴鎺у埗鏍?);
     toggle.classList.toggle('is-open', on);
   }
-  /* v8.11 — expanded FIELD CONTROLS always reveals the decompose/command
+  /* v8.11 鈥?expanded FIELD CONTROLS always reveals the decompose/command
      card so the user never has to hunt for a second toggle. */
   const spatialBody = $('spatial-body');
   if (spatialBody) spatialBody.hidden = !on;
   const spatialToggle = $('spatial-toggle');
   if (spatialToggle) {
     spatialToggle.setAttribute('aria-expanded', on ? 'true' : 'false');
-    spatialToggle.textContent = on ? '收起' : '展开工具';
+    spatialToggle.textContent = on ? '鏀惰捣' : '灞曞紑宸ュ叿';
   }
   if (!standaloneLab && app.engine && typeof app.engine._resize === 'function') app.engine._resize();
   scheduleDockMetrics();
@@ -2823,7 +2823,7 @@ function transitionReduced() {
 }
 
 /* One phase attribute drives the nebula overlay, page-turn keyframes and the
-   interaction lock: idle → out → hold → in → idle. */
+   interaction lock: idle 鈫?out 鈫?hold 鈫?in 鈫?idle. */
 function setTransitionPhase(phase) {
   const p = phase === 'out' || phase === 'hold' || phase === 'in' ? phase : 'idle';
   const root = document.documentElement;
@@ -3018,7 +3018,7 @@ function setXmasImmersive(on) {
   const btn = $('christmas-immersive');
   if (btn) {
     btn.setAttribute('aria-pressed', next ? 'true' : 'false');
-    btn.textContent = next ? '沉浸观赏 · ON' : '沉浸观赏';
+    btn.textContent = next ? '娌夋蹈瑙傝祻 路 ON' : '娌夋蹈瑙傝祻';
   }
   const exit = $('christmas-immersive-exit');
   if (exit) exit.hidden = !next;
@@ -3084,7 +3084,7 @@ function syncSkinMode(forceDark) {
   app.dayMode = mode === 'light';
   document.documentElement.setAttribute('data-lab-skin', mode);
   const glyph = $('lab-theme-glyph');
-  if (glyph) glyph.textContent = mode === 'light' ? '☀' : '☾';
+  if (glyph) glyph.textContent = mode === 'light' ? '鈽€' : '鈽?;
   const btn = $('lab-theme-toggle');
   if (btn) btn.setAttribute('aria-pressed', mode === 'light' ? 'true' : 'false');
   if (app.engine && typeof app.engine.setDayMode === 'function') app.engine.setDayMode(app.dayMode);
@@ -3206,7 +3206,7 @@ async function switchModel(value, updateUrl) {
 
 let groupCycleLock = 0;
 let xmasFxBusy = false;
-/* v8.12 — tree variants use the engine's in-place vertex morph (aMorphTarget +
+/* v8.12 鈥?tree variants use the engine's in-place vertex morph (aMorphTarget +
    uMorph): old needles twist into the new silhouette. No overlay, no rebuild. */
 async function switchChristmasTreeFx(index, direction, source) {
   if (!app.engine || app.mode !== 'christmas' || app.switching || app.introPlaying || xmasFxBusy) return false;
@@ -3264,7 +3264,7 @@ async function switchChristmasThemeFx() {
   xmasFxBusy = false;
   return ok;
 }
-/* v8.12 — every manual source restarts the 30s patrol clock (and the XMAS
+/* v8.12 鈥?every manual source restarts the 30s patrol clock (and the XMAS
    engine's own 30s clock). Auto itself also restarts it when it advances. */
 function restartAutoTourClock() {
   if (app.autoTourTimer) {
@@ -3279,7 +3279,7 @@ function restartAutoTourClock() {
   }, AUTO_TOUR_MS);
 }
 
-/* v8.12 — the sky shares the engine's rAF and stops when the page is hidden.
+/* v8.12 鈥?the sky shares the engine's rAF and stops when the page is hidden.
    It is created lazily only when the Christmas engine actually renders. */
 function resetChristmasSkyLayer() {
   if (app.christmasSky) {
@@ -3308,7 +3308,7 @@ function renderChristmasSkyFrame(dt) {
   if (app.christmasSky) app.christmasSky.render(dt);
 }
 
-/* v8.13 — the DOM echo of the same `christmasTimeline()` clock that drives the
+/* v8.13 鈥?the DOM echo of the same `christmasTimeline()` clock that drives the
    particle growth, gifts, ornaments, sky and WebGL aurora. No CSS keyframe
    timeline runs the opening; this function only writes the eased values. */
 function renderChristmasStoryFrame() {
@@ -3325,14 +3325,14 @@ function renderChristmasStoryFrame() {
   story.style.setProperty('--xmas-title', title.toFixed(3));
   document.documentElement.style.setProperty('--xmas-theme', theme.toFixed(3));
   story.classList.toggle('is-ready', !!tl.ready);
-  let phase = '06 · 圣诞树已点亮 · 可交互';
+  let phase = '06 路 鍦ｈ癁鏍戝凡鐐逛寒 路 鍙氦浜?;
   if (!tl.ready) {
-    if (tl.age < 0.45) phase = '01 · 极光苏醒';
-    else if (tl.age < 2.75) phase = '02 · 雪橇横越冬夜';
-    else if (tl.age < 3.82) phase = '03 · 星种坠落';
-    else if (tl.age < 6.45) phase = '04 · 粒子螺旋生长';
-    else if (tl.age < (tl.duration || 10.8) - 0.75) phase = '05 · 点亮树与星光';
-    else phase = '06 · 把愿望挂上树梢';
+    if (tl.age < 0.45) phase = '01 路 鏋佸厜鑻忛啋';
+    else if (tl.age < 2.75) phase = '02 路 闆﹪妯秺鍐';
+    else if (tl.age < 3.82) phase = '03 路 鏄熺鍧犺惤';
+    else if (tl.age < 6.45) phase = '04 路 绮掑瓙铻烘棆鐢熼暱';
+    else if (tl.age < (tl.duration || 10.8) - 0.75) phase = '05 路 鐐逛寒鏍戜笌鏄熷厜';
+    else phase = '06 路 鎶婃効鏈涙寕涓婃爲姊?;
   }
   const phaseNode = $('christmas-phase');
   if (phaseNode && phaseNode.textContent !== phase) phaseNode.textContent = phase;
@@ -3369,7 +3369,7 @@ function toggleAutoTour() {
   app.autoTour = !app.autoTour;
   if (app.autoTour) restartAutoTourClock();
   const note = $('tier-note');
-  if (note) note.textContent = 'AUTO TOUR · ' + (app.autoTour ? 'ON' : 'OFF');
+  if (note) note.textContent = 'AUTO TOUR 路 ' + (app.autoTour ? 'ON' : 'OFF');
   return app.autoTour;
 }
 
@@ -3397,7 +3397,7 @@ async function switchMode(value, updateUrl) {
      them without disposing the renderer, rebuilding buffers or restarting video. */
   if (app.mode === 'atmosphere' && target.mode === 'atmosphere') {
     if (app.form === target.form) return true;
-    /* v8.11 — HELIX / LIQUID / V4.9 etc. spin out as particle dust, swap the
+    /* v8.11 鈥?HELIX / LIQUID / V4.9 etc. spin out as particle dust, swap the
        shader form at the hidden mid-point, then gather back from the nebula. */
     app.switching = true;
     setTransitionPhase('out');
@@ -3462,7 +3462,7 @@ async function switchMode(value, updateUrl) {
   }
   app.introPlaying = false;
   setIntroUi(false, false);
-  /* v8.11 — leaving a mode stops the preview and the camera stream. The same
+  /* v8.11 鈥?leaving a mode stops the preview and the camera stream. The same
      session is re-enabled at most once after the new model has gathered in. */
   const gestureWasActive = !!(app.gesture && app.gesture.active);
   if (gestureWasActive && app.gesture) {
@@ -3548,7 +3548,7 @@ async function switchMode(value, updateUrl) {
       setModeButtons();
       if (updateUrl) updateModelUrl(target);
       const detail = err && err.message ? err.message : 'unknown';
-      setText('tier-note', 'XMAS 渲染失败 · ' + detail + ' · 已保持 XMAS 模式');
+      setText('tier-note', 'XMAS 娓叉煋澶辫触 路 ' + detail + ' 路 宸蹭繚鎸?XMAS 妯″紡');
       if (window.console && console.error) {
         console.error('[particle-lab] Christmas switch failed; keeping XMAS active:', err && err.stack ? err.stack : err);
       }
@@ -3569,7 +3569,7 @@ async function switchMode(value, updateUrl) {
       try { if (typeof old.setTransitionMix === 'function') old.setTransitionMix(0); } catch (mixError) { /* best effort */ }
       const detail = err && err.message ? err.message : 'unknown';
       const oldName = modelFor(oldModel)?.label || oldMode.toUpperCase();
-      setText('tier-note', '切换失败，已恢复 ' + oldName + ' · ' + detail);
+      setText('tier-note', '鍒囨崲澶辫触锛屽凡鎭㈠ ' + oldName + ' 路 ' + detail);
       if (window.console && console.error) console.error('[particle-lab] model switch failed:', err);
     }
   } finally {
@@ -3606,7 +3606,7 @@ async function startEngine(count, canvas, overrides) {
   const engine = new ParticleEngine(canvas, engineOptions(overrides));
   app.engine = engine;
   try {
-    /* v8.11 — a replacement model is initialised in its dispersed state so its
+    /* v8.11 鈥?a replacement model is initialised in its dispersed state so its
        very first visible frame begins the gather-in, never a hard cut. */
     if (overrides && overrides.startMix != null && typeof engine.setTransitionMix === 'function') {
       engine.setTransitionMix(overrides.startMix);
@@ -3637,7 +3637,7 @@ async function startEngine(count, canvas, overrides) {
     /* A failed replacement must not leave a half-built engine or its detached
        canvas behind; the caller restores the previous engine/canvas. */
     if (typeof console !== 'undefined' && console.error) console.error('[particle-lab] engine init failed:', err);
-    setText('tier-note', '初始化失败 · ' + (err && err.message ? err.message : 'unknown'));
+    setText('tier-note', '鍒濆鍖栧け璐?路 ' + (err && err.message ? err.message : 'unknown'));
     try { engine.dispose(); } catch (disposeError) { /* best effort */ }
     if (app.engine === engine) app.engine = null;
     throw err;
@@ -3689,7 +3689,7 @@ function bindControls() {
         tierButtons[j].setAttribute('aria-pressed', tierButtons[j] === tierButtons[i] ? 'true' : 'false');
       }
       setText('particles', countText(n) + ' / ' + countText(n));
-      setText('tier-note', 'TIER · ' + tierText(n));
+      setText('tier-note', 'TIER 路 ' + tierText(n));
     });
   }
 
@@ -3871,8 +3871,8 @@ function bindControls() {
     const setNavOpen = (open) => {
       head.classList.toggle('nav-open', open);
       navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      navToggle.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
-      navToggle.textContent = open ? '×' : '☰';
+      navToggle.setAttribute('aria-label', open ? '鍏抽棴瀵艰埅鑿滃崟' : '鎵撳紑瀵艰埅鑿滃崟');
+      navToggle.textContent = open ? '脳' : '鈽?;
     };
     navToggle.addEventListener('click', () => setNavOpen(!head.classList.contains('nav-open')), { signal: app.lifecycle.signal });
     if (topnav) {
@@ -3895,7 +3895,7 @@ function bindControls() {
       const open = spatialBody.hidden;
       spatialBody.hidden = !open;
       spatialToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      spatialToggle.textContent = open ? '收起' : '展开工具';
+      spatialToggle.textContent = open ? '鏀惰捣' : '灞曞紑宸ュ叿';
       scheduleDockMetrics();
     }, { signal: app.lifecycle.signal });
   }
@@ -3938,7 +3938,7 @@ function bindControls() {
         }
       } catch (err) {
         renderGestureUi(gestureIdleInfo());
-        setText('gesture-status', '手势模块加载失败 · 可重试或使用按钮 / 语音');
+        setText('gesture-status', '鎵嬪娍妯″潡鍔犺浇澶辫触 路 鍙噸璇曟垨浣跨敤鎸夐挳 / 璇煶');
         if (window.console && console.error) console.error('[particle-lab] gesture', err);
       } finally {
         app.gestureBusy = false;
@@ -3966,8 +3966,8 @@ function bindControls() {
         renderDecomposeUi();
       }
       setCommandStatus(app.gestureExplode
-        ? 'EXPLODE 解构模式已开启 · 仅双手拉开分解 / 合拢重组；关闭后恢复原有手势'
-        : 'EXPLODE 解构模式已关闭 · 已恢复原有手势，分解状态保持不变');
+        ? 'EXPLODE 瑙ｆ瀯妯″紡宸插紑鍚?路 浠呭弻鎵嬫媺寮€鍒嗚В / 鍚堟嫝閲嶇粍锛涘叧闂悗鎭㈠鍘熸湁鎵嬪娍'
+        : 'EXPLODE 瑙ｆ瀯妯″紡宸插叧闂?路 宸叉仮澶嶅師鏈夋墜鍔匡紝鍒嗚В鐘舵€佷繚鎸佷笉鍙?);
     });
   }
   if (voiceBtn) voiceBtn.addEventListener('click', () => { onVoiceButton(); });
@@ -4000,8 +4000,7 @@ function bindControls() {
     });
   }
   document.addEventListener('hj:skinchange', syncSkinMode, { signal: app.lifecycle.signal });
-  /* page-shell 在首页上方打开站内 iframe 时，宿主文档仍是 visible；
-     让唯一的粒子场随壳内页面暂停/恢复，避免后台持续渲染。 */
+  /* page-shell 鍦ㄩ椤典笂鏂规墦寮€绔欏唴 iframe 鏃讹紝瀹夸富鏂囨。浠嶆槸 visible锛?     璁╁敮涓€鐨勭矑瀛愬満闅忓３鍐呴〉闈㈡殏鍋?鎭㈠锛岄伩鍏嶅悗鍙版寔缁覆鏌撱€?*/
   function pauseEmbeddedMedia() {
     if (app.engine && typeof app.engine.pause === 'function') app.engine.pause();
     /* A covered tab must not keep the camera, microphone, worker or model
@@ -4030,7 +4029,7 @@ function bindControls() {
       }
     }
   }, { signal: app.lifecycle.signal });
-  /* V1.2 — decomposition controls + command bar. All listeners live on the
+  /* V1.2 鈥?decomposition controls + command bar. All listeners live on the
      page lifecycle signal and vanish when the particle lab unmounts. */
   const partControls = $('part-controls');
   if (partControls) {
@@ -4242,7 +4241,7 @@ function bindControls() {
       if (!e.repeat && e.code === 'KeyI') {
         e.preventDefault();
         app.engine.replayChristmasIntro?.();
-        setText('tier-note', 'CHRISTMAS · 点亮开场');
+        setText('tier-note', 'CHRISTMAS 路 鐐逛寒寮€鍦?);
         renderChristmasHud();
         return;
       }
@@ -4314,7 +4313,7 @@ async function boot() {
     const activeModel = modelFor(app.model);
     if (activeModel) updateModelUrl(activeModel);
   }
-  paintWeather(initial, 'SYNC · Open-Meteo');
+  paintWeather(initial, 'SYNC 路 Open-Meteo');
   setActiveWeather('live');
   setText('forecast-place', cityLabel(app.city));
   document.addEventListener('hj:citychange', onCityChange, { signal: app.lifecycle.signal });
@@ -4335,14 +4334,14 @@ async function boot() {
     if (app.forecast.length) renderForecast(app.forecast);
   }, { signal: app.lifecycle.signal });
 
-  /* V8.3.8 — install every control listener before the WebGL engine starts.
+  /* V8.3.8 鈥?install every control listener before the WebGL engine starts.
      A slow CDN, a pending init or a context failure can no longer leave the
      header, theme, language, city, gesture and voice entries without handlers. */
   bindControls();
   renderUrbanHud();
 
   if (!window.WebGL2RenderingContext) {
-    showFallback('此浏览器没有 WebGL2。粒子雕塑需要硬件 WebGL2 画布。');
+    showFallback('姝ゆ祻瑙堝櫒娌℃湁 WebGL2銆傜矑瀛愰洉濉戦渶瑕佺‖浠?WebGL2 鐢诲竷銆?);
     return;
   }
 
@@ -4372,8 +4371,8 @@ async function boot() {
       app.engine = null;
     }
     const message = err && err.message === 'WEBGL2_UNAVAILABLE'
-      ? '无法创建 WebGL2 画布。请检查浏览器硬件加速设置。'
-      : '粒子引擎未能启动（' + (err && err.message ? err.message : 'unknown') + '）。';
+      ? '鏃犳硶鍒涘缓 WebGL2 鐢诲竷銆傝妫€鏌ユ祻瑙堝櫒纭欢鍔犻€熻缃€?
+      : '绮掑瓙寮曟搸鏈兘鍚姩锛? + (err && err.message ? err.message : 'unknown') + '锛夈€?;
     showFallback(message);
     if (window.console && console.error) console.error('[particle-lab]', err);
   }
