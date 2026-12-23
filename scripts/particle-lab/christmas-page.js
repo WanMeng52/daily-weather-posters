@@ -1,13 +1,13 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=9001).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=9002).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=9001';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9001';
-import { createChristmasSky } from './christmas-sky.js?v=9001';
+import { ParticleEngine } from './engine.js?v=9002';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9002';
+import { createChristmasSky } from './christmas-sky.js?v=9002';
 
-const VERSION = '9001';
+const VERSION = '9002';
 const editionYear = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Shanghai' }).format(new Date());
 const BGM_SRC = new URL('../../assets/audio/christmas-bgm.mp3', import.meta.url).href;
 const BGM_LEVEL = 0.22;
@@ -26,7 +26,7 @@ const TEXT = {
     themesLabel: '极光配色', themeBorealis: '极光青', themeEmber: '鎏金星河', themeRose: '冰玫极夜',
     autoOn: '30 秒自动巡游 · 开启', autoOff: '30 秒自动巡游 · 已暂停', autoReduced: '减少动态 · 自动巡游已停用',
     atlasHint: 'Q / E、方向键、滚轮或拖拽切换树形；30 秒自动巡游，手动切换后重新计时。',
-    interactHint: '拖拽环绕 · 点击金盒 · 轻触金饰',
+    interactHint: '拖拽环绕 · 点击金盒 · 轻触金饰 · 轻叩木屋',
     replay: '点亮圣诞树', replayAlt: '/ 重播', skipIntro: '跳过开场', introSkipped: '已跳过开场，进入雪夜。', burst: '星雪爆发', wishes: '留言板', gesture: '手势',
     blessingTitle: '礼物已打开', blessingSign: '圣诞限定 · ' + editionYear,
     wishTitle: '把愿望留在雪夜里', wishHint: '写下愿望，它会被挂上圣诞树，并只保存在这台设备。', nickLabel: '昵称（可选）',
@@ -37,7 +37,10 @@ const TEXT = {
     gestureRequest: '正在请求摄像头…', gestureLoading: '正在加载手势识别…', gestureActive: '手势已开启',
     gestureWaiting: '手势已开启 · 请把手放入画面', gestureUnsupported: '此环境不支持摄像头手势', gestureDenied: '摄像头未授权，手势不可用',
     gestureError: '手势不可用 · 可再次点击重试', gestureStopped: '手势已关闭', gestureNoHand: '未检测到手',
-    poseOpen: '张开手掌', poseFist: '握拳 · 星雪爆发', poseV: 'V 手势 · 切换树形', poseTwo: '双手缩放 / 切换', poseRotate: '移动 · 旋转', poseGone: '等待识别',
+    poseOpen: '张开手掌', poseFist: '握拳 · 星雪归拢', poseV: 'V 手势 · 切换树形', poseTwo: '双手缩放 / 切换', poseRotate: '移动 · 旋转', poseGone: '等待识别',
+    cabin: '林间木屋', cabinClose: '关上门，回到雪夜', cabinEyebrow: 'THE FOREST KEEP', cabinTitle: '推门，坐近炉火',
+    cabinLede: '雪落在屋顶，窗内留着一盏为你亮起的灯。', cabinWishHint: '小屋替你保管今夜的愿望。', cabinWish: '把愿望留在壁炉边',
+    cabinFire: '炉火正暖', cabinTree: '一棵小小的树', cabinOpen: '轻叩木屋，门后藏着炉火。',
     idleFist: '等待识别 · 0 手',
     wishNeedNick: '请先写下昵称。', wishNeedText: '请写下一句愿望。', wishTooLong: '昵称最多 12 字，愿望最多 80 字。', wishAdded: '愿望已点亮，正飞向树梢。',
     wishEmpty: '还没有愿望。点亮第一颗，让它成为今夜的星。', wishAnonymous: '匿名旅人', wishMine: '我的愿望',
@@ -69,7 +72,7 @@ const TEXT = {
     themesLabel: 'Aurora palette', themeBorealis: 'Borealis', themeEmber: 'Golden Embers', themeRose: 'Rose Polar',
     autoOn: '30s auto tour · on', autoOff: '30s auto tour · paused', autoReduced: 'Reduced motion · auto tour off',
     atlasHint: 'Press Q / E, arrow keys, scroll or use gestures to switch trees. Auto tour advances every 30s and restarts on a manual switch.',
-    interactHint: 'Drag to orbit · Click a gift · Tap a gold charm',
+    interactHint: 'Drag to orbit · Click a gift · Tap a charm · Knock on the cabin',
     replay: 'Light the tree', replayAlt: '/ Replay', skipIntro: 'Skip intro', introSkipped: 'Opening skipped — welcome to the winter night.', burst: 'Starlight burst', wishes: 'Wishes', gesture: 'Gesture',
     blessingTitle: 'A gift is open', blessingSign: 'Christmas Limited · ' + editionYear,
     wishTitle: 'Leave a wish in the snow', wishHint: 'Write a wish and it will join the tree. It is saved only on this device.', nickLabel: 'Name (optional)',
@@ -80,7 +83,10 @@ const TEXT = {
     gestureRequest: 'Requesting camera…', gestureLoading: 'Loading hand tracking…', gestureActive: 'Gesture is on',
     gestureWaiting: 'Gesture is on · place your hand in view', gestureUnsupported: 'Camera gestures are not supported here', gestureDenied: 'Camera permission denied · gesture unavailable',
     gestureError: 'Gesture unavailable · tap again to retry', gestureStopped: 'Gesture off', gestureNoHand: 'No hand detected',
-    poseOpen: 'Open palm', poseFist: 'Fist · starlight burst', poseV: 'V sign · switch tree', poseTwo: 'Two hands · zoom / switch', poseRotate: 'Move · rotate', poseGone: 'Waiting',
+    poseOpen: 'Open palm', poseFist: 'Fist · gather the starlight', poseV: 'V sign · switch tree', poseTwo: 'Two hands · zoom / switch', poseRotate: 'Move · rotate', poseGone: 'Waiting',
+    cabin: 'The forest keep', cabinClose: 'Close the door and return to the snow', cabinEyebrow: 'THE FOREST KEEP', cabinTitle: 'Step in, draw near the fire',
+    cabinLede: 'Snow on the roof, a lamp left burning for you behind the glass.', cabinWishHint: 'The cabin keeps tonight’s wish for you.', cabinWish: 'Leave a wish by the hearth',
+    cabinFire: 'The hearth is warm', cabinTree: 'A little tree within', cabinOpen: 'Knock on the cabin — a fire waits inside.',
     idleFist: 'Waiting · 0 hands',
     wishNeedNick: 'Please add a name first.', wishNeedText: 'Please write a wish.', wishTooLong: 'Name up to 12 characters; wish up to 80.', wishAdded: 'Your wish is lit — it is rising to the treetop.',
     wishEmpty: 'No wishes yet. Light the first star in the snow.', wishAnonymous: 'Anonymous traveller', wishMine: 'My wish',
@@ -247,6 +253,7 @@ let posterStyle = 'portrait';
 let posterBusy = false;
 let posterUrl = '';
 let posterBlob = null;
+let cabinOpen = false;
 
 /* Wishes are ONLY ever rendered with textContent — never innerHTML. */
 let wishes = [];
@@ -275,7 +282,8 @@ function cacheElements() {
     'wish-detail-close', 'wish-detail-title', 'wish-detail-nick', 'wish-detail-text', 'wish-detail-delete',
     'wish-detail-delete-label', 'poster-backdrop', 'poster-dialog', 'poster-close', 'poster-preview', 'poster-form',
     'poster-name', 'poster-message', 'poster-make', 'poster-status', 'poster-save', 'poster-share', 'poster-copy',
-    'xmas-status', 'xmas-sr-status', 'xmas-skip-intro', 'xmas-gift-hint'
+    'xmas-status', 'xmas-sr-status', 'xmas-skip-intro', 'xmas-gift-hint',
+    'cabin-backdrop', 'cabin-dialog', 'cabin-close', 'cabin-wish'
   ];
   const out = {};
   for (const id of ids) out[id] = $(id);
@@ -426,7 +434,7 @@ function tick() {
     if (els['burst-btn']) els['burst-btn'].disabled = !tl.ready;
     if (els['poster-btn']) els['poster-btn'].disabled = !tl.ready;
     if (els.app) {
-      const busy = wishDrawerOpen || gesturePanelOpen || blessingVisible || posterOpen || wishDetailIndex >= 0 || document.hidden;
+      const busy = wishDrawerOpen || gesturePanelOpen || blessingVisible || posterOpen || cabinOpen || wishDetailIndex >= 0 || document.hidden;
       const idle = !!tl.ready && !busy && performance.now() - lastActivityAt > 9000;
       if (idle !== idleHidden) {
         idleHidden = idle;
@@ -725,6 +733,36 @@ function showBlessing(info) {
 function hideBlessing() {
   if (els['xmas-blessing']) els['xmas-blessing'].hidden = true;
   blessingVisible = false;
+}
+function openCabin() {
+  if (cabinOpen) return;
+  if (!introReady()) { announce(t('introPlaying')); return; }
+  if (wishDrawerOpen) closeWishDrawer(false);
+  if (wishDetailIndex >= 0) closeWishDetail(false);
+  if (posterOpen) closePoster();
+  hideBlessing();
+  cabinOpen = true;
+  if (els['cabin-backdrop']) els['cabin-backdrop'].hidden = false;
+  if (els['cabin-dialog']) {
+    els['cabin-dialog'].hidden = false;
+    els['cabin-dialog'].setAttribute('aria-hidden', 'false');
+  }
+  if (els.app) els.app.dataset.cabin = 'open';
+  announce(t('cabinOpen'));
+  if (els['cabin-close']) { try { els['cabin-close'].focus({ preventScroll: true }); } catch (err) { /* ignore */ } }
+}
+function closeCabin(refocus) {
+  if (!cabinOpen) return;
+  cabinOpen = false;
+  if (els['cabin-dialog']) {
+    els['cabin-dialog'].hidden = true;
+    els['cabin-dialog'].setAttribute('aria-hidden', 'true');
+  }
+  if (els['cabin-backdrop']) els['cabin-backdrop'].hidden = true;
+  if (els.app) els.app.dataset.cabin = 'closed';
+  if (refocus && els['christmas-stage'] && typeof els['christmas-stage'].focus === 'function') {
+    try { els['christmas-stage'].focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+  }
 }
 function setGiftHover(info) {
   const hint = els && els['xmas-gift-hint'];
@@ -1308,6 +1346,7 @@ function openPoster() {
   if (wishDrawerOpen) closeWishDrawer(false);
   closeWishDetail(false);
   hideBlessing();
+  if (cabinOpen) closeCabin(false);
   if (posterOpen) return;
   posterOpen = true;
   posterGeneration++;
@@ -1481,17 +1520,17 @@ function handleHands(hands, result) {
   const count = Array.isArray(hands) ? hands.length : 0;
   setGestureReadout(poseLabel(result.pose, result.mode, count), false);
   const isFist = result.pose === 'fist' || result.mode === 'gather';
-  if (isFist && !gestureFistLatch) {
+  const isOpen = result.pose === 'open' || result.mode === 'scatter';
+  if (isFist) {
+    gestureFistLatch = false;
+  } else if (isOpen && !gestureFistLatch) {
     gestureFistLatch = true;
-    if (introReady()) {
-      engine.christmasBurst();
-      announce(t('burstDone'));
-    }
-  } else if (!isFist) {
+    if (introReady()) announce(t('poseOpen') + ' · ' + (lang === 'en' ? 'starlight scatters' : '星雪散开'));
+  } else if (!isOpen) {
     gestureFistLatch = false;
   }
-  // GestureController already dispatched modelNext/modelPrev or sceneNext/
-  // scenePrev. Only the engine should advance the tree for one recognised swipe.
+  // GestureController already streams scatter / gather commands from the same
+  // pose state machine. Never start a second burst loop here.
 }
 
 function ensureGesture() {
@@ -1694,6 +1733,9 @@ function bindEvents() {
   push(els['wish-detail-close'], 'click', () => closeWishDetail(true));
   push(els['wish-detail-backdrop'], 'click', () => closeWishDetail(true));
   push(els['wish-detail-delete'], 'click', requestDeleteWish);
+  push(els['cabin-close'], 'click', () => closeCabin(true));
+  push(els['cabin-backdrop'], 'click', () => closeCabin(true));
+  push(els['cabin-wish'], 'click', () => { closeCabin(false); openWishDrawer(); });
   push(els['poster-btn'], 'click', () => openPoster());
   push(els['poster-close'], 'click', closePoster);
   push(els['poster-backdrop'], 'click', closePoster);
@@ -1723,6 +1765,7 @@ function bindEvents() {
     if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     if (ev.key === 'Escape') {
       if (posterOpen) { ev.preventDefault(); closePoster(); return; }
+      if (cabinOpen) { ev.preventDefault(); closeCabin(true); return; }
       if (wishDetailIndex >= 0) { ev.preventDefault(); closeWishDetail(true); return; }
       if (wishDrawerOpen) { ev.preventDefault(); closeWishDrawer(true); return; }
       if (blessingVisible) { ev.preventDefault(); closeBlessing(); return; }
@@ -1730,7 +1773,7 @@ function bindEvents() {
     }
     const target = ev.target;
     const tag = target && target.tagName ? String(target.tagName).toLowerCase() : '';
-    if (posterOpen || wishDetailIndex >= 0 || wishDrawerOpen || gesturePanelOpen || tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
+    if (posterOpen || cabinOpen || wishDetailIndex >= 0 || wishDrawerOpen || gesturePanelOpen || tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
     const k = String(ev.key || '').toLowerCase();
     if (k === 'q' || ev.key === 'ArrowLeft') {
       ev.preventDefault();
@@ -1744,7 +1787,7 @@ function bindEvents() {
 
   let wheelAt = 0;
   const wheel = (ev) => {
-    if (posterOpen || wishDetailIndex >= 0 || wishDrawerOpen || !engine) return;
+    if (posterOpen || cabinOpen || wishDetailIndex >= 0 || wishDrawerOpen || !engine) return;
     const target = ev.target;
     if (target && target.closest && target.closest('.xmas-explorer, .xmas-drawer, .xmas-gesture')) return;
     if (Math.abs(ev.deltaY) < 6) return;
@@ -1850,7 +1893,8 @@ async function boot() {
       if (sky) {
         try {
           const tl = engine && engine.christmasTimeline ? engine.christmasTimeline() : null;
-          if (tl && typeof sky.setStory === 'function') sky.setStory(tl.night || 0, tl.theme || 0, !!tl.reduced);
+          // The polar sky is the permanent home of this place, not a reveal effect.
+          if (typeof sky.setStory === 'function') sky.setStory(1, 1, reduced);
           sky.render(dt);
         } catch (err) { /* sky owns its own fail-safe */ }
       }
@@ -1887,6 +1931,7 @@ async function boot() {
       }
     },
     onGift: (info) => showBlessing(info),
+    onCabin: () => openCabin(),
     onGiftHover: (info) => setGiftHover(info),
     onWish: (info) => {
       if (!info || !Number.isInteger(info.index)) return;
@@ -1910,6 +1955,8 @@ async function boot() {
       skipIntro,
       openPoster,
       closePoster,
+      openCabin,
+      closeCabin,
       switchTree: (index) => switchTree(index, 'api')
     };
     await engine.init();
@@ -1972,6 +2019,7 @@ function pageSnapshot() {
     nav: navLinks,
     wishing: { open: wishDrawerOpen, stored: safeReadWishes().length, rendered: els['wish-list'] ? els['wish-list'].querySelectorAll('.xmas-wish').length : 0, detail: wishDetailIndex >= 0 },
     poster: { open: posterOpen, style: posterStyle, busy: posterBusy, hasBlob: !!posterBlob },
+    cabin: { open: cabinOpen },
     lastGift: els.app ? els.app.dataset.lastGift || null : null,
     bloom: engine && engine._bloomCompositeMaterial ? { strength: engine._bloomCompositeMaterial.uniforms.uStrength.value, exposure: engine._bloomCompositeMaterial.uniforms.uExposure.value } : null
   };

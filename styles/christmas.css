@@ -1524,3 +1524,119 @@ html[data-hud="off"] .xmas-app .hud-secondary {
   .xmas-poster__preview.is-loading::after { animation: none !important; }
   .xmas-poster__preview img { transition: none; }
 }
+
+/* ------------------------------------------------ forest keep / warm interior */
+#cabin-backdrop { z-index: 66; background: rgba(1, 7, 11, 0.62); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+.xmas-cabin { position: fixed; z-index: 70; top: var(--site-nav-h, 60px); right: 0; bottom: 0; left: 0; display: grid; place-items: center; padding: 18px; pointer-events: none; }
+.xmas-cabin:not([hidden]) { animation: xmas-fade-in 0.24s ease both; }
+.xmas-cabin__panel {
+  position: relative;
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--site-nav-h, 60px) - 26px);
+  padding: 24px 28px 22px;
+  overflow-y: auto;
+  pointer-events: auto;
+  border: 1px solid rgba(241, 211, 154, 0.30);
+  border-radius: 24px;
+  background: linear-gradient(155deg, rgba(8, 27, 40, 0.985), rgba(3, 12, 20, 0.992));
+  box-shadow: 0 34px 100px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 238, 204, 0.11);
+  color: var(--xmas-ink);
+  animation: xmas-detail-in 0.26s ease both;
+}
+.xmas-cabin__close { position: absolute; top: 13px; right: 13px; z-index: 2; }
+.xmas-cabin__head { padding-right: 38px; }
+.xmas-cabin__head .xmas-eyebrow { margin: 0; font-family: var(--xmas-mono); font-size: 8.5px; letter-spacing: 0.20em; color: rgba(103, 216, 189, 0.76); }
+.xmas-cabin__head h2 { margin: 6px 0 5px; font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif; font-size: clamp(25px, 3.2vw, 36px); font-weight: 400; line-height: 1.2; letter-spacing: 0.03em; color: #fff4df; }
+.xmas-cabin__head p { max-width: 520px; margin: 0; font-size: 12px; line-height: 1.72; color: var(--xmas-faint); }
+
+.xmas-cabin__room {
+  position: relative;
+  height: clamp(208px, 29vw, 286px);
+  margin-top: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(241, 211, 154, 0.20);
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 23% 74%, rgba(255, 150, 70, 0.38), transparent 33%),
+    radial-gradient(ellipse at 74% 70%, rgba(255, 205, 126, 0.14), transparent 27%),
+    linear-gradient(180deg, #101b24 0%, #0b141a 56%, #1c120d 56%, #0b0807 100%);
+  box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.62), inset 0 -30px 50px rgba(0, 0, 0, 0.34);
+}
+.xmas-cabin__room::before { content: ""; position: absolute; inset: 0; opacity: 0.52; background: repeating-linear-gradient(90deg, rgba(224, 184, 132, 0.07) 0 1px, transparent 1px 38px), repeating-linear-gradient(180deg, transparent 0 53px, rgba(0, 0, 0, 0.20) 53px 54px); }
+.xmas-cabin__beam { position: absolute; top: 13%; right: 0; left: 0; height: 7px; background: linear-gradient(180deg, #4c2f1e, #21140c); box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5); }
+.xmas-cabin__garland { position: absolute; top: 15%; left: 6%; display: flex; gap: 7.5%; width: 42%; height: 8px; transform: rotate(-4deg); }
+.xmas-cabin__garland i { width: 7px; height: 7px; border-radius: 50%; background: #ffd58b; box-shadow: 0 0 10px 3px rgba(255, 185, 90, 0.7); animation: xmas-cabin-lights 3.4s ease-in-out infinite; }
+.xmas-cabin__garland i:nth-child(2n) { animation-delay: -1.2s; background: #ffb56d; }
+.xmas-cabin__garland i:nth-child(3n) { animation-delay: -2.1s; }
+
+.xmas-cabin__window { position: absolute; top: 19%; left: 12%; width: 20%; height: 43%; border: 5px solid #402919; border-radius: 2px; background: radial-gradient(circle at 68% 30%, rgba(224, 242, 255, 0.84) 0 1px, transparent 1.8px), radial-gradient(circle at 24% 22%, rgba(224, 242, 255, 0.75) 0 1px, transparent 1.8px), radial-gradient(ellipse at 50% 105%, #7e9fb5 0 40%, transparent 41%), linear-gradient(160deg, #0b1d30, #1a3248 58%, #0a1624); box-shadow: 0 9px 30px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(255, 221, 163, 0.14), 0 0 26px rgba(137, 190, 224, 0.14); }
+.xmas-cabin__window i { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; background: #3b2517; transform: translateX(-50%); }
+.xmas-cabin__window i + i { top: 50%; right: 0; bottom: auto; left: 0; width: auto; height: 3px; transform: translateY(-50%); }
+.xmas-cabin__window b { position: absolute; right: 8px; bottom: 18%; left: 8px; height: 24%; border-radius: 50% 50% 5px 5px; background: radial-gradient(ellipse at 50% 20%, rgba(255, 211, 131, 0.36), transparent 64%); }
+
+.xmas-cabin__fireplace { position: absolute; bottom: 16%; left: 8%; width: 29%; height: 54%; border: 1px solid rgba(202, 172, 138, 0.16); border-radius: 8px 8px 2px 2px; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 29px), linear-gradient(180deg, #2e2520, #18110e); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 0 32px rgba(0, 0, 0, 0.58); }
+.xmas-cabin__mantel { position: absolute; top: -9px; right: -6px; left: -6px; height: 10px; border-radius: 3px; background: linear-gradient(180deg, #60432c, #2a1b13); box-shadow: 0 5px 9px rgba(0, 0, 0, 0.46); }
+.xmas-cabin__fireplace::after { content: ""; position: absolute; right: 18%; bottom: 9%; left: 18%; height: 43%; border-radius: 50% 50% 4px 4px; background: radial-gradient(ellipse at 50% 100%, #120805 0 45%, transparent 46%), radial-gradient(ellipse at 50% 83%, #3d1a10, #160907 70%); box-shadow: 0 0 36px 12px rgba(255, 116, 44, 0.29); }
+.xmas-cabin__flame { position: absolute; z-index: 1; bottom: 19%; left: 50%; width: 30%; height: 43%; border-radius: 52% 48% 45% 45% / 70% 68% 32% 32%; background: radial-gradient(ellipse at 50% 86%, #fff5bb 0 10%, #ffc457 28%, #f06c29 58%, rgba(222, 70, 27, 0) 73%); filter: blur(0.5px); transform-origin: 50% 100%; animation: xmas-cabin-flame 2.7s ease-in-out infinite; }
+.xmas-cabin__logs { position: absolute; z-index: 2; bottom: 16%; left: 50%; width: 43%; height: 8%; border-radius: 8px; background: linear-gradient(90deg, #2a160c, #5a3320 48%, #26130a); transform: translateX(-50%) rotate(-4deg); box-shadow: 0 1px 0 rgba(255, 164, 85, 0.42); }
+.xmas-cabin__stocking { position: absolute; top: 35%; width: 18px; height: 31px; border-radius: 4px 4px 9px 12px; background: linear-gradient(180deg, #873044 0 18%, #6d2435 19%); box-shadow: -2px 1px 0 rgba(253, 220, 158, 0.55); transform: rotate(3deg); }
+.xmas-cabin__stocking::before { content: ""; position: absolute; top: -3px; right: 0; left: 0; height: 6px; border-radius: 3px; background: #f3dfb7; }
+.xmas-cabin__stocking--one { left: 11%; }
+.xmas-cabin__stocking--two { left: 23%; background: linear-gradient(180deg, #254e42 0 18%, #1f3d34 19%); transform: rotate(-3deg); }
+
+.xmas-cabin__minitree { position: absolute; right: 15%; bottom: 17%; width: 17%; height: 55%; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45)); }
+.xmas-cabin__minitree i { position: absolute; left: 50%; display: block; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: radial-gradient(circle at 32% 75%, #ffd382 0 2px, transparent 2.8px), radial-gradient(circle at 70% 56%, #dbecef 0 1.7px, transparent 2.5px), radial-gradient(circle at 46% 32%, #ffcf7c 0 1.8px, transparent 2.5px), linear-gradient(145deg, #1a4639, #0a251e); transform: translateX(-50%); }
+.xmas-cabin__minitree i:nth-child(1) { top: 0; width: 70%; height: 45%; }
+.xmas-cabin__minitree i:nth-child(2) { top: 23%; width: 90%; height: 47%; }
+.xmas-cabin__minitree i:nth-child(3) { top: 47%; width: 110%; height: 47%; }
+.xmas-cabin__minitree b { position: absolute; bottom: 0; left: 50%; width: 9%; height: 17%; border-radius: 2px; background: linear-gradient(90deg, #321e12, #67422a, #2a190f); transform: translateX(-50%); }
+.xmas-cabin__minitree::before { content: "✦"; position: absolute; z-index: 1; top: -13px; left: 50%; color: #ffe3a5; font-size: 14px; text-shadow: 0 0 12px #ffbc63; transform: translateX(-50%); }
+.xmas-cabin__minigift { position: absolute; bottom: 15%; width: 31px; height: 24px; border-radius: 3px; background: linear-gradient(90deg, transparent 41%, #f2d797 42% 56%, transparent 57%), linear-gradient(145deg, #8c2638, #561522); box-shadow: 0 5px 9px rgba(0, 0, 0, 0.42); }
+.xmas-cabin__minigift::before { content: ""; position: absolute; top: -3px; right: 0; left: 0; height: 6px; border-radius: 2px; background: linear-gradient(90deg, transparent 41%, #f6e1af 42% 56%, transparent 57%), linear-gradient(145deg, #a53144, #6d1a2b); }
+.xmas-cabin__minigift--one { right: 28%; }
+.xmas-cabin__minigift--two { right: 8%; width: 24px; height: 19px; background: linear-gradient(90deg, transparent 41%, #e6c07c 42% 57%, transparent 58%), linear-gradient(145deg, #2d5c4c, #163b31); }
+.xmas-cabin__rug { position: absolute; bottom: 6%; left: 50%; width: 47%; height: 16%; border-radius: 50%; background: radial-gradient(ellipse, rgba(114, 45, 47, 0.66) 0 44%, rgba(240, 204, 143, 0.20) 45% 48%, rgba(62, 27, 30, 0.62) 49% 70%, transparent 71%); transform: translateX(-50%); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+.xmas-cabin__table { position: absolute; right: 36%; bottom: 20%; width: 36px; height: 8px; border-radius: 50%; background: #795333; box-shadow: 0 4px 0 #2b1a10, 0 8px 10px rgba(0, 0, 0, 0.36); }
+.xmas-cabin__table span { position: absolute; right: 7px; bottom: 4px; width: 12px; height: 14px; border: 1px solid rgba(241, 211, 154, 0.55); border-radius: 2px 2px 5px 5px; background: linear-gradient(180deg, #9b3e3c, #5c2324); }
+.xmas-cabin__table::after { content: ""; position: absolute; right: 8px; bottom: 15px; width: 9px; height: 15px; border-radius: 50% 50% 0 0; background: linear-gradient(180deg, rgba(255, 201, 113, 0.72), rgba(255, 151, 71, 0.09)); filter: blur(2px); }
+
+.xmas-cabin__captions { display: flex; align-items: center; gap: 9px; margin: 11px 2px 0; color: rgba(241, 211, 154, 0.66); font-family: var(--xmas-mono); font-size: 8.5px; letter-spacing: 0.13em; }
+.xmas-cabin__captions i { width: 24px; height: 1px; background: rgba(241, 211, 154, 0.25); }
+.xmas-cabin__hint { margin: 12px 2px 14px; font-size: 12px; line-height: 1.65; color: var(--xmas-faint); }
+.xmas-cabin__panel .xmas-submit { width: 100%; min-height: 42px; }
+
+@keyframes xmas-cabin-flame {
+  0%, 100% { transform: translateX(-50%) scale(1, 1) rotate(-1deg); opacity: 0.94; }
+  32% { transform: translateX(-50%) scale(0.90, 1.09) skewX(5deg) rotate(2deg); opacity: 1; }
+  64% { transform: translateX(-52%) scale(1.05, 0.94) skewX(-4deg) rotate(-2deg); opacity: 0.90; }
+}
+@keyframes xmas-cabin-lights {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+@media (max-width: 760px) {
+  .xmas-cabin { padding: 8px; }
+  .xmas-cabin__panel { width: calc(100vw - 16px); max-height: calc(100dvh - var(--site-nav-h, 56px) - 14px); padding: 19px 16px 16px; border-radius: 19px; }
+  .xmas-cabin__head h2 { font-size: 25px; }
+  .xmas-cabin__head p { font-size: 11.5px; }
+  .xmas-cabin__room { height: 204px; margin-top: 13px; border-radius: 13px; }
+  .xmas-cabin__window { top: 19%; left: 8%; width: 24%; height: 42%; }
+  .xmas-cabin__fireplace { left: 7%; width: 34%; }
+  .xmas-cabin__minitree { right: 11%; width: 22%; }
+  .xmas-cabin__stocking { display: none; }
+  .xmas-cabin__hint { margin: 10px 2px 12px; font-size: 11.5px; }
+  .xmas-cabin__captions { font-size: 8px; }
+}
+@media (max-height: 720px) and (min-width: 761px) {
+  .xmas-cabin { padding: 8px; }
+  .xmas-cabin__panel { padding: 16px 22px 14px; }
+  .xmas-cabin__room { height: 190px; margin-top: 10px; }
+  .xmas-cabin__head h2 { font-size: 26px; }
+  .xmas-cabin__hint { margin: 8px 2px 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-cabin:not([hidden]),
+  .xmas-cabin__panel,
+  .xmas-cabin__flame,
+  .xmas-cabin__garland i { animation: none !important; }
+}

@@ -312,6 +312,7 @@ export function createChristmasSky(canvas) {
 
   function render(dt) {
     if (disposed || failed || !gl) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
     if (lost || gl.isContextLost()) {
       fail('context-lost');
       return;

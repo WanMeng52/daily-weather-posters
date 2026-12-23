@@ -47,14 +47,14 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, FLIGHT, sampleSleigh
-} from './christmas.js?v=9001';
-import { createAuroraNoel } from './christmas-aurora.js?v=9001';
-import { createChristmasWorld } from './christmas-world.js?v=9001';
+} from './christmas.js?v=9002';
+import { createAuroraNoel } from './christmas-aurora.js?v=9002';
+import { createChristmasWorld } from './christmas-world.js?v=9002';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=9001';
+} from './christmas-shaders.js?v=9002';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -2232,7 +2232,6 @@ async _initialize() {
   }
 
   _disposeChristmasProps() {
-    this._disposeChristmasWorld();
     if (this._auroraNoel) {
       try { this._auroraNoel.dispose(); } catch (err) { /* the classic cleanup still runs below */ }
       this._auroraNoel = null;
@@ -2454,7 +2453,7 @@ async _initialize() {
       }
     }
     if (this._auroraNoel) {
-      this._auroraNoel.update(dt, tl);
+      this._auroraNoel.update(dt, tl, this.christmas.scatter);
       return;
     }
     if (this.gifts) {
@@ -2574,7 +2573,15 @@ async _initialize() {
     if (!this.gifts && !this.ornaments && !this._auroraNoel) return null;
     const ndc = this._ndcFromEvent({ clientX, clientY });
     this._raycaster.setFromCamera(ndc, this.camera);
-    if (this._auroraNoel) return this._auroraNoel.pick(this._raycaster);
+    const auroraHit = this._auroraNoel ? this._auroraNoel.pick(this._raycaster) : null;
+    const cabinHit = this._christmasWorld && this._christmasWorld.pickCabin
+      ? this._christmasWorld.pickCabin(this._raycaster)
+      : null;
+    if (auroraHit || cabinHit) {
+      if (!auroraHit) return cabinHit;
+      if (!cabinHit) return auroraHit;
+      return cabinHit.distance < auroraHit.distance ? cabinHit : auroraHit;
+    }
     const targets = [];
     if (this.gifts) targets.push(this.gifts.bases, this.gifts.lids);
     if (this.ornaments) targets.push(this.ornaments.bells, this.ornaments.lights, this.ornaments.stars);
@@ -4816,6 +4823,7 @@ async _initialize() {
     this._disposeChristmasAurora();
     this._disposeChristmasGround();
     this._disposeChristmasProps();
+    this._disposeChristmasWorld();
     this._disposeChristmasAudio();
     this._disposeChristmasSpriteAtlas();
     if (this.weatherLayer) {
@@ -5081,6 +5089,12 @@ async _initialize() {
         this._playChristmasHint('wish');
         if (typeof this.options.onWish === 'function') {
           try { this.options.onWish({ index: prop.wishIndex }); } catch (err) { /* optional callback */ }
+        }
+      }
+      else if (prop && prop.type === 'cabin') {
+        this._playChristmasHint('gift');
+        if (typeof this.options.onCabin === 'function') {
+          try { this.options.onCabin({}); } catch (err) { /* optional callback */ }
         }
       }
       else clickBurst = this._burstChristmasAt(e.clientX, e.clientY);

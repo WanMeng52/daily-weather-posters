@@ -17,7 +17,7 @@ import {
   christmasHangingAnchors,
   christmasTreeProfile,
   normalizeChristmasMode
-} from './christmas.js?v=9001';
+} from './christmas.js?v=9002';
 
 const TAU = Math.PI * 2;
 const NOEL_BASE_Y = 0.55;
@@ -722,6 +722,52 @@ export function createAuroraNoel(options = {}) {
     giftLight.position.set(0, 0.9, 0.6);
     group.add(giftLight);
 
+    /* ------------------------------------------- solid trunk + branch skeleton */
+    // One shared bark material and one shared unit-branch geometry keep this
+    // structural layer almost free. The particle needles wrap around it.
+    {
+      const barkMat = new THREE.MeshStandardMaterial({
+        color: 0x4a3021, roughness: 0.94, metalness: 0.02, flatShading: true
+      });
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.255, 2.18, 9, 5), barkMat);
+      trunk.name = 'noel-solid-trunk';
+      trunk.position.y = 1.39;
+      group.add(trunk);
+      const branchGeo = new THREE.CylinderGeometry(0.58, 1.0, 1.0, 6, 1);
+      const branchMat = barkMat;
+      const up = new THREE.Vector3(0, 1, 0);
+      const specs = [
+        [1.24, 0.76, 0.058, 0.25, 0.22], [1.55, 0.80, 0.055, 1.68, 0.20],
+        [1.83, 0.72, 0.052, 3.05, 0.17], [2.08, 0.63, 0.048, 4.42, 0.15],
+        [2.31, 0.53, 0.044, 5.48, 0.14], [2.53, 0.43, 0.039, 0.93, 0.13],
+        [2.74, 0.33, 0.035, 2.42, 0.12], [2.96, 0.24, 0.030, 4.12, 0.11],
+        [3.15, 0.17, 0.025, 5.78, 0.12]
+      ];
+      const dir = new THREE.Vector3();
+      for (let i = 0; i < specs.length; i++) {
+        const [y, len, thick, az, droop] = specs[i];
+        const tilt = 0.28 + (i % 3) * 0.16;
+        dir.set(Math.cos(az) * Math.cos(tilt), -droop - Math.sin(tilt) * 0.30, Math.sin(az) * Math.cos(tilt)).normalize();
+        const b = new THREE.Mesh(branchGeo, branchMat);
+        b.name = 'noel-branch';
+        b.position.set(dir.x * len * 0.5, y + dir.y * len * 0.5, dir.z * len * 0.5);
+        b.quaternion.setFromUnitVectors(up, dir);
+        b.scale.set(thick, len, thick);
+        group.add(b);
+      }
+      // Low roots flare out of the snow just enough to seat the trunk.
+      for (let i = 0; i < 5; i++) {
+        const az = i * 1.27 + 0.3;
+        const root = new THREE.Mesh(branchGeo, branchMat);
+        root.name = 'noel-root';
+        root.position.set(Math.cos(az) * 0.23, 0.35, Math.sin(az) * 0.23);
+        dir.set(Math.cos(az), -0.16, Math.sin(az)).normalize();
+        root.quaternion.setFromUnitVectors(up, dir);
+        root.scale.set(0.064, 0.50, 0.064);
+        group.add(root);
+      }
+    }
+
     /* -------------------------------------------------------------- 10 gifts */
     const roundedBox = makeRoundedBoxGeometry(THREE, 0.105, 6);
     const allGifts = [...CHRISTMAS_GIFTS, ...EXTRA_GIFTS];
@@ -733,8 +779,8 @@ export function createAuroraNoel(options = {}) {
       const wrapTex = makeWrapTexture(THREE, look, i, textures);
       const paperMat = new THREE.MeshPhysicalMaterial({
         color: wrapTex ? 0xffffff : look.paper, map: wrapTex || null,
-        metalness: 0.20, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.26,
-        sheen: 1, sheenColor: new THREE.Color(0xfff1d8), sheenRoughness: 0.42, envMapIntensity: 0.95,
+        metalness: 0.22, roughness: 0.27, clearcoat: 1, clearcoatRoughness: 0.20,
+        sheen: 0.72, sheenColor: new THREE.Color(0xfff1d8), sheenRoughness: 0.42, envMapIntensity: 1.05,
         emissive: new THREE.Color(0xffad55), emissiveIntensity: 0
       });
       const ribbonMat = new THREE.MeshPhysicalMaterial({
@@ -808,7 +854,7 @@ export function createAuroraNoel(options = {}) {
     const orderedAnchors = anchors.map((a, i) => ({ a, k: hash01(i * 11.37 + mode * 17.7) }))
       .sort((p, q) => p.k - q.k).map((o) => o.a);
     const anchorTotal = orderedAnchors.length;
-    const desiredTotal = mobile ? 46 : 82;
+    const desiredTotal = mobile ? 16 : 24;
     const total = Math.min(anchorTotal, desiredTotal);
     const rawCounts = ORNAMENT_DEFS.map((d) => d.weight * total);
     const counts = rawCounts.map(Math.floor);
@@ -1134,9 +1180,10 @@ export function createAuroraNoel(options = {}) {
       }
     };
 
-    function update(dtValue, tl) {
+    function update(dtValue, tl, scatterValue) {
       if (disposed) return;
       const dt = clamp(Number.isFinite(dtValue) ? dtValue : 0, 0, 0.1);
+      const scatter = clamp(Number.isFinite(scatterValue) ? scatterValue : 0, 0, 1);
       const age = tl && Number.isFinite(tl.age) ? tl.age : 0;
       ready = !!(tl && tl.ready);
       time += dt;
@@ -1179,16 +1226,22 @@ export function createAuroraNoel(options = {}) {
         const speed = 0.62 + e.phase01 * 0.52;
         const swayX = Math.sin(time * speed + e.phase) * 0.036 + e.pulse * Math.sin(time * 8 + e.phase) * 0.012;
         const swayZ = Math.cos(time * speed * 0.83 + e.phase * 1.31) * 0.022;
-        scratch.pos.set(e.ax + swayX, e.ay - e.topY * s - 0.022, e.az + swayZ);
-        const yaw = e.yaw + Math.sin(time * 0.43 + e.phase) * 0.055 + e.pulse * 0.22;
+        const radial = Math.hypot(e.ax, e.az) || 0.001;
+        const outX = e.ax / radial, outZ = e.az / radial;
+        const flare = scatter * (0.22 + 0.32 * e.phase01);
+        const px = e.ax + swayX + outX * flare;
+        const pz = e.az + swayZ + outZ * flare;
+        const py = e.ay - e.topY * s - 0.022 + scatter * (0.045 + 0.11 * e.phase01);
+        scratch.pos.set(px, py, pz);
+        const yaw = e.yaw + Math.sin(time * 0.43 + e.phase) * 0.055 + e.pulse * 0.22 + scatter * Math.sin(e.phase * 1.7 + time * 1.4) * 1.35;
         scratch.quatY.setFromAxisAngle(Y_AXIS, yaw);
-        const spin = e.spin + time * e.flatSpin * (1 + e.pulse * 1.4) + swayZ * 2.6 + e.pulse * 0.9;
+        const spin = e.spin + time * e.flatSpin * (1 + e.pulse * 1.4) + swayZ * 2.6 + e.pulse * 0.9 + scatter * (2.0 + e.phase01 * 1.6);
         scratch.quatZ.setFromAxisAngle(Z_AXIS, spin);
         scratch.quat.copy(scratch.quatY).multiply(scratch.quatZ);
         scratch.scale.setScalar(s);
         scratch.m.compose(scratch.pos, scratch.quat, scratch.scale);
         e.mesh.setMatrixAt(e.index, scratch.m);
-        e.x = e.ax + swayX; e.y = e.ay - e.topY * s * 0.5 - 0.03; e.z = e.az + swayZ;
+        e.x = px; e.y = py; e.z = pz;
       }
 
       // gifts: drop, land with a soft overshoot, lift lid, warm spill
@@ -1208,7 +1261,11 @@ export function createAuroraNoel(options = {}) {
         s.ribbonMat.emissiveIntensity = s.hover * 0.34;
         s.lidDecor.rotation.z = s.hover * Math.sin(time * 4.4 + s.index * 1.9) * 0.14;
         s.root.visible = app > 0.001;
-        s.root.position.set(s.spec.x, s.spec.y - (1 - app) * 0.22, s.spec.z);
+        s.root.position.set(
+          s.spec.x + Math.sin(time * 37 + s.index * 2.1) * scatter * 0.012,
+          s.spec.y - (1 - app) * 0.22 + Math.sin(time * 31 + s.index) * scatter * 0.008,
+          s.spec.z + Math.cos(time * 33 + s.index * 1.3) * scatter * 0.010
+        );
         s.root.rotation.y = s.spec.yaw + (1 - app) * 0.48;
         s.root.scale.set(safe * (0.9 + 0.1 * pop), safe * pop, safe * (0.9 + 0.1 * pop));
         s.lidPivot.position.y = s.lidRestY + s.lift * 0.27;
@@ -1298,14 +1355,14 @@ export function createAuroraNoel(options = {}) {
         starMesh.rotation.z = Math.sin(time * 0.41) * 0.035;
         starMesh.rotation.x = Math.sin(time * 0.33 + 1.1) * 0.025;
         if (starHalo) {
-          starHalo.material.opacity = starIn * (0.27 + 0.055 * Math.sin(time * 1.3) + 0.17 * wishBreath);
-          const hs = 2.65 + 0.10 * Math.sin(time * 1.3) + 0.25 * (1 - starIn) + 0.20 * wishBreath;
+          starHalo.material.opacity = starIn * (0.22 + 0.045 * Math.sin(time * 1.3) + 0.14 * wishBreath);
+          const hs = 2.45 + 0.09 * Math.sin(time * 1.3) + 0.22 * (1 - starIn) + 0.18 * wishBreath;
           starHalo.scale.set(hs, hs, 1);
           starHalo.visible = starIn > 0.002;
         }
         if (starHaloCore) {
-          starHaloCore.material.opacity = starIn * (0.43 + 0.07 * Math.sin(time * 2.1 + 1.7) + 0.18 * wishBreath);
-          const hc = 1.04 + 0.06 * Math.sin(time * 1.7) + 0.11 * wishBreath;
+          starHaloCore.material.opacity = starIn * (0.34 + 0.055 * Math.sin(time * 2.1 + 1.7) + 0.14 * wishBreath);
+          const hc = 0.99 + 0.055 * Math.sin(time * 1.7) + 0.10 * wishBreath;
           starHaloCore.scale.set(hc, hc, 1);
           starHaloCore.visible = starIn > 0.002;
         }

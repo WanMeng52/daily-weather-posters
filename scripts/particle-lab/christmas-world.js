@@ -10,7 +10,7 @@
    scene. Snow motion and glints run in vertex/fragment shaders; there is no
    per-frame allocation and no extra rAF. */
 
-import { CHRISTMAS_GIFTS } from './christmas.js?v=9001';
+import { CHRISTMAS_GIFTS } from './christmas.js?v=9002';
 
 /* Decorative second-row gifts rendered by christmas-aurora.js. Only their
    grounding shadows live here, so the full arrangement sits in the snow. */
@@ -444,9 +444,9 @@ export function createChristmasWorld(options) {
   /* --------------------------------------------------------------- lights */
   /* Only two extra lights: cold sky fill + a cold directional rim. The warm
      key and three point lights already come from Aurora Noël's own rig. */
-  const hemi = new THREE.HemisphereLight(0x4d7ba8, 0x0b111a, 0.30);
+  const hemi = new THREE.HemisphereLight(0x5b8bb8, 0x14212e, 0.56);
   root.add(hemi);
-  const moon = new THREE.DirectionalLight(0x9fc4e8, 0.42);
+  const moon = new THREE.DirectionalLight(0xa6cceb, 0.68);
   moon.position.set(-5.5, 7.5, -6.0);
   root.add(moon);
 
@@ -538,24 +538,7 @@ export function createChristmasWorld(options) {
   nearRoot.name = 'noel-near-prop';
   root.add(nearRoot);
   if (nearSnow) nearRoot.add(nearSnow);
-  const boughTexL = makeBoughTexture(THREE, false);
-  const boughTexR = makeBoughTexture(THREE, true);
-  if (boughTexL) textures.push(boughTexL);
-  if (boughTexR) textures.push(boughTexR);
   let boughL = null, boughR = null;
-  if (boughTexL && boughTexR) {
-    const mk = (tex, rot) => {
-      const m = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.90, depthWrite: false, depthTest: false, fog: false, color: 0x9db5b0 });
-      m.rotation = rot;
-      shared.push(m);
-      const sp = new THREE.Sprite(m);
-      sp.renderOrder = 31;
-      nearRoot.add(sp);
-      return sp;
-    };
-    boughL = mk(boughTexL, 0.18);
-    boughR = mk(boughTexR, -0.20);
-  }
 
   /* ------------------------------------------------------------- snowfield */
   const groundMat = new THREE.MeshStandardMaterial({
@@ -622,14 +605,17 @@ export function createChristmasWorld(options) {
     root.add(halo);
   }
 
-  /* Soft contact shadows: one instanced quad + one radial alpha texture. */
+  /* Warm spilling contact glow. Deliberately additive and tiny: the old broad
+     dark quads read as grey/black smears on the moonlit snow. */
   {
     const geo = new THREE.PlaneGeometry(1, 1);
     geo.rotateX(-Math.PI / 2);
     const m = new THREE.MeshBasicMaterial({
-      map: discTex || null, transparent: true, opacity: 0.58, depthWrite: false,
-      color: 0x02080e, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+      map: discTex || null, transparent: true, opacity: 0.15, depthWrite: false,
+      color: 0xffb66a, blending: THREE.AdditiveBlending, toneMapped: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
     });
+    m.visible = !!discTex;
     if (discTex) shared.push(m);
     const gifts = CHRISTMAS_GIFTS.concat(SECONDARY_GIFTS);
     const inst = new THREE.InstancedMesh(geo, m, gifts.length + 1);
@@ -641,24 +627,25 @@ export function createChristmasWorld(options) {
       const gy = groundHeight(g.x, g.z);
       dm.position.set(g.x - 0.045, gy + 0.016, g.z + 0.035);
       dm.rotation.set(0, g.yaw || 0, 0);
-      dm.scale.set(g.hx * 4.7 + 0.20, 1, g.hz * 4.7 + 0.24);
+      dm.scale.set(g.hx * 2.9 + 0.16, 1, g.hz * 2.9 + 0.20);
       dm.updateMatrix();
       inst.setMatrixAt(i, dm.matrix);
     }
     dm.position.set(0, groundHeight(0, 0) + 0.012, 0);
     dm.rotation.set(0, 0, 0);
-    dm.scale.set(5.6, 1, 4.4);
+    dm.scale.set(4.2, 1, 3.2);
     dm.updateMatrix();
     inst.setMatrixAt(gifts.length, dm.matrix);
     inst.instanceMatrix.needsUpdate = true;
-    inst.name = 'noel-contact-shadows';
+    inst.name = 'noel-contact-glow';
     root.add(inst);
   }
 
   /* ---------------------------------------------------------- trees (3D) */
   const pineMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff, roughness: 0.88, metalness: 0.0, vertexColors: true,
-    flatShading: true, envMapIntensity: 0.22, fog: true
+    color: 0xffffff, roughness: 0.86, metalness: 0.0, vertexColors: true,
+    flatShading: true, envMapIntensity: 0.24, fog: true,
+    emissive: 0x1c4550, emissiveIntensity: 0.62
   });
   shared.push(pineMat);
   const pineGeoA = makePineGeometry(THREE, 11.3, { tiers: 5, radius: 0.315, trunkH: 0.14 });
@@ -883,6 +870,117 @@ export function createChristmasWorld(options) {
     }
   }
 
+  /* One interactive forest keep, built from shared low-cost primitives. It sits
+     in the right-rear snowfield, clear of the hero tree and clickable gifts. */
+  let cabinPick = null;
+  {
+    const cabin = new THREE.Group();
+    cabin.name = 'noel-interactive-cabin';
+    const cx = mobile ? 2.08 : 2.74;
+    const cz = mobile ? -0.95 : -0.62;
+    cabin.position.set(cx, groundHeight(cx, cz) + 0.005, cz);
+    cabin.rotation.y = mobile ? -0.18 : -0.30;
+    cabin.scale.setScalar(mobile ? 0.72 : 0.90);
+
+    const wood = new THREE.MeshStandardMaterial({ color: 0x4a3021, roughness: 0.84, metalness: 0.02 });
+    const woodDark = new THREE.MeshStandardMaterial({ color: 0x241711, roughness: 0.92 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x473b3a, roughness: 0.78 });
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xdcebf4, roughness: 0.78, metalness: 0.0 });
+    const windowMat = new THREE.MeshBasicMaterial({ color: 0xffd58d, toneMapped: false });
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe3a6, toneMapped: false });
+    const greenMat = new THREE.MeshStandardMaterial({ color: 0x24513b, roughness: 0.8 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd8ad62, roughness: 0.32, metalness: 0.72 });
+    const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+    const mesh = (geo, mat, x, y, z, name) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      if (name) m.name = name;
+      cabin.add(m);
+      return m;
+    };
+
+    mesh(box(1.34, 0.08, 1.02), new THREE.MeshStandardMaterial({ color: 0x5d6264, roughness: 0.95 }), 0, 0.04, 0, 'cabin-stone-foot');
+    mesh(box(1.24, 0.72, 0.92), wood, 0, 0.44, 0, 'cabin-log-body');
+    // Timber courses: a handful of slim shared ribs, not a texture or extra draw call per log.
+    for (let i = 0; i < 4; i++) mesh(box(1.27, 0.023, 0.94), woodDark, 0, 0.19 + i * 0.17, 0, 'cabin-timber-course');
+
+    // Front/back gables (one extruded pentagon shared by both ends).
+    const gableShape = new THREE.Shape();
+    gableShape.moveTo(-0.62, 0); gableShape.lineTo(0, 0.38); gableShape.lineTo(0.62, 0); gableShape.closePath();
+    const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 0.92, bevelEnabled: false, curveSegments: 1 });
+    gableGeo.translate(0, 0, -0.46);
+    mesh(gableGeo, wood, 0, 0.80, 0, 'cabin-gables');
+
+    const roofGeo = box(0.83, 0.065, 1.10);
+    const snowRoofGeo = box(0.78, 0.055, 1.06);
+    const roofL = mesh(roofGeo, roofMat, -0.34, 0.985, 0, 'cabin-roof-left'); roofL.rotation.z = 0.54;
+    const roofR = mesh(roofGeo, roofMat, 0.34, 0.985, 0, 'cabin-roof-right'); roofR.rotation.z = -0.54;
+    const snowL = mesh(snowRoofGeo, snowMat, -0.34, 1.025, 0, 'cabin-snow-left'); snowL.rotation.z = 0.54;
+    const snowR = mesh(snowRoofGeo, snowMat, 0.34, 1.025, 0, 'cabin-snow-right'); snowR.rotation.z = -0.54;
+    mesh(box(0.12, 0.065, 1.12), snowMat, 0, 1.19, 0, 'cabin-ridge-snow');
+
+    mesh(box(0.18, 0.46, 0.18), woodDark, 0.36, 1.14, -0.20, 'cabin-chimney');
+    mesh(box(0.25, 0.075, 0.25), snowMat, 0.36, 1.40, -0.20, 'cabin-chimney-snow');
+
+    // Warm window with mullions on the front facade (+Z).
+    mesh(box(0.37, 0.35, 0.035), woodDark, -0.31, 0.51, 0.466, 'cabin-window-frame');
+    mesh(box(0.30, 0.28, 0.022), windowMat, -0.31, 0.51, 0.49, 'cabin-window-light');
+    mesh(box(0.026, 0.29, 0.028), woodDark, -0.31, 0.51, 0.505, 'cabin-window-mullion-v');
+    mesh(box(0.31, 0.025, 0.028), woodDark, -0.31, 0.51, 0.505, 'cabin-window-mullion-h');
+    mesh(box(0.29, 0.50, 0.035), wood, 0.29, 0.31, 0.466, 'cabin-door');
+    mesh(box(0.035, 0.51, 0.045), woodDark, 0.135, 0.31, 0.476, 'cabin-door-frame');
+    mesh(new THREE.SphereGeometry(0.018, 8, 6), goldMat, 0.39, 0.32, 0.50, 'cabin-door-knob');
+    const wreath = mesh(new THREE.TorusGeometry(0.075, 0.017, 6, 16), greenMat, 0.29, 0.36, 0.495, 'cabin-door-wreath');
+    mesh(box(0.07, 0.05, 0.026), goldMat, 0.29, 0.285, 0.51, 'cabin-wreath-bow');
+    mesh(new THREE.SphereGeometry(0.048, 10, 8), lampMat, 0.29, 0.63, 0.50, 'cabin-door-lamp');
+    // Hand-sized sign above the door: the wordless honey glow reads as "come in".
+    mesh(box(0.22, 0.065, 0.03), woodDark, 0.29, 0.74, 0.48, 'cabin-sign');
+    mesh(box(0.12, 0.018, 0.034), goldMat, 0.29, 0.74, 0.50, 'cabin-sign-inlay');
+
+    if (discTex) {
+      const haloMat = new THREE.MeshBasicMaterial({
+        map: discTex, transparent: true, opacity: 0.30, depthWrite: false,
+        blending: THREE.AdditiveBlending, toneMapped: false, fog: false
+      });
+      const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 3.0), haloMat);
+      floorGlow.rotation.x = -Math.PI / 2;
+      floorGlow.position.set(0, 0.018, 0.34);
+      floorGlow.renderOrder = 3;
+      cabin.add(floorGlow);
+
+      const glowMat = new THREE.SpriteMaterial({
+        map: discTex, color: 0xffc56e, transparent: true, opacity: 0.34,
+        depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false
+      });
+      for (const [gx, gy, gz, gs] of [[-0.31, 0.51, 0.53, 0.82], [0.29, 0.63, 0.54, 0.46]]) {
+        const sp = new THREE.Sprite(glowMat);
+        sp.position.set(gx, gy, gz);
+        sp.scale.set(gs, gs * 0.86, 1);
+        sp.renderOrder = 6;
+        cabin.add(sp);
+      }
+    }
+
+    // Small roof snow-clumps catch the icy sky fill without extra lights.
+    for (let i = 0; i < 4; i++) {
+      const clump = mesh(new THREE.IcosahedronGeometry(0.085 + i * 0.012, 0), snowMat, -0.45 + i * 0.28, 0.915 - Math.abs(i - 1.5) * 0.11, 0.38 + (i % 2) * 0.10, 'cabin-eave-snow');
+      clump.scale.set(1.6, 0.55, 1.0);
+    }
+
+    // Invisible ray proxy; generous enough for fingers on mobile.
+    cabinPick = new THREE.Mesh(box(1.46, 1.44, 1.18), new THREE.MeshBasicMaterial({ visible: false }));
+    cabinPick.position.set(0, 0.73, 0);
+    cabinPick.visible = false;
+    cabinPick.name = 'cabin-ray-proxy';
+    cabin.add(cabinPick);
+    root.add(cabin);
+  }
+  function pickCabin(raycaster) {
+    if (!cabinPick) return null;
+    const hit = raycaster.intersectObject(cabinPick, false)[0];
+    return hit ? { type: 'cabin', mesh: cabinPick, distance: hit.distance } : null;
+  }
+
   scene.add(root);
 
   function layoutNear() {
@@ -940,26 +1038,13 @@ export function createChristmasWorld(options) {
     if (disposed) return;
     const step = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.06) : 0;
     if (!reduced) time = (time + step) % 3600;
-    const tl = arguments.length > 1 ? arguments[1] : null;
-    let night = 1, theme = 1, groundReveal = 1;
-    if (tl) {
-      ageSeen = Math.max(ageSeen, Number(tl.age) || 0);
-      if (tl.reduced) { night = 1; theme = 1; groundReveal = 1; }
-      else {
-        night = clamp01(tl.night);
-        theme = clamp01(tl.theme);
-        groundReveal = clamp01(tl.ground) * (0.22 + 0.78 * theme);
-      }
-    }
-    // Sparse early snow, full once the night has opened.
-    const snowReveal = tl && !tl.reduced ? 0.32 + 0.68 * night : 1;
-    // Explicit per-system story values.
+    // The snowfield, forest and lights belong to the place, not to the intro
+    // or a selected tree: never let a timeline/story value dim them to black.
     for (const u of uniformSets) {
-      if (u.uSpan && u.uWind) u.uReveal.value = snowReveal;
-      else if (u.uSpan && u.uBase) u.uReveal.value = tl && tl.reduced ? 1 : 0.35 + 0.65 * night;
+      if (u.uReveal) u.uReveal.value = 1;
     }
-    if (glintsMat) glintsMat.uniforms.uReveal.value = 0.25 + 0.75 * groundReveal;
-    if (halo) halo.material.opacity = 0.72 * groundReveal;
+    if (glintsMat && glintsMat.uniforms.uReveal) glintsMat.uniforms.uReveal.value = 1;
+    if (halo) halo.material.opacity = 0.72;
     // The near rig follows the camera transform with zero lag; because the
     // engine calls update after _updateCamera, the matrix is current.
     if (camera) {
@@ -1014,5 +1099,5 @@ export function createChristmasWorld(options) {
   }
 
   update(0, null);
-  return { root, update, reset, dispose, heightAt: groundHeight };
+  return { root, update, reset, dispose, heightAt: groundHeight, pickCabin };
 }

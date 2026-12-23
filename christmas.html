@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=8818">
   <link rel="preload" href="assets/fonts/christmas-display.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/site-nav.css?v=8824">
-  <link rel="stylesheet" href="styles/christmas.css?v=9001">
+  <link rel="stylesheet" href="styles/christmas.css?v=9002">
 </head>
 <body class="has-site-nav xmas-page">
   <a class="xmas-skip" href="#christmas-stage">跳到圣诞舞台 / Skip to the stage</a>
@@ -149,7 +149,7 @@
     </footer>
 
     <!-- 金盒与挂饰的常显交互提示（不拦截指针） -->
-    <p class="xmas-interact-hint" data-i18n="interactHint">拖拽环绕 · 点击金盒开礼 · 轻点挂饰听铃</p>
+    <p class="xmas-interact-hint" data-i18n="interactHint">拖拽环绕 · 点击金盒 · 轻触金饰 · 轻叩木屋</p>
     <p id="xmas-gift-hint" class="xmas-gift-hint" role="status" aria-live="polite" hidden></p>
 
     <!-- 礼物盒弹开后的祝福卡 -->
@@ -163,6 +163,39 @@
         <small data-i18n="blessingSign">圣诞限定 · 2026</small>
       </div>
     </aside>
+
+    <!-- 林间木屋 · 可交互温暖室内 -->
+    <div id="cabin-backdrop" class="xmas-backdrop" hidden></div>
+    <section id="cabin-dialog" class="xmas-cabin" role="dialog" aria-modal="true" aria-labelledby="cabin-title" aria-hidden="true" hidden>
+      <div class="xmas-cabin__panel">
+        <button id="cabin-close" class="xmas-iconbtn xmas-cabin__close" type="button" aria-label="关闭小屋 / Close cabin">×</button>
+        <header class="xmas-cabin__head">
+          <span class="xmas-eyebrow" data-i18n="cabinEyebrow">THE FOREST KEEP</span>
+          <h2 id="cabin-title" data-i18n="cabinTitle">推门，坐近炉火</h2>
+          <p data-i18n="cabinLede">雪落在屋顶，窗内留着一盏为你亮起的灯。</p>
+        </header>
+        <div class="xmas-cabin__room" aria-hidden="true">
+          <div class="xmas-cabin__beam"></div>
+          <div class="xmas-cabin__window"><i></i><i></i><b></b></div>
+          <div class="xmas-cabin__garland"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="xmas-cabin__fireplace">
+            <span class="xmas-cabin__mantel"></span>
+            <span class="xmas-cabin__flame"></span>
+            <span class="xmas-cabin__logs"></span>
+          </div>
+          <span class="xmas-cabin__stocking xmas-cabin__stocking--one"></span>
+          <span class="xmas-cabin__stocking xmas-cabin__stocking--two"></span>
+          <div class="xmas-cabin__minitree"><i></i><i></i><i></i><b></b></div>
+          <div class="xmas-cabin__minigift xmas-cabin__minigift--one"></div>
+          <div class="xmas-cabin__minigift xmas-cabin__minigift--two"></div>
+          <div class="xmas-cabin__rug"></div>
+          <div class="xmas-cabin__table"><span></span></div>
+        </div>
+        <div class="xmas-cabin__captions"><span data-i18n="cabinFire">炉火正暖</span><i></i><span data-i18n="cabinTree">一棵小小的树</span></div>
+        <p class="xmas-cabin__hint" data-i18n="cabinWishHint">小屋替你保管今夜的愿望。</p>
+        <button id="cabin-wish" class="xmas-submit" type="button" data-i18n="cabinWish">把愿望留在壁炉边</button>
+      </div>
+    </section>
 
     <!-- 许愿星详情（自己留在本机的愿望；可删除） -->
     <div id="wish-detail-backdrop" class="xmas-backdrop" hidden></div>
@@ -264,6 +297,6 @@
   </noscript>
 
   <script src="scripts/site-nav.js?v=8824" defer></script>
-  <script type="module" src="scripts/particle-lab/christmas-page.js?v=9001"></script>
+  <script type="module" src="scripts/particle-lab/christmas-page.js?v=9002"></script>
 </body>
 </html>
