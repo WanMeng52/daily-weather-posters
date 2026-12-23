@@ -3,11 +3,11 @@
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=8823';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=8823';
-import { createChristmasSky } from './christmas-sky.js?v=8823';
+import { ParticleEngine } from './engine.js?v=8824';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=8824';
+import { createChristmasSky } from './christmas-sky.js?v=8824';
 
-const VERSION = '8823';
+const VERSION = '8824';
 const editionYear = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Shanghai' }).format(new Date());
 const BGM_SRC = new URL('../../assets/audio/christmas-bgm.mp3', import.meta.url).href;
 const BGM_LEVEL = 0.22;
@@ -26,6 +26,7 @@ const TEXT = {
     themesLabel: '极光配色', themeBorealis: '极光青', themeEmber: '鎏金星河', themeRose: '冰玫极夜',
     autoOn: '30 秒自动巡游 · 开启', autoOff: '30 秒自动巡游 · 已暂停', autoReduced: '减少动态 · 自动巡游已停用',
     atlasHint: 'Q / E、方向键、滚轮或拖拽切换树形；30 秒自动巡游，手动切换后重新计时。',
+    interactHint: '拖拽环绕 · 点击金盒开礼 · 轻点挂饰听铃',
     replay: '点亮圣诞树', replayAlt: '/ 重播', burst: '星雪爆发', wishes: '留言板', gesture: '手势',
     blessingTitle: '礼物已打开', blessingSign: '圣诞限定 · ' + editionYear,
     wishTitle: '把愿望留在雪夜里', wishHint: '纯文本留言 · 你的愿望只保存在这台设备。', nickLabel: '昵称',
@@ -54,6 +55,7 @@ const TEXT = {
     themesLabel: 'Aurora palette', themeBorealis: 'Borealis', themeEmber: 'Golden Embers', themeRose: 'Rose Polar',
     autoOn: '30s auto tour · on', autoOff: '30s auto tour · paused', autoReduced: 'Reduced motion · auto tour off',
     atlasHint: 'Press Q / E, arrow keys, scroll or use gestures to switch trees. Auto tour advances every 30s and restarts on a manual switch.',
+    interactHint: 'Drag to orbit · Click a gift to open it · Tap an ornament to ring it',
     replay: 'Light the tree', replayAlt: '/ Replay', burst: 'Starlight burst', wishes: 'Wishes', gesture: 'Gesture',
     blessingTitle: 'A gift is open', blessingSign: 'Christmas Limited · ' + editionYear,
     wishTitle: 'Leave a wish in the snow', wishHint: 'Plain-text wishes · saved only on this device.', nickLabel: 'Name',

@@ -151,15 +151,41 @@ void main() {
     col = mix(uColorWarm, uColorRose, 0.18 + 0.42 * seed);
     sizeMul = 1.30;
     alpha = 1.0;
-  } else {
+  } else if (kind < 12.5) {
     type = 0.0;
     col = mix(uColorViolet, uColorMint, 0.50);
     sizeMul = 3.1;
     alpha = 0.13;
+  } else if (kind < 13.5) {
+    // v2 tree anatomy: dark main boughs, lighter twigs, lit needle sprays and
+    // snow caps. These read as a real conifer at both desktop and phone sizes.
+    type = 0.0;
+    col = mix(vec3(0.050, 0.185, 0.115), uColorMint, 0.23 + 0.16 * seed);
+    col = mix(col, uColorIce, smoothstep(0.84, 1.0, height) * 0.16);
+    sizeMul = 0.82;
+    alpha = 0.73;
+  } else if (kind < 14.5) {
+    type = seed < 0.20 ? 1.0 : 0.0;
+    col = mix(vec3(0.075, 0.265, 0.155), uColorMint, 0.28 + 0.20 * seed);
+    col = mix(col, uColorLime, smoothstep(0.38, 0.96, height) * 0.24);
+    sizeMul = 0.94;
+    alpha = 0.78;
+  } else if (kind < 15.5) {
+    type = seed < 0.24 ? 8.0 : (seed < 0.43 ? 1.0 : 0.0);
+    col = mix(vec3(0.105, 0.375, 0.200), uColorMint, 0.30 + 0.36 * seed);
+    col = mix(col, uColorLime, smoothstep(0.34, 0.94, height) * 0.42);
+    if (uMode > 3.5) col = mix(col, uColorIce, 0.18);
+    sizeMul = 1.10 + 0.16 * seed;
+    alpha = 0.86;
+  } else if (kind < 16.5) {
+    type = seed < 0.62 ? 3.0 : 0.0;
+    col = mix(uColorIce, vec3(0.92, 0.975, 1.0), seed);
+    sizeMul = 0.98 + 0.24 * seed;
+    alpha = 0.84;
   }
 
   /* Boughs breathe while needles shimmer; the silhouette stays volumetric. */
-  if (kind < 1.5 || (kind > 8.5 && kind < 9.5)) {
+  if (kind < 1.5 || (kind > 8.5 && kind < 9.5) || (kind > 12.5 && kind < 16.5)) {
     float helix = sin(uTime * 0.34 + seed * 6.28318 + basePos.y * 0.86) * 0.020
                 + sin(uTime * 0.21 + basePos.y * 1.65) * 0.010;
     p.xz = rotate2(helix) * p.xz;
@@ -187,7 +213,7 @@ void main() {
     p.z += sin(uTime * 0.20 + p.x * 0.9) * 0.10;
     p.y += 0.04 * sin(uTime * 0.50 + seed * 9.0);
   }
-  if (kind > 11.5) {
+  if (kind > 11.5 && kind < 12.5) {
     p.x += sin(uTime * 0.18 + seed * 5.0 + position.y * 0.5) * 0.16;
     p.y += sin(uTime * 0.31 + seed * 9.0) * 0.035;
   }
@@ -197,7 +223,7 @@ void main() {
   float introRaw = clamp(uIntro, 0.0, 1.0);
   float revealDelay = height * 0.42;
   if ((kind > 1.5 && kind < 2.5) || (kind > 9.5 && kind < 11.5)) revealDelay = max(revealDelay, 0.48 + seed * 0.22);
-  else if ((kind > 2.5 && kind < 3.5) || (kind > 6.5 && kind < 7.5) || kind > 11.5) revealDelay = 0.12;
+  else if ((kind > 2.5 && kind < 3.5) || (kind > 6.5 && kind < 7.5) || (kind > 11.5 && kind < 12.5)) revealDelay = 0.12;
   else if (kind > 4.5 && kind < 5.5) revealDelay = 0.26;
   float localIntro = smoothstep(0.0, min(0.44, 1.0 - revealDelay), introRaw - revealDelay);
   float spin = (1.0 - localIntro) * (2.4 + seed * 2.4);

@@ -6,7 +6,7 @@
    forecast, and telemetry.
    ========================================================================== */
 
-import { ParticleEngine, THREE_VERSION } from './engine.js?v=8823';
+import { ParticleEngine, THREE_VERSION } from './engine.js?v=8824';
 import { EarthIntro } from './earth-transition.js?v=8818';
 import {
   GestureFeedback,
@@ -33,7 +33,7 @@ import {
   resolveModelId
 } from './model-registry.js?v=8818';
 import { parseSpatialVoiceCommand } from './voice-commands.js?v=8818';
-import { createChristmasSky } from './christmas-sky.js?v=8823';
+import { createChristmasSky } from './christmas-sky.js?v=8824';
 
 const $ = (id) => document.getElementById(id);
 let reduceMotion = window.matchMedia

@@ -47,12 +47,13 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, FLIGHT, sampleSleigh
-} from './christmas.js?v=8823';
+} from './christmas.js?v=8824';
+import { createAuroraNoel } from './christmas-aurora.js?v=8824';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=8823';
+} from './christmas-shaders.js?v=8824';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -2198,6 +2199,10 @@ async _initialize() {
   }
 
   _disposeChristmasProps() {
+    if (this._auroraNoel) {
+      try { this._auroraNoel.dispose(); } catch (err) { /* the classic cleanup still runs below */ }
+      this._auroraNoel = null;
+    }
     const meshes = [];
     if (this.gifts) meshes.push(this.gifts.bases, this.gifts.lids, this.gifts.baseRibbons, this.gifts.lidRibbons, ...(this.gifts.bows || []), this.gifts.starAura);
     if (this.ornaments) meshes.push(this.ornaments.bells, this.ornaments.lights, this.ornaments.stars);
@@ -2221,10 +2226,42 @@ async _initialize() {
     this._disposeChristmasSkyStory();
   }
 
+  _initAuroraNoelProps() {
+    if (this._auroraNoel) return true;
+    try {
+      this._auroraNoel = createAuroraNoel({
+        THREE: this.THREE,
+        scene: this.scene,
+        renderer: this.renderer,
+        mode: this.christmas.treeMode,
+        mobile: !!this.mobile,
+        reduced: !!this.reduced
+      });
+      return true;
+    } catch (err) {
+      this._auroraNoel = null;
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('[ParticleLab] Aurora Noël v2 unavailable; using classic props:', err && err.stack ? err.stack : err);
+      }
+      return false;
+    }
+  }
+
   _initChristmasProps() {
     const THREE = this.THREE;
     if (!THREE || !this.scene || this.mode !== 'christmas') return;
     this._disposeChristmasProps();
+    if (this._initAuroraNoelProps()) {
+      try {
+        this._initChristmasSkyStory();
+        this._updateChristmasProps(0);
+      } catch (err) {
+        if (typeof console !== 'undefined' && console.warn) {
+          console.warn('[ParticleLab] Aurora Noël sky-layer init warning:', err && err.message ? err.message : err);
+        }
+      }
+      return;
+    }
     try {
       /* Softly rounded box: start from a segmented cube and inflate every
          vertex toward a rounded-corner hull. MeshBasic needs no normals, so
@@ -2381,6 +2418,10 @@ async _initialize() {
         material.opacity = base * breath * (0.18 + 0.82 * tl.ground);
       }
     }
+    if (this._auroraNoel) {
+      this._auroraNoel.update(dt, tl);
+      return;
+    }
     if (this.gifts) {
       const { bases, lids, baseRibbons, lidRibbons, state, ribbonWidths, bows, starAura } = this.gifts;
       const [bowL, bowR, bowKnot] = bows || [];
@@ -2495,9 +2536,10 @@ async _initialize() {
   _pickChristmasProp(clientX, clientY) {
     if (this.mode !== 'christmas' || !this._raycaster || !this.camera) return null;
     if (!this._christmasTimeline().ready) return null;
-    if (!this.gifts && !this.ornaments) return null;
+    if (!this.gifts && !this.ornaments && !this._auroraNoel) return null;
     const ndc = this._ndcFromEvent({ clientX, clientY });
     this._raycaster.setFromCamera(ndc, this.camera);
+    if (this._auroraNoel) return this._auroraNoel.pick(this._raycaster);
     const targets = [];
     if (this.gifts) targets.push(this.gifts.bases, this.gifts.lids);
     if (this.ornaments) targets.push(this.ornaments.bells, this.ornaments.lights, this.ornaments.stars);
@@ -2515,8 +2557,26 @@ async _initialize() {
   }
 
   _openChristmasGift(index) {
-    if (this.mode !== 'christmas' || !this.gifts || !this.gifts.state[index]) return false;
+    if (this.mode !== 'christmas') return false;
     if (!this._christmasTimeline().ready) return false;
+    if (this._auroraNoel) {
+      const opened = this._auroraNoel.openGift(index);
+      if (!opened) return false;
+      if (this.christmas.burstOrigin) this.christmas.burstOrigin.set(opened.x, opened.y, opened.z);
+      this.christmas.burstAge = this.reduced ? 0.68 : 0;
+      this._setMode('BURST');
+      this._playChristmasChime(index + 1, 'gift');
+      if (typeof this.options.onGift === 'function') {
+        try {
+          this.options.onGift({ index, label: 'GIFT ' + String(index + 1).padStart(2, '0') });
+        } catch (err) {
+          if (typeof console !== 'undefined' && console.error) console.error('[ParticleLab] onGift callback failed:', err && err.stack ? err.stack : err);
+        }
+      }
+      this._requestRender();
+      return true;
+    }
+    if (!this.gifts || !this.gifts.state[index]) return false;
     const s = this.gifts.state[index];
     const g = CHRISTMAS_GIFTS[index];
     s.openUntil = this.time + 4.8;
@@ -2537,8 +2597,26 @@ async _initialize() {
   }
 
   _ringChristmasOrnament(hit) {
-    if (this.mode !== 'christmas' || !this.ornaments || !hit) return false;
+    if (this.mode !== 'christmas' || !hit) return false;
     if (!this._christmasTimeline().ready) return false;
+    if (this._auroraNoel) {
+      const info = this._auroraNoel.ring(hit);
+      if (!info) return false;
+      if (this.christmas.burstOrigin) this.christmas.burstOrigin.set(info.x, info.y, info.z);
+      this.christmas.burstAge = this.reduced ? 0.68 : 0;
+      this._setMode('BURST');
+      this._playChristmasChime(info.soundIndex, info.sound);
+      if (typeof this.options.onOrnament === 'function') {
+        try {
+          this.options.onOrnament({ kind: info.kindName, index: info.index, label: info.label });
+        } catch (err) {
+          if (typeof console !== 'undefined' && console.error) console.error('[ParticleLab] onOrnament callback failed:', err && err.stack ? err.stack : err);
+        }
+      }
+      this._requestRender();
+      return true;
+    }
+    if (!this.ornaments) return false;
     const entry = this.ornaments.entries.find((item) => item.mesh === hit.mesh && item.index === hit.instanceId);
     if (!entry) return false;
     if (this.christmas.burstOrigin) this.christmas.burstOrigin.set(entry.x, entry.y, entry.z);
@@ -3118,6 +3196,7 @@ async _initialize() {
   replayChristmasIntro() {
     if (this.mode !== 'christmas') return false;
     this.christmas.introAge = 0;
+    if (this._auroraNoel && typeof this._auroraNoel.reset === 'function') this._auroraNoel.reset();
     if (this._christmasSky) {
       const sky = this._christmasSky;
       sky.launchYaw = null;
@@ -4865,6 +4944,14 @@ async _initialize() {
       return;
     }
     this._updatePointer(e);
+    if (this.mode === 'christmas' && this._auroraNoel && this.canvas && this.canvas.style) {
+      const hoverNow = (typeof performance !== 'undefined' ? performance.now() : 0);
+      if (!this._noelHoverAt || hoverNow - this._noelHoverAt > 70) {
+        this._noelHoverAt = hoverNow;
+        const prop = this._pickChristmasProp(e.clientX, e.clientY);
+        this.canvas.style.cursor = prop ? 'pointer' : '';
+      }
+    }
   }
 
   _onUp(e) {
@@ -4924,6 +5011,8 @@ async _initialize() {
 
   _onLeave() {
     if (this._down) return;
+    if (this.canvas && this.canvas.style) this.canvas.style.cursor = '';
+    this._noelHoverAt = 0;
     if (this.mode === 'christmas') this.christmas.polarity = 1;
     this._pointerTarget = 0;
     if (this.reduced) this.mouseStrength = 0;
@@ -5825,12 +5914,26 @@ async _initialize() {
     return true;
   }
 
+  _allowNoelFrame(now) {
+    const interval = 1000 / Math.max(1, this.mobile ? 36 : 60);
+    if (this._nextNoelFrameAt && now + 0.75 < this._nextNoelFrameAt) return false;
+    if (!this._nextNoelFrameAt) {
+      this._nextNoelFrameAt = now + interval;
+    } else {
+      do {
+        this._nextNoelFrameAt += interval;
+      } while (this._nextNoelFrameAt <= now);
+    }
+    return true;
+  }
+
   _start() {
     if (this._running || this._disposed || this.reduced || !this._enabled || this._contextLost ||
         (typeof document !== 'undefined' && document.hidden)) return;
     this._running = true;
     this._lastFrame = performance.now();
     this._nextGestureFrameAt = 0;
+    this._nextNoelFrameAt = 0;
     const tick = (now) => {
       if (!this._running) return;
       if (this.gestureActive) {
@@ -5840,6 +5943,14 @@ async _initialize() {
         }
       } else {
         this._nextGestureFrameAt = 0;
+      }
+      if (this.mode === 'christmas' && this._auroraNoel && !this.reduced) {
+        if (!this._allowNoelFrame(now)) {
+          this._raf = requestAnimationFrame(tick);
+          return;
+        }
+      } else {
+        this._nextNoelFrameAt = 0;
       }
       const dt = clamp((now - this._lastFrame) / 1000, 0.001, 0.05);
       this._lastFrame = now;

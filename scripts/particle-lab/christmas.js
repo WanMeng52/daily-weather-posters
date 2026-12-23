@@ -111,6 +111,100 @@ export function normalizeChristmasMode(value) {
   return Number.isInteger(n) && n >= 0 && n < CHRISTMAS_TREES.length ? n : CHRISTMAS_DEFAULT_MODE;
 }
 
+/* AURORA NOËL v2 — shared bough grammar for both the needle field and the
+   instanced 3D ornaments / fairy-light wiring. Five silhouettes, all built
+   from the same deterministic maths so hung objects always meet a real bough. */
+const TREE_PROFILES = [
+  { width: 1.04, whorls: 13, branches: 15, twist: 2.39996, swirl: 0.26, droop: 0.80, tipLift: 0.34, lift: 0.20, open: 0.05, ornamentDensity: 0.50, snow: 0.25 },
+  { width: 1.01, whorls: 15, branches: 18, twist: 2.10, swirl: 0.12, droop: 1.02, tipLift: 0.32, lift: 0.19, open: 0.00, ornamentDensity: 0.42, snow: 0.52 },
+  { width: 1.04, whorls: 12, branches: 15, twist: 2.39996, swirl: 0.20, droop: 0.80, tipLift: 0.37, lift: 0.20, open: 0.10, ornamentDensity: 0.55, snow: 0.17 },
+  { width: 1.10, whorls: 13, branches: 15, twist: 1.92, swirl: 0.15, droop: 0.86, tipLift: 0.35, lift: 0.20, open: 0.00, ornamentDensity: 0.47, snow: 0.22 },
+  { width: 0.90, whorls: 10, branches: 15, twist: 2.62, swirl: 0.34, droop: 0.65, tipLift: 0.40, lift: 0.18, open: 0.22, ornamentDensity: 0.54, snow: 0.43 }
+];
+
+function auroraHash(value) {
+  const x = Math.sin(value * 127.1 + 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+
+export function christmasTreeProfile(modeValue = 0) {
+  const mode = normalizeChristmasMode(modeValue);
+  return { ...TREE_PROFILES[mode], mode };
+}
+
+/* Each bough is a curved, sagging spine ending in a gently lifted tip. Twigs
+   branch from that analytic spine, never from a flat cone. */
+export function christmasBranchLayout(modeValue = 0) {
+  const mode = normalizeChristmasMode(modeValue);
+  const p = christmasTreeProfile(mode);
+  const out = [];
+  for (let layer = 0; layer < p.whorls; layer += 1) {
+    const tier = (layer + 0.55) / p.whorls;
+    const count = Math.max(6, Math.round(p.branches * (1 - 0.56 * tier)));
+    for (let index = 0; index < count; index += 1) {
+      const h1 = auroraHash(layer * 3.17 + index * 5.73 + mode * 17.31);
+      const h2 = auroraHash(layer * 9.71 + index * 2.39 + mode * 4.13);
+      const phase = Math.sin(layer * 31.7 + index * 11.3);
+      const spine = index * TAU / count + layer * p.twist + 0.10 * phase;
+      const lengthScale = (0.86 + 0.14 * h1) * (1 - p.open * 0.5 * h1 * h1) * (0.94 + 0.06 * Math.abs(phase));
+      const reach = (RADIUS * p.width * Math.pow(1 - tier, 0.94) + 0.015) * lengthScale;
+      const droop = p.droop * (0.86 + 0.22 * h2);
+      const tip = (p.tipLift - p.lift + 2 * droop) / 5;
+      out.push({
+        layer, tier, index, count, spine, phase, reach,
+        baseY: BASE_Y + TREE_H * tier,
+        droop, tip, lift: p.lift,
+        bend: (h2 * 2 - 1) * (0.12 + p.open * 0.22) + p.swirl,
+        swirl: 0
+      });
+    }
+  }
+  return out;
+}
+
+export function sampleChristmasBough(branch, u, out = [0, 0, 0]) {
+  const uu = Math.max(0, Math.min(1, u));
+  const angle = branch.spine + branch.bend * Math.pow(uu, 1.55) + branch.swirl * uu * uu;
+  const rad = 0.032 + (branch.reach - 0.032) * Math.pow(uu, 0.92);
+  out[0] = Math.cos(angle) * rad;
+  out[1] = branch.baseY + branch.lift * uu - branch.droop * uu * uu + branch.tip * Math.pow(uu, 5);
+  out[2] = Math.sin(angle) * rad;
+  return out;
+}
+
+/* Hanging points are sampled on the outer third of real boughs, from the
+   lower tiers to the top. The renderer adds hooks, cords and silver caps. */
+export function christmasHangingAnchors(modeValue = 0) {
+  const mode = normalizeChristmasMode(modeValue);
+  const p = christmasTreeProfile(mode);
+  const layout = christmasBranchLayout(mode);
+  const byLayer = [];
+  for (const b of layout) {
+    if (!byLayer[b.layer]) byLayer[b.layer] = [];
+    byLayer[b.layer].push(b);
+  }
+  const anchors = [];
+  const tmp = [0, 0, 0];
+  for (let layer = 0; layer < p.whorls - 1; layer += 1) {
+    const row = byLayer[layer];
+    if (!row) continue;
+    const k = Math.max(2, Math.round(row.length * p.ornamentDensity));
+    for (let j = 0; j < k; j += 1) {
+      const bi = Math.floor(((j + 0.5) * row.length / k + layer * 0.37 + j * 0.19) % row.length);
+      const b = row[bi];
+      const h = auroraHash(layer * 17.3 + j * 5.9 + mode * 101.7);
+      const u = 0.72 + 0.22 * h;
+      sampleChristmasBough(b, u, tmp);
+      anchors.push({
+        x: tmp[0], y: tmp[1] - 0.02, z: tmp[2], u, tier: b.tier, layer,
+        angle: b.spine, reach: b.reach
+      });
+    }
+  }
+  anchors.sort((a, b) => a.y - b.y);
+  return anchors;
+}
+
 function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {
@@ -158,9 +252,11 @@ export function sampleChristmasParticles(count, modeValue = 0) {
   const aKind = new Float32Array(n);
   const aSeed = new Float32Array(n);
   const aSize = new Float32Array(n);
-  const width = mode === 3 ? 1.10 : (mode === 4 ? 0.90 : (mode === 1 ? 1.01 : 1.04));
+  const profile = christmasTreeProfile(mode);
+  const width = profile.width;
   const anchors = christmasOrnamentAnchors(mode);
-  const frostRatio = [0.25, 0.52, 0.17, 0.22, 0.43][mode];
+  const frostRatio = profile.snow;
+  const branchLayout = christmasBranchLayout(mode);
 
   const treeEnd = Math.floor(n * recipe.tree);
   const snowEnd = treeEnd + Math.floor(n * recipe.snow);
@@ -182,45 +278,83 @@ export function sampleChristmasParticles(count, modeValue = 0) {
     aSize[i] = size;
   };
 
-  const whorlCount = mode === 1 ? 15 : (mode === 2 ? 12 : (mode === 4 ? 10 : 13));
-  const branchCount = mode === 1 ? 18 : 15;
+  const bp = [0, 0, 0];
+  const twigA = [0, 0, 0];
+  const twigB = [0, 0, 0];
 
   for (let i = 0; i < n; i += 1) {
     const seed = rng();
 
-    /* ---- Layered Astral-style boughs: whorled tiers, drooping tips ------- */
+    /* ---- Aurora Noël v2: analytic boughs → twigs → needle sprays → snow ---
+       Each point is sampled from the same bough geometry used to hang the
+       glass baubles and wire the fairy lights. Evenly spaced whorls, a real
+       down-swept spine and a lifted tip replace the old cone of noise. */
     if (i < treeEnd) {
-      // Give each bough a coherent spine and short paired sprays. Less
-      // material near the tip keeps the upper tiers open instead of conical.
       if (rng() < 0.012) {
         // The terminal shoot meets the lower points of the crown.
         const u = rng(), a = TAU * rng(), r = (1 - u) * 0.084 * rng();
         write(i, r * Math.cos(a), 4.32 + 0.46 * u, r * Math.sin(a),
-          u > 0.77 ? 1 : 0, seed, 0.52 + 0.24 * seed);
+          13, seed, 0.52 + 0.24 * seed);
         continue;
       }
-      const layer = Math.floor((1 - Math.pow(1 - rng(), 0.74)) * whorlCount);
-      const tier = (layer + 0.53) / whorlCount;
-      const branches = Math.round(branchCount * (1 - 0.57 * tier));
-      const branch = Math.floor(rng() * branches);
-      const spine = branch * TAU / branches + layer * 2.39996;
-      const phase = Math.sin(layer * 31.7 + branch * 11.3);
-      const reach = Math.pow(rng(), 0.68);
-      const spray = Math.floor(reach * 9);
-      const lateral = (rng() < 0.5 ? -1 : 1) * rng() * (0.28 + 0.72 * Math.sin(reach * Math.PI));
-      const angle = spine + 0.11 * phase * reach + lateral * 2.95 / branches
-        + 0.025 * Math.sin(3.7 * spray + phase) + (rng() - 0.5) * 0.032;
-      const tierHeight = TREE_H / whorlCount;
-      const bend = (mode === 1 ? 1.06 : 0.82) * reach * reach;
-      const lift = 0.36 * reach - bend + 0.12 * phase + 0.18 * Math.abs(lateral);
-      const y = BASE_Y + TREE_H * tier + tierHeight * (lift + (rng() - 0.5) * 0.32);
-      const taper = Math.pow(1 - tier, 0.92);
-      const radius = RADIUS * width * taper * (0.98 + 0.065 * phase);
-      const rad = 0.019 + radius * (0.12 + 0.88 * reach) + 0.015 * (rng() - 0.5);
-      const rim = reach > 0.79;
-      const frost = seed < (rim ? frostRatio : 0.025);
-      write(i, Math.cos(angle) * rad, y, Math.sin(angle) * rad,
-        frost ? 9 : 0, seed, (frost ? 0.67 : 0.39 + 0.23 * reach) + rng() * 0.32);
+      const b = branchLayout[Math.floor(rng() * branchLayout.length)];
+      const tier = b.tier;
+      const roll = rng();
+      const side = rng() < 0.5 ? -1 : 1;
+      if (roll < 0.11) {
+        // Main bough spine: a fine dark-green line from layer to lifted tip.
+        const u = 0.03 + 0.95 * rng();
+        sampleChristmasBough(b, u, bp);
+        write(i, bp[0] + (rng() - 0.5) * 0.008, bp[1] + (rng() - 0.5) * 0.008, bp[2] + (rng() - 0.5) * 0.008,
+          13, seed, 0.50 + 0.24 * seed);
+        continue;
+      }
+      // A twig sprouts sideways from a point along the bough. Its direction
+      // blends the drooping spine tangent with an outward radial vector.
+      const uTwig = 0.22 + 0.76 * rng();
+      sampleChristmasBough(b, uTwig, twigA);
+      sampleChristmasBough(b, Math.min(0.995, uTwig + 0.035), twigB);
+      let tx = twigB[0] - twigA[0];
+      let ty = twigB[1] - twigA[1];
+      let tz = twigB[2] - twigA[2];
+      const twigAngle = Math.atan2(twigA[2], twigA[0]);
+      const sx = -Math.sin(twigAngle);
+      const sz = Math.cos(twigAngle);
+      let dx = tx * 0.62 + sx * side * 0.88;
+      let dy = ty * 0.62 + 0.10 + (rng() - 0.5) * 0.10;
+      let dz = tz * 0.62 + sz * side * 0.88;
+      const dl = Math.hypot(dx, dy, dz) || 1;
+      dx /= dl; dy /= dl; dz /= dl;
+      const twigLen = b.reach * (0.045 + 0.095 * rng())
+        * (0.55 + 0.55 * Math.sin(Math.PI * Math.min(1, uTwig + 0.06)));
+      if (roll < 0.43) {
+        // Twig spine.
+        const s = twigLen * (0.10 + 0.86 * rng());
+        write(i, twigA[0] + dx * s + (rng() - 0.5) * 0.006, twigA[1] + dy * s + (rng() - 0.5) * 0.006,
+          twigA[2] + dz * s + (rng() - 0.5) * 0.006, 14, seed, 0.48 + 0.26 * seed);
+        continue;
+      }
+      if (roll < 0.88) {
+        // Paired needle sprays: a soft green feather around each twig.
+        const s = twigLen * (0.18 + 0.82 * Math.sqrt(rng()));
+        const taper = 0.38 + 0.75 * (1 - s / Math.max(0.0001, twigLen));
+        const flare = (rng() - 0.5) * 0.07 * taper;
+        const drop = (rng() - 0.28) * 0.045;
+        const back = (rng() - 0.5) * 0.03;
+        const frost = rng() < frostRatio * 0.5;
+        write(i, twigA[0] + dx * s + sx * flare + dx * back, twigA[1] + dy * s + drop,
+          twigA[2] + dz * s + sz * flare + dz * back, frost ? 16 : 15, seed, 0.42 + 0.30 * rng());
+        continue;
+      }
+      // Snow rests on the upper face of the outer boughs and in fork caps.
+      const uSnow = 0.50 + 0.47 * rng();
+      sampleChristmasBough(b, uSnow, bp);
+      const snowAngle = Math.atan2(bp[2], bp[0]);
+      const snowOut = (rng() - 0.1) * 0.03;
+      write(i, bp[0] + Math.cos(snowAngle) * snowOut + (rng() - 0.5) * 0.025,
+        bp[1] + 0.018 + 0.035 * rng(),
+        bp[2] + Math.sin(snowAngle) * snowOut + (rng() - 0.5) * 0.025,
+        16, seed, 0.52 + 0.34 * rng());
       continue;
     }
 

@@ -674,6 +674,26 @@ body.xmas-page [hidden] { display: none !important; }
   color: var(--xmas-faint);
 }
 
+.xmas-interact-hint {
+  position: fixed;
+  z-index: 26;
+  left: 50%;
+  bottom: calc(clamp(14px, 2.6vh, 24px) + 60px);
+  margin: 0;
+  transform: translateX(-50%);
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  text-align: center;
+  color: rgba(234, 247, 239, 0.72);
+  text-shadow: 0 1px 8px rgba(0, 10, 14, 0.85);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.xmas-app[data-intro="ready"] .xmas-interact-hint { opacity: 1; }
+
 /* ---------------------------------------------------------------- bottom dock */
 .xmas-dock {
   position: absolute;
@@ -1100,6 +1120,7 @@ html[data-hud="off"] .xmas-app .hud-secondary {
   .xmas-merry__line--two { font-size: clamp(43px, 13.4vw, 76px); }
   .xmas-merry__sub { margin-top: 8px; font-size: 8px; letter-spacing: 0.13em; }
   .xmas-dock { bottom: 9px; width: calc(100vw - 16px); justify-content: center; gap: 1px; padding: 4px; }
+  .xmas-interact-hint { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); font-size: 9px; letter-spacing: 0.05em; }
   .xmas-action { height: 36px; gap: 5px; padding: 0 8px; font-size: 10.5px; }
   .xmas-action--primary { padding: 0 9px; }
   .xmas-action em { display: none; }
