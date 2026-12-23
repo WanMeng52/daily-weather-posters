@@ -1,15 +1,15 @@
-﻿/* HJ.FORM 鈥?Christmas tree field sampler (v=8822).
+/* HJ.FORM — Christmas tree field sampler (v=8822).
    Astral-noel inspired layered sampling, still deterministic pure CPU:
    drooping tiered boughs, winding ribbons, ornament clusters on the shared
    raycast anchors, a five-arm crown star and the original gift boxes.
    No renderer, timers or external assets; one buffer for the existing rAF. */
 
 export const CHRISTMAS_TREES = Object.freeze([
-  { id: 'spiral', label: '缁忓吀铻烘棆鏍?, short: 'SPIRAL', en: 'CLASSIC SPIRAL' },
-  { id: 'cedar', label: '鏉鹃拡闆澗', short: 'CEDAR', en: 'SNOW CEDAR' },
-  { id: 'pulse', label: '褰╃伅鑴夊啿鏍?, short: 'PULSE', en: 'PULSE LIGHTS' },
-  { id: 'gifts', label: '鏄熼《绀肩墿鏍?, short: 'GIFTS', en: 'STAR & GIFTS' },
-  { id: 'aurora', label: '鏋佸厜闆鏍?, short: 'AURORA', en: 'AURORA NIGHT' },
+  { id: 'spiral', label: '经典螺旋树', short: 'SPIRAL', en: 'CLASSIC SPIRAL' },
+  { id: 'cedar', label: '松针雪松', short: 'CEDAR', en: 'SNOW CEDAR' },
+  { id: 'pulse', label: '彩灯脉冲树', short: 'PULSE', en: 'PULSE LIGHTS' },
+  { id: 'gifts', label: '星顶礼物树', short: 'GIFTS', en: 'STAR & GIFTS' },
+  { id: 'aurora', label: '极光雪夜树', short: 'AURORA', en: 'AURORA NIGHT' },
 ]);
 
 export const CHRISTMAS_DEFAULT_MODE = 0;
@@ -78,7 +78,7 @@ export function christmasOrnamentAnchors(modeValue = 0) {
     { kind: 11, t: 0.73, angle: 5.13 },
     { kind: 10, t: 0.80, angle: 1.18 },
     { kind: 11, t: 0.88, angle: 2.68 },
-    /* v8819 鈥?staggered outer-edge baubles, bells and little stars; the
+    /* v8818 — staggered outer-edge baubles, bells and little stars; the
        matching instanced meshes share these exact raycast anchors. */
     { kind: 12, t: 0.22, angle: 0.88 },
     { kind: 10, t: 0.06, angle: 3.42 },

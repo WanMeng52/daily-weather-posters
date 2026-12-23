@@ -4096,7 +4096,7 @@ export function planV5Slot(opts) {
 
   const posterId = String(opts.posterId || ctx.posterId || ctx.file || `slot-${ctx.slot || 1}`);
   const posterSeed = opts.posterSeed || ctx.posterSeed || posterSeedFor(dateStr, posterId, style.id);
-  /* 2026-12-25 由生成器确定性调度到三套圣诞限定版式，自动生效于正式生成、dry 与周模拟。 */
+  /* 每年 12-25 由生成器确定性调度到三套圣诞限定版式，自动生效于正式生成、dry 与周模拟。 */
   if (isChristmasDate(dateStr)) {
     return planChristmasSlot({
       ctx, style, dateStr, wx, weatherSource, posterId, posterSeed,

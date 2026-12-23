@@ -329,9 +329,8 @@ const WEEK_ZH = ['星期日', '星期一', '星期二', '星期三', '星期四'
 const pad2 = n => String(n).padStart(2, '0');
 const pad3 = n => String(n).padStart(3, '0');
 
+// Never use the --date override as evidence of the real local date.
 function todayCN() {
-  const f = arg('date');
-  if (f) return f;
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(new Date());
@@ -367,7 +366,12 @@ async function weather() {
   if (!res.ok) throw new Error(`weather HTTP ${res.status}`);
   const j = await res.json();
   const c = j.current, d = j.daily;
+  if (![c.temperature_2m, c.relative_humidity_2m, c.wind_speed_10m,
+    c.apparent_temperature, d.temperature_2m_max[0], d.temperature_2m_min[0]].every(Number.isFinite)) {
+    throw new Error('incomplete Open-Meteo observation');
+  }
   return {
+    observation: c.time, forecastDate: d.time?.[0],
     temp: Math.round(c.temperature_2m * 10) / 10,
     feels: Math.round(c.apparent_temperature * 10) / 10,
     hum: c.relative_humidity_2m,
@@ -1156,9 +1160,9 @@ function pick(pastEntries, dateStr) {
  * 近 14 天 style、近 3 天 layout、近 2 天 motif 只作“弱偏好”，
  * 只有当天内唯一才是硬约束，避免近期池耗尽时生成重复版式。 */
 function dailySlots(entries, dateStr, count = DAILY_POSTER_COUNT) {
-  /* V5.5.0 · 2026-12-25 明确节日调度：三个 slot 自动使用圣诞限定体系。
+  /* V5.5.0 · 每年 12-25 节日调度：三个 slot 自动使用圣诞限定体系。
      返回结构与常规计划一致；其余日期仍走原有确定性 seed/轮转，不受影响。 */
-  if (isChristmasDate(dateStr)) return christmasPlans(count);
+  if (isChristmasDate(dateStr)) return christmasPlans(count, dateStr);
   const past = entries.filter(e => e.date < dateStr)
     .sort((a, b) => (a.date < b.date ? 1 : -1));
   const today = entries.filter(e => e.date === dateStr);
@@ -1525,13 +1529,13 @@ function checked(html, where) {
   return html;
 }
 
-/* ---------------------------- 统一站点导航注入（v8819） ----------------------------
+/* ---------------------------- 统一站点导航注入（v8823） ----------------------------
  * 每日海报是自包含 HTML（内联 CSS/图片）。为让新产出的 archive/poster_*.html 与
  * products/YYYY-MM-DD/poster*.html 也带上与根页面一致的全站导航，这里在写盘前把
  * 导航标记与内联样式注入页面：不依赖外部脚本/样式/字体，不影响既有海报画面。
  * 仅注入本次新生成的内容；历史海报保持原样。archive/ 激活「归档」，products/ 激活「今日海报」。
  * ------------------------------------------------------------------------------- */
-const POSTER_NAV_CSS = `<style data-hj-poster-nav="8819">
+const POSTER_NAV_CSS = `<style data-hj-poster-nav="8823">
 :root{--pnav-h:60px}
 body.has-site-nav{padding-top:var(--pnav-h)!important}
 .site-nav{position:fixed;inset:0 0 auto 0;z-index:2147483000;height:var(--pnav-h);display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 clamp(14px,3vw,44px);background:rgba(4,7,10,.94);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid rgba(232,255,220,.14);box-shadow:0 8px 26px rgba(0,0,0,.22);color:#f4f8f9;font-family:"JetBrains Mono","SF Mono",Consolas,"Liberation Mono",monospace;letter-spacing:.16em;text-transform:uppercase;line-height:normal;text-align:left;-webkit-font-smoothing:antialiased}
@@ -1573,7 +1577,7 @@ body.has-site-nav{padding-top:var(--pnav-h)!important}
 .site-nav__brand-txt,.site-nav__brand-sub{display:none}
 .site-nav__mark{width:24px;height:24px}
 .site-nav__mark svg{width:14px;height:14px}
-.site-nav__links{flex:1 1 auto;justify-content:space-between;margin-left:2px}
+.site-nav__links{flex:1 1 auto;justify-content:space-between;margin-left:2px;overflow-x:auto;scrollbar-width:none}.site-nav__new{display:none}
 .site-nav__link{padding:0 4px;font-size:9px;letter-spacing:.02em}
 .site-nav__new{margin-right:3px;padding:1px 3px;font-size:6.5px;letter-spacing:.04em}
 }
@@ -1596,6 +1600,7 @@ function posterNavHTML(kind, dateStr) {
     ['projects', 'projects.html', '作品集'],
     ['archive', 'archive.html', '归档'],
     ['resources', 'resources.html', '工作室'],
+    ['edition', 'edition.html', '一日三作'],
   ];
   let h = '<nav class="site-nav" data-site-nav aria-label="全站导航 / Site navigation">'
     + `<a class="site-nav__brand" href="${up}index.html" aria-label="HJ.FORM 首页 / Home" translate="no">${brandMark}<span class="site-nav__brand-txt">HJ<span>.</span>FORM</span><span class="site-nav__brand-sub">COMPUTATIONAL ART</span></a>`
@@ -1950,13 +1955,28 @@ async function main() {
     || 'https://ifdian.net/a/weatherposter';
 
   /* 天气照常抓取（失败不阻塞）；历史日期或断网时沿用当日已存档的天气 */
+  const festive = isChristmasDate(dateStr);
+  const official = !DRY && !previewPath;
+  if (festive && official && dateStr !== todayCN()) {
+    throw new Error('圣诞正式版仅在北京时间 12 月 25 日生成。预览请使用 --dry 或 --preview。');
+  }
+  if (festive && suffix && !['1', '2', '3'].includes(suffix)) {
+    throw new Error('圣诞限定只支持 1、2、3 三个版位');
+  }
   let w = null;
   let weatherSource = 'missing';
-  if (process.env.HJ_OFFLINE === '1') {
+  if (festive && !official && dateStr !== todayCN()) {
+    w = simulatedWeather(dateStr);
+    weatherSource = 'simulation';
+  } else if (process.env.HJ_OFFLINE === '1') {
     console.error('[offline] HJ_OFFLINE=1，跳过天气请求');
   } else {
     try { w = await weather(); weatherSource = 'open-meteo'; }
     catch (e) { console.error(`[warn] weather unavailable: ${e.message} — 继续无气象数据渲染`); }
+  }
+  if (festive && official && (w?.observation?.slice(0, 10) !== dateStr || w?.forecastDate !== dateStr
+      || ![w.temp, w.wind, w.hum, w.feels, w.min, w.max, w.code].every(Number.isFinite))) {
+    throw new Error('缺少圣诞当天长沙天气，跳过写入，等待备用调度重试。');
   }
   if (!w) {
     const prev = (prevManifest.entries || []).find(e =>
@@ -2018,8 +2038,8 @@ async function main() {
 
   /* 每日 3 张；--suffix 保留单张定向生成能力，便于手工补档 */
   const plans = suffix
-    ? (isChristmasDate(dateStr)
-      ? [{ ...christmasPlans(1)[0], file: `poster_${ymd}-${suffix}.html` }]
+    ? (festive
+      ? [christmasPlans(3, dateStr)[Number(suffix) - 1]]
       : (() => {
       const chosen = pick(entries, dateStr);
       return [{
@@ -2069,7 +2089,7 @@ async function main() {
 
   /* --preview：只输出指定文件，不写档案、不改 manifest / 首页 */
   if (previewPath) {
-    const plan = plans[0];
+    const plan = plans.find(item => item.slot === Number(arg('slot'))) || plans[0];
     const idx = pad3(maxIdx + 1);
     const posterId = plan.file || dailyPosterFile(dateStr, plan.slot);
     const xmasDay = isChristmasDate(dateStr);
@@ -3058,6 +3078,8 @@ async function fillRecent() {
 
   const created = [];
   for (const dateStr of dates) {
+    // Generic backlog filling must never occupy a reserved Christmas slot.
+    if (isChristmasDate(dateStr)) continue;
     const files = archiveFilesForDate(dateStr);
     const have = files.length;
     if (have >= perDay) {

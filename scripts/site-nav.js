@@ -1,8 +1,8 @@
 /* ==========================================================================
-   SITE NAV v8819 · 全站唯一导航（渲染 + 当前页高亮 + 今日海报入口）
+   SITE NAV v8823 · 全站唯一导航（渲染 + 当前页高亮 + 今日海报入口）
    - 根页面仅保留 <nav class="site-nav" data-site-nav></nav> 占位，
      这里统一渲染与 index.html 封面顶栏一致的 HJ.FORM / 粒子实验室 /
-     作品集 / 归档 / 工作室 / NEW 今日海报。
+     作品集 / 归档 / 工作室 / 一日三作 / NEW 今日海报。
    - 所有链接按「脚本根 URL → 当前页面目录」计算相对路径：根页面为
      particle-lab.html，archive/ 为 ../particle-lab.html，products/ 为 ../../…；
      直接在 /daily-weather-posters/ 子路径或 localhost 下也可用。
@@ -61,6 +61,7 @@
     if (file === 'particle-lab.html' || file === 'christmas.html' || file === 'timber-pavilion.html') return 'lab';
     if (file === 'project.html' || file === 'projects.html') return 'projects';
     if (file === 'archive.html' || file === 'detail.html') return 'archive';
+    if (file === 'edition.html') return 'edition';
     if (file === 'resources.html') return 'resources';
     if (/^poster(-\d+)?\.html$/.test(file) && /\/products\//.test(path)) return 'today';
     if (/^poster_\d{8}/.test(file) || /\/archive\//.test(path)) return 'archive';
@@ -79,6 +80,15 @@
   }
 
   function updateTodayLabel(root) {
+    if (!window.HJ_I18N) {
+      SPEC.forEach(function (item) {
+        var link = (root || document).querySelector('[data-nav="' + item.key + '"] .site-nav__en');
+        if (link) link.textContent = isEN() ? item.en : item.label;
+      });
+    }
+    (root || document).querySelectorAll('[data-nav-edition]').forEach(function (el) {
+      el.textContent = isEN() ? 'TRIPTYCH' : '一日三作';
+    });
     var nodes = (root || document).querySelectorAll('[data-nav-today]');
     for (var i = 0; i < nodes.length; i++) {
       nodes[i].textContent = isEN() ? TODAY_LABEL_EN : TODAY_LABEL_ZH;
@@ -103,6 +113,8 @@
         + '<span class="site-nav__en" data-i18n="' + (s.key === 'lab' ? 'nav_lab' : s.key === 'projects' ? 'nav_projects' : s.key === 'archive' ? 'nav_archive' : 'nav_studio') + '">' + s.label + '</span>'
         + '</a>';
     }
+    h += '<a class="site-nav__link" data-nav="edition" href="' + rel('edition.html') + '">'
+      + '<span class="site-nav__en" data-nav-edition>一日三作</span></a>';
     h += '<a class="site-nav__link site-nav__link--today" data-nav="today" href="' + rel(TODAY_HREF) + '">'
       + '<span class="site-nav__new" aria-hidden="true">NEW</span>'
       + '<span class="site-nav__en" data-nav-today>' + (isEN() ? TODAY_LABEL_EN : TODAY_LABEL_ZH) + '</span>'

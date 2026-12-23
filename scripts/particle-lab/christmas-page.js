@@ -1,13 +1,14 @@
-﻿/* christmas-page.js 鈥?standalone Christmas Limited experience controller (v=8819).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=8818).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=8822';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=8822';
-import { createChristmasSky } from './christmas-sky.js?v=8819';
+import { ParticleEngine } from './engine.js?v=8823';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=8823';
+import { createChristmasSky } from './christmas-sky.js?v=8823';
 
-const VERSION = '8819';
+const VERSION = '8823';
+const editionYear = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Shanghai' }).format(new Date());
 const BGM_SRC = new URL('../../assets/audio/christmas-bgm.mp3', import.meta.url).href;
 const BGM_LEVEL = 0.22;
 const BGM_FADE_IN = 1800;
@@ -16,54 +17,55 @@ const REPLAY_DELAY_BURST = 300;
 
 const TEXT = {
   zh: {
-    edition: '鍦ｈ癁闄愬畾', hudHint: '鏄剧ず鎴栭殣钘?HUD', treeToggle: '鏍戝舰', treeHint: '鎵撳紑浜旀爲涓庝富棰橀潰鏉?,
-    musicHint: '寮€鍚儗鏅煶涔?, music: '闊充箰', merrySub: '鍦ｈ癁闄愬畾 路 2026', liveEdition: '闄愬畾鐜板満',
-    lede: '璁╂瘡涓€绮掑厜锛岄兘钀藉湪鎰挎湜涓娿€?, opening: '寮€鍦?, treeNow: '褰撳墠鏍戝舰', particles: '鏄熺伀绮掑瓙', autoNext: '鑷姩宸℃父',
-    atlasTitle: '浜旀５鍦ｈ癁鏍?,
-    tree0: '缁忓吀铻烘棆鏍?, tree0en: 'CLASSIC SPIRAL', tree1: '鏉鹃拡闆澗', tree1en: 'SNOW CEDAR',
-    tree2: '褰╃伅鑴夊啿鏍?, tree2en: 'PULSE LIGHTS', tree3: '鏄熼《绀肩墿鏍?, tree3en: 'STAR & GIFTS', tree4: '鏋佸厜闆鏍?, tree4en: 'AURORA NIGHT',
-    themesLabel: '鏋佸厜閰嶈壊', themeBorealis: '鏋佸厜闈?, themeEmber: '閹忛噾鏄熸渤', themeRose: '鍐扮帿鏋佸',
-    autoOn: '30 绉掕嚜鍔ㄥ贰娓?路 寮€鍚?, autoOff: '30 绉掕嚜鍔ㄥ贰娓?路 宸叉殏鍋?, autoReduced: '鍑忓皯鍔ㄦ€?路 鑷姩宸℃父宸插仠鐢?,
-    atlasHint: 'Q / E銆佹柟鍚戦敭銆佹粴杞垨鎷栨嫿鍒囨崲鏍戝舰锛?0 绉掕嚜鍔ㄥ贰娓革紝鎵嬪姩鍒囨崲鍚庨噸鏂拌鏃躲€?,
-    replay: '鐐逛寒鍦ｈ癁鏍?, replayAlt: '/ 閲嶆挱', burst: '鏄熼洩鐖嗗彂', wishes: '鐣欒█鏉?, gesture: '鎵嬪娍',
-    blessingTitle: '绀肩墿宸叉墦寮€', blessingSign: '鍦ｈ癁闄愬畾 路 2026',
-    wishTitle: '鎶婃効鏈涚暀鍦ㄩ洩澶滈噷', wishHint: '绾枃鏈暀瑷€ 路 浣犵殑鎰挎湜鍙繚瀛樺湪杩欏彴璁惧銆?, nickLabel: '鏄电О',
-    nickPlaceholder: '鎬庝箞绉板懠浣?, wishLabel: '鎰挎湜', wishPlaceholder: '鍐欎笅涓€鍙ユ俯鏆栫殑鎰挎湜鈥?, wishSubmit: '鎸傚湪鏍戜笂',
-    gestureOn: '鎵嬪娍宸插紑鍚?, gestureOff: '鎵嬪娍', musicOn: '鍏抽棴鑳屾櫙闊充箰', musicOff: '寮€鍚儗鏅煶涔?,
-    introPlaying: '寮€鍦鸿繘琛屼腑锛岀◢鍊欏嵆鍙垏鎹㈡爲褰€?, treeChanged: '鏍戝舰宸插垏鎹€?, themeChanged: '鏋佸厜閰嶈壊宸插垏鎹€?,
-    autoChanged: '鑷姩宸℃父鐘舵€佸凡鏇存柊銆?, burstDone: '鏄熼洩宸茬唤鏀俱€?, introReplayed: '鍦ｈ癁寮€鍦哄凡閲嶆柊鐐逛寒銆?,
-    gestureRequest: '姝ｅ湪璇锋眰鎽勫儚澶粹€?, gestureLoading: '姝ｅ湪鍔犺浇鎵嬪娍璇嗗埆鈥?, gestureActive: '鎵嬪娍宸插紑鍚?,
-    gestureWaiting: '鎵嬪娍宸插紑鍚?路 璇锋妸鎵嬫斁鍏ョ敾闈?, gestureUnsupported: '姝ょ幆澧冧笉鏀寔鎽勫儚澶存墜鍔?, gestureDenied: '鎽勫儚澶存湭鎺堟潈锛屾墜鍔夸笉鍙敤',
-    gestureError: '鎵嬪娍涓嶅彲鐢?路 鍙啀娆＄偣鍑婚噸璇?, gestureStopped: '鎵嬪娍宸插叧闂?, gestureNoHand: '鏈娴嬪埌鎵?,
-    poseOpen: '寮犲紑鎵嬫帉', poseFist: '鎻℃嫵 路 鏄熼洩鐖嗗彂', poseV: 'V 鎵嬪娍 路 鍒囨崲鏍戝舰', poseTwo: '鍙屾墜缂╂斁 / 鍒囨崲', poseRotate: '绉诲姩 路 鏃嬭浆', poseGone: '绛夊緟璇嗗埆',
-    idleFist: '绛夊緟璇嗗埆 路 0 鎵?,
-    wishNeedNick: '璇峰厛鍐欎笅鏄电О銆?, wishNeedText: '璇峰啓涓嬩竴鍙ユ効鏈涖€?, wishTooLong: '鏄电О鏈€澶?20 瀛楋紝鎰挎湜鏈€澶?140 瀛椼€?, wishAdded: '鎰挎湜宸叉寕涓婂湥璇炴爲銆?,
-    wishSample1: '鎰挎墍蹇典箣浜猴紝骞冲畨鍠滀箰銆?, wishSample2: '甯屾湜鏄庡勾鐨勪粖澶╋紝鎴戜滑杩樺湪褰兼韬梺銆?, wishSample3: '鍐ぉ寰堝喎锛屼絾杩欓噷鐨勫厜寰堟殩銆?,
-    sampleNick1: '闆鏃呬汉', sampleNick2: '涓€棰楀皬鏄熸槦', sampleNick3: '鍖楁瀬鏉ヤ俊',
-    now: '鍒氬垰', loadedError: '鍦ｈ癁鑸炲彴鏆傛椂鏃犳硶鐐逛寒锛岃鍒锋柊椤甸潰閲嶈瘯銆?, lost: '娓叉煋涓婁笅鏂囧凡涓㈠け锛岃鍒锋柊椤甸潰閲嶅缓绮掑瓙鍦恒€?
+    edition: '圣诞限定', hudHint: '显示或隐藏 HUD', treeToggle: '树形', treeHint: '打开五树与主题面板',
+    musicHint: '开启背景音乐', music: '音乐', merrySub: '圣诞限定 · ' + editionYear, liveEdition: '限定现场',
+    lede: '让每一粒光，都落在愿望上。', opening: '开场', treeNow: '当前树形', particles: '星火粒子', autoNext: '自动巡游',
+    atlasTitle: '五棵圣诞树',
+    tree0: '经典螺旋树', tree0en: 'CLASSIC SPIRAL', tree1: '松针雪松', tree1en: 'SNOW CEDAR',
+    tree2: '彩灯脉冲树', tree2en: 'PULSE LIGHTS', tree3: '星顶礼物树', tree3en: 'STAR & GIFTS', tree4: '极光雪夜树', tree4en: 'AURORA NIGHT',
+    themesLabel: '极光配色', themeBorealis: '极光青', themeEmber: '鎏金星河', themeRose: '冰玫极夜',
+    autoOn: '30 秒自动巡游 · 开启', autoOff: '30 秒自动巡游 · 已暂停', autoReduced: '减少动态 · 自动巡游已停用',
+    atlasHint: 'Q / E、方向键、滚轮或拖拽切换树形；30 秒自动巡游，手动切换后重新计时。',
+    replay: '点亮圣诞树', replayAlt: '/ 重播', burst: '星雪爆发', wishes: '留言板', gesture: '手势',
+    blessingTitle: '礼物已打开', blessingSign: '圣诞限定 · ' + editionYear,
+    wishTitle: '把愿望留在雪夜里', wishHint: '纯文本留言 · 你的愿望只保存在这台设备。', nickLabel: '昵称',
+    nickPlaceholder: '怎么称呼你', wishLabel: '愿望', wishPlaceholder: '写下一句温暖的愿望…', wishSubmit: '挂在树上',
+    mirrorHint: '镜像 · V 左划下一棵，右划上一棵', gestureOn: '手势已开启', gestureOff: '手势', musicOn: '关闭背景音乐', musicOff: '开启背景音乐',
+    introPlaying: '开场进行中，稍候即可切换树形。', treeChanged: '树形已切换。', themeChanged: '极光配色已切换。',
+    autoChanged: '自动巡游状态已更新。', burstDone: '星雪已绽放。', introReplayed: '圣诞开场已重新点亮。',
+    gestureRequest: '正在请求摄像头…', gestureLoading: '正在加载手势识别…', gestureActive: '手势已开启',
+    gestureWaiting: '手势已开启 · 请把手放入画面', gestureUnsupported: '此环境不支持摄像头手势', gestureDenied: '摄像头未授权，手势不可用',
+    gestureError: '手势不可用 · 可再次点击重试', gestureStopped: '手势已关闭', gestureNoHand: '未检测到手',
+    poseOpen: '张开手掌', poseFist: '握拳 · 星雪爆发', poseV: 'V 手势 · 切换树形', poseTwo: '双手缩放 / 切换', poseRotate: '移动 · 旋转', poseGone: '等待识别',
+    idleFist: '等待识别 · 0 手',
+    wishNeedNick: '请先写下昵称。', wishNeedText: '请写下一句愿望。', wishTooLong: '昵称最多 20 字，愿望最多 140 字。', wishAdded: '愿望已挂上圣诞树。',
+    wishSample1: '愿所念之人，平安喜乐。', wishSample2: '希望明年的今天，我们还在彼此身旁。', wishSample3: '冬天很冷，但这里的光很暖。',
+    sampleNick1: '雪夜旅人', sampleNick2: '一颗小星星', sampleNick3: '北极来信',
+    now: '刚刚', loadedError: '圣诞舞台暂时无法点亮，请刷新页面重试。', lost: '渲染上下文已丢失，请刷新页面重建粒子场。'
   },
   en: {
+    mirrorHint: 'Mirror · V left for next, right for previous',
     edition: 'Christmas Limited', hudHint: 'Show or hide the HUD', treeToggle: 'Trees', treeHint: 'Open the five trees and palettes panel',
-    musicHint: 'Play background music', music: 'Music', merrySub: 'Christmas Limited 路 2026', liveEdition: 'Limited event',
+    musicHint: 'Play background music', music: 'Music', merrySub: 'Christmas Limited · ' + editionYear, liveEdition: 'Limited event',
     lede: 'Let every spark of light land on a wish.', opening: 'Opening', treeNow: 'Current tree', particles: 'Particles', autoNext: 'Auto tour',
     atlasTitle: 'Five Christmas Trees',
     tree0: 'Classic Spiral', tree0en: 'CLASSIC SPIRAL', tree1: 'Snow Cedar', tree1en: 'SNOW CEDAR',
     tree2: 'Pulse Lights', tree2en: 'PULSE LIGHTS', tree3: 'Star & Gifts', tree3en: 'STAR & GIFTS', tree4: 'Aurora Night', tree4en: 'AURORA NIGHT',
     themesLabel: 'Aurora palette', themeBorealis: 'Borealis', themeEmber: 'Golden Embers', themeRose: 'Rose Polar',
-    autoOn: '30s auto tour 路 on', autoOff: '30s auto tour 路 paused', autoReduced: 'Reduced motion 路 auto tour off',
+    autoOn: '30s auto tour · on', autoOff: '30s auto tour · paused', autoReduced: 'Reduced motion · auto tour off',
     atlasHint: 'Press Q / E, arrow keys, scroll or use gestures to switch trees. Auto tour advances every 30s and restarts on a manual switch.',
     replay: 'Light the tree', replayAlt: '/ Replay', burst: 'Starlight burst', wishes: 'Wishes', gesture: 'Gesture',
-    blessingTitle: 'A gift is open', blessingSign: 'Christmas Limited 路 2026',
-    wishTitle: 'Leave a wish in the snow', wishHint: 'Plain-text wishes 路 saved only on this device.', nickLabel: 'Name',
-    nickPlaceholder: 'What shall we call you?', wishLabel: 'Wish', wishPlaceholder: 'Write one warm wish鈥?, wishSubmit: 'Hang it up',
+    blessingTitle: 'A gift is open', blessingSign: 'Christmas Limited · ' + editionYear,
+    wishTitle: 'Leave a wish in the snow', wishHint: 'Plain-text wishes · saved only on this device.', nickLabel: 'Name',
+    nickPlaceholder: 'What shall we call you?', wishLabel: 'Wish', wishPlaceholder: 'Write one warm wish…', wishSubmit: 'Hang it up',
     gestureOn: 'Gesture is on', gestureOff: 'Gesture', musicOn: 'Turn background music off', musicOff: 'Play background music',
-    introPlaying: 'Opening in progress 鈥?trees unlock when it finishes.', treeChanged: 'Tree changed.', themeChanged: 'Palette changed.',
+    introPlaying: 'Opening in progress — trees unlock when it finishes.', treeChanged: 'Tree changed.', themeChanged: 'Palette changed.',
     autoChanged: 'Auto tour updated.', burstDone: 'A starlight burst.', introReplayed: 'The Christmas opening is replaying.',
-    gestureRequest: 'Requesting camera鈥?, gestureLoading: 'Loading hand tracking鈥?, gestureActive: 'Gesture is on',
-    gestureWaiting: 'Gesture is on 路 place your hand in view', gestureUnsupported: 'Camera gestures are not supported here', gestureDenied: 'Camera permission denied 路 gesture unavailable',
-    gestureError: 'Gesture unavailable 路 tap again to retry', gestureStopped: 'Gesture off', gestureNoHand: 'No hand detected',
-    poseOpen: 'Open palm', poseFist: 'Fist 路 starlight burst', poseV: 'V sign 路 switch tree', poseTwo: 'Two hands 路 zoom / switch', poseRotate: 'Move 路 rotate', poseGone: 'Waiting',
-    idleFist: 'Waiting 路 0 hands',
+    gestureRequest: 'Requesting camera…', gestureLoading: 'Loading hand tracking…', gestureActive: 'Gesture is on',
+    gestureWaiting: 'Gesture is on · place your hand in view', gestureUnsupported: 'Camera gestures are not supported here', gestureDenied: 'Camera permission denied · gesture unavailable',
+    gestureError: 'Gesture unavailable · tap again to retry', gestureStopped: 'Gesture off', gestureNoHand: 'No hand detected',
+    poseOpen: 'Open palm', poseFist: 'Fist · starlight burst', poseV: 'V sign · switch tree', poseTwo: 'Two hands · zoom / switch', poseRotate: 'Move · rotate', poseGone: 'Waiting',
+    idleFist: 'Waiting · 0 hands',
     wishNeedNick: 'Please add a name first.', wishNeedText: 'Please write a wish.', wishTooLong: 'Name up to 20 characters; wish up to 140.', wishAdded: 'Your wish is now on the tree.',
     wishSample1: 'May everyone you love be safe and joyful.', wishSample2: 'Hope we are still beside each other this time next year.', wishSample3: 'Winter is cold, but the light here is warm.',
     sampleNick1: 'Snowbound', sampleNick2: 'A little star', sampleNick3: 'Post from the North',
@@ -72,12 +74,12 @@ const TEXT = {
 };
 
 const PHASES = {
-  zh: ['鍐闄嶄复', '闆﹪閫佺', '鏄熺钀藉湴', '鏉鹃拡鐢熼暱', '鐐逛寒鍦ｈ癁', '娓╂殩鐩镐即', 'Merry Christmas'],
+  zh: ['冬夜降临', '雪橇送福', '星种落地', '松针生长', '点亮圣诞', '温暖相伴', 'Merry Christmas'],
   en: ['Winter night falls', 'Sleigh of wishes', 'A seed of light', 'Pines awaken', 'Lights come alive', 'Warmth gathers', 'Merry Christmas']
 };
 const GIFT_TEXT = {
   zh: [
-    ['绀肩墿宸叉墦寮€', '鐏凡缁忎寒浜嗭紝鎰夸綘鐨勬効鏈涙鍦ㄨ刀鏉ャ€?], ['鍐鐨勭绂?, '闆惤鏃犲０锛屾効浣犳兂蹇电殑浜哄钩瀹夊枩涔愩€?], ['鏉ヨ嚜鍦ｈ癁鐨勫厜', '鏂扮殑涓€椤靛氨瑕佺炕寮€锛屾効浣犺娓╂煍浠ュ緟銆?]
+    ['礼物已打开', '灯已经亮了，愿你的愿望正在赶来。'], ['冬夜的祝福', '雪落无声，愿你想念的人平安喜乐。'], ['来自圣诞的光', '新的一页就要翻开，愿你被温柔以待。']
   ],
   en: [
     ['A gift is open', 'The lights are on. May your wish be on its way.'], ['A winter blessing', 'Soft snow, quiet joy to everyone you hold dear.'], ['Light from Christmas', 'A new page is turning. May you be met with kindness.']
@@ -124,12 +126,11 @@ let gestureLoadingPromise = null;
 let gestureBusy = false;
 let gesturePanelOpen = false;
 let gestureFistLatch = false;
-let gestureVLatch = false;
 let lastGestureReadout = '';
 let lastGestureStatus = '';
 let lastGestureState = 'idle';
 
-/* Wishes are ONLY ever rendered with textContent 鈥?never innerHTML. */
+/* Wishes are ONLY ever rendered with textContent — never innerHTML. */
 let wishes = [];
 let noticeTimer = 0;
 
@@ -179,6 +180,7 @@ function showNotice(message, isError) {
 function applyLanguage(next) {
   lang = next === 'en' ? 'en' : 'zh';
   document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  window.HJ_SITE_NAV?.refresh();
   document.querySelectorAll('[data-i18n]').forEach((node) => {
     const key = node.getAttribute('data-i18n');
     if (key && Object.prototype.hasOwnProperty.call(TEXT[lang], key)) node.textContent = t(key);
@@ -264,7 +266,7 @@ function updateCount(force) {
   let count = 0;
   try { count = Number(engine.state && engine.state.count) || 0; } catch (err) { count = 0; }
   if (!count && engine.data) count = Number(engine.data.count) || 0;
-  const text = count ? count.toLocaleString(lang === 'en' ? 'en-US' : 'zh-CN') : '鈥?;
+  const text = count ? count.toLocaleString(lang === 'en' ? 'en-US' : 'zh-CN') : '—';
   if (force || text !== lastCount) { lastCount = text; els['xmas-count'].textContent = text; }
 }
 
@@ -303,7 +305,7 @@ function tick() {
     const key = snap.reduced ? 'reduced' : (snap.auto ? 'on' : 'off');
     if (key !== lastAutoKey) applyAutoUI(snap);
     const autoAge = engine.christmas && Number.isFinite(engine.christmas.autoAge) ? engine.christmas.autoAge : 0;
-    const seconds = snap.auto ? Math.max(0, Math.ceil(30 - autoAge)) + 's' : '鈥?;
+    const seconds = snap.auto ? Math.max(0, Math.ceil(30 - autoAge)) + 's' : '—';
     if (seconds !== lastAutoSeconds && els['xmas-auto-count']) { lastAutoSeconds = seconds; els['xmas-auto-count'].textContent = seconds; }
   }
   const titleText = tl ? Number(tl.title).toFixed(2) : '';
@@ -352,10 +354,11 @@ function switchTree(value, source) {
     return false;
   }
   let ok = false;
-  if (typeof value === 'number' && Number.isInteger(value)) {
-    ok = engine.setTreeMode(value);
-  } else if (value === -1 || value === 1) {
+  // Manual buttons and the public API use absolute zero-based indices.
+  if (source === 'wheel' || source === 'keyboard') {
     ok = engine.cycleChristmasTree(value);
+  } else if (Number.isInteger(value)) {
+    ok = engine.setTreeMode(value);
   }
   if (ok) {
     const snap = engine.christmasSnapshot();
@@ -478,11 +481,11 @@ function startMusic() {
       if (!musicOn) return;
       musicOn = false;
       if (els['music-toggle']) els['music-toggle'].setAttribute('aria-pressed', 'false');
-      showNotice(lang === 'en' ? 'Music could not start. Tap Music again.' : '闊充箰鏆傛椂鏃犳硶鎾斁锛岃鍐嶇偣涓€娆♀€滈煶涔愨€濄€?, true);
+      showNotice(lang === 'en' ? 'Music could not start. Tap Music again.' : '音乐暂时无法播放，请再点一次“音乐”。', true);
       announce(String(err && err.message ? err.message : err));
     });
   } catch (err) {
-    showNotice(lang === 'en' ? 'Music could not start. Tap Music again.' : '闊充箰鏆傛椂鏃犳硶鎾斁锛岃鍐嶇偣涓€娆♀€滈煶涔愨€濄€?, true);
+    showNotice(lang === 'en' ? 'Music could not start. Tap Music again.' : '音乐暂时无法播放，请再点一次“音乐”。', true);
   }
 }
 
@@ -579,7 +582,7 @@ function safeReadWishes() {
     if (!Array.isArray(parsed)) return [];
     return parsed.filter((w) => w && typeof w === 'object')
       .map((w) => ({
-        nick: String(w.nick == null ? '' : w.nick).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 20) || '鈥?,
+        nick: String(w.nick == null ? '' : w.nick).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 20) || '—',
         text: String(w.text == null ? '' : w.text).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 140),
         ts: Number(w.ts) || Date.now()
       }))
@@ -603,7 +606,7 @@ function appendWishNode(nick, text, isSample) {
   const name = document.createElement('b');
   name.textContent = nick;
   const time = document.createElement('time');
-  time.textContent = isSample ? '路' : t('now');
+  time.textContent = isSample ? '·' : t('now');
   head.appendChild(name); head.appendChild(time);
   const body = document.createElement('p');
   body.textContent = text;
@@ -761,15 +764,8 @@ function handleHands(hands, result) {
   } else if (!isFist) {
     gestureFistLatch = false;
   }
-  const isV = result.mode === 'vNext' || result.mode === 'vPrev';
-  if (isV && !gestureVLatch) {
-    gestureVLatch = true;
-    switchTree(result.mode === 'vPrev' ? -1 : 1, 'gesture');
-  } else if (!isV) {
-    gestureVLatch = false;
-  }
-  // sceneNext / scenePrev are already forwarded to engine.interact() by the
-  // controller; forwarding them again here would skip a tree. Do not.
+  // GestureController already dispatched modelNext/modelPrev or sceneNext/
+  // scenePrev. Only the engine should advance the tree for one recognised swipe.
 }
 
 function ensureGesture() {
@@ -810,7 +806,7 @@ function ensureGesture() {
 
 async function enableGesture() {
   if (gestureBusy) return;
-  gestureFistLatch = false; gestureVLatch = false;
+  gestureFistLatch = false;
   if (els['gesture-preview']) els['gesture-preview'].hidden = false;
   gesturePanelOpen = true;
   if (els['gesture-btn']) els['gesture-btn'].setAttribute('aria-pressed', 'true');
@@ -821,10 +817,10 @@ async function enableGesture() {
   gestureBusy = true;
   try {
     await ensureGesture();
-    if (disposed) return;
+    if (disposed || !gesturePanelOpen) return;
     if (feedback) feedback.setVisible(true);
     const ok = await gesture.enable();
-    if (disposed) return;
+    if (disposed || !gesturePanelOpen) return;
     const st = gesture.getState();
     statusForGesture(st);
     // Some controller builds resolve false instead of throwing on denial.
@@ -855,7 +851,7 @@ function closeGesturePanel() {
   if (els['gesture-btn']) els['gesture-btn'].setAttribute('aria-pressed', 'false');
   if (els['gesture-label']) els['gesture-label'].textContent = t('gesture');
   gestureBusy = false;
-  gestureFistLatch = false; gestureVLatch = false;
+  gestureFistLatch = false;
   if (feedback) { try { feedback.setVisible(false); } catch (err) { /* ignore */ } }
   if (gesture) {
     try {
@@ -885,6 +881,8 @@ function disposeGesture() {
 
 /* ------------------------------------------------------------- page state */
 function bindEvents() {
+  const dateMark = document.querySelector('[data-edition-year]');
+  if (dateMark) dateMark.textContent = editionYear;
   const on = (node, type, fn, opts) => { if (node) node.addEventListener(type, fn, opts); return [node, type, fn, opts]; };
   const offs = [];
   const push = (node, type, fn, opts) => { if (node) { node.addEventListener(type, fn, opts); offs.push([node, type, fn, opts]); } };
@@ -957,6 +955,10 @@ function bindEvents() {
   push(els['wish-text'], 'input', updateWishCounter);
   push(els['blessing-close'], 'click', closeBlessing);
   push(els['gesture-btn'], 'click', toggleGesture);
+  push($('gesture-close'), 'click', () => {
+    closeGesturePanel();
+    els['gesture-btn']?.focus();
+  });
 
   const keydown = (ev) => {
     if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
@@ -1075,9 +1077,9 @@ async function boot() {
     },
     onFallback: (info) => {
       fallbackReason = info && info.reason ? String(info.reason).slice(0, 80) : 'CHRISTMAS_PIPELINE_FALLBACK';
-      if (els['xmas-status']) els['xmas-status'].textContent = (lang === 'en' ? 'Basic particle tree fallback 路 ' : '鍩虹绮掑瓙鏍戝洖閫€ 路 ') + fallbackReason;
+      if (els['xmas-status']) els['xmas-status'].textContent = (lang === 'en' ? 'Basic particle tree fallback · ' : '基础粒子树回退 · ') + fallbackReason;
       if (app) app.dataset.fallback = fallbackReason;
-      announce((lang === 'en' ? 'Basic particle tree fallback: ' : '鍩虹绮掑瓙鏍戝洖閫€锛?) + fallbackReason);
+      announce((lang === 'en' ? 'Basic particle tree fallback: ' : '基础粒子树回退：') + fallbackReason);
     },
     onRenderFrame: (dt) => {
       if (disposed) return;
@@ -1119,7 +1121,7 @@ async function boot() {
     onGift: (info) => showBlessing(info),
     onOrnament: (info) => {
       const kind = info && info.kind ? String(info.kind).toUpperCase() : 'ORNAMENT';
-      announce((lang === 'en' ? 'Ornament rung: ' : '鎸傞グ宸茬偣浜細') + kind);
+      announce((lang === 'en' ? 'Ornament rung: ' : '挂饰已点亮：') + kind);
       if (app) app.dataset.lastOrnament = kind;
     }
   };
@@ -1155,7 +1157,7 @@ function markReady(status) {
   if (!readyMarked) {
     readyMarked = true;
     if (els['xmas-status']) els['xmas-status'].textContent = fallbackReason
-      ? (lang === 'en' ? 'Basic particle tree fallback 路 ' + fallbackReason : '鍩虹绮掑瓙鏍戝洖閫€ 路 ' + fallbackReason)
+      ? (lang === 'en' ? 'Basic particle tree fallback · ' + fallbackReason : '基础粒子树回退 · ' + fallbackReason)
       : '';
     if (status && status.count) updateCount(true);
   }

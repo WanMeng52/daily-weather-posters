@@ -966,7 +966,9 @@ body.xmas-page [hidden] { display: none !important; }
   border-radius: 10px;
   background: #000;
 }
-#gesture-canvas { display: block; width: 100%; height: 100%; background: #000; }
+/* Landmarks are in camera space. Match the existing mirrored rotation and
+   swipe coordinates, without flipping the source frames or status text. */
+#gesture-canvas { transform: scaleX(-1); display: block; width: 100%; height: 100%; background: #000; }
 #gesture-video { display: none !important; }
 .xmas-gesture__foot {
   display: flex;
@@ -975,11 +977,16 @@ body.xmas-page [hidden] { display: none !important; }
   gap: 8px;
   margin-top: 8px;
   font-family: var(--xmas-mono);
-  font-size: 8.5px;
+  font-size: 12px;
   letter-spacing: 0.03em;
-  color: var(--xmas-faint);
+  color: #e0eeee;
 }
-.xmas-gesture__keys { flex: none; color: rgba(255, 220, 163, 0.6); }
+#gesture-status { white-space: normal; line-height: 1.45; }
+#gesture-close { margin-left: auto; flex: none; width: 32px; height: 32px; color: #fff3df;
+  border: 1px solid #ffdfa333; background: transparent; border-radius: 50%; font: 18px/1 sans-serif; cursor: pointer; }
+#gesture-close:focus-visible, #gesture-close:hover { outline: 1px solid var(--xmas-gold); }
+.xmas-gesture__keys { margin: 6px 0 0; font-size: 11px; line-height: 1.5; color: #dfc69f; }
+.xmas-gesture { max-height: calc(100svh - 166px); overflow-y: auto; overscroll-behavior: contain; }
 
 /* ---------------------------------------------------------------- utilities / states */
 .xmas-status {
