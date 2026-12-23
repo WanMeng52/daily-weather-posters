@@ -17,7 +17,7 @@ import {
   christmasHangingAnchors,
   christmasTreeProfile,
   normalizeChristmasMode
-} from './christmas.js?v=9002';
+} from './christmas.js?v=9003';
 
 const TAU = Math.PI * 2;
 const NOEL_BASE_Y = 0.55;
@@ -189,6 +189,232 @@ function makeSnowTexture(THREE, textures) {
     textures.push(tex);
     return tex;
   } catch (err) { return null; }
+}
+
+function makeSparkleTexture(THREE, textures) {
+  if (typeof document === 'undefined') return null;
+  try {
+    const size = 96;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.translate(size / 2, size / 2);
+    const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 0.48);
+    halo.addColorStop(0, 'rgba(255,252,236,0.95)');
+    halo.addColorStop(0.16, 'rgba(255,236,190,0.50)');
+    halo.addColorStop(0.48, 'rgba(255,220,155,0.10)');
+    halo.addColorStop(1, 'rgba(255,220,155,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(0, 0, size * 0.48, 0, TAU); ctx.fill();
+    for (let k = 0; k < 2; k += 1) {
+      const arm = k === 0 ? 44 : 25;
+      const beam = k === 0 ? 3.1 : 1.8;
+      ctx.save(); ctx.rotate(k * Math.PI / 4);
+      const g = ctx.createLinearGradient(-arm, 0, arm, 0);
+      g.addColorStop(0, 'rgba(255,240,205,0)');
+      g.addColorStop(0.5, 'rgba(255,252,240,0.98)');
+      g.addColorStop(1, 'rgba(255,240,205,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(-arm, 0); ctx.lineTo(0, -beam);
+      ctx.lineTo(arm, 0); ctx.lineTo(0, beam); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    const core = ctx.createRadialGradient(0, 0, 0, 0, 0, 7);
+    core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(0, 0, 7, 0, TAU); ctx.fill();
+    const tex = new THREE.CanvasTexture(canvas);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+    textures.push(tex);
+    return tex;
+  } catch (err) { return null; }
+}
+
+/* Wide, thin two-vertex ribbons are much cheaper than fat tubes, and give
+   the orbiting light threads a soft, continuous additive bloom. */
+function makeOrbitRibbonGeometry(THREE, a, b, width, segments) {
+  const verts = new Float32Array((segments + 1) * 2 * 3);
+  const uvs = new Float32Array((segments + 1) * 2 * 2);
+  const indices = [];
+  for (let i = 0; i <= segments; i += 1) {
+    const t = i / segments;
+    const ang = t * TAU;
+    const cx = Math.cos(ang) * a, cy = Math.sin(ang) * b;
+    const nx = Math.cos(ang) * b, ny = Math.sin(ang) * a;
+    const nl = Math.hypot(nx, ny) || 1;
+    const dx = nx / nl * width * 0.5, dy = ny / nl * width * 0.5;
+    const o = i * 6;
+    verts[o] = cx - dx; verts[o + 1] = cy - dy; verts[o + 2] = 0;
+    verts[o + 3] = cx + dx; verts[o + 4] = cy + dy; verts[o + 5] = 0;
+    const u = i * 4;
+    uvs[u] = t; uvs[u + 1] = 0; uvs[u + 2] = t; uvs[u + 3] = 1;
+    if (i < segments) {
+      const k = i * 2;
+      indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  return geo;
+}
+
+/* Real six-armed ice crystal: three crossed prisms with feathery twigs, built
+   once and reused as a single InstancedMesh buffer. */
+function makeIceCrystalGeometry(THREE) {
+  const parts = [];
+  const bar = () => new THREE.BoxGeometry(1, 1, 1);
+  for (let k = 0; k < 3; k += 1) {
+    parts.push({ geometry: bar(), matrix: trs(THREE, 0, 0, 0, 0, 0, k * Math.PI / 3, 0.070, 1.0, 0.070) });
+  }
+  for (let k = 0; k < 6; k += 1) {
+    const ang = k * Math.PI / 3;
+    for (let j = 0; j < 2; j += 1) {
+      const radial = j === 0 ? 0.30 : 0.47;
+      const len = j === 0 ? 0.24 : 0.16;
+      for (let side = -1; side <= 1; side += 2) {
+        const twAng = ang + side * Math.PI / 3;
+        const px = Math.cos(ang) * radial + Math.cos(twAng) * len * 0.42;
+        const py = Math.sin(ang) * radial + Math.sin(twAng) * len * 0.42;
+        parts.push({
+          geometry: bar(),
+          matrix: trs(THREE, px, py, 0, 0, 0, twAng - Math.PI / 2, 0.042, len, 0.048)
+        });
+      }
+    }
+  }
+  parts.push({ geometry: new THREE.BoxGeometry(0.16, 0.16, 0.16), matrix: trs(THREE, 0, 0, 0, 0.78, 0.62, 0, 1, 1, 1) });
+  return mergeAndDispose(THREE, parts);
+}
+
+const WISH_CARD_FALLBACK = [
+  '愿每一束星光，都落在心愿上。',
+  '平安喜乐，万事顺意。',
+  'May every light find its wish.',
+  'Merry Christmas · 2026',
+  '愿冬日的灯火温暖归途。',
+  'A little magic, a lot of memories.'
+];
+const WISH_CARD_ART = [
+  ['#0c233d', '#1b4c62', '#ffd583', '#83d9df'],
+  ['#35203a', '#763447', '#ffdca1', '#ff9c9d'],
+  ['#0c2f2a', '#18564c', '#ffe09a', '#91e5c0'],
+  ['#181d44', '#3a3e78', '#ffdcae', '#c6b7ff'],
+  ['#3d201d', '#814a33', '#ffe4a3', '#ffb27f'],
+  ['#10273a', '#375872', '#fff0ca', '#a7dcff']
+];
+
+function roundRectCanvas(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w * 0.5, h * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y); ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr); ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x + rr, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  ctx.lineTo(x, y + rr); ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.closePath();
+}
+
+function paintWishCard(canvas, slot, wish) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const art = WISH_CARD_ART[slot % WISH_CARD_ART.length];
+  const text = wish && wish.text ? String(wish.text) : WISH_CARD_FALLBACK[slot % WISH_CARD_FALLBACK.length];
+  const nick = wish && wish.nick ? String(wish.nick) : (wish && wish.text ? 'WISH' : 'HJ.FORM');
+  /* Warm paper frame with a hairline gold edge. */
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5;
+  roundRectCanvas(ctx, 7, 7, W - 14, H - 14, 18);
+  ctx.fillStyle = '#f5ecd9'; ctx.fill();
+  ctx.restore();
+  roundRectCanvas(ctx, 7, 7, W - 14, H - 14, 18);
+  ctx.strokeStyle = 'rgba(217,171,95,0.86)'; ctx.lineWidth = 2.4; ctx.stroke();
+  /* Procedural "memory photo": aurora washes, stars, pine silhouettes. */
+  const px = 21, py = 21, pw = W - 42, ph = Math.round(H * 0.62);
+  ctx.save();
+  roundRectCanvas(ctx, px, py, pw, ph, 9); ctx.clip();
+  const grad = ctx.createLinearGradient(px, py, px + pw, py + ph);
+  grad.addColorStop(0, art[0]); grad.addColorStop(1, art[1]);
+  ctx.fillStyle = grad; ctx.fillRect(px, py, pw, ph);
+  const glow = ctx.createRadialGradient(px + pw * 0.68, py + ph * 0.33, 2, px + pw * 0.68, py + ph * 0.33, pw * 0.50);
+  glow.addColorStop(0, art[2] + '88'); glow.addColorStop(0.45, art[2] + '22'); glow.addColorStop(1, art[2] + '00');
+  ctx.fillStyle = glow; ctx.fillRect(px, py, pw, ph);
+  /* Silk aurora ribbons. */
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 3; k += 1) {
+    ctx.beginPath();
+    const yy = py + ph * (0.30 + k * 0.11);
+    ctx.moveTo(px - 10, yy + 18);
+    ctx.bezierCurveTo(px + pw * 0.26, yy - 30 - k * 6, px + pw * 0.61, yy + 36 + k * 3, px + pw + 12, yy - 12);
+    ctx.strokeStyle = (k === 1 ? art[2] : art[3]) + (k === 1 ? '46' : '3a');
+    ctx.lineWidth = 16 - k * 3; ctx.stroke();
+  }
+  for (let k = 0; k < 16; k += 1) {
+    const sx = px + (0.06 + 0.88 * hash01(slot * 19.3 + k * 3.11)) * pw;
+    const sy = py + (0.08 + 0.54 * hash01(slot * 7.9 + k * 5.23)) * ph;
+    const sr = 0.5 + hash01(slot + k * 1.7) * 1.25;
+    ctx.fillStyle = 'rgba(255,247,220,' + (0.35 + 0.45 * hash01(k + slot * 2.3)).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
+  }
+  /* Six-point ice star. */
+  const starX = px + pw * 0.72, starY = py + ph * 0.30;
+  ctx.save(); ctx.translate(starX, starY); ctx.strokeStyle = '#fff5d0'; ctx.shadowColor = art[2]; ctx.shadowBlur = 10; ctx.lineWidth = 1.8;
+  for (let k = 0; k < 3; k += 1) {
+    ctx.rotate(Math.PI / 3);
+    ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(0, 19); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(5, -11); ctx.moveTo(0, -6); ctx.lineTo(-5, -11); ctx.stroke();
+  }
+  ctx.restore();
+  /* Snow ridges + little pines at the bottom of the "photo". */
+  ctx.fillStyle = 'rgba(5,15,28,0.46)';
+  ctx.beginPath(); ctx.moveTo(px, py + ph);
+  ctx.quadraticCurveTo(px + pw * 0.28, py + ph * 0.76, px + pw * 0.58, py + ph * 0.92);
+  ctx.quadraticCurveTo(px + pw * 0.82, py + ph * 0.78, px + pw, py + ph * 0.84);
+  ctx.lineTo(px + pw, py + ph); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(4,12,24,0.68)';
+  for (let k = 0; k < 7; k += 1) {
+    const bx = px + pw * (0.08 + k * 0.13) + (hash01(slot + k * 4.1) - 0.5) * 8;
+    const base = py + ph + 2;
+    const h = 18 + hash01(k + slot * 2.7) * 20;
+    ctx.beginPath(); ctx.moveTo(bx, base - h); ctx.lineTo(bx + h * 0.32, base); ctx.lineTo(bx - h * 0.32, base); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,238,200,0.42)'; ctx.lineWidth = 1.2;
+  roundRectCanvas(ctx, px, py, pw, ph, 9); ctx.stroke();
+  /* Nickname pill on the image. */
+  ctx.font = "600 13px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+  const nickText = Array.from(nick).slice(0, 14).join('').toUpperCase() || 'WISH';
+  const nw = Math.min(pw - 22, Math.max(46, ctx.measureText(nickText).width + 20));
+  roundRectCanvas(ctx, px + 10, py + ph - 32, nw, 23, 11);
+  ctx.fillStyle = 'rgba(7,15,26,0.58)'; ctx.fill();
+  ctx.fillStyle = art[2]; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(nickText, px + 20, py + ph - 20);
+  /* Two-line caption from the local wish text (summary only). */
+  ctx.fillStyle = '#2a2118'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const cjk = /[\u3400-\u9fff]/.test(text);
+  ctx.font = cjk ? "600 19px 'Microsoft YaHei', 'PingFang SC', sans-serif" : "600 19px Georgia, 'Times New Roman', serif";
+  const summary = Array.from(text.replace(/\s+/g, ' ').trim()).slice(0, 48).join('');
+  const maxW = W - 52, lines = [];
+  let line = '';
+  for (const ch of summary) {
+    if (ctx.measureText(line + ch).width > maxW && line) { lines.push(line); line = ch; if (lines.length === 2) break; } else line += ch;
+  }
+  if (lines.length < 2 && line) lines.push(line);
+  let remaining = summary.length > lines.join('').length;
+  if (lines.length === 2 && remaining) lines[1] = lines[1].slice(0, Math.max(0, lines[1].length - 1)).trimEnd() + '…';
+  for (let k = 0; k < lines.length; k += 1) ctx.fillText(lines[k], 25, H - 88 + k * 25);
+  ctx.strokeStyle = 'rgba(154,110,58,0.48)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(25, H - 39); ctx.lineTo(W - 25, H - 39); ctx.stroke();
+  ctx.font = "600 10px Georgia, 'Times New Roman', serif"; ctx.fillStyle = '#87673e'; ctx.textAlign = 'left';
+  ctx.fillText('A LITTLE MAGIC · A LOT OF MEMORIES', 25, H - 24);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#9b7442';
+  ctx.fillText('NOËL / 0' + (slot + 1), W - 25, H - 24);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
 
 function makeWrapTexture(THREE, look, index, textures) {
@@ -639,6 +865,7 @@ export function createAuroraNoel(options = {}) {
   if (env) scene.environment = env.texture;
 
   const glowTex = makeGlowTexture(THREE, textures);
+  const sparkleTex = makeSparkleTexture(THREE, textures);
   const snowValues = typeof window !== 'undefined' && window.matchMedia
     ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
   const still = reduced || snowValues;
@@ -647,6 +874,7 @@ export function createAuroraNoel(options = {}) {
   let time = 0;
   let ready = false;
   let starMesh = null, starHalo = null, starHaloCore = null, giftLight = null;
+  let growthParts = null;
   const revealables = [];
   const twinkles = [];
   const giftStates = [];
@@ -672,6 +900,7 @@ export function createAuroraNoel(options = {}) {
   let wishFreshSlot = -1;
   let wishWaveStart = -1;
   let hoveredGift = -1;
+  let wishTexts = [];
   const state = { mode, mobile };
   const scratch = {
     pos: new THREE.Vector3(), quat: new THREE.Quaternion(), quatY: new THREE.Quaternion(),
@@ -736,6 +965,7 @@ export function createAuroraNoel(options = {}) {
       const branchGeo = new THREE.CylinderGeometry(0.58, 1.0, 1.0, 6, 1);
       const branchMat = barkMat;
       const up = new THREE.Vector3(0, 1, 0);
+      growthParts = { trunk, branches: [], roots: [] };
       const specs = [
         [1.24, 0.76, 0.058, 0.25, 0.22], [1.55, 0.80, 0.055, 1.68, 0.20],
         [1.83, 0.72, 0.052, 3.05, 0.17], [2.08, 0.63, 0.048, 4.42, 0.15],
@@ -753,6 +983,7 @@ export function createAuroraNoel(options = {}) {
         b.position.set(dir.x * len * 0.5, y + dir.y * len * 0.5, dir.z * len * 0.5);
         b.quaternion.setFromUnitVectors(up, dir);
         b.scale.set(thick, len, thick);
+        growthParts.branches.push({ mesh: b, dir: dir.clone(), y, len, thick });
         group.add(b);
       }
       // Low roots flare out of the snow just enough to seat the trunk.
@@ -764,6 +995,7 @@ export function createAuroraNoel(options = {}) {
         dir.set(Math.cos(az), -0.16, Math.sin(az)).normalize();
         root.quaternion.setFromUnitVectors(up, dir);
         root.scale.set(0.064, 0.50, 0.064);
+        growthParts.roots.push(root);
         group.add(root);
       }
     }
@@ -1165,6 +1397,296 @@ export function createAuroraNoel(options = {}) {
       wishFlight.slot = -1;
     }
 
+    /* ======================================================================
+       GALAXY MEMORY — wide tilted light ribbons, floating wish cards, gem-like
+       mini gifts, star orbs, spark dust and real rotating ice crystals.
+       Everything here is procedural and shares one lightweight update pass.
+       ====================================================================== */
+    const galaxyRoot = new THREE.Group();
+    galaxyRoot.name = 'noel-galaxy-memory';
+    group.add(galaxyRoot);
+
+    const orbitVert = [
+      'varying vec2 vUv;',
+      'void main() {',
+      '  vUv = uv;',
+      '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+      '}'
+    ].join('\n');
+    const orbitFrag = [
+      'precision highp float;',
+      'uniform float uTime; uniform float uPresence; uniform float uPhase; uniform float uSpeed;',
+      'uniform vec3 uColorA; uniform vec3 uColorB;',
+      'varying vec2 vUv;',
+      'void main() {',
+      '  float band = smoothstep(0.0, 0.36, vUv.y) * smoothstep(0.0, 0.36, 1.0 - vUv.y);',
+      '  float t = vUv.x;',
+      '  float flow = 0.5 + 0.5 * sin(6.2831853 * (t * 2.0 - uTime * uSpeed * 3.2 + uPhase));',
+      '  float g1 = pow(0.5 + 0.5 * sin(6.2831853 * (t - uTime * uSpeed * 3.2 + uPhase)), 8.0);',
+      '  float g2 = pow(0.5 + 0.5 * sin(6.2831853 * (3.0 * t + uTime * uSpeed * 1.37 + uPhase * 1.9)), 10.0);',
+      '  vec3 col = mix(uColorA, uColorB, flow);',
+      '  float a = band * (0.11 + 0.17 * flow + 0.56 * g1 + 0.46 * g2) * uPresence;',
+      '  gl_FragColor = vec4(col * (0.72 + 0.70 * flow + 0.70 * g1 + 0.60 * g2), a);',
+      '  #include <colorspace_fragment>',
+      '}'
+    ].join('\n');
+    const orbitDefs = [
+      { a: 3.55, b: 1.85, width: 0.046, rx: 1.14, ry: 0.20, rz: 0.26, y: 2.50, cA: 0xffc66d, cB: 0xfff4d6, phase: 0.05, speed: 0.042 },
+      { a: 2.95, b: 2.05, width: 0.036, rx: 1.32, ry: -0.35, rz: -0.48, y: 2.34, cA: 0xff6b72, cB: 0xffd1a3, phase: 1.70, speed: 0.036 },
+      { a: 2.78, b: 1.34, width: 0.030, rx: 0.86, ry: 0.42, rz: 0.66, y: 2.78, cA: 0xc8e6ff, cB: 0xffedbc, phase: 3.20, speed: 0.052 },
+      { a: 3.98, b: 1.58, width: 0.032, rx: 1.52, ry: -0.18, rz: 0.14, y: 2.62, cA: 0xffd47d, cB: 0xffffff, phase: 5.00, speed: 0.030 },
+      { a: 2.62, b: 1.12, width: 0.028, rx: 1.04, ry: 0.64, rz: -0.52, y: 2.55, cA: 0xff667a, cB: 0xffe2b8, phase: 2.40, speed: 0.060 }
+    ];
+    const orbits = [];
+    const orbitSegments = mobile ? 46 : 84;
+    const orbitLimit = mobile ? 4 : orbitDefs.length;
+    for (let i = 0; i < orbitLimit; i += 1) {
+      const def = orbitDefs[i];
+      const material = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 }, uPresence: { value: 0 }, uPhase: { value: def.phase }, uSpeed: { value: def.speed },
+          uColorA: { value: new THREE.Color(def.cA) }, uColorB: { value: new THREE.Color(def.cB) }
+        },
+        vertexShader: orbitVert, fragmentShader: orbitFrag,
+        transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide, toneMapped: false
+      });
+      const mesh = new THREE.Mesh(makeOrbitRibbonGeometry(THREE, def.a, def.b, def.width, orbitSegments), material);
+      mesh.name = 'noel-galaxy-orbit-' + i;
+      mesh.position.y = def.y;
+      mesh.rotation.set(def.rx, def.ry, def.rz);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 2;
+      galaxyRoot.add(mesh);
+      orbits.push({ mesh, material, phase: def.phase, speed: def.speed });
+    }
+
+    /* Polaroid wish cards: local wish text is painted into each canvas, so the
+       wide star field carries real memories instead of external images. */
+    const cardCount = mobile ? 4 : 6;
+    const cardGeometry = new THREE.PlaneGeometry(1.0, 1.25);
+    const cardStates = [];
+    const cardRadii = [3.55, 3.00, 3.95, 3.35, 4.20, 3.10];
+    for (let i = 0; i < cardCount; i += 1) {
+      let canvas = null, ctx = null, tex = null;
+      if (typeof document !== 'undefined') {
+        canvas = document.createElement('canvas'); canvas.width = 288; canvas.height = 360;
+        ctx = canvas.getContext('2d');
+        paintWishCard(canvas, i, null);
+        if (ctx) {
+          tex = new THREE.CanvasTexture(canvas);
+          if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+          tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+          tex.generateMipmaps = true;
+          if (renderer && renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function') {
+            tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+          }
+          tex.needsUpdate = true;
+          textures.push(tex);
+        }
+      }
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex || null, color: tex ? 0xffffff : 0xf5ecd9, transparent: true, opacity: 0,
+        depthWrite: false, depthTest: true, side: THREE.DoubleSide, toneMapped: false,
+        alphaTest: 0.012, fog: false
+      });
+      const mesh = new THREE.Mesh(cardGeometry, mat);
+      mesh.name = 'noel-wish-card-' + i;
+      mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 6;
+      galaxyRoot.add(mesh);
+      cardStates.push({
+        canvas, ctx, tex, material: mat, mesh,
+        angle: i * (TAU / cardCount) + 0.30 + hash01(i * 4.7 + 2.2) * 0.46,
+        radius: cardRadii[i % cardRadii.length],
+        y: 1.88 + hash01(i * 7.1 + 2.1) * 2.22,
+        phase: hash01(i * 9.2 + 0.7) * TAU,
+        speed: (i % 2 ? -1 : 1) * (0.032 + 0.012 * hash01(i + 4.4)),
+        size: (mobile ? 0.22 : 0.26) * (0.89 + 0.17 * hash01(i * 3.3 + 1.9)),
+        tiltBase: (i % 2 ? -1 : 1) * (0.07 + 0.06 * hash01(i + 8.8)),
+        from: 5.95 + i * 0.16
+      });
+    }
+    function repaintWishCards() {
+      for (let i = 0; i < cardStates.length; i += 1) {
+        const c = cardStates[i];
+        if (!c.canvas || !c.ctx) continue;
+        paintWishCard(c.canvas, i, wishTexts.length ? wishTexts[i % wishTexts.length] : null);
+        if (c.tex) c.tex.needsUpdate = true;
+      }
+    }
+
+    /* Flying miniature gifts: two instanced draws (rounded boxes + cross
+       ribbons), no new geometry or material per frame. */
+    const miniCount = mobile ? 5 : 8;
+    const miniMesh = new THREE.InstancedMesh(roundedBox, new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.34, metalness: 0.34, emissive: 0x81501e, emissiveIntensity: 0.12, envMapIntensity: 1.1
+    }), miniCount);
+    miniMesh.name = 'noel-galaxy-mini-gifts';
+    miniMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    miniMesh.frustumCulled = false;
+    miniMesh.visible = false;
+    galaxyRoot.add(miniMesh);
+    const ribbonMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({
+      color: 0xffd583, roughness: 0.25, metalness: 0.68, emissive: 0xa76a1d, emissiveIntensity: 0.26, envMapIntensity: 1.2
+    }), miniCount * 2);
+    ribbonMesh.name = 'noel-galaxy-mini-ribbons';
+    ribbonMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    ribbonMesh.frustumCulled = false;
+    ribbonMesh.visible = false;
+    galaxyRoot.add(ribbonMesh);
+    const miniStates = [];
+    const miniPalette = [0xe7685a, 0x3ba7a3, 0xf3bd61, 0x7489d8, 0xe8a3b6, 0xf1e1bf, 0x9c77d0, 0x76c48a];
+    const miniColor = new THREE.Color();
+    for (let i = 0; i < miniCount; i += 1) {
+      miniMesh.setColorAt(i, miniColor.setHex(miniPalette[i % miniPalette.length]));
+      const sz = 0.19 + hash01(i * 3.7 + 1.4) * 0.09;
+      miniStates.push({
+        angle: i * 2.399 + 0.5, radius: 1.95 + hash01(i * 6.1 + 2.2) * 2.25,
+        y: 1.22 + hash01(i * 9.3 + 0.8) * 3.2, phase: hash01(i * 4.3 + 3.3) * TAU,
+        speed: (i % 2 ? -1 : 1) * (0.045 + hash01(i * 7.7) * 0.035),
+        dir: (i % 2 ? -1 : 1) * (0.35 + hash01(i * 8.2) * 0.5),
+        w: sz * (0.95 + hash01(i + 1.1) * 0.25), h: sz * (0.72 + hash01(i + 2.3) * 0.22), d: sz * (0.9 + hash01(i + 4.8) * 0.25),
+        tilt: (hash01(i * 2.7 + 5.1) - 0.5) * 0.7
+      });
+    }
+    miniMesh.instanceColor.needsUpdate = true;
+
+    const moteLayers = [];
+    const makeMoteLayer = (count, sizeValue, tex, palette, rMin, rMax, yMin, yMax, speedBase, opacityValue) => {
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
+      const mat = new THREE.PointsMaterial({
+        map: tex || null, color: 0xffffff, size: sizeValue, sizeAttenuation: true, vertexColors: true,
+        transparent: true, opacity: 0, depthWrite: false, depthTest: true,
+        blending: THREE.AdditiveBlending, toneMapped: false
+      });
+      const points = new THREE.Points(geo, mat);
+      points.name = 'noel-galaxy-dust'; points.frustumCulled = false; points.visible = false; points.renderOrder = 4;
+      galaxyRoot.add(points);
+      const layer = {
+        points, material: mat, count, opacity: opacityValue, baseSize: sizeValue,
+        posAttr: geo.getAttribute('position'), colAttr: geo.getAttribute('color'),
+        angles: new Float32Array(count), radii: new Float32Array(count), ys: new Float32Array(count),
+        phases: new Float32Array(count), speeds: new Float32Array(count), bases: new Float32Array(count * 3),
+        palette: palette.map((c) => new THREE.Color(c))
+      };
+      for (let i = 0; i < count; i += 1) {
+        layer.angles[i] = hash01(i * 3.17 + 1.3) * TAU;
+        layer.radii[i] = rMin + (rMax - rMin) * Math.sqrt(hash01(i * 5.71 + 2.8));
+        layer.ys[i] = yMin + (yMax - yMin) * Math.pow(hash01(i * 7.33 + 1.1), 0.85);
+        layer.phases[i] = hash01(i * 9.23 + 0.4) * TAU;
+        layer.speeds[i] = speedBase * (0.45 + hash01(i * 11.9 + 0.6));
+        const c = layer.palette[i % layer.palette.length];
+        layer.bases[i * 3] = c.r; layer.bases[i * 3 + 1] = c.g; layer.bases[i * 3 + 2] = c.b;
+      }
+      moteLayers.push(layer);
+      return layer;
+    };
+    makeMoteLayer(mobile ? 6 : 11, mobile ? 0.25 : 0.30, glowTex,
+      [0xffd58a, 0xa6dcff, 0xffb384, 0xffecc5, 0x9fe8cf], 1.9, 4.2, 1.35, 4.55, 0.13, 0.82);
+    makeMoteLayer(mobile ? 28 : 58, mobile ? 0.105 : 0.135, sparkleTex || glowTex,
+      [0xffe7b2, 0xc8ebff, 0xffb4a6, 0xfff8ea, 0xa3ecd5, 0xe2c7ff], 1.85, 4.5, 0.8, 4.85, 0.19, 0.86);
+
+    /* Six-armed 3D ice crystals: one instanced geometry, tumbling while
+       falling from near to far in the same wide orbital volume. */
+    const snowCount = mobile ? 14 : 30;
+    const snowMat = new THREE.MeshBasicMaterial({
+      color: 0xe4f5ff, transparent: true, opacity: 0, depthWrite: false, depthTest: true,
+      blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide, fog: false
+    });
+    const snowMesh = new THREE.InstancedMesh(makeIceCrystalGeometry(THREE), snowMat, snowCount);
+    snowMesh.name = 'noel-3d-snow-crystals';
+    snowMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    snowMesh.frustumCulled = false; snowMesh.visible = false; snowMesh.renderOrder = 5;
+    galaxyRoot.add(snowMesh);
+    const snowStates = [];
+    for (let i = 0; i < snowCount; i += 1) {
+      snowStates.push({
+        x: (hash01(i * 4.13 + 0.9) - 0.5) * 9.4,
+        z: (hash01(i * 7.29 + 3.4) - 0.5) * 5.0,
+        yBase: hash01(i * 2.53 + 1.2) * 8.4,
+        span: 8.4 + hash01(i * 5.3) * 0.6,
+        size: (mobile ? 0.105 : 0.125) + hash01(i * 8.9 + 0.5) * (mobile ? 0.10 : 0.145),
+        speed: 0.26 + hash01(i * 3.3 + 2.0) * 0.34,
+        sway: 0.14 + hash01(i * 6.7) * 0.28,
+        phase: hash01(i * 9.1 + 4.7) * TAU,
+        spinX: (hash01(i * 1.7 + 2.2) - 0.35) * 1.1,
+        spinY: (hash01(i * 2.9 + 5.2) - 0.5) * 1.45,
+        spinZ: (hash01(i * 3.7 + 7.1) - 0.5) * 0.95
+      });
+    }
+    let snowLastPresence = -1;
+
+    /* Gold-green energy helix wrapped around the solid trunk while it grows
+       (and briefly re-lit during replay). The CPU work is only ~100 points. */
+    const growthCount = mobile ? 48 : 96;
+    const gp = new Float32Array(growthCount * 3);
+    const gc = new Float32Array(growthCount * 3);
+    const growthSeed = new Float32Array(growthCount * 4);
+    const growthGeo = new THREE.BufferGeometry();
+    growthGeo.setAttribute('position', new THREE.BufferAttribute(gp, 3).setUsage(THREE.DynamicDrawUsage));
+    growthGeo.setAttribute('color', new THREE.BufferAttribute(gc, 3).setUsage(THREE.DynamicDrawUsage));
+    const growthPosAttr = growthGeo.getAttribute('position');
+    const growthColAttr = growthGeo.getAttribute('color');
+    const growthMat = new THREE.PointsMaterial({
+      map: glowTex || null, size: mobile ? 0.076 : 0.098, sizeAttenuation: true, vertexColors: true,
+      transparent: true, opacity: 0.96, depthWrite: false, depthTest: true,
+      blending: THREE.AdditiveBlending, toneMapped: false
+    });
+    const growthPoints = new THREE.Points(growthGeo, growthMat);
+    growthPoints.name = 'noel-growth-energy-helix';
+    growthPoints.frustumCulled = false; growthPoints.visible = false; growthPoints.renderOrder = 5;
+    galaxyRoot.add(growthPoints);
+    for (let i = 0; i < growthCount; i += 1) {
+      growthSeed[i * 4] = hash01(i * 4.7 + 1.1);
+      growthSeed[i * 4 + 1] = hash01(i * 6.3 + 2.2) * TAU;
+      growthSeed[i * 4 + 2] = 0.17 + hash01(i * 8.1 + 0.3) * 0.17;
+      growthSeed[i * 4 + 3] = i % 3 === 0 ? 1 : 0;
+    }
+    let galaxyReach = 0;
+    let galaxyVelocity = 0;
+
+    function setWishCardTexts(list) {
+      if (!Array.isArray(list)) return;
+      wishTexts = list.filter((w) => w && w.text).slice(0, 30).map((w) => ({ nick: w.nick || '', text: String(w.text) }));
+      repaintWishCards();
+    }
+
+    function applyGrowth(ageValue) {
+      if (!growthParts) return;
+      const age = Number.isFinite(ageValue) ? ageValue : 0;
+      const visible = age > 2.50;
+      let ty = 0;
+      if (visible) ty = still ? 1 : smooth(0, 1, clamp((age - 2.55) / 1.95, 0, 1));
+      if (ty > 0.001) {
+        growthParts.trunk.visible = true;
+        growthParts.trunk.scale.set(1, ty, 1);
+        growthParts.trunk.position.y = 0.30 + 2.18 * ty * 0.5;
+      } else {
+        growthParts.trunk.visible = false;
+      }
+      const front = 0.30 + (still ? 1 : smooth(0, 1, clamp((age - 2.55) / 1.95, 0, 1))) * 4.45;
+      for (let i = 0; i < growthParts.branches.length; i += 1) {
+        const b = growthParts.branches[i];
+        const k = still ? 1 : smooth(0, 0.95, front - b.y + 0.12) * clamp((age - 2.48) / 0.20, 0, 1);
+        b.mesh.visible = k > 0.001;
+        if (!b.mesh.visible) continue;
+        const s = Math.max(0.001, k);
+        b.mesh.scale.set(b.thick * (0.45 + 0.55 * s), b.len * s, b.thick * (0.45 + 0.55 * s));
+        b.mesh.position.set(b.dir.x * b.len * s * 0.5, b.y + b.dir.y * b.len * s * 0.5, b.dir.z * b.len * s * 0.5);
+      }
+      for (let i = 0; i < growthParts.roots.length; i += 1) {
+        const root = growthParts.roots[i];
+        const k = still ? 1 : easeOutCubic(clamp((age - 2.48 - i * 0.035) / 0.62, 0, 1));
+        root.visible = k > 0.001;
+        if (!root.visible) continue;
+        root.scale.set(0.064 * (0.55 + 0.45 * k), 0.50 * k, 0.064 * (0.55 + 0.45 * k));
+      }
+    }
+
     /* ------------------------------------------------------------- API ------ */
     const easeOutCubic = (v) => 1 - Math.pow(1 - clamp(v, 0, 1), 3);
 
@@ -1189,6 +1711,33 @@ export function createAuroraNoel(options = {}) {
       time += dt;
       const effectiveAge = still ? 99 : age;
       updateReveal(age);
+      applyGrowth(effectiveAge);
+
+      /* Galaxy spring: open palm expands the orbits outwards, fist and hand
+         loss gather them home with critically-ish damped settle. */
+      if (still) {
+        galaxyReach = 0; galaxyVelocity = 0;
+      } else if (dt > 0) {
+        const target = clamp(scatter, 0, 1);
+        const steps = Math.min(3, Math.max(1, Math.ceil(dt / 0.0334)));
+        const h = dt / steps;
+        for (let step = 0; step < steps; step += 1) {
+          galaxyVelocity += ((target - galaxyReach) * 18 - galaxyVelocity * 6.4) * h;
+          galaxyReach += galaxyVelocity * h;
+        }
+        if (Math.abs(target - galaxyReach) < 0.0004 && Math.abs(galaxyVelocity) < 0.0004) {
+          galaxyReach = target; galaxyVelocity = 0;
+        }
+      }
+      const motionTime = still ? 0 : time;
+      const galaxyPresence = still ? 1 : smooth(5.82, 7.12, effectiveAge);
+      for (const orbit of orbits) {
+        orbit.mesh.visible = galaxyPresence > 0.002;
+        if (!orbit.mesh.visible) continue;
+        orbit.mesh.scale.setScalar(1 + galaxyReach * 0.45);
+        orbit.material.uniforms.uTime.value = motionTime;
+        orbit.material.uniforms.uPresence.value = galaxyPresence;
+      }
 
       // Sequenced light strands: one continuous ignition per strand.
       const wishWaveAge = (wishWaveStart > -1 && !still) ? time - wishWaveStart : -1;
@@ -1404,6 +1953,151 @@ export function createAuroraNoel(options = {}) {
         t.attr.needsUpdate = true;
         t.points.material.opacity = t.opacity * (still ? 1 : clamp((age - 5.15) / 1.75, 0, 1));
       }
+
+      /* Wish cards float on their own tilted ring, billboarded toward the
+         camera so the local wish copy stays readable while breathing. */
+      for (let i = 0; i < cardStates.length; i += 1) {
+        const c = cardStates[i];
+        const local = still ? 1 : smooth(0, 1, clamp((age - c.from) / 0.82, 0, 1));
+        c.material.opacity = local;
+        c.mesh.visible = local > 0.002;
+        if (!c.mesh.visible) continue;
+        const theta = c.angle + motionTime * c.speed * (1 + galaxyReach * 0.16);
+        const radius = c.radius * (1 + galaxyReach * 0.58);
+        c.mesh.position.set(
+          Math.cos(theta) * radius,
+          c.y + Math.sin(motionTime * 0.55 + c.phase) * 0.16 + galaxyReach * (0.34 + 0.06 * Math.sin(c.phase)),
+          Math.sin(theta) * radius * 0.74
+        );
+        if (camera) scratch.quat.copy(camera.quaternion); else scratch.quat.identity();
+        scratch.euler.set(0, 0, c.tiltBase + Math.sin(motionTime * 0.62 + c.phase) * 0.075
+          + galaxyReach * Math.sin(c.phase * 1.7) * 0.05);
+        scratch.quatY.setFromEuler(scratch.euler);
+        scratch.quat.multiply(scratch.quatY);
+        c.mesh.quaternion.copy(scratch.quat);
+        const cardScale = c.size * (0.82 + 0.18 * local) * (1 + 0.012 * Math.sin(motionTime * 0.9 + c.phase));
+        c.mesh.scale.set(cardScale, cardScale, 1);
+      }
+
+      /* Miniature gifts drift like tiny satellites, with two instanced ribbon
+         strips around each rounded box. */
+      const miniPresence = still ? 1 : smooth(6.22, 7.35, effectiveAge);
+      miniMesh.visible = miniPresence > 0.002;
+      ribbonMesh.visible = miniPresence > 0.002;
+      if (miniMesh.visible) {
+        const pop = 0.55 + 0.45 * miniPresence;
+        for (let i = 0; i < miniCount; i += 1) {
+          const g = miniStates[i];
+          const theta = g.angle + motionTime * g.speed;
+          const radius = g.radius * (1 + galaxyReach * 0.5);
+          const px = Math.cos(theta) * radius;
+          const py = g.y + Math.sin(motionTime * 0.66 + g.phase) * 0.16
+            + galaxyReach * (0.36 + 0.10 * Math.sin(g.phase * 1.4));
+          const pz = Math.sin(theta) * radius * 0.72;
+          scratch.pos.set(px, py, pz);
+          scratch.euler.set(Math.sin(motionTime * 0.51 + g.phase) * 0.22 + g.tilt,
+            theta + motionTime * g.dir, Math.sin(motionTime * 0.37 + g.phase * 0.7) * 0.24 + g.tilt * 0.4);
+          scratch.quat.setFromEuler(scratch.euler);
+          scratch.scale.set(g.w * pop, g.h * pop, g.d * pop);
+          scratch.m.compose(scratch.pos, scratch.quat, scratch.scale);
+          miniMesh.setMatrixAt(i, scratch.m);
+          scratch.scale.set(g.w * 1.03 * pop, g.h * 1.05 * pop, g.d * 0.23 * pop);
+          scratch.m.compose(scratch.pos, scratch.quat, scratch.scale);
+          ribbonMesh.setMatrixAt(i * 2, scratch.m);
+          scratch.scale.set(g.w * 0.23 * pop, g.h * 1.05 * pop, g.d * 1.03 * pop);
+          scratch.m.compose(scratch.pos, scratch.quat, scratch.scale);
+          ribbonMesh.setMatrixAt(i * 2 + 1, scratch.m);
+        }
+        miniMesh.instanceMatrix.needsUpdate = true;
+        ribbonMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      /* Additive star orbs / spark dust. Positions and colours are tiny CPU
+         buffers (60–70 points total) sharing the same expand amount. */
+      const dustPresence = still ? 1 : smooth(5.65, 7.05, effectiveAge);
+      for (const layer of moteLayers) {
+        layer.points.visible = dustPresence > 0.002;
+        if (!layer.points.visible) continue;
+        layer.material.opacity = layer.opacity * dustPresence;
+        layer.material.size = layer.baseSize * (1 + galaxyReach * 0.14);
+        const pos = layer.posAttr.array, col = layer.colAttr.array, bases = layer.bases;
+        for (let i = 0; i < layer.count; i += 1) {
+          const theta = layer.angles[i] + motionTime * layer.speeds[i];
+          const radius = layer.radii[i] * (1 + galaxyReach * 0.52);
+          const ph = layer.phases[i];
+          pos[i * 3] = Math.cos(theta) * radius + Math.sin(motionTime * 0.60 + ph) * 0.05;
+          pos[i * 3 + 1] = layer.ys[i] + Math.sin(motionTime * (0.42 + layer.speeds[i]) + ph * 1.3) * 0.11
+            + galaxyReach * (0.30 + 0.16 * Math.sin(ph));
+          pos[i * 3 + 2] = Math.sin(theta) * radius * 0.76 + Math.cos(motionTime * 0.50 + ph) * 0.05;
+          const tw = still ? 0.92 : 0.62 + 0.38 * Math.sin(motionTime * (1.15 + layer.speeds[i] * 5) + ph * 2.4);
+          col[i * 3] = bases[i * 3] * tw;
+          col[i * 3 + 1] = bases[i * 3 + 1] * tw;
+          col[i * 3 + 2] = bases[i * 3 + 2] * tw;
+        }
+        layer.posAttr.needsUpdate = true;
+        layer.colAttr.needsUpdate = true;
+      }
+
+      /* Genuine 3D snow crystals, rotated in world space. They bloom only
+         after the lights wake and spread out slightly on an open palm. */
+      const snowPresence = still ? 0 : smooth(6.15, 7.30, effectiveAge);
+      snowMesh.visible = snowPresence > 0.002;
+      if (snowMesh.visible) {
+        snowMat.opacity = 0.80 * snowPresence;
+        snowLastPresence = snowPresence;
+        const spread = 1 + galaxyReach * 0.30;
+        for (let i = 0; i < snowCount; i += 1) {
+          const s = snowStates[i];
+          const cyc = (s.yBase + time * s.speed) % s.span;
+          const y = 7.55 - cyc + galaxyReach * (0.18 + 0.10 * Math.sin(s.phase * 1.5));
+          scratch.pos.set(
+            (s.x + Math.sin(time * 0.50 + s.phase) * s.sway) * spread,
+            y,
+            (s.z + Math.cos(time * 0.43 + s.phase) * s.sway * 0.7) * spread
+          );
+          scratch.euler.set(time * s.spinX + s.phase, time * s.spinY + s.phase * 1.3, time * s.spinZ + s.phase * 0.7);
+          scratch.quat.setFromEuler(scratch.euler);
+          const sc = s.size * (0.45 + 0.55 * snowPresence);
+          scratch.scale.set(sc, sc, sc);
+          scratch.m.compose(scratch.pos, scratch.quat, scratch.scale);
+          snowMesh.setMatrixAt(i, scratch.m);
+        }
+        snowMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      /* Gold-green spiral energy wrapping the solid trunk from root to tip. */
+      if (still || age <= 2.42 || age >= 5.95) {
+        growthPoints.visible = false;
+      } else {
+        const fade = clamp((age - 2.42) / 0.18, 0, 1) * clamp((5.95 - age) / 0.35, 0, 1);
+        growthPoints.visible = fade > 0.001;
+        if (growthPoints.visible) {
+          growthMat.opacity = 0.96 * fade;
+          const frontY = 0.30 + smooth(0, 1, clamp((age - 2.55) / 1.95, 0, 1)) * 4.45;
+          const gpos = growthPosAttr.array, gcol = growthColAttr.array;
+          for (let i = 0; i < growthCount; i += 1) {
+            const base = growthSeed[i * 4], phase = growthSeed[i * 4 + 1], speed = growthSeed[i * 4 + 2];
+            const frac = (base + time * speed) % 1;
+            const yLocal = 0.05 + frac * 4.15;
+            const y = 0.30 + yLocal;
+            const gate = 1 - smooth(frontY - 0.05, frontY + 0.30, y);
+            const env = Math.sin(Math.PI * frac);
+            const k = env * gate * (0.80 + 0.20 * Math.sin(time * 2.3 + i * 1.7));
+            const rad = 0.085 + 0.225 * Math.pow(yLocal / 4.15, 0.8);
+            const ang = phase + yLocal * 5.1 - time * 1.65 + Math.sin(time * 1.1 + phase) * 0.35;
+            gpos[i * 3] = Math.cos(ang) * rad;
+            gpos[i * 3 + 1] = y;
+            gpos[i * 3 + 2] = Math.sin(ang) * rad;
+            if (growthSeed[i * 4 + 3] > 0.5) {
+              gcol[i * 3] = 1.65 * k; gcol[i * 3 + 1] = 1.12 * k; gcol[i * 3 + 2] = 0.44 * k;
+            } else {
+              gcol[i * 3] = 0.56 * k; gcol[i * 3 + 1] = 1.55 * k; gcol[i * 3 + 2] = 0.86 * k;
+            }
+          }
+          growthPosAttr.needsUpdate = true;
+          growthColAttr.needsUpdate = true;
+        }
+      }
     }
 
     function pick(raycaster) {
@@ -1459,8 +2153,9 @@ export function createAuroraNoel(options = {}) {
       return { index, x: s.spec.x, y: s.spec.y + s.spec.hy + 0.16, z: s.spec.z };
     }
 
-    function setWishes(count, fresh) {
+    function setWishes(count, fresh, wishList) {
       if (disposed || !wishStars) return;
+      if (Array.isArray(wishList)) setWishCardTexts(wishList);
       const next = clamp(Math.floor(Number(count) || 0), 0, WISH_CAP);
       wishCount = next;
       if (fresh === true && next > 0) {
@@ -1518,8 +2213,9 @@ export function createAuroraNoel(options = {}) {
     }
 
     function reset() {
-      time = 0; ready = false; wishBirth = -10; wishFreshSlot = -1; wishWaveStart = -1;
+      time = 0; ready = false; galaxyReach = 0; galaxyVelocity = 0; wishBirth = -10; wishFreshSlot = -1; wishWaveStart = -1;
       wishFlight.active = false; hoveredGift = -1;
+      applyGrowth(0);
       if (wishFlight.sprite) wishFlight.sprite.visible = false;
       if (wishFlight.core) wishFlight.core.visible = false;
       for (const s of giftStates) { s.lift = 0; s.openUntil = -Infinity; s.appear = 0; s.hover = 0; s.hoverTarget = 0; }
@@ -1539,6 +2235,7 @@ export function createAuroraNoel(options = {}) {
     state.getDebug = () => ({
       ready, time, mode, mobile,
       wishCount, wishFreshSlot, wishFlight: wishFlight.active, hoveredGift,
+      galaxyReach, galaxyVelocity,
       gifts: giftStates.map((s) => ({ index: s.index, interactive: s.interactive, appear: s.appear, lift: s.lift, hover: s.hover })),
       ornaments: ornamentEntries.map((e) => ({ id: e.id, kind: e.kindName, index: e.index, x: e.x, y: e.y, z: e.z, appeared: e.appeared })),
       ornamentsByMesh: ornamentMeshes.map((mesh) => ornamentListByMesh.get(mesh)),

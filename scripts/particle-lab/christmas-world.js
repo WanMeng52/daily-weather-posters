@@ -10,7 +10,7 @@
    scene. Snow motion and glints run in vertex/fragment shaders; there is no
    per-frame allocation and no extra rAF. */
 
-import { CHRISTMAS_GIFTS } from './christmas.js?v=9002';
+import { CHRISTMAS_GIFTS } from './christmas.js?v=9003';
 
 /* Decorative second-row gifts rendered by christmas-aurora.js. Only their
    grounding shadows live here, so the full arrangement sits in the snow. */
@@ -876,11 +876,13 @@ export function createChristmasWorld(options) {
   {
     const cabin = new THREE.Group();
     cabin.name = 'noel-interactive-cabin';
-    const cx = mobile ? 2.08 : 2.74;
-    const cz = mobile ? -0.95 : -0.62;
+    /* Smaller forest keep (about one third smaller) pushed right and deeper
+       into the snowfield, so the hero tree and outer orbit ring lead. */
+    const cx = mobile ? 2.56 : 3.34;
+    const cz = mobile ? -1.36 : -1.12;
     cabin.position.set(cx, groundHeight(cx, cz) + 0.005, cz);
     cabin.rotation.y = mobile ? -0.18 : -0.30;
-    cabin.scale.setScalar(mobile ? 0.72 : 0.90);
+    cabin.scale.setScalar(mobile ? 0.47 : 0.61);
 
     const wood = new THREE.MeshStandardMaterial({ color: 0x4a3021, roughness: 0.84, metalness: 0.02 });
     const woodDark = new THREE.MeshStandardMaterial({ color: 0x241711, roughness: 0.92 });

@@ -47,14 +47,14 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, FLIGHT, sampleSleigh
-} from './christmas.js?v=9002';
-import { createAuroraNoel } from './christmas-aurora.js?v=9002';
-import { createChristmasWorld } from './christmas-world.js?v=9002';
+} from './christmas.js?v=9003';
+import { createAuroraNoel } from './christmas-aurora.js?v=9003';
+import { createChristmasWorld } from './christmas-world.js?v=9003';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=9002';
+} from './christmas-shaders.js?v=9003';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -3255,9 +3255,9 @@ async _initialize() {
     return true;
   }
 
-  setChristmasWishes(count, fresh) {
+  setChristmasWishes(count, fresh, wishList) {
     if (this.mode !== 'christmas' || !this._auroraNoel || typeof this._auroraNoel.setWishes !== 'function') return false;
-    this._auroraNoel.setWishes(count, fresh === true);
+    this._auroraNoel.setWishes(count, fresh === true, Array.isArray(wishList) ? wishList : undefined);
     this._requestRender();
     return true;
   }

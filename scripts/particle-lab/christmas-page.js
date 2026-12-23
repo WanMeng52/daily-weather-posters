@@ -1,13 +1,13 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=9002).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=9003).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=9002';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9002';
-import { createChristmasSky } from './christmas-sky.js?v=9002';
+import { ParticleEngine } from './engine.js?v=9003';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9003';
+import { createChristmasSky } from './christmas-sky.js?v=9003';
 
-const VERSION = '9002';
+const VERSION = '9003';
 const editionYear = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Shanghai' }).format(new Date());
 const BGM_SRC = new URL('../../assets/audio/christmas-bgm.mp3', import.meta.url).href;
 const BGM_LEVEL = 0.22;
@@ -37,7 +37,7 @@ const TEXT = {
     gestureRequest: '正在请求摄像头…', gestureLoading: '正在加载手势识别…', gestureActive: '手势已开启',
     gestureWaiting: '手势已开启 · 请把手放入画面', gestureUnsupported: '此环境不支持摄像头手势', gestureDenied: '摄像头未授权，手势不可用',
     gestureError: '手势不可用 · 可再次点击重试', gestureStopped: '手势已关闭', gestureNoHand: '未检测到手',
-    poseOpen: '张开手掌', poseFist: '握拳 · 星雪归拢', poseV: 'V 手势 · 切换树形', poseTwo: '双手缩放 / 切换', poseRotate: '移动 · 旋转', poseGone: '等待识别',
+    poseOpen: '张开手掌 · 星系展开', poseFist: '握拳 · 星轨归拢', poseV: 'V 手势 · 切换树形', poseTwo: '双手缩放 / 切换', poseRotate: '移动 · 旋转', poseGone: '等待识别',
     cabin: '林间木屋', cabinClose: '关上门，回到雪夜', cabinEyebrow: 'THE FOREST KEEP', cabinTitle: '推门，坐近炉火',
     cabinLede: '雪落在屋顶，窗内留着一盏为你亮起的灯。', cabinWishHint: '小屋替你保管今夜的愿望。', cabinWish: '把愿望留在壁炉边',
     cabinFire: '炉火正暖', cabinTree: '一棵小小的树', cabinOpen: '轻叩木屋，门后藏着炉火。',
@@ -83,7 +83,7 @@ const TEXT = {
     gestureRequest: 'Requesting camera…', gestureLoading: 'Loading hand tracking…', gestureActive: 'Gesture is on',
     gestureWaiting: 'Gesture is on · place your hand in view', gestureUnsupported: 'Camera gestures are not supported here', gestureDenied: 'Camera permission denied · gesture unavailable',
     gestureError: 'Gesture unavailable · tap again to retry', gestureStopped: 'Gesture off', gestureNoHand: 'No hand detected',
-    poseOpen: 'Open palm', poseFist: 'Fist · gather the starlight', poseV: 'V sign · switch tree', poseTwo: 'Two hands · zoom / switch', poseRotate: 'Move · rotate', poseGone: 'Waiting',
+    poseOpen: 'Open palm · galaxy unfolds', poseFist: 'Fist · gather the orbits', poseV: 'V sign · switch tree', poseTwo: 'Two hands · zoom / switch', poseRotate: 'Move · rotate', poseGone: 'Waiting',
     cabin: 'The forest keep', cabinClose: 'Close the door and return to the snow', cabinEyebrow: 'THE FOREST KEEP', cabinTitle: 'Step in, draw near the fire',
     cabinLede: 'Snow on the roof, a lamp left burning for you behind the glass.', cabinWishHint: 'The cabin keeps tonight’s wish for you.', cabinWish: 'Leave a wish by the hearth',
     cabinFire: 'The hearth is warm', cabinTree: 'A little tree within', cabinOpen: 'Knock on the cabin — a fire waits inside.',
@@ -915,7 +915,7 @@ function submitWish(event) {
   if (els['wish-error']) els['wish-error'].textContent = '';
   let animated = false;
   if (engine && engine.setChristmasWishes) {
-    try { animated = !!engine.setChristmasWishes(wishes.length, true); } catch (err) { animated = false; }
+    try { animated = !!engine.setChristmasWishes(wishes.length, true, wishes); } catch (err) { animated = false; }
   }
   if (engine && engine.playChristmasHint) {
     try { engine.playChristmasHint('wish'); } catch (err) { /* optional */ }
@@ -983,7 +983,7 @@ function requestDeleteWish() {
   wishes = stored.slice(0, WISH_MAX);
   saveWishes();
   if (engine && engine.setChristmasWishes) {
-    try { engine.setChristmasWishes(wishes.length, false); } catch (err) { /* ignore */ }
+    try { engine.setChristmasWishes(wishes.length, false, wishes); } catch (err) { /* ignore */ }
   }
   closeWishDetail(false);
   renderWishes();
@@ -1525,7 +1525,7 @@ function handleHands(hands, result) {
     gestureFistLatch = false;
   } else if (isOpen && !gestureFistLatch) {
     gestureFistLatch = true;
-    if (introReady()) announce(t('poseOpen') + ' · ' + (lang === 'en' ? 'starlight scatters' : '星雪散开'));
+    if (introReady()) announce(t('poseOpen'));
   } else if (!isOpen) {
     gestureFistLatch = false;
   }
@@ -1961,7 +1961,7 @@ async function boot() {
     };
     await engine.init();
     if (disposed) return;
-    try { if (engine.setChristmasWishes) engine.setChristmasWishes(safeReadWishes().length, false); } catch (err) { /* optional glow */ }
+    try { if (engine.setChristmasWishes) { const storedWishes = safeReadWishes(); engine.setChristmasWishes(storedWishes.length, false, storedWishes); } } catch (err) { /* optional glow */ }
     markReady({ count: engine.data ? engine.data.count : 0 });
     bootSnapshot();
   } catch (err) {
