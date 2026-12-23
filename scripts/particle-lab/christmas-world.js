@@ -1,4 +1,4 @@
-/* v=9004 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
+/* v=9005 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
    A physically layered, low-cost 3D stage for the existing particle tree:
      near   soft bokeh snow + out-of-focus pine boughs at the viewport edges
      main   (untouched: the Aurora Noël tree, ornaments, gifts and star)
@@ -10,7 +10,7 @@
    scene. Snow motion and glints run in vertex/fragment shaders; there is no
    per-frame allocation and no extra rAF. */
 
-import { CHRISTMAS_GIFTS } from './christmas.js?v=9004';
+import { CHRISTMAS_GIFTS } from './christmas.js?v=9005';
 
 /* Decorative second-row gifts rendered by christmas-aurora.js. Only their
    grounding shadows live here, so the full arrangement sits in the snow. */

@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=8818">
   <link rel="preload" href="assets/fonts/christmas-display.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/site-nav.css?v=8824">
-  <link rel="stylesheet" href="styles/christmas.css?v=9004">
+  <link rel="stylesheet" href="styles/christmas.css?v=9005">
 </head>
 <body class="has-site-nav xmas-page">
   <a class="xmas-skip" href="#christmas-stage">跳到圣诞舞台 / Skip to the stage</a>
@@ -50,7 +50,7 @@
       </svg>
     </div>
     <div class="xmas-vignette" aria-hidden="true"></div>
-    <div class="xmas-frost" aria-hidden="true"></div>
+    <div class="xmas-frost" aria-hidden="true"><canvas id="christmas-frost-canvas" class="xmas-frost__canvas"></canvas></div>
 
     <!-- 独立 HUD：顶部品牌与工具 -->
     <div class="xmas-topbar">
@@ -328,6 +328,6 @@
   </noscript>
 
   <script src="scripts/site-nav.js?v=8824" defer></script>
-  <script type="module" src="scripts/particle-lab/christmas-page.js?v=9004"></script>
+  <script type="module" src="scripts/particle-lab/christmas-page.js?v=9005"></script>
 </body>
 </html>

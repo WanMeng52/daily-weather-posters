@@ -47,14 +47,17 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, FLIGHT, sampleSleigh
-} from './christmas.js?v=9004';
-import { createAuroraNoel } from './christmas-aurora.js?v=9004';
-import { createChristmasWorld } from './christmas-world.js?v=9004';
+} from './christmas.js?v=9005';
+import { createAuroraNoel } from './christmas-aurora.js?v=9005';
+import { createChristmasWorld } from './christmas-world.js?v=9005';
+import { createChristmasFrost } from './christmas-frost.js?v=9005';
+import { createChristmasSnow } from './christmas-snow.js?v=9005';
+import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9005';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=9004';
+} from './christmas-shaders.js?v=9005';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -338,6 +341,11 @@ export class ParticleEngine {
     this._christmasFallbackBursting = false;
     this._shaderError = null;
     this._shaderNeedsFallback = false;
+    this._christmasFrost = null;
+    this._christmasSnow = null;
+    this._christmasDeconstruct = null;
+    this._contextLost = false;
+    this._glVersion = 0;
     /* V8806 — procedural sky, low-poly gifts and synthetic ornaments. All
        three are self-contained Three/WebAudio resources owned by this engine. */
     this.auroraScene = null;
@@ -572,11 +580,17 @@ async _initialize() {
       stencil: false,
       premultipliedAlpha: true,
       preserveDrawingBuffer: false,
-      powerPreference: 'high-performance',
+      powerPreference: this.mobile ? 'default' : 'high-performance',
       failIfMajorPerformanceCaveat: false
     };
-    const gl = this.canvas.getContext('webgl2', contextAttrs);
-    if (!gl) throw new Error('WEBGL2_UNAVAILABLE');
+    const allowWebGL1 = this.mode === 'christmas';
+    let gl = this.canvas.getContext('webgl2', contextAttrs);
+    if (gl) this._glVersion = 2;
+    if (!gl && allowWebGL1) {
+      gl = this.canvas.getContext('webgl', contextAttrs);
+      if (gl) this._glVersion = 1;
+    }
+    if (!gl) throw new Error(allowWebGL1 ? 'WEBGL_UNAVAILABLE' : 'WEBGL2_UNAVAILABLE');
     /* XMAS is always a dark night stage. Never inherit a previous light skin. */
     if (this.mode === 'christmas') this._dayMode = false;
 
@@ -587,7 +601,7 @@ async _initialize() {
       antialias: false,
       premultipliedAlpha: true,
       preserveDrawingBuffer: false,
-      powerPreference: 'high-performance'
+      powerPreference: this.mobile ? 'default' : 'high-performance'
     });
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1274,6 +1288,23 @@ async _initialize() {
     };
   }
 
+  _christmasCountBudget() {
+    if (!this.mobile) return 80000;
+    let mem = 4, cores = 4;
+    try {
+      const nav = typeof navigator !== 'undefined' ? navigator : null;
+      mem = (nav && Number(nav.deviceMemory)) || 4;
+      cores = (nav && Number(nav.hardwareConcurrency)) || 4;
+    } catch (err) { /* conservative defaults */ }
+    return (this._glVersion === 1 || mem <= 2 || cores <= 4) ? 15000 : 30000;
+  }
+
+  _capChristmasDpr(quality, count) {
+    if (!quality) return quality;
+    if (this.mobile) quality.maxDpr = Math.min(quality.maxDpr || 1, this._glVersion === 1 || count <= 15000 ? 1 : 1.25);
+    return quality;
+  }
+
   _initChristmasPipeline() {
     const THREE = this.THREE;
     const CH = this.christmas;
@@ -1292,6 +1323,8 @@ async _initialize() {
       uBurst: { value: 0 },
       uBurstPulse: { value: 0 },
       uScatter: { value: 0 },
+      uDecon: { value: 0 },
+      uDeconTime: { value: 0 },
       uBurstOrigin: { value: CH.burstOrigin },
       uIntro: { value: this.reduced ? 1 : 0 },
       uMode: { value: CH.treeMode },
@@ -1304,18 +1337,19 @@ async _initialize() {
       uColorViolet: { value: new THREE.Color(0.36, 0.34, 0.68) }
     };
     this.material = new THREE.ShaderMaterial({
-      vertexShader: CHRISTMAS_VERT,
+      vertexShader: enhanceChristmasVertexShader(CHRISTMAS_VERT),
       fragmentShader: CHRISTMAS_FRAG,
       uniforms: this.uniforms,
       transparent: true,
       depthWrite: false,
       depthTest: true,
       blending: THREE.NormalBlending,
-      toneMapped: false
+      toneMapped: false,
+      precision: (this.mobile || this._glVersion === 1) ? 'mediump' : 'highp'
     });
-    const initialCount = pickInitialCount({ mobile: this.mobile });
+    const initialCount = this._christmasCountBudget();
     this._opacityScale = clamp(Math.sqrt(80000 / initialCount), 0.72, 1.2);
-    this.quality = createQualityState(initialCount, { mobile: this.mobile });
+    this.quality = this._capChristmasDpr(createQualityState(initialCount, { mobile: this.mobile }), initialCount);
     this.geometry = this._createChristmasGeometry(initialCount);
     this.points = new THREE.Points(this.geometry, this.material);
     this.points.frustumCulled = false;
@@ -1333,9 +1367,9 @@ async _initialize() {
     const CH = this.christmas;
     if (!THREE || !this.scene || !CH) throw new Error('CHRISTMAS_FALLBACK_NO_SCENE');
     if (!CH.burstOrigin) CH.burstOrigin = new THREE.Vector3(0, 2.15, 0);
-    const initialCount = pickInitialCount({ mobile: this.mobile });
+    const initialCount = this._christmasCountBudget();
     this._opacityScale = clamp(Math.sqrt(80000 / initialCount), 0.72, 1.2);
-    this.quality = createQualityState(initialCount, { mobile: this.mobile });
+    this.quality = this._capChristmasDpr(createQualityState(initialCount, { mobile: this.mobile }), initialCount);
     this._christmasFallback = true;
     const geometry = this._createChristmasGeometry(initialCount);
     this.geometry = geometry;
@@ -1630,6 +1664,13 @@ async _initialize() {
   _initChristmasBloom(w, h, pixelRatio) {
     const THREE = this.THREE;
     if (!THREE || !this.renderer) return;
+    if (this.mobile || this.reduced) {
+      this._bloomEnabled = false;
+      if (this._bloomScene) {
+        try { this._disposeChristmasBloom(); } catch (err) { /* direct render remains available */ }
+      }
+      return;
+    }
     try {
       if (!this._bloomScene) {
         const makeMaterial = (fragmentShader, uniforms) => new THREE.ShaderMaterial({
@@ -1920,8 +1961,92 @@ async _initialize() {
 
   _initChristmasExtras() {
     this._initAuroraVeil();
+    this._initChristmasFrost();
+    this._initChristmasSnow();
     if (typeof this._initChristmasProps === 'function') this._initChristmasProps();
     if (typeof this._initChristmasWorld === 'function') this._initChristmasWorld();
+  }
+
+  _initChristmasFrost() {
+    this._disposeChristmasFrost();
+    if (this.mode !== 'christmas') return;
+    const canvas = (typeof document !== 'undefined' && document.getElementById('christmas-frost-canvas'))
+      || (this.stage && this.stage.querySelector && this.stage.querySelector('.xmas-frost__canvas'));
+    if (!canvas) return;
+    try {
+      this._christmasFrost = createChristmasFrost({ canvas, mobile: !!this.mobile, reduced: !!this.reduced });
+      this._christmasFrost.resize(this.canvas.clientWidth || 1280, this.canvas.clientHeight || 720);
+    } catch (err) {
+      this._christmasFrost = null;
+      if (typeof console !== 'undefined' && console.warn) console.warn('[ParticleLab] Frost garden disabled:', err && err.message ? err.message : err);
+    }
+  }
+
+  _disposeChristmasFrost() {
+    if (!this._christmasFrost) return;
+    try { this._christmasFrost.dispose(); } catch (err) { /* best effort */ }
+    this._christmasFrost = null;
+  }
+
+  _initChristmasSnow() {
+    this._disposeChristmasSnow();
+    if (this.mode !== 'christmas' || this.reduced || !this.THREE || !this.scene || !this.camera) return;
+    try {
+      this._christmasSnow = createChristmasSnow({
+        THREE: this.THREE, scene: this.scene, camera: this.camera, canvas: this.canvas,
+        mobile: !!this.mobile, reduced: !!this.reduced
+      });
+    } catch (err) {
+      this._christmasSnow = null;
+      if (typeof console !== 'undefined' && console.warn) console.warn('[ParticleLab] Snow rose interaction disabled:', err && err.message ? err.message : err);
+    }
+  }
+
+  _disposeChristmasSnow() {
+    if (!this._christmasSnow) return;
+    try { this._christmasSnow.dispose(); } catch (err) { /* best effort */ }
+    this._christmasSnow = null;
+  }
+
+  _initChristmasDeconstruct() {
+    this._disposeChristmasDeconstruct();
+    if (this.mode !== 'christmas' || !this.uniforms || !this.uniforms.uDecon) return;
+    try {
+      this._christmasDeconstruct = createChristmasDeconstruct({
+        THREE: this.THREE, scene: this.scene, camera: this.camera, uniforms: this.uniforms,
+        aurora: this._auroraNoel || null, points: this.points || null,
+        mobile: !!this.mobile, reduced: !!this.reduced
+      });
+    } catch (err) {
+      this._christmasDeconstruct = null;
+      if (typeof console !== 'undefined' && console.warn) console.warn('[ParticleLab] Long-press deconstruction disabled:', err && err.message ? err.message : err);
+    }
+  }
+
+  _disposeChristmasDeconstruct() {
+    if (!this._christmasDeconstruct) return;
+    try { this._christmasDeconstruct.dispose(); } catch (err) { /* best effort */ }
+    this._christmasDeconstruct = null;
+  }
+
+  _resetChristmasComfortLayers() {
+    if (this.mode !== 'christmas') return;
+    this._initChristmasFrost();
+    this._initChristmasSnow();
+    if (this._christmasDeconstruct) {
+      if (this.reduced) this._longActive = false;
+      this._initChristmasDeconstruct();
+    }
+  }
+
+  getChristmasEffectsDebug() {
+    return {
+      mobile: !!this.mobile, glVersion: this._glVersion, reduced: !!this.reduced,
+      blurDisabled: !this._bloomEnabled, count: this.data && this.data.count,
+      frost: this._christmasFrost && this._christmasFrost.getDebug ? this._christmasFrost.getDebug() : null,
+      snow: this._christmasSnow && this._christmasSnow.getDebug ? this._christmasSnow.getDebug() : null,
+      deconstruct: this._christmasDeconstruct && this._christmasDeconstruct.getDebug ? this._christmasDeconstruct.getDebug() : null
+    };
   }
 
   /* AURORA NOËL batch 2 — five-layer 3D environment. Owns its geometry,
@@ -2235,6 +2360,7 @@ async _initialize() {
   }
 
   _disposeChristmasProps() {
+    this._disposeChristmasDeconstruct();
     if (this._auroraNoel) {
       try { this._auroraNoel.dispose(); } catch (err) { /* the classic cleanup still runs below */ }
       this._auroraNoel = null;
@@ -2286,7 +2412,7 @@ async _initialize() {
 
   _initChristmasProps() {
     const THREE = this.THREE;
-    if (!THREE || !this.scene || this.mode !== 'christmas') return;
+        if (!THREE || !this.scene || this.mode !== 'christmas') return;
     this._disposeChristmasProps();
     if (this._initAuroraNoelProps()) {
       try {
@@ -2297,6 +2423,7 @@ async _initialize() {
           console.warn('[ParticleLab] Aurora Noël sky-layer init warning:', err && err.message ? err.message : err);
         }
       }
+      this._initChristmasDeconstruct();
       return;
     }
     try {
@@ -2440,6 +2567,7 @@ async _initialize() {
       this.gifts = null;
       this.ornaments = null;
     }
+    this._initChristmasDeconstruct();
   }
 
   _updateChristmasProps(dt) {
@@ -2997,7 +3125,7 @@ async _initialize() {
     const active = Number.isFinite(age) && age < 1.45;
     const phase = clamp(age / 1.45, 0, 1);
     U.uTime.value = this.time;
-    U.uSize.value = 1;
+    U.uSize.value = this.mobile ? 1.46 : 1.66;
     U.uOpacity.value = clamp(0.58 * (Number.isFinite(this._opacityScale) ? this._opacityScale : 1), 0.44, 0.64);
     U.uPointer.value.copy(this._mouse);
     U.uPointerStrength.value = this.mouseStrength;
@@ -4874,6 +5002,8 @@ async _initialize() {
     this._disposeChristmasBloom();
     this._disposeChristmasAurora();
     this._disposeChristmasGround();
+    this._disposeChristmasSnow();
+    this._disposeChristmasFrost();
     this._disposeChristmasProps();
     this._disposeChristmasWorld();
     this._disposeChristmasAudio();
@@ -4931,6 +5061,23 @@ async _initialize() {
       this._finishExit(false);
       this.options.onStatus && this.options.onStatus({ state: 'lost' });
     }, false);
+    this._bind(c, 'webglcontextrestored', () => {
+      this._contextLost = false;
+      try {
+        this._shaderNeedsFallback = false;
+        this._resetChristmasRenderState('context-restored');
+        this._resize();
+        this._renderFrame(0);
+        if (this._enabled && !this.reduced && !this._raf) this._start();
+        this.options.onStatus && this.options.onStatus({ state: 'restored' });
+      } catch (err) {
+        this._shaderError = err && err.message ? err.message : String(err);
+        if (this.mode === 'christmas') {
+          try { this._installChristmasFallback(this._shaderError); this._resize(); this._renderFrame(0); } catch (fallbackErr) { this._stop(); }
+        }
+        this.options.onStatus && this.options.onStatus({ state: 'fallback', reason: this._shaderError });
+      }
+    });
 
     this._onVisibility = () => {
       if (typeof document === 'undefined') return;
@@ -4961,6 +5108,7 @@ async _initialize() {
         if (next === this.reduced || this._contextLost) return;
         this.reduced = next;
         this._spatial.setReduced(next);
+        if (this.mode === 'christmas') this._resetChristmasComfortLayers();
         if (next) {
           this._stop();
           this._finishExit(false);
@@ -5045,18 +5193,17 @@ async _initialize() {
     try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
 
     if (this._longTimer) clearTimeout(this._longTimer);
+    const holdMs = this.mode === 'christmas' ? 600 : 420;
     this._longTimer = setTimeout(() => {
       this._longTimer = 0;
       if (!this._down || this._dragging || this._disposed) return;
-      this._longActive = true;
       if (this.mode === 'christmas') {
-        this.christmas.polarity = -1;
-        this._pointerTarget = 1;
-        this._lastMove = this.time;
-        this._setMode('REPEL');
+        const fired = !!(this._christmasDeconstruct && this._christmasDeconstruct.trigger());
+        this._longActive = fired;
         this._requestRender();
         return;
       }
+      this._longActive = true;
       this._deconstructTarget = 1;
       if (this.reduced) this.deconstruct = 1;
       if (this.mode === 'urban') {
@@ -5065,7 +5212,7 @@ async _initialize() {
       }
       this._setMode('DISSOLVE');
       this._requestRender();
-    }, 420);
+    }, holdMs);
   }
 
   _onMove(e) {
@@ -5076,6 +5223,7 @@ async _initialize() {
       if (Math.abs(dx) + Math.abs(dy) > 0.8) {
         if (!this._dragging && Math.abs(dx) + Math.abs(dy) > 5) {
           this._dragging = true;
+          if (this.mode === 'christmas' && this._christmasDeconstruct) this._christmasDeconstruct.release();
           if (this._longTimer) {
             clearTimeout(this._longTimer);
             this._longTimer = 0;
@@ -5161,6 +5309,7 @@ async _initialize() {
     }
     if (wasLong) {
       if (wasChristmas) {
+        if (this._christmasDeconstruct) this._christmasDeconstruct.release();
         this.christmas.polarity = 1;
         this._pointerTarget = 0;
         this._deconstructTarget = 0;
@@ -5188,6 +5337,7 @@ async _initialize() {
 
   _onLeave() {
     if (this._down) return;
+    if (this._christmasDeconstruct) this._christmasDeconstruct.release();
     if (this.canvas && this.canvas.style) this.canvas.style.cursor = '';
     this._noelHoverAt = 0;
     this._noelHoveredGift = -1;
@@ -5436,6 +5586,7 @@ async _initialize() {
 
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
+    if (this._christmasFrost) this._christmasFrost.resize(w, h);
 
     this.camera.aspect = w / h;
     if (this.camera.view && this.camera.view.enabled && typeof this.camera.clearViewOffset === 'function') {
@@ -5887,6 +6038,11 @@ async _initialize() {
 
   _renderFrame(dt) {
     if (this._disposed || !this.renderer) return;
+    if (this.mode === 'christmas' && this._initialized
+        && (this.canvas.width <= 2 || this.canvas.height <= 2)
+        && ((this.canvas.clientWidth || this.stage.clientWidth) > 2 || (this.canvas.clientHeight || this.stage.clientHeight) > 2)) {
+      this._resize();
+    }
     this._txAttach(this.material);
     const step = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.06);
     this.time += step;
@@ -5925,6 +6081,11 @@ async _initialize() {
       if (this.uniforms) this._applyChristmasUniforms(step);
       else this._applyChristmasFallbackFrame(step);
       this._updateChristmasProps(step);
+      if (this._christmasDeconstruct) {
+        try { this._christmasDeconstruct.update(step); } catch (err) { this._disposeChristmasDeconstruct(); }
+      }
+      try { if (this._christmasFrost) this._christmasFrost.update(step); } catch (err) { this._disposeChristmasFrost(); }
+      try { if (this._christmasSnow) this._christmasSnow.update(step); } catch (err) { this._disposeChristmasSnow(); }
       if (this._mode === 'BURST' && this.christmas.burstAge >= 1.45) this._setMode('FLOW');
     } else if (this.mode === 'mobius') {
       this._applyMobiusUniforms(step);
