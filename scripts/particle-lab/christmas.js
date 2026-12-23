@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas tree field sampler (v=9007).
+/* HJ.FORM — Christmas tree field sampler (v=9008).
    Astral-noel inspired layered sampling, still deterministic pure CPU:
    drooping tiered boughs, winding ribbons, ornament clusters on the shared
    raycast anchors, a five-arm crown star and the original gift boxes.
@@ -19,29 +19,36 @@ const TREE_H = 4.08;
 const RADIUS = 1.40;
 const STAR_Y = 4.96;
 
-// Seconds on the existing intro clock. Local +Z faces the opening camera.
-// A single turn through the foreground connects two tangent, receding arcs.
-export const FLIGHT = Object.freeze({ drop: 1.32, start: 7.45, lap: 5.35, end: 14.95 });
+// One shared intro clock (seconds). The carriage crosses the sky BEFORE the
+// seed lands; growth only starts after the ripple, and dressing follows it.
+export const OPENING = Object.freeze({
+  flightStart: 0.55, flightEnd: 4.35, seedDrop: 4.42, seedLand: 5.72, rippleEnd: 7.45,
+  growStart: 5.86, growEnd: 8.82, decorStart: 8.90,
+  appleStart: 9.05, appleEnd: 10.35,
+  orbitStart: 9.20, orbitEnd: 10.85,
+  cardsStart: 9.25, cardsEnd: 11.15,
+  snowStart: 9.70, snowEnd: 11.25, themeEnd: 11.40,
+  titleStart: 11.80, titleEnd: 13.80, total: 15.00
+});
+export const FLIGHT = Object.freeze({
+  drop: OPENING.seedDrop, start: OPENING.flightStart,
+  lap: OPENING.flightEnd - OPENING.flightStart, end: OPENING.flightEnd
+});
 export function sampleSleigh(age, out) {
   const t = age - FLIGHT.start;
-  const omega = TAU / FLIGHT.lap;
-  const radius = 1.88;
-  const speed = radius * omega;
-  const leg = t < 0 ? t : Math.max(0, t - FLIGHT.lap);
-  const phase = (t - leg) * omega;
-  const rise = 1.48 / FLIGHT.lap;
-  // First and second derivatives agree at both joins. The exit keeps moving
-  // away from the viewer, so the apparent scale falls before the light fades.
-  const side = Math.sqrt(1 + 0.42 * leg * leg);
-  const climb = leg < 0 ? 0.46 : 0.075;
-  out.x = radius * Math.sin(phase) + speed * leg / side;
-  out.z = radius * Math.cos(phase) - 0.5 * speed * omega * leg * leg;
-  out.y = 1.55 + rise * t + 0.16 * Math.sin(2 * phase) + 0.32 * omega * leg
-    + climb * leg ** 4 / (1 + leg * leg);
-  out.dx = leg ? speed / side ** 3 : speed * Math.cos(phase);
-  out.dz = leg ? -speed * omega * leg : -speed * Math.sin(phase);
-  out.dy = rise + 0.32 * omega * Math.cos(2 * phase)
-    + 2 * climb * leg ** 3 * (2 + leg * leg) / (1 + leg * leg) ** 2;
+  // A straight, high, one-way crossing over the crown. No second lap: once
+  // the carriage leaves the right edge it stays gone while the seed falls.
+  const raw = t / FLIGHT.lap;
+  const u = Math.max(0, Math.min(1, raw));
+  const inside = raw > 0 && raw < 1;
+  out.x = -7.2 + 14.4 * u;
+  out.y = 4.72 + 0.32 * Math.sin(Math.PI * u) + 0.08 * Math.sin(4 * Math.PI * u + 0.4);
+  out.z = -3.0 + 0.55 * u;
+  out.dx = inside ? 14.4 / FLIGHT.lap : 0;
+  out.dy = inside
+    ? (-0.32 * Math.PI * Math.cos(Math.PI * u) - 0.32 * Math.PI * Math.cos(4 * Math.PI * u + 0.4)) / FLIGHT.lap
+    : 0;
+  out.dz = inside ? 0.55 / FLIGHT.lap : 0;
   return out;
 }
 

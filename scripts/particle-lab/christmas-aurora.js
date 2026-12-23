@@ -1,4 +1,4 @@
-/* HJ.FORM — AURORA NOËL v2 (v=9007) / 2026 Christmas studio layer.
+/* HJ.FORM — AURORA NOËL v2 (v=9008) / 2026 Christmas studio layer.
    ------------------------------------------------------------------------
    This module is renderer-agnostic: the caller passes THREE, the scene and
    the renderer. Everything else — procedural gift wrapping, faceted glass,
@@ -16,13 +16,17 @@ import {
   CHRISTMAS_GIFTS,
   christmasHangingAnchors,
   christmasTreeProfile,
-  normalizeChristmasMode
-} from './christmas.js?v=9007';
+  normalizeChristmasMode,
+  OPENING
+} from './christmas.js?v=9008';
 
 const TAU = Math.PI * 2;
 const NOEL_BASE_Y = 0.55;
 const NOEL_TREE_H = 4.08;
 const NOEL_RADIUS = 1.40;
+const DECOR_AT = OPENING.decorStart;
+const GROW_AT = OPENING.growStart;
+const GROW_SPAN = OPENING.growEnd - OPENING.growStart;
 const Y_AXIS = { x: 0, y: 1, z: 0 };
 const Z_AXIS = { x: 0, y: 0, z: 1 };
 
@@ -1022,7 +1026,7 @@ export function createAuroraNoel(options = {}) {
     const roundedBox = makeRoundedBoxGeometry(THREE, 0.105, 6);
     const allGifts = [...CHRISTMAS_GIFTS, ...EXTRA_GIFTS];
     if (allGifts.length > GIFT_LOOKS.length) allGifts.length = GIFT_LOOKS.length;
-    const giftStarts = [5.82, 6.22, 6.58];
+    const giftStarts = [DECOR_AT + 0.08, DECOR_AT + 0.42, DECOR_AT + 0.76];
     for (let i = 0; i < allGifts.length; i += 1) {
       const g = allGifts[i];
       const look = GIFT_LOOKS[i];
@@ -1082,7 +1086,7 @@ export function createAuroraNoel(options = {}) {
         spec: g, index: i, root, lidPivot, lidRestY: pieces.lidRestY, lidX: pieces.lidX,
         lift: 0, openUntil: -Infinity, appear: 0, interactive,
         hover: 0, hoverTarget: 0, paperMat, ribbonMat, lidDecor, baseRibbon,
-        startAt: i < 3 ? giftStarts[i] : 6.06 + 0.16 * (i - 3) + 0.10 * hash01(i * 7.3 + 2.1),
+        startAt: i < 3 ? giftStarts[i] : DECOR_AT + 0.48 + 0.16 * (i - 3) + 0.10 * hash01(i * 7.3 + 2.1),
         innerGlow
       });
       /* A soft, short-lived snow-dust envelope on landing. One shared texture,
@@ -1143,7 +1147,7 @@ export function createAuroraNoel(options = {}) {
           sound: def.sound, kindCode: 20 + di, anchor, scale, size: scale, topY,
           ax: anchor.x, ay: anchor.y, az: anchor.z, phase: h3 * TAU, phase01: h2,
           yaw: Math.PI / 2 - Math.atan2(anchor.z, anchor.x),
-          appearAt: 5.35 + norm * 1.95 + h3 * 0.30,
+          appearAt: DECOR_AT + 0.05 + norm * 2.05 + h3 * 0.28,
           flatSpin: def.key === 'snowflake' || def.key === 'star' ? 1 : (def.key === 'candy' ? 0.35 : 0),
           spin: h3 * TAU, pulse: 0, appeared: false,
           x: anchor.x, y: anchor.y - topY * scale - 0.02, z: anchor.z, idInType: j
@@ -1201,7 +1205,7 @@ export function createAuroraNoel(options = {}) {
        with a per-bulb delay and a slow individual shimmer. Drives only the
        existing instanceColor buffer; no new draw calls. */
     const bulbStrands = [];
-    const bulbStart = (strandIndex) => 5.35 + strandIndex * 0.28;
+    const bulbStart = (strandIndex) => DECOR_AT + strandIndex * 0.26;
 
     const addStrand = (config) => {
       const count = config.count;
@@ -1255,7 +1259,7 @@ export function createAuroraNoel(options = {}) {
       });
       const wire = new THREE.Mesh(wireGeo, wireMat);
       group.add(wire);
-      revealables.push({ material: wireMat, from: 5.22, to: bulbStart(bulbStrands.length - 1) + 2.35, max: 1 });
+      revealables.push({ material: wireMat, from: DECOR_AT - 0.12, to: bulbStart(bulbStrands.length - 1) + 2.25, max: 1 });
     };
 
     addStrand({ count: mobile ? 72 : 116, turns: 4.25 + mode * 0.15, phase: 0.55, tMin: 0.06, tMax: 0.955, seed: 1.3, palette: [[1.95, 1.08, 0.40], [2.0, 1.38, 0.67]], alternate: true, wireColor: 0x2a1e10 });
@@ -1303,7 +1307,7 @@ export function createAuroraNoel(options = {}) {
     beads.instanceMatrix.needsUpdate = true;
     if (beads.instanceColor) beads.instanceColor.needsUpdate = true;
     group.add(beads);
-      revealables.push({ material: beadsMat, from: 5.50, to: 8.0, max: 1 });
+      revealables.push({ material: beadsMat, from: DECOR_AT + 0.12, to: DECOR_AT + 2.60, max: 1 });
 
     const addSilkGarland = (turns, phase, tubeRadius, color, metalness, roughness, seed) => {
       const pts = [];
@@ -1321,7 +1325,7 @@ export function createAuroraNoel(options = {}) {
       });
       const mesh = new THREE.Mesh(geometry, material);
       group.add(mesh);
-      revealables.push({ material, from: 5.5 + seed * 0.2, to: 8.05, max: 0.94 });
+      revealables.push({ material, from: DECOR_AT + seed * 0.2, to: DECOR_AT + 2.55, max: 0.94 });
     };
     addSilkGarland(5.15 + mode * 0.12, 0.12, 0.012, 0x7c1828, 0.14, 0.27, 0.1);
     addSilkGarland(4.65 + mode * 0.10, 2.55, 0.009, 0xd3a954, 0.72, 0.24, 0.4);
@@ -1527,7 +1531,7 @@ export function createAuroraNoel(options = {}) {
         speed: (i % 2 ? -1 : 1) * (0.032 + 0.012 * hash01(i + 4.4)),
         size: (mobile ? 0.22 : 0.26) * (0.89 + 0.17 * hash01(i * 3.3 + 1.9)),
         tiltBase: (i % 2 ? -1 : 1) * (0.07 + 0.06 * hash01(i + 8.8)),
-        from: 5.95 + i * 0.16
+        from: OPENING.cardsStart + i * 0.16
       });
     }
     function cardPaintData(index) {
@@ -1703,9 +1707,9 @@ export function createAuroraNoel(options = {}) {
     function applyGrowth(ageValue) {
       if (!growthParts) return;
       const age = Number.isFinite(ageValue) ? ageValue : 0;
-      const visible = age > 2.50;
+      const visible = age > GROW_AT - 0.06;
       let ty = 0;
-      if (visible) ty = still ? 1 : smooth(0, 1, clamp((age - 2.55) / 1.95, 0, 1));
+      if (visible) ty = still ? 1 : smooth(0, 1, clamp((age - GROW_AT) / GROW_SPAN, 0, 1));
       if (ty > 0.001) {
         growthParts.trunk.visible = true;
         growthParts.trunk.scale.set(1, ty, 1);
@@ -1713,10 +1717,10 @@ export function createAuroraNoel(options = {}) {
       } else {
         growthParts.trunk.visible = false;
       }
-      const front = 0.30 + (still ? 1 : smooth(0, 1, clamp((age - 2.55) / 1.95, 0, 1))) * 4.45;
+      const front = 0.30 + (still ? 1 : smooth(0, 1, clamp((age - GROW_AT) / GROW_SPAN, 0, 1))) * 4.45;
       for (let i = 0; i < growthParts.branches.length; i += 1) {
         const b = growthParts.branches[i];
-        const k = still ? 1 : smooth(0, 0.95, front - b.y + 0.12) * clamp((age - 2.48) / 0.20, 0, 1);
+        const k = still ? 1 : smooth(0, 0.95, front - b.y + 0.12) * clamp((age - (GROW_AT - 0.12)) / 0.20, 0, 1);
         b.mesh.visible = k > 0.001;
         if (!b.mesh.visible) continue;
         const s = Math.max(0.001, k);
@@ -1725,7 +1729,7 @@ export function createAuroraNoel(options = {}) {
       }
       for (let i = 0; i < growthParts.roots.length; i += 1) {
         const root = growthParts.roots[i];
-        const k = still ? 1 : easeOutCubic(clamp((age - 2.48 - i * 0.035) / 0.62, 0, 1));
+        const k = still ? 1 : easeOutCubic(clamp((age - (GROW_AT - 0.12) - i * 0.035) / 0.62, 0, 1));
         root.visible = k > 0.001;
         if (!root.visible) continue;
         root.scale.set(0.064 * (0.55 + 0.45 * k), 0.50 * k, 0.064 * (0.55 + 0.45 * k));
@@ -1755,7 +1759,7 @@ export function createAuroraNoel(options = {}) {
       ready = !!(tl && tl.ready);
       time += dt;
       const effectiveAge = still ? 99 : age;
-      updateReveal(age);
+      updateReveal(effectiveAge);
       applyGrowth(effectiveAge);
 
       /* Galaxy spring: open palm expands the orbits outwards, fist and hand
@@ -1777,7 +1781,7 @@ export function createAuroraNoel(options = {}) {
         }
       }
       const motionTime = still ? 0 : time;
-      const galaxyPresence = still ? 1 : smooth(5.82, 7.12, effectiveAge);
+      const galaxyPresence = still ? 1 : smooth(OPENING.orbitStart, OPENING.orbitEnd, effectiveAge);
       for (const orbit of orbits) {
         orbit.mesh.visible = galaxyPresence > 0.002;
         if (!orbit.mesh.visible) continue;
@@ -1990,7 +1994,7 @@ export function createAuroraNoel(options = {}) {
       }
 
       // twinkle additive halos (lights / foliage dust)
-      const revealGlow = still ? 1 : clamp((age - 5.15) / 1.85, 0, 1);
+      const revealGlow = still ? 1 : clamp((age - DECOR_AT) / 1.85, 0, 1);
       for (const t of twinkles) {
         const arr = t.attr.array; const base = t.base;
         for (let i = 0; i < t.count; i += 1) {
@@ -1998,7 +2002,7 @@ export function createAuroraNoel(options = {}) {
           arr[i * 3] = base[i * 3] * k; arr[i * 3 + 1] = base[i * 3 + 1] * k; arr[i * 3 + 2] = base[i * 3 + 2] * k;
         }
         t.attr.needsUpdate = true;
-        t.points.material.opacity = t.opacity * (still ? 1 : clamp((age - 5.15) / 1.75, 0, 1));
+        t.points.material.opacity = t.opacity * (still ? 1 : clamp((age - DECOR_AT) / 1.75, 0, 1));
       }
 
       /* Wish cards float on their own tilted ring, billboarded toward the
@@ -2028,7 +2032,7 @@ export function createAuroraNoel(options = {}) {
 
       /* Miniature gifts drift like tiny satellites, with two instanced ribbon
          strips around each rounded box. */
-      const miniPresence = still ? 1 : smooth(6.22, 7.35, effectiveAge);
+      const miniPresence = still ? 1 : smooth(OPENING.orbitStart + 0.35, OPENING.orbitEnd + 0.10, effectiveAge);
       miniMesh.visible = miniPresence > 0.002;
       ribbonMesh.visible = miniPresence > 0.002;
       if (miniMesh.visible) {
@@ -2061,7 +2065,7 @@ export function createAuroraNoel(options = {}) {
 
       /* Additive star orbs / spark dust. Positions and colours are tiny CPU
          buffers (60–70 points total) sharing the same expand amount. */
-      const dustPresence = still ? 1 : smooth(5.65, 7.05, effectiveAge);
+      const dustPresence = still ? 1 : smooth(DECOR_AT + 0.20, OPENING.orbitEnd, effectiveAge);
       for (const layer of moteLayers) {
         layer.points.visible = dustPresence > 0.002;
         if (!layer.points.visible) continue;
@@ -2087,7 +2091,7 @@ export function createAuroraNoel(options = {}) {
 
       /* Genuine 3D snow crystals, rotated in world space. They bloom only
          after the lights wake and spread out slightly on an open palm. */
-      const snowPresence = still ? 0 : smooth(6.15, 7.30, effectiveAge);
+      const snowPresence = still ? 0 : smooth(OPENING.snowStart, OPENING.snowEnd, effectiveAge);
       snowMesh.visible = snowPresence > 0.002;
       if (snowMesh.visible) {
         snowMat.opacity = 0.64 * snowPresence;
@@ -2113,14 +2117,14 @@ export function createAuroraNoel(options = {}) {
       }
 
       /* Gold-green spiral energy wrapping the solid trunk from root to tip. */
-      if (still || age <= 2.42 || age >= 5.95) {
+      if (still || age <= GROW_AT - 0.06 || age >= OPENING.growEnd + 0.04) {
         growthPoints.visible = false;
       } else {
-        const fade = clamp((age - 2.42) / 0.18, 0, 1) * clamp((5.95 - age) / 0.35, 0, 1);
+        const fade = clamp((age - (GROW_AT - 0.06)) / 0.18, 0, 1) * clamp((OPENING.growEnd + 0.04 - age) / 0.35, 0, 1);
         growthPoints.visible = fade > 0.001;
         if (growthPoints.visible) {
           growthMat.opacity = 0.96 * fade;
-          const frontY = 0.30 + smooth(0, 1, clamp((age - 2.55) / 1.95, 0, 1)) * 4.45;
+          const frontY = 0.30 + smooth(0, 1, clamp((age - GROW_AT) / GROW_SPAN, 0, 1)) * 4.45;
           const gpos = growthPosAttr.array, gcol = growthColAttr.array;
           for (let i = 0; i < growthCount; i += 1) {
             const base = growthSeed[i * 4], phase = growthSeed[i * 4 + 1], speed = growthSeed[i * 4 + 2];

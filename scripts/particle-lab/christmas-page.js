@@ -1,13 +1,13 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=9007).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=9008).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=9007';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9007';
+import { ParticleEngine } from './engine.js?v=9008';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9008';
 import { createChristmasSky } from './christmas-sky.js?v=9005';
 
-const VERSION = '9007';
+const VERSION = '9008';
 const COMFORT_PREFS_KEY = 'hform.christmas.comfort.v1';
 const FROST_LEVELS = [1, 1.35, 0.55];
 const FROST_TITLE_KEYS = ['frostOn', 'frostStrong', 'frostLight'];
@@ -155,8 +155,8 @@ const TEXT = {
 };
 
 const PHASES = {
-  zh: ['极夜初醒', '星尘汇聚', '星种落地', '松林生长', '灯火苏醒', '雪橇祝福', 'Merry Christmas'],
-  en: ['Polar night wakes', 'Stardust gathers', 'A seed of light', 'Pines awaken', 'Lights awake', 'Sleigh of wishes', 'Merry Christmas']
+  zh: ['极夜初醒', '星夜雪橇', '星种落地', '松林生长', '灯火苏醒', '星夜盛放', 'Merry Christmas'],
+  en: ['Polar night wakes', 'Sleigh in the stars', 'A seed of light', 'Pines awaken', 'Lights awake', 'Starlit bloom', 'Merry Christmas']
 };
 /* Eight interactive gifts, ten original blessings each. A repeated opening
    stays with the same box and moves to the next blessing in its own pool. */

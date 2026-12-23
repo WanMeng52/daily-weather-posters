@@ -46,13 +46,13 @@ import { pavilionModelFor } from './particle-pavilion-models.js?v=8818';
 import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
-  normalizeChristmasMode, sampleChristmasParticles, FLIGHT, sampleSleigh
-} from './christmas.js?v=9007';
-import { createAuroraNoel } from './christmas-aurora.js?v=9007';
-import { createChristmasWorld } from './christmas-world.js?v=9007';
-import { createChristmasFrost } from './christmas-frost.js?v=9007';
-import { createChristmasSnow } from './christmas-snow.js?v=9007';
-import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9007';
+  normalizeChristmasMode, sampleChristmasParticles, OPENING, FLIGHT, sampleSleigh
+} from './christmas.js?v=9008';
+import { createAuroraNoel } from './christmas-aurora.js?v=9008';
+import { createChristmasWorld } from './christmas-world.js?v=9008';
+import { createChristmasFrost } from './christmas-frost.js?v=9008';
+import { createChristmasSnow } from './christmas-snow.js?v=9008';
+import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9008';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
@@ -222,7 +222,7 @@ const CHRISTMAS_THEMES = Object.freeze([
 /* v8813 — one clock for the whole Christmas opening. Sky, sledge, seed,
    particle growth, gifts, ornaments, crown star, theme UI and title all read
    these eased segments from the same frame, never independent timers. */
-const CHRISTMAS_INTRO_DURATION = 15.0;
+const CHRISTMAS_INTRO_DURATION = OPENING.total;
 const CHRISTMAS_REDUCED_DURATION = 0.55;
 const christmasEase = (t) => {
   const x = clamp(t, 0, 1);
@@ -301,8 +301,8 @@ function flyCaravan(sky, tl, cameraYaw) {
       pose.z + 0.10*u*Math.cos(k*2.7));
   }
   attr.needsUpdate = true;
-  wake.material.opacity = 0.82 * christmasSeg(age, FLIGHT.start - 0.95, FLIGHT.start - 0.15)
-    * (1 - christmasSeg(departure, 1.22, FLIGHT.end - FLIGHT.start - FLIGHT.lap));
+  wake.material.opacity = 0.82 * christmasSeg(age, FLIGHT.start - 0.35, FLIGHT.start + 0.10)
+    * (1 - christmasSeg(age, FLIGHT.end - 0.65, FLIGHT.end - 0.05));
 }
 
 export class ParticleEngine {
@@ -446,8 +446,9 @@ export class ParticleEngine {
       this.yaw = this.pavilionModel && this.pavilionModel.id === 'timber' ? TIMBER_LOOK.yaw : 0.62;
       this.pitch = this.pavilionModel && this.pavilionModel.id === 'timber' ? TIMBER_LOOK.pitch : 0.34;
     } else if (this.mode === 'christmas') {
-      this.yaw = 0.42;
-      this.pitch = 0.12;
+      // v9008 — closer, lower opening lens: more aurora and snow depth.
+      this.yaw = 0.16;
+      this.pitch = 0.045;
     }
     this.zoomFactor = initialEarth ? 1 : this._terrainHomeZoom;
     this.terrainVariant = terrainVariantFor(this._terrainCity);
@@ -644,7 +645,7 @@ async _initialize() {
     this.camera = new THREE.PerspectiveCamera(
       this.mode === 'urban'
         ? 34
-        : (this.mode === 'terrain' ? TERRAIN_FOV : (this.mode === 'mobius' ? 40 : (this.mode === 'pavilion' ? PAVILION_FOV : (this.mode === 'christmas' ? 38 : 42)))),
+        : (this.mode === 'terrain' ? TERRAIN_FOV : (this.mode === 'mobius' ? 40 : (this.mode === 'pavilion' ? PAVILION_FOV : (this.mode === 'christmas' ? 34 : 42)))),
       1, 0.1, 80
     );
     this.camera.position.set(0, 0.6, 7);
@@ -1257,38 +1258,45 @@ async _initialize() {
     if (reduced) {
       return {
         age, duration, progress, reduced: true, ready: progress >= 1,
-        night: progress, sleigh: 0, sleighAlpha: 0, seedFall: 0, seedAlpha: 0,
+        night: progress, sleigh: 1, sleighAlpha: 0, seedFall: 0, seedAlpha: 0,
         ripple: 1, rippleAlpha: 0, ground: 1, grow: 1, star: 1, theme: progress,
+        decor: 1, apple: 1, orbit: 1, cards: 1, snow: 1,
         title: progress, skyReveal: progress, phase: progress < 1 ? 5 : 6,
         phaseLabel: progress < 1 ? '温暖渐显' : 'Merry Christmas'
       };
     }
     const night = christmasSeg(age, 0.18, 1.95);
     const sleigh = clamp((age - FLIGHT.start) / FLIGHT.lap, 0, 1);
-    const sleighAlpha = christmasSeg(age, FLIGHT.start - 0.95, FLIGHT.start - 0.25)
-      * (1 - christmasSeg(age, FLIGHT.start + FLIGHT.lap + 0.70, FLIGHT.end - 0.35));
-    const seedFall = clamp((age - FLIGHT.drop) / 1.08, 0, 1);
-    const seedAlpha = christmasSeg(age, FLIGHT.drop, 1.55) * (1 - christmasSeg(age, 2.36, 2.57));
-    const ripple = christmasSeg(age, 2.34, 4.12);
+    const sleighAlpha = christmasSeg(age, FLIGHT.start - 0.25, FLIGHT.start + 0.25)
+      * (1 - christmasSeg(age, FLIGHT.end - 0.55, FLIGHT.end));
+    const seedFall = clamp((age - FLIGHT.drop) / (OPENING.seedLand - FLIGHT.drop), 0, 1);
+    const seedAlpha = christmasSeg(age, FLIGHT.drop, FLIGHT.drop + 0.22)
+      * (1 - christmasSeg(age, OPENING.seedLand - 0.08, OPENING.seedLand + 0.22));
+    const ripple = christmasSeg(age, OPENING.seedLand - 0.02, OPENING.rippleEnd);
     const rippleAlpha = 1 - ripple;
-    const ground = christmasSeg(age, 2.32, 4.05);
-    const grow = christmasSeg(age, 2.36, 5.64);
-    const star = christmasSeg(age, 5.55, 6.95);
-    const theme = christmasSeg(age, 5.30, 8.35);
-    const title = christmasSeg(age, 11.4, 13.7);
-    const ready = age >= CHRISTMAS_INTRO_DURATION;
+    const ground = christmasSeg(age, OPENING.seedLand - 0.04, OPENING.rippleEnd - 0.05);
+    const grow = christmasSeg(age, OPENING.growStart, OPENING.growEnd);
+    const star = christmasSeg(age, OPENING.growEnd, OPENING.growEnd + 1.15);
+    const theme = christmasSeg(age, OPENING.decorStart, OPENING.themeEnd);
+    const decor = christmasSeg(age, OPENING.decorStart, OPENING.decorStart + 1.45);
+    const apple = christmasSeg(age, OPENING.appleStart, OPENING.appleEnd);
+    const orbit = christmasSeg(age, OPENING.orbitStart, OPENING.orbitEnd);
+    const cards = christmasSeg(age, OPENING.cardsStart, OPENING.cardsEnd);
+    const snow = christmasSeg(age, OPENING.snowStart, OPENING.snowEnd);
+    const title = christmasSeg(age, OPENING.titleStart, OPENING.titleEnd);
+    const ready = age >= OPENING.total;
     let phase = 6;
     if (age < 0.45) phase = 0;
     else if (age < FLIGHT.drop) phase = 1;
-    else if (age < 2.40) phase = 2;
-    else if (age < 5.64) phase = 3;
-    else if (age < 8.35) phase = 4;
+    else if (age < OPENING.growStart) phase = 2;
+    else if (age < OPENING.growEnd) phase = 3;
+    else if (age < OPENING.themeEnd) phase = 4;
     else if (!ready) phase = 5;
-    const phaseLabels = ['极夜初醒', '星尘汇聚', '星种落地', '松林生长', '灯火苏醒', '雪橇祝福', 'Merry Christmas'];
+    const phaseLabels = ['极夜初醒', '星夜雪橇', '星种落地', '松林生长', '灯火苏醒', '星夜盛放', 'Merry Christmas'];
     return {
       age, duration, progress, reduced: false, ready,
       night, sleigh, sleighAlpha, seedFall, seedAlpha, ripple, rippleAlpha,
-      ground, grow, star, theme, title,
+      ground, grow, star, theme, decor, apple, orbit, cards, snow, title,
       skyReveal: clamp(night * 0.62 + theme * 0.38, 0, 1),
       phase, phaseLabel: phaseLabels[phase]
     };
@@ -2263,7 +2271,7 @@ async _initialize() {
       ringA.renderOrder = ringB.renderOrder = 7;
       root.add(ringA, ringB);
       this.scene.add(root);
-      this._christmasSky = { root, sleigh, carriage, team, reins, wake, pose: {}, drop: sampleSleigh(FLIGHT.drop, {}), up: new THREE.Vector3(0, 1, 0), seed, rings: [ringA, ringB], sleighMats, seedMats };
+      this._christmasSky = { root, sleigh, carriage, team, reins, wake, pose: {}, drop: { x: 0, y: 5.35, z: 0 }, up: new THREE.Vector3(0, 1, 0), seed, rings: [ringA, ringB], sleighMats, seedMats };
       this._updateChristmasSkyStory(this._christmasTimeline());
       this._initChristmasSleighModel();
     } catch (err) {
@@ -2277,7 +2285,7 @@ async _initialize() {
   _updateChristmasSkyStory(tl) {
     const sky = this._christmasSky;
     if (!sky || !tl) return;
-    sky.sleigh.visible = !tl.reduced && tl.age > FLIGHT.start - 1.0 && tl.age < FLIGHT.end && tl.sleighAlpha > 0.001;
+    sky.sleigh.visible = !tl.reduced && tl.age > FLIGHT.start - 0.35 && tl.age < FLIGHT.end && tl.sleighAlpha > 0.001;
     if (sky.sleigh.visible) {
       flyCaravan(sky, tl, this.yaw);
       sky.carriage.visible = tl.sleighAlpha > 0;
@@ -2296,8 +2304,9 @@ async _initialize() {
       sky.seed.scale.set(ss, ss, ss);
       for (const m of sky.seedMats) m.opacity = m.userData.baseOpacity * tl.seedAlpha;
     }
-    const rippleA = clamp((tl.age - 2.36) / 1.60, 0, 1);
-    const rippleB = clamp((tl.age - 2.56) / 1.62, 0, 1);
+    const rippleSpan = OPENING.rippleEnd - OPENING.seedLand;
+    const rippleA = clamp((tl.age - (OPENING.seedLand - 0.02)) / (rippleSpan * 0.56), 0, 1);
+    const rippleB = clamp((tl.age - (OPENING.seedLand + 0.18)) / (rippleSpan * 0.54), 0, 1);
     const rA = sky.rings[0]; const rB = sky.rings[1];
     rA.visible = tl.reduced ? false : rippleA > 0.001 && rippleA < 1;
     rB.visible = tl.reduced ? false : rippleB > 0.001 && rippleB < 1;
@@ -2874,7 +2883,7 @@ async _initialize() {
 
   _maybePlaySleighIntro(tl) {
     if (this._christmasMuted || !this._christmasAudioArmed || this._christmasSleighPlayed || tl.reduced) return;
-    if (tl.age >= FLIGHT.start - 0.55 && tl.age <= FLIGHT.start + 2.40) this.playChristmasSleigh();
+    if (tl.age >= FLIGHT.start - 0.35 && tl.age <= FLIGHT.end - 0.15) this.playChristmasSleigh();
   }
 
   _playChristmasChime(index, kind) {
@@ -5425,7 +5434,7 @@ async _initialize() {
           try { this.options.onCabin({}); } catch (err) { /* optional callback */ }
         }
       }
-      else if (prop && (prop.type === 'snowman' || prop.type === 'lantern' || prop.type === 'barrel' || prop.type === 'fence')) {
+      else if (prop && (prop.type === 'snowman' || prop.type === 'lantern' || prop.type === 'barrel' || prop.type === 'fence' || prop.type === 'apple')) {
         const handled = !!(this._christmasWorld && typeof this._christmasWorld.interact === 'function' && this._christmasWorld.interact(prop));
         if (handled) {
           clickBurst = true;
@@ -5788,7 +5797,8 @@ async _initialize() {
          drops exactly one framing tier (capped scale, not a tiny tree), so
          the star, gifts and ground halo remain fully visible below the title. */
       const shiftK = clamp((safe.width - 260) / 428, 0, 1);
-      this.fitDistance = Math.max(6.4 / (2 * tanV), 4.9 / (2 * tanH)) * (tight ? 1.08 : 1.06 * 0.92);
+      this.fitDistance = Math.max(6.4 / (2 * tanV), 4.9 / (2 * tanH))
+        * (tight ? 1.08 * 1.10 : 1.06 * 0.92 * 0.86);
       const frameScale = this.camera.aspect < 0.84 ? Math.min(safe.scale, 1.08) : safe.scale;
       this.fitDistance *= frameScale;
       this._earthDistance = this.fitDistance;
@@ -6003,7 +6013,7 @@ async _initialize() {
       }
       const dist = this.fitDistance / zoom;
       const cp = Math.cos(this.pitch);
-      const centerY = 2.15;
+      const centerY = this._framingCompact ? 2.15 : 2.30;
       this.camera.position.set(
         Math.sin(this.yaw) * cp * dist,
         centerY + Math.sin(this.pitch) * dist,

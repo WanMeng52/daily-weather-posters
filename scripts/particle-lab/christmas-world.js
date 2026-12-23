@@ -1,4 +1,4 @@
-/* v=9007 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
+/* v=9008 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
    A physically layered, low-cost 3D stage for the existing particle tree:
      near   soft bokeh snow + out-of-focus pine boughs at the viewport edges
      main   (untouched: the Aurora Noël tree, ornaments, gifts and star)
@@ -10,7 +10,7 @@
    scene. Snow motion and glints run in vertex/fragment shaders; there is no
    per-frame allocation and no extra rAF. */
 
-import { CHRISTMAS_GIFTS } from './christmas.js?v=9007';
+import { CHRISTMAS_GIFTS } from './christmas.js?v=9008';
 
 /* Decorative second-row gifts rendered by christmas-aurora.js. Only their
    grounding shadows live here, so the full arrangement sits in the snow. */
@@ -251,6 +251,41 @@ function makeDiscTexture(THREE, innerAlpha) {
   x.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/* v9008 — tiny procedural, pre-softened conifer silhouettes for atmospheric
+   perspective. Drawn once, uploaded as one texture, rendered by a single
+   Points draw call; no DOF pass and no network fetch. */
+function makeBlurForestTexture(THREE) {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 96; c.height = 128;
+  const x = c.getContext('2d');
+  if (!x) return null;
+  x.clearRect(0, 0, 96, 128);
+  x.shadowColor = 'rgba(104,143,172,0.95)';
+  x.shadowBlur = 9;
+  x.fillStyle = 'rgba(112,151,180,0.92)';
+  for (let tier = 0; tier < 4; tier += 1) {
+    const y = 22 + tier * 19;
+    const half = 15 + tier * 7;
+    x.beginPath();
+    x.moveTo(48, y);
+    x.lineTo(48 + half, y + 34);
+    x.lineTo(48 + half * 0.45, y + 31);
+    x.lineTo(48 + half * 0.80, y + 44);
+    x.lineTo(48 - half * 0.80, y + 44);
+    x.lineTo(48 - half * 0.45, y + 31);
+    x.lineTo(48 - half, y + 34);
+    x.closePath();
+    x.fill();
+  }
+  x.fillRect(42, 88, 12, 32);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.minFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
   return t;
 }
 
@@ -508,7 +543,7 @@ export function createChristmasWorld(options) {
   /* --------------------------------------------------------------- fog */
   prevFog = scene.fog || null;
   const FOG_COLOR = 0x081a2b;
-  scene.fog = new THREE.FogExp2(FOG_COLOR, mobile ? 0.019 : 0.016);
+  scene.fog = new THREE.FogExp2(FOG_COLOR, mobile ? 0.020 : 0.018);
 
   /* -------------------------------------------------------------- snow */
   const discTex = makeDiscTexture(THREE, 0.95);
@@ -719,6 +754,8 @@ export function createChristmasWorld(options) {
       inst.frustumCulled = false;
       const dm = new THREE.Object3D();
       const col = new THREE.Color();
+      const cold = new THREE.Color(0x587b98);
+      const farMix = name === 'far-b' ? 0.27 : (name === 'far-a' ? 0.14 : 0);
       for (let i = 0; i < list.length; i++) {
         const t = list[i];
         const gy = groundHeight(t.x, t.z);
@@ -729,6 +766,7 @@ export function createChristmasWorld(options) {
         inst.setMatrixAt(i, dm.matrix);
         const g = t.tint || 1;
         col.setRGB(g * (0.86 + 0.12 * rand()), g * (0.93 + 0.08 * rand()), g * (0.96 + 0.08 * rand()));
+        if (farMix) col.lerp(cold, farMix);
         inst.setColorAt(i, col);
       }
       inst.instanceMatrix.needsUpdate = true;
@@ -740,8 +778,8 @@ export function createChristmasWorld(options) {
   {
     // A handful of small bog cedars around the clearing (mid-ground).
     const grove = mobile
-      ? [[-3.05, 0.35, 1.30], [2.95, -1.75, 1.48], [-1.55, -3.65, 1.85]]
-      : [[-3.20, -1.35, 1.85], [3.45, -2.20, 2.05], [-4.75, -3.10, 2.35], [4.85, -4.25, 2.15], [-2.80, -4.90, 1.80], [6.30, -1.85, 1.70]];
+      ? [[-3.05, 0.35, 1.30], [3.55, -2.60, 1.48], [-1.55, -3.65, 1.85]]
+      : [[-3.20, -1.35, 1.85], [5.05, -2.85, 2.05], [-4.75, -3.10, 2.35], [4.85, -4.25, 2.15], [-2.80, -4.90, 1.80], [6.30, -1.85, 1.70]];
     addPines(grove.map((p) => makeTree(p[0], p[1], p[2], 0.90 + 0.12 * rand(), 0.95 + 0.08 * rand())), 'grove');
   }
   {
@@ -777,6 +815,40 @@ export function createChristmasWorld(options) {
       list.push(makeTree((rand() * 2 - 1) * xr, -38 - rand() * 26, 2.7 + rand() * 2.15, 0.82 + rand() * 0.34, 0.96 + 0.06 * rand()));
     }
     addPines(list, 'far-b');
+  }
+  {
+    /* v9008 — out-of-focus far wood: one procedural alpha texture, one
+       Points draw call, fewer sprites on mobile. Fog + this layer do the
+       depth-of-field read without any full-screen post pass. */
+    const blurTex = makeBlurForestTexture(THREE);
+    if (blurTex) {
+      textures.push(blurTex);
+      const count = mobile ? 14 : 30;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      for (let i = 0; i < count; i += 1) {
+        const x = (rand() * 2 - 1) * (mobile ? 10.5 : 25);
+        const z = -34 - rand() * (mobile ? 9 : 15);
+        pos[i * 3] = x;
+        pos[i * 3 + 1] = groundHeight(x, z) + 2.8 + rand() * 1.1;
+        pos[i * 3 + 2] = z;
+        const v = 0.66 + rand() * 0.25;
+        col[i * 3] = v * 0.82; col[i * 3 + 1] = v * 0.92; col[i * 3 + 2] = v;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.PointsMaterial({
+        map: blurTex, size: mobile ? 6.2 : 7.8, sizeAttenuation: true, transparent: true,
+        opacity: mobile ? 0.21 : 0.26, depthWrite: false, vertexColors: true,
+        alphaTest: 0.018, fog: true, toneMapped: false
+      });
+      const points = new THREE.Points(geo, mat);
+      points.name = 'noel-blurred-forest-bokeh';
+      points.frustumCulled = false;
+      points.renderOrder = -1;
+      root.add(points);
+    }
   }
 
   /* --------------------------------------------------- snow stones + ice */
@@ -1043,6 +1115,143 @@ export function createChristmasWorld(options) {
     return hit ? { type: 'cabin', mesh: cabinPick, distance: hit.distance } : null;
   }
 
+  /* v9008 — 平安果雕塑: a lacquered crystal-red apple with gold ribbon, bow,
+     leaf, snow cap, plinth and a soft base halo. Entirely procedural (no
+     network dependency); ~1.0× the cabin height. It wakes with the dressing
+     phase and can be spun with a brief star-dust reply. */
+  let appleRoot = null, appleSpin = null, applePick = null, appleGlowMat = null;
+  let appleTurn = 0, appleShown = 0, appleStartAngle = 0.22, appleTargetAngle = 0.22;
+  let appleX = 0, appleZ = 0, appleGround = 0, appleBaseScale = 1;
+  const APPLE_TURN = 0.90;
+  {
+    appleX = mobile ? 2.30 : 2.42;
+    appleZ = mobile ? -2.46 : -2.58;
+    appleBaseScale = mobile ? 0.76 : 0.88;
+    appleGround = groundHeight(appleX, appleZ) + 0.012;
+    appleRoot = new THREE.Group();
+    appleRoot.name = 'noel-peace-apple';
+    appleRoot.position.set(appleX, appleGround, appleZ);
+    appleRoot.rotation.y = mobile ? -0.10 : -0.20;
+    appleRoot.visible = false;
+    root.add(appleRoot);
+    const appleReveal = new THREE.Group();
+    appleRoot.add(appleReveal);
+    appleSpin = new THREE.Group();
+    appleSpin.rotation.y = appleStartAngle;
+    appleReveal.add(appleSpin);
+
+    const profile = [
+      [0.00, 0.19], [0.10, 0.21], [0.29, 0.27], [0.44, 0.40],
+      [0.52, 0.56], [0.55, 0.72], [0.53, 0.88], [0.47, 1.02],
+      [0.37, 1.14], [0.24, 1.22], [0.12, 1.25], [0.045, 1.24], [0.0, 1.27]
+    ];
+    const radiusAt = (y) => {
+      for (let i = 1; i < profile.length; i += 1) {
+        if (y <= profile[i][1]) {
+          const a = profile[i - 1], b = profile[i];
+          return a[0] + (b[0] - a[0]) * ((y - a[1]) / Math.max(0.0001, b[1] - a[1]));
+        }
+      }
+      return 0.04;
+    };
+    const lacquer = new THREE.MeshPhysicalMaterial({
+      color: 0xb91f2d, roughness: 0.19, metalness: 0.20, clearcoat: 1,
+      clearcoatRoughness: 0.11, sheen: 0.65, sheenColor: new THREE.Color(0xff9a70),
+      sheenRoughness: 0.3, emissive: new THREE.Color(0x2c070c), emissiveIntensity: 0.30,
+      envMapIntensity: 1.10
+    });
+    const gold = new THREE.MeshPhysicalMaterial({
+      color: 0xe7b45d, roughness: 0.24, metalness: 0.72, clearcoat: 0.70,
+      clearcoatRoughness: 0.18, sheen: 0.70, sheenColor: new THREE.Color(0xffedc7)
+    });
+    const leafMat = new THREE.MeshPhysicalMaterial({
+      color: 0x2e7553, roughness: 0.48, metalness: 0.05, clearcoat: 0.55,
+      clearcoatRoughness: 0.26, sheen: 0.35, sheenColor: new THREE.Color(0x9cdbb0),
+      emissive: new THREE.Color(0x06170f), emissiveIntensity: 0.35
+    });
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x4b2c1c, roughness: 0.82 });
+    const capSnow = new THREE.MeshStandardMaterial({
+      color: 0xe5f2ff, roughness: 0.72, metalness: 0, clearcoat: 0.32,
+      clearcoatRoughness: 0.28, emissive: new THREE.Color(0x25394c), emissiveIntensity: 0.18
+    });
+    const plinthMat = new THREE.MeshStandardMaterial({ color: 0x231c30, roughness: 0.34, metalness: 0.42 });
+    const addAppleMesh = (geo, mat, x, y, z, parent) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      (parent || appleSpin).add(m);
+      return m;
+    };
+
+    // Apple body — lathe with a dimpled crown, true clearcoat lacquer.
+    const bodyPts = profile.map((p) => new THREE.Vector2(p[0], p[1]));
+    addAppleMesh(new THREE.LatheGeometry(bodyPts, mobile ? 22 : 34), lacquer, 0, 0, 0);
+    // Gold jewel bands hug the widest curve.
+    const bandHi = addAppleMesh(new THREE.TorusGeometry(radiusAt(0.70) + 0.007, 0.019, 8, mobile ? 24 : 40), gold, 0, 0.70, 0);
+    bandHi.rotation.x = Math.PI / 2;
+    const bandLo = addAppleMesh(new THREE.TorusGeometry(radiusAt(0.43) + 0.006, 0.011, 7, mobile ? 20 : 32), gold, 0, 0.43, 0);
+    bandLo.rotation.x = Math.PI / 2;
+    // Satin gold spiral ribbon climbing the body.
+    const ribbonPts = [];
+    for (let k = 0; k <= (mobile ? 22 : 30); k += 1) {
+      const t = k / (mobile ? 22 : 30);
+      const y = 0.34 + 0.80 * t;
+      const a = -0.85 + t * TAU * 1.08;
+      const rad = radiusAt(y) + 0.022;
+      ribbonPts.push(new THREE.Vector3(Math.cos(a) * rad, y, Math.sin(a) * rad));
+    }
+    const ribbonCurve = new THREE.CatmullRomCurve3(ribbonPts, false, 'centripetal', 0.5);
+    addAppleMesh(new THREE.TubeGeometry(ribbonCurve, mobile ? 30 : 44, 0.024, 6, false), gold, 0, 0, 0);
+    // Ribbon tails hanging from the front bow.
+    const tailGeo = new THREE.BoxGeometry(0.034, 0.27, 0.014);
+    const tailL = addAppleMesh(tailGeo, gold, -0.075, 1.055, 0.335);
+    tailL.rotation.z = -0.30;
+    const tailR = addAppleMesh(tailGeo, gold, 0.075, 1.055, 0.335);
+    tailR.rotation.z = 0.30;
+    // Bow loops + centre knot.
+    const loopGeo = new THREE.TorusGeometry(0.092, 0.026, 7, mobile ? 12 : 18);
+    const loopL = addAppleMesh(loopGeo, gold, -0.088, 1.215, 0.285);
+    loopL.rotation.set(0.10, -0.20, 0.68);
+    const loopR = addAppleMesh(loopGeo, gold, 0.088, 1.215, 0.285);
+    loopR.rotation.set(0.10, 0.20, -0.68);
+    addAppleMesh(new THREE.SphereGeometry(0.044, 10, 8), gold, 0, 1.215, 0.305);
+    // Curved stem, leaf and soft snow crown.
+    const stem = addAppleMesh(new THREE.CylinderGeometry(0.022, 0.038, 0.24, 8), stemMat, 0.024, 1.38, 0.01);
+    stem.rotation.z = -0.25;
+    const leaf = addAppleMesh(new THREE.SphereGeometry(1, mobile ? 10 : 14, 7), leafMat, 0.165, 1.365, 0.03);
+    leaf.scale.set(0.155, 0.036, 0.073);
+    leaf.rotation.z = 0.42;
+    leaf.rotation.y = 0.20;
+    const snowGeo = new THREE.SphereGeometry(1, mobile ? 10 : 14, 7);
+    const s1 = addAppleMesh(snowGeo, capSnow, 0, 1.245, 0.0);
+    s1.scale.set(0.215, 0.062, 0.195);
+    const s2 = addAppleMesh(snowGeo, capSnow, -0.135, 1.205, 0.055);
+    s2.scale.set(0.125, 0.048, 0.115);
+    const s3 = addAppleMesh(snowGeo, capSnow, 0.12, 1.21, -0.045);
+    s3.scale.set(0.135, 0.050, 0.125);
+    // Soft base glow sprite + a small stone plinth and rim.
+    if (discTex) {
+      appleGlowMat = new THREE.SpriteMaterial({
+        map: discTex, color: 0xffb466, transparent: true, opacity: 0, depthWrite: false,
+        depthTest: true, blending: THREE.AdditiveBlending, toneMapped: false, fog: false
+      });
+      const glow = new THREE.Sprite(appleGlowMat);
+      glow.position.set(0, 0.30, -0.12);
+      glow.scale.set(2.15, 1.48, 1);
+      glow.renderOrder = 2;
+      appleReveal.add(glow);
+    }
+    addAppleMesh(new THREE.CylinderGeometry(0.52, 0.55, 0.045, mobile ? 18 : 28), plinthMat, 0, 0.023, 0, appleReveal);
+    addAppleMesh(new THREE.CylinderGeometry(0.45, 0.50, 0.14, mobile ? 18 : 28), plinthMat, 0, 0.112, 0, appleReveal);
+    const rim = addAppleMesh(new THREE.TorusGeometry(0.455, 0.023, 7, mobile ? 20 : 32), gold, 0, 0.185, 0, appleReveal);
+    rim.rotation.x = Math.PI / 2;
+    // Invisible raycast proxy — parented to the reveal group, never blocks the cabin.
+    const pickMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
+    applePick = new THREE.Mesh(new THREE.SphereGeometry(0.57, 10, 8), pickMat);
+    applePick.name = 'noel-apple-pick';
+    applePick.position.y = 0.80;
+    appleReveal.add(applePick);
+  }
+
   /* ------------------------------------ snowy trail props (low draw calls) */
   {
     const instMat = new THREE.MeshStandardMaterial({
@@ -1109,8 +1318,8 @@ export function createChristmasWorld(options) {
 
     /* Warm trail lanterns: instanced poles + globes, one points halo batch. */
     const lampSpots = mobile
-      ? [[-3.72, -1.72, 0.92], [2.26, -2.42, 0.92]]
-      : [[-4.42, -1.82, 1.0], [2.42, -2.68, 1.0], [-1.62, -4.22, 1.0]];
+      ? [[-3.72, -1.72, 0.92], [1.30, -2.96, 0.92]]
+      : [[-4.42, -1.82, 1.0], [1.42, -3.15, 1.0], [-1.62, -4.22, 1.0]];
     const postGeo = new THREE.CylinderGeometry(0.035, 0.052, 1.22, 6);
     postGeo.translate(0, 0.61, 0);
     const postMat = new THREE.MeshStandardMaterial({
@@ -1665,6 +1874,13 @@ export function createChristmasWorld(options) {
         propRefs.snowman.rotation.x = propRefs.snowman.rotation.z = 0;
       }
     }
+    // Peace apple: a single eased ~60° turn, then settle. No looping motion.
+    if (appleTurn > 0 && !reduced) {
+      appleTurn = Math.max(0, appleTurn - step);
+      const t = 1 - appleTurn / APPLE_TURN;
+      const e = 1 - (1 - t) * (1 - t) * (1 - t);
+      appleSpin.rotation.y = appleStartAngle + (appleTargetAngle - appleStartAngle) * e;
+    }
     // Barrels rock and roll out a little, then settle back on their base spot.
     for (let i = 0; i < barrelCount; i++) {
       if (barrelTimers[i] > 0) {
@@ -1708,6 +1924,7 @@ export function createChristmasWorld(options) {
     };
     test(propRefs.snowman, 'snowman'); test(propRefs.barrels, 'barrel');
     test(propRefs.lanterns, 'lantern'); test(propRefs.globes, 'lantern'); test(propRefs.fenceMesh, 'fence');
+    if (appleShown > 0.5) test(applePick, 'apple');
     const c = pickCabin(raycaster);
     if (c) best.push({ type: 'cabin', index: 0, point: c.point || null, distance: c.distance });
     if (!best.length) return null;
@@ -1716,6 +1933,23 @@ export function createChristmasWorld(options) {
   }
   function interact(hit) {
     if (!hit || disposed) return false;
+    if (hit.type === 'apple') {
+      if (!appleRoot || appleShown < 0.5) return false;
+      if (reduced) { appleSpin.rotation.y = 0.62; return true; }
+      if (appleTurn > 0) return false;
+      appleTurn = APPLE_TURN;
+      appleStartAngle = appleSpin.rotation.y;
+      appleTargetAngle = appleStartAngle + 1.05;
+      const n = mobile ? 7 : 11;
+      for (let k = 0; k < n; k += 1) {
+        const a = k * 2.399 + rand() * 0.5;
+        const r = 0.56 + rand() * 0.30;
+        emitFx(fxFlakes, appleX + Math.cos(a) * r, appleGround + 0.58 + rand() * 0.82,
+          appleZ + Math.sin(a) * r, Math.cos(a) * 0.24, 0.14 + rand() * 0.22,
+          Math.sin(a) * 0.24, 0.75 + rand() * 0.55, 1.25, 0.12);
+      }
+      return true;
+    }
     if (hit.type === 'snowman') {
       if (reduced) return false;
       snowWobble = 1; return true;
@@ -1768,6 +2002,10 @@ export function createChristmasWorld(options) {
   }
   function resetProps() {
     snowWobble = 0; windowPulse = 0; smokeTimer = 0.35;
+    appleTurn = 0; appleShown = 0;
+    if (appleRoot) appleRoot.visible = false;
+    if (appleSpin) appleSpin.rotation.y = appleStartAngle = appleTargetAngle = 0.22;
+    if (appleGlowMat) appleGlowMat.opacity = 0;
     if (propRefs.snowman) propRefs.snowman.rotation.x = propRefs.snowman.rotation.z = 0;
     lampOn.fill(1); lampLevel.fill(1); applyLampColors();
     for (let i = 0; i < barrelCount; i++) { barrelTimers[i] = 0; setBarrelPose(i, 0); }
@@ -1834,7 +2072,7 @@ export function createChristmasWorld(options) {
     }
   }
 
-  function update(dt) {
+  function update(dt, tl) {
     if (disposed) return;
     const step = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.06) : 0;
     if (!reduced) time = (time + step) % 3600;
@@ -1862,6 +2100,17 @@ export function createChristmasWorld(options) {
       }
       if (hamletWinMat) hamletWinMat.opacity = 0.62 + 0.10 * Math.sin(time * 0.8);
       if (guideMat) guideMat.opacity = 0.80 + 0.12 * Math.sin(time * 1.7);
+    }
+    /* v9008 — sculpture reveal is tied to the single opening clock. Reduced
+       motion shows it at once; normal play grows it after the tree finishes. */
+    const reveal = !tl || tl.reduced ? 1 : clamp01(tl.apple == null ? 1 : tl.apple);
+    appleShown = reveal;
+    if (appleRoot) {
+      appleRoot.visible = reveal > 0.004;
+      appleRoot.scale.setScalar(appleBaseScale * (0.76 + 0.24 * reveal));
+    }
+    if (appleGlowMat) {
+      appleGlowMat.opacity = reveal * (0.26 + 0.045 * Math.sin(time * 1.05) + 0.16 * (appleTurn / APPLE_TURN));
     }
     updateProps(reduced ? 0 : step);
   }
