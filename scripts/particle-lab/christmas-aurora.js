@@ -17,7 +17,7 @@ import {
   christmasHangingAnchors,
   christmasTreeProfile,
   normalizeChristmasMode
-} from './christmas.js?v=8824';
+} from './christmas.js?v=9000';
 
 const TAU = Math.PI * 2;
 const NOEL_BASE_Y = 0.55;
@@ -638,7 +638,6 @@ export function createAuroraNoel(options = {}) {
   if (env) scene.environment = env.texture;
 
   const glowTex = makeGlowTexture(THREE, textures);
-  const snowTex = makeSnowTexture(THREE, textures);
   const snowValues = typeof window !== 'undefined' && window.matchMedia
     ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
   const still = reduced || snowValues;
@@ -650,6 +649,7 @@ export function createAuroraNoel(options = {}) {
   const revealables = [];
   const twinkles = [];
   const giftStates = [];
+  const giftPuffs = [];
   const ornamentEntries = [];
   const ornamentMeshes = [];
   const ornamentListByMesh = new Map();
@@ -708,7 +708,7 @@ export function createAuroraNoel(options = {}) {
     const roundedBox = makeRoundedBoxGeometry(THREE, 0.105, 6);
     const allGifts = [...CHRISTMAS_GIFTS, ...EXTRA_GIFTS];
     if (allGifts.length > GIFT_LOOKS.length) allGifts.length = GIFT_LOOKS.length;
-    const giftStarts = [3.80, 4.36, 4.86];
+    const giftStarts = [5.82, 6.22, 6.58];
     for (let i = 0; i < allGifts.length; i += 1) {
       const g = allGifts[i];
       const look = GIFT_LOOKS[i];
@@ -763,9 +763,23 @@ export function createAuroraNoel(options = {}) {
       giftStates.push({
         spec: g, index: i, root, lidPivot, lidRestY: pieces.lidRestY, lidX: pieces.lidX,
         lift: 0, openUntil: -Infinity, appear: 0, interactive,
-        startAt: i < 3 ? giftStarts[i] : 4.95 + 0.21 * (i - 3) + 0.16 * hash01(i * 7.3 + 2.1),
+        startAt: i < 3 ? giftStarts[i] : 6.80 + 0.19 * (i - 3) + 0.14 * hash01(i * 7.3 + 2.1),
         innerGlow
       });
+      /* A soft, short-lived snow-dust envelope on landing. One shared texture,
+         one tiny sprite per gift; value driven by the same intro age. */
+      if (glowTex) {
+        const dust = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: 0xd6e6f2, transparent: true, opacity: 0,
+          depthWrite: false, depthTest: true, blending: THREE.NormalBlending, toneMapped: false
+        }));
+        dust.position.set(g.x, 0.085, g.z);
+        dust.scale.set(0.3, 0.17, 1);
+        dust.visible = false;
+        dust.renderOrder = 4;
+        group.add(dust);
+        giftPuffs.push({ sprite: dust, startAt: giftStates[giftStates.length - 1].startAt + 0.50 });
+      }
     }
 
     /* ----------------------------------------------------- 8 ornament classes */
@@ -810,7 +824,7 @@ export function createAuroraNoel(options = {}) {
           sound: def.sound, kindCode: 20 + di, anchor, scale, size: scale, topY,
           ax: anchor.x, ay: anchor.y, az: anchor.z, phase: h3 * TAU, phase01: h2,
           yaw: Math.PI / 2 - Math.atan2(anchor.z, anchor.x),
-          appearAt: 4.20 + norm * 2.35 + h3 * 0.35,
+          appearAt: 5.35 + norm * 1.95 + h3 * 0.30,
           flatSpin: def.key === 'snowflake' || def.key === 'star' ? 1 : (def.key === 'candy' ? 0.35 : 0),
           spin: h3 * TAU, pulse: 0, appeared: false,
           x: anchor.x, y: anchor.y - topY * scale - 0.02, z: anchor.z, idInType: j
@@ -864,6 +878,11 @@ export function createAuroraNoel(options = {}) {
     const glowBaseColors = [];
     const glowSpeeds = [];
     const glowPhases = [];
+    /* Batch 2 — each strand lights along its own length, bottom to top,
+       with a per-bulb delay and a slow individual shimmer. Drives only the
+       existing instanceColor buffer; no new draw calls. */
+    const bulbStrands = [];
+    const bulbStart = (strandIndex) => 5.35 + strandIndex * 0.28;
 
     const addStrand = (config) => {
       const count = config.count;
@@ -897,7 +916,11 @@ export function createAuroraNoel(options = {}) {
       bulbs.instanceMatrix.needsUpdate = true;
       if (bulbs.instanceColor) bulbs.instanceColor.needsUpdate = true;
       group.add(bulbs);
-      revealables.push({ material: bulbMat, from: 4.10, to: 5.55, max: 1 });
+      bulbStrands.push({
+        bulbs, bases: new Float32Array(colors), count, seed: config.seed,
+        start: bulbStart(bulbStrands.length), span: config.span || 2.15
+      });
+      revealables.push({ material: bulbMat, from: bulbStart(bulbStrands.length - 1), to: bulbStart(bulbStrands.length - 1) + 0.55, max: 1 });
 
       // wire: a smooth dark conductor threading between the bulbs
       const wirePts = [];
@@ -913,7 +936,7 @@ export function createAuroraNoel(options = {}) {
       });
       const wire = new THREE.Mesh(wireGeo, wireMat);
       group.add(wire);
-      revealables.push({ material: wireMat, from: 4.05, to: 5.5, max: 1 });
+      revealables.push({ material: wireMat, from: 5.22, to: bulbStart(bulbStrands.length - 1) + 2.35, max: 1 });
     };
 
     addStrand({ count: mobile ? 72 : 116, turns: 4.25 + mode * 0.15, phase: 0.55, tMin: 0.06, tMax: 0.955, seed: 1.3, palette: [[1.95, 1.08, 0.40], [2.0, 1.38, 0.67]], alternate: true, wireColor: 0x2a1e10 });
@@ -961,7 +984,7 @@ export function createAuroraNoel(options = {}) {
     beads.instanceMatrix.needsUpdate = true;
     if (beads.instanceColor) beads.instanceColor.needsUpdate = true;
     group.add(beads);
-    revealables.push({ material: beadsMat, from: 4.35, to: 6.0, max: 1 });
+      revealables.push({ material: beadsMat, from: 5.50, to: 8.0, max: 1 });
 
     const addSilkGarland = (turns, phase, tubeRadius, color, metalness, roughness, seed) => {
       const pts = [];
@@ -979,7 +1002,7 @@ export function createAuroraNoel(options = {}) {
       });
       const mesh = new THREE.Mesh(geometry, material);
       group.add(mesh);
-      revealables.push({ material, from: 4.42 + seed * 0.1, to: 6.08, max: 0.94 });
+      revealables.push({ material, from: 5.5 + seed * 0.2, to: 8.05, max: 0.94 });
     };
     addSilkGarland(5.15 + mode * 0.12, 0.12, 0.012, 0x7c1828, 0.14, 0.27, 0.1);
     addSilkGarland(4.65 + mode * 0.10, 2.55, 0.009, 0xd3a954, 0.72, 0.24, 0.4);
@@ -1016,44 +1039,9 @@ export function createAuroraNoel(options = {}) {
       twinkles.push({ points: dpoints, attr: dgeo.getAttribute('color'), base: dc, count: dustCount, speeds: ds, phases: dph, opacity: 0.62 });
     }
 
-    /* -------------------------------------------------------------- snowfall */
-    const snowCount = mobile ? 540 : 1040;
-    let snowGeo = null, snowPos = null, snowBaseX = null, snowBaseZ = null, snowSpeed = null, snowPhase = null, snowSway = null;
-    {
-      const rng = rand32(0x5a0f1e);
-      snowPos = new Float32Array(snowCount * 3);
-      snowBaseX = new Float32Array(snowCount);
-      snowBaseZ = new Float32Array(snowCount);
-      snowSpeed = new Float32Array(snowCount);
-      snowPhase = new Float32Array(snowCount);
-      snowSway = new Float32Array(snowCount);
-      const colors = new Float32Array(snowCount * 3);
-      for (let i = 0; i < snowCount; i += 1) {
-        const ang = rng() * TAU;
-        const rad = Math.sqrt(rng()) * 3.15;
-        const x = Math.cos(ang) * rad;
-        const z = Math.sin(ang) * rad * 0.78 - 0.08;
-        const y = 0.10 + rng() * 5.9;
-        snowPos[i * 3] = x; snowPos[i * 3 + 1] = y; snowPos[i * 3 + 2] = z;
-        snowBaseX[i] = x; snowBaseZ[i] = z;
-        snowSpeed[i] = 0.085 + rng() * 0.23;
-        snowPhase[i] = rng() * TAU;
-        snowSway[i] = 0.12 + rng() * 0.23;
-        const w = 0.82 + rng() * 0.18;
-        colors[i * 3] = w; colors[i * 3 + 1] = w * 0.99; colors[i * 3 + 2] = 1.0;
-      }
-      snowGeo = new THREE.BufferGeometry();
-      snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-      snowGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      const snowMat = new THREE.PointsMaterial({
-        size: mobile ? 0.052 : 0.062, map: snowTex || null, transparent: true, opacity: 0.80,
-        vertexColors: true, depthWrite: false, sizeAttenuation: true, alphaTest: 0.03, toneMapped: false
-      });
-      const snowPoints = new THREE.Points(snowGeo, snowMat);
-      snowPoints.frustumCulled = false;
-      snowPoints.renderOrder = 4;
-      group.add(snowPoints);
-    }
+    /* Snowfall now belongs exclusively to the three-layer GPU system in
+       christmas-world.js. The former CPU snow field was removed so there is
+       one wind model, one depth-sorted fall and no duplicated particle load. */
 
     /* ------------------------------------------------------------- API ------ */
     const easeOutCubic = (v) => 1 - Math.pow(1 - clamp(v, 0, 1), 3);
@@ -1078,6 +1066,21 @@ export function createAuroraNoel(options = {}) {
       time += dt;
       const effectiveAge = still ? 99 : age;
       updateReveal(age);
+
+      // Sequenced light strands: one continuous ignition per strand.
+      for (const st of bulbStrands) {
+        if (!st.bulbs.instanceColor) continue;
+        const arr = st.bulbs.instanceColor.array;
+        const base = st.bases;
+        for (let i = 0; i < st.count; i += 1) {
+          const raw = still ? 1 : clamp((age - (st.start + (i / st.count) * st.span)) / 0.42, 0, 1);
+          const e = raw * raw * (3 - 2 * raw);
+          const shimmer = still ? 1 : 0.87 + 0.13 * Math.sin(time * (0.55 + hash01(i * 2.73 + st.seed) * 1.25) + i * 1.93 + st.seed);
+          const k = e * shimmer * 0.66;
+          arr[i * 3] = base[i * 3] * k; arr[i * 3 + 1] = base[i * 3 + 1] * k; arr[i * 3 + 2] = base[i * 3 + 2] * k;
+        }
+        st.bulbs.instanceColor.needsUpdate = true;
+      }
 
       // ornaments: appear from top to bottom / bob on the real bough anchors
       for (const mesh of ornamentMeshes) mesh.instanceMatrix.needsUpdate = true;
@@ -1131,6 +1134,17 @@ export function createAuroraNoel(options = {}) {
         giftLight.intensity = openLift * (mobile ? 8.5 : 11.0) * (0.92 + 0.08 * Math.sin(time * 5.2));
         if (openSpec) giftLight.position.set(openSpec.x, openSpec.y + openSpec.hy + 0.22, openSpec.z + 0.12);
       }
+      for (const p of giftPuffs) {
+        const q = still ? 0 : clamp((age - p.startAt) / 0.92, 0, 1);
+        const env = q > 0 && q < 1 ? Math.sin(Math.PI * q) : 0;
+        p.sprite.visible = env > 0.002;
+        if (p.sprite.visible) {
+          p.sprite.material.opacity = 0.34 * env * env;
+          const sc = 0.34 + 1.15 * q;
+          p.sprite.scale.set(sc, sc * 0.52, 1);
+          p.sprite.position.y = 0.09 + 0.09 * q;
+        }
+      }
 
       // crown star
       if (starMesh) {
@@ -1156,7 +1170,7 @@ export function createAuroraNoel(options = {}) {
       }
 
       // twinkle additive halos (lights / foliage dust)
-      const revealGlow = still ? 1 : clamp((age - 4.0) / 1.55, 0, 1);
+      const revealGlow = still ? 1 : clamp((age - 5.15) / 1.85, 0, 1);
       for (const t of twinkles) {
         const arr = t.attr.array; const base = t.base;
         for (let i = 0; i < t.count; i += 1) {
@@ -1164,24 +1178,7 @@ export function createAuroraNoel(options = {}) {
           arr[i * 3] = base[i * 3] * k; arr[i * 3 + 1] = base[i * 3 + 1] * k; arr[i * 3 + 2] = base[i * 3 + 2] * k;
         }
         t.attr.needsUpdate = true;
-        t.points.material.opacity = t.opacity * (still ? 1 : clamp((age - 4.0) / 1.5, 0, 1));
-      }
-
-      // light / soft snow field
-      if (snowGeo && snowPos) {
-        const p = snowPos;
-        const amp = still ? 0.25 : 1;
-        for (let i = 0; i < snowCount; i += 1) {
-          const k = i * 3;
-          p[k + 1] -= snowSpeed[i] * dt * amp;
-          p[k] += Math.sin(time * 0.48 + snowPhase[i]) * snowSway[i] * dt * amp;
-          p[k + 2] += Math.cos(time * 0.37 + snowPhase[i] * 1.21) * snowSway[i] * 0.58 * dt * amp;
-          if (p[k + 1] < 0.045) {
-            p[k + 1] = 5.55 + hash01(i * 3.3 + time * 0.01) * 0.35;
-            p[k] = snowBaseX[i]; p[k + 2] = snowBaseZ[i];
-          }
-        }
-        snowGeo.attributes.position.needsUpdate = true;
+        t.points.material.opacity = t.opacity * (still ? 1 : clamp((age - 5.15) / 1.75, 0, 1));
       }
     }
 
@@ -1250,7 +1247,7 @@ export function createAuroraNoel(options = {}) {
       gifts: giftStates.map((s) => ({ index: s.index, interactive: s.interactive, appear: s.appear, lift: s.lift })),
       ornaments: ornamentEntries.map((e) => ({ id: e.id, kind: e.kindName, index: e.index, x: e.x, y: e.y, z: e.z, appeared: e.appeared })),
       ornamentsByMesh: ornamentMeshes.map((mesh) => ornamentListByMesh.get(mesh)),
-      pickables, starMesh, snowCount,
+      pickables, starMesh,
       counts: Object.fromEntries(ORNAMENT_DEFS.map((d, i) => [d.key, counts[i]])),
       anchorCount: anchorTotal, totalOrnaments: ornamentEntries.length
     });

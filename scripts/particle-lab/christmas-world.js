@@ -1,0 +1,1018 @@
+/* v=9000 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
+   A physically layered, low-cost 3D stage for the existing particle tree:
+     near   soft bokeh snow + out-of-focus pine boughs at the viewport edges
+     main   (untouched: the Aurora Noël tree, ornaments, gifts and star)
+     mid    sculpted snowfield, drift mound, snow-capped cedars, rocks, ice
+     far    three instanced conifer layers, snow-roofed cabins with warm glass
+     sky    (christmas-sky.js): polar night, stars, Milky Way, aurora curtains
+   Everything is procedural and local. Geometry/materials/textures are created
+   once per build, shared where possible, and disposed with the Christmas
+   scene. Snow motion and glints run in vertex/fragment shaders; there is no
+   per-frame allocation and no extra rAF. */
+
+import { CHRISTMAS_GIFTS } from './christmas.js?v=9000';
+
+/* Decorative second-row gifts rendered by christmas-aurora.js. Only their
+   grounding shadows live here, so the full arrangement sits in the snow. */
+const SECONDARY_GIFTS = [
+  { x: -2.15, y: 0.215, z: 0.98, hx: 0.23, hy: 0.215, hz: 0.21, yaw: 0.42 },
+  { x: 1.95, y: 0.28, z: 1.03, hx: 0.25, hy: 0.28, hz: 0.22, yaw: -0.38 },
+  { x: -2.02, y: 0.18, z: -0.55, hx: 0.22, hy: 0.18, hz: 0.20, yaw: 0.55 },
+  { x: 2.18, y: 0.18, z: -0.46, hx: 0.26, hy: 0.18, hz: 0.22, yaw: -0.62 },
+  { x: -2.42, y: 0.155, z: -1.02, hx: 0.20, hy: 0.155, hz: 0.18, yaw: 0.30 },
+  { x: 2.48, y: 0.17, z: -1.14, hx: 0.19, hy: 0.17, hz: 0.17, yaw: -0.22 },
+  { x: 0.08, y: 0.15, z: 1.48, hx: 0.30, hy: 0.15, hz: 0.20, yaw: 0.12 }
+];
+
+const TAU = Math.PI * 2;
+function mulberry(seed) {
+  let t = seed >>> 0;
+  return function () {
+    t += 0x6D2B79F5;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+function sstep(a, b, x) { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+
+/* Shared with the world snow shader. Keep the centre low and calm so the
+   gift/contact-shadow group at y≈0 never sinks; drifts only begin outside
+   r≈1.6, via the smoothstep gate. */
+function groundHeight(x, z) {
+  const r = Math.hypot(x, z * 0.94);
+  const mound = 0.165 * Math.exp(-(r / 0.60) * (r / 0.60));
+  const outer = sstep(1.6, 3.4, r);
+  const ripple = 0.058 * Math.sin(x * 0.58 + 1.2) * Math.cos(z * 0.43 - 0.5)
+    + 0.032 * Math.sin(x * 1.27 + z * 0.71 + 2.1)
+    + 0.018 * Math.sin(x * 2.5 - z * 1.6 + 0.7);
+  const ridge = sstep(9, 52, Math.hypot(x * 0.85, z));
+  const hill = 0.55 * ridge * (0.55 + 0.45 * Math.sin(x * 0.15 + 1.7) * Math.cos(z * 0.12 + 0.4));
+  return mound + outer * ripple + hill;
+}
+
+function combineChunks(THREE, chunks) {
+  const pos = [], nrm = [], col = [];
+  const v = new THREE.Vector3(), n = new THREE.Vector3();
+  for (const ch of chunks) {
+    let g = ch.geo;
+    const src = g.index ? g.toNonIndexed() : g;
+    if (!src.attributes.normal) src.computeVertexNormals();
+    const p = src.attributes.position;
+    const na = src.attributes.normal;
+    const c = ch.color;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i); n.fromBufferAttribute(na, i);
+      if (ch.matrix) { v.applyMatrix4(ch.matrix); n.transformDirection(ch.matrix); }
+      pos.push(v.x, v.y, v.z); nrm.push(n.x, n.y, n.z);
+      const cc = ch.colorAt ? ch.colorAt(v.x, v.y, v.z, n.x, n.y, n.z, i) : c;
+      col.push(cc[0], cc[1], cc[2]);
+    }
+    if (src !== g) src.dispose();
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  out.computeBoundingSphere();
+  return out;
+}
+
+function makePineGeometry(THREE, seed, opts) {
+  const rand = mulberry(seed);
+  const parts = [];
+  const trunkH = opts.trunkH;
+  const span = 1 - trunkH;
+  const trunk = new THREE.CylinderGeometry(0.018, 0.030, trunkH, 5, 1, false);
+  trunk.translate(0, trunkH / 2, 0);
+  parts.push({ geo: trunk, color: [0.028, 0.022, 0.017] });
+  for (let i = 0; i < opts.tiers; i++) {
+    const f = opts.tiers > 1 ? i / (opts.tiers - 1) : 0;
+    const yBase = trunkH + f * span * 0.66;
+    const th = span * (0.36 - 0.06 * f);
+    const radius = opts.radius * (1 - f * 0.82) * (0.86 + 0.24 * rand());
+    const cone = new THREE.ConeGeometry(radius, th, 7, 2, false);
+    cone.rotateY(rand() * TAU);
+    cone.translate(0, yBase + th / 2, 0);
+    const pa = cone.attributes.position;
+    const phase = rand() * TAU;
+    for (let k = 0; k < pa.count; k++) {
+      const y = pa.getY(k);
+      const rel = clamp01((y - yBase) / th);
+      if (rel < 0.995) {
+        const x = pa.getX(k), z = pa.getZ(k);
+        const a = Math.atan2(z, x);
+        const j = 1 + 0.17 * Math.sin(a * 3 + phase) + 0.09 * Math.sin(a * 5 - phase);
+        pa.setX(k, x * j); pa.setZ(k, z * j);
+        pa.setY(k, y - (1 - rel) * th * 0.06 * Math.sin(a * 2 + phase));
+      }
+    }
+    const slope = 0.9 - f * 0.25;
+    parts.push({
+      geo: cone, colorAt: (x, y, z) => {
+        const rel = clamp01((y - yBase) / th);
+        const line = rel + 0.10 * Math.sin(x * 31 + seed * 1.7 + i) + 0.06 * Math.sin(z * 43 + seed);
+        const snow = sstep(0.38, 0.58, line);
+        const leafN = 0.5 + 0.5 * Math.sin(x * 17 + z * 23 + seed);
+        const leaf = [0.019 + 0.010 * leafN, 0.058 + 0.020 * leafN, 0.047 + 0.014 * leafN];
+        const snowCol = [0.39 * slope, 0.49 * slope, 0.60 * slope];
+        return mix3(leaf, snowCol, snow);
+      }
+    });
+  }
+  return combineChunks(THREE, parts);
+}
+
+function makeRockGeometry(THREE, seed) {
+  const rand = mulberry(seed);
+  const parts = [];
+  const g = new THREE.IcosahedronGeometry(1, 1);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = 0.80 + 0.30 * Math.sin(x * 5.3 + seed) * Math.sin(z * 4.1 + seed * 1.7) + 0.10 * (rand() - 0.5);
+    p.setXYZ(i, x * k, y * k * 0.62 + 0.30, z * k * 0.88);
+  }
+  g.computeVertexNormals();
+  parts.push({
+    geo: g, colorAt: (x, y, z, nx, ny, nz) => {
+      const cap = sstep(0.30, 0.80, ny + 0.22 * Math.sin(x * 9 + z * 7 + seed));
+      const rock = [0.026, 0.036, 0.052];
+      const snow = [0.36, 0.46, 0.58];
+      return mix3(rock, snow, cap);
+    }
+  });
+  return combineChunks(THREE, parts);
+}
+
+function makeHutGeometry(THREE, seed) {
+  const rand = mulberry(seed);
+  const parts = [];
+  const w = 1.0, d = 0.72, wallH = 0.62, rise = 0.44;
+  const wood = [0.042, 0.031, 0.024];
+  const woodDark = [0.023, 0.019, 0.016];
+  const addBox = (sx, sy, sz, x, y, z, color, rz) => {
+    const g = new THREE.BoxGeometry(sx, sy, sz);
+    if (rz) g.rotateZ(rz);
+    g.translate(x, y, z);
+    parts.push({ geo: g, color });
+  };
+  addBox(w, wallH, d, 0, wallH / 2, 0, wood);
+  addBox(w * 0.97, rise * 0.82, d * 0.93, 0, wallH + rise * 0.36, 0, wood);
+  for (const sx of [-1, 1]) addBox(0.065, wallH + 0.03, 0.07, sx * w * 0.48, wallH * 0.5, d * 0.48, woodDark);
+  // A randomly pitched timber skirt just under the eaves.
+  addBox(w * 1.035, 0.055, d * 1.06, 0, wallH - 0.015, 0, woodDark);
+  const half = w * 0.5 + 0.12;
+  const len = Math.hypot(half, rise);
+  const ang = Math.atan2(rise, half);
+  for (const side of [-1, 1]) {
+    const g = new THREE.BoxGeometry(len + 0.02, 0.075, d + 0.24);
+    g.rotateZ(side * ang);
+    g.translate(side * half * 0.5, wallH + rise * 0.5, 0);
+    parts.push({
+      geo: g, colorAt: (x, y, z) => {
+        const n = 0.5 + 0.5 * Math.sin(x * 18 + z * 13 + seed);
+        return [0.33 + 0.10 * n, 0.43 + 0.09 * n, 0.55 + 0.08 * n];
+      }
+    });
+  }
+  if (rand() > 0.2) addBox(0.075, 0.32, 0.075, -w * 0.22, wallH + rise * 0.62, d * 0.10, [0.045, 0.050, 0.060]);
+  return combineChunks(THREE, parts);
+}
+
+function makeDiscTexture(THREE, innerAlpha) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const x = c.getContext('2d');
+  if (!x) return null;
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,' + innerAlpha + ')');
+  g.addColorStop(0.42, 'rgba(255,255,255,' + (innerAlpha * 0.45) + ')');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/* A dark, soft, procedural pine bough for the extreme foreground. It is
+   drawn once into two mirrored canvases (blurred copy + restrained soft
+   copy); never a stock PNG, never loaded at runtime. */
+function makeBoughTexture(THREE, flip) {
+  if (typeof document === 'undefined') return null;
+  const size = 512;
+  const make = () => { const c = document.createElement('canvas'); c.width = c.height = size; return c; };
+  const src = make();
+  const a = src.getContext('2d');
+  if (!a) return null;
+  const rand = mulberry(flip ? 419.3 : 137.9);
+  a.save();
+  if (flip) { a.translate(size, 0); a.scale(-1, 1); }
+  a.lineCap = 'round'; a.lineJoin = 'round';
+  // Main bough: from the lower-left corner towards the upper right.
+  const P0 = [6, 452], P1 = [190, 390], P2 = [470, 205];
+  const at = (t) => [Math.pow(1 - t, 2) * P0[0] + 2 * (1 - t) * t * P1[0] + t * t * P2[0],
+                     Math.pow(1 - t, 2) * P0[1] + 2 * (1 - t) * t * P1[1] + t * t * P2[1]];
+  const tangent = (t) => { const x = 2 * (1 - t) * (P1[0] - P0[0]) + 2 * t * (P2[0] - P1[0]); const y = 2 * (1 - t) * (P1[1] - P0[1]) + 2 * t * (P2[1] - P1[1]); const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+  const strokeNeedle = (x, y, dx, dy, len, width, col) => {
+    a.strokeStyle = col; a.lineWidth = width;
+    a.beginPath(); a.moveTo(x, y); a.lineTo(x + dx * len, y + dy * len); a.stroke();
+  };
+  for (let pass = 0; pass < 2; pass++) {
+    a.strokeStyle = pass === 0 ? 'rgba(5,19,20,0.95)' : 'rgba(14,37,35,0.85)';
+    a.lineWidth = pass === 0 ? 22 : 10;
+    a.beginPath(); a.moveTo(P0[0], P0[1]); a.quadraticCurveTo(P1[0], P1[1], P2[0], P2[1]); a.stroke();
+  }
+  // Twigs spring from the main bough, then clusters of needles from each.
+  for (let k = 0; k < 16; k++) {
+    const t = 0.13 + 0.80 * (k / 15);
+    const [bx, by] = at(t); const [tx, ty] = tangent(t);
+    const side = k % 2 ? 1 : -1;
+    const len = (58 + 76 * (1 - t)) * (0.8 + 0.35 * rand());
+    const tx2 = tx + side * -ty * 0.78; const ty2 = ty + side * tx * 0.78;
+    const l2 = Math.hypot(tx2, ty2) || 1;
+    const ex = bx + tx2 / l2 * len, ey = by + ty2 / l2 * len;
+    a.strokeStyle = 'rgba(8,25,24,0.92)'; a.lineWidth = 5.2 - 2.2 * t;
+    a.beginPath(); a.moveTo(bx, by); a.lineTo(ex, ey); a.stroke();
+    const needles = 24;
+    for (let j = 0; j < needles; j++) {
+      const u = (j + 0.5) / needles;
+      const px = bx + (ex - bx) * u, py = by + (ey - by) * u;
+      for (const s of [-1, 1]) {
+        const ang = Math.atan2(ty2, tx2) + s * (0.72 + 0.36 * rand()) + (rand() - 0.5) * 0.22;
+        const nl = (20 + 22 * rand()) * (1 - 0.55 * u);
+        const shade = rand();
+        strokeNeedle(px, py, Math.cos(ang), Math.sin(ang), nl, 2.2 + 1.6 * rand(),
+          shade > 0.82 ? 'rgba(46,83,74,0.62)' : 'rgba(' + Math.round(11 + 12 * shade) + ',' + Math.round(38 + 16 * shade) + ',' + Math.round(35 + 12 * shade) + ',0.90)');
+      }
+    }
+  }
+  // A few long fans along the bough itself for silhouette richness.
+  for (let k = 0; k < 70; k++) {
+    const t = 0.06 + 0.9 * rand();
+    const [bx, by] = at(t); const [tx, ty] = tangent(t);
+    const ang = Math.atan2(ty, tx) + (rand() > 0.5 ? 1 : -1) * (0.65 + 0.6 * rand());
+    const shade = rand();
+    strokeNeedle(bx, by, Math.cos(ang), Math.sin(ang), 20 + 26 * rand(), 2.2 + 1.9 * rand(),
+      shade > 0.80 ? 'rgba(50,88,79,0.55)' : 'rgba(' + Math.round(9 + 10 * shade) + ',' + Math.round(33 + 14 * shade) + ',' + Math.round(31 + 12 * shade) + ',0.92)');
+  }
+  a.restore();
+  const dst = make();
+  const b = dst.getContext('2d');
+  if (!b) return null;
+  b.clearRect(0, 0, size, size);
+  if ('filter' in b) {
+    b.filter = 'blur(6px)'; b.globalAlpha = 0.95; b.drawImage(src, 0, 0);
+    b.filter = 'blur(1.8px)'; b.globalAlpha = 0.62; b.drawImage(src, 0, 0);
+  } else {
+    b.drawImage(src, 0, 0);
+  }
+  const t = new THREE.CanvasTexture(dst);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.minFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  return t;
+}
+
+const SNOW_WORLD_VERT = `
+uniform float uTime;
+uniform float uPixelScale;
+uniform float uSpan;
+uniform float uWind;
+uniform float uTurb;
+uniform float uReveal;
+uniform float uGroundBias;
+attribute vec4 aParam;
+varying float vAlpha;
+float h21(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.7); return fract(p.x * p.y); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+  return mix(mix(h21(i), h21(i+vec2(1.0,0.0)), u.x), mix(h21(i+vec2(0.0,1.0)), h21(i+vec2(1.0,1.0)), u.x), u.y); }
+float snowGround(vec2 xz){
+  float r = length(vec2(xz.x, xz.y * 0.94));
+  float mound = 0.165 * exp(-(r/0.60)*(r/0.60));
+  float outer = smoothstep(1.6, 3.4, r);
+  float rip = 0.058*sin(xz.x*0.58+1.2)*cos(xz.y*0.43-0.5)
+            + 0.032*sin(xz.x*1.27+xz.y*0.71+2.1)
+            + 0.018*sin(xz.x*2.5-xz.y*1.6+0.7);
+  float ridge = smoothstep(9.0, 52.0, length(vec2(xz.x * 0.85, xz.y)));
+  float hill = 0.55 * ridge * (0.55 + 0.45 * sin(xz.x * 0.15 + 1.7) * cos(xz.y * 0.12 + 0.4));
+  return mound + outer*rip + hill + uGroundBias;
+}
+void main(){
+  float spd = aParam.x, phase = aParam.y, size = aParam.z, alpha = aParam.w;
+  float t = uTime;
+  float g = snowGround(position.xz);
+  float yrel = mod(position.y - g - t * spd, uSpan);
+  float y = g + yrel;
+  // A continuous low-frequency wind field: two independent noises advected
+  // in different directions, plus a gust envelope and local eddies.
+  float gust = 0.72 + 0.38 * sin(t * 0.23 + phase * 1.7 + position.x * 0.11);
+  float wx = vnoise(vec2(position.x * 0.23 + t * 0.044, position.z * 0.19 - t * 0.031)) - 0.5;
+  float wz = vnoise(vec2(position.x * 0.17 - t * 0.027 + 17.0, position.z * 0.21 + t * 0.036)) - 0.5;
+  vec2 eddy = vec2(sin(t * 0.31 * spd * 4.0 + phase * 6.283 + position.z * 0.35),
+                   cos(t * 0.27 * spd * 4.0 + phase * 5.1 + position.x * 0.29)) * uTurb;
+  vec3 wp = vec3(position.x + wx * uWind * gust + eddy.x, y, position.z + wz * uWind * 0.55 * gust + eddy.y);
+  float fadeIn = smoothstep(0.0, uSpan * 0.07, yrel);
+  float fadeOut = 1.0 - smoothstep(uSpan * 0.92, uSpan, yrel);
+  float groundFade = smoothstep(0.0, 0.040, yrel);
+  // Sheltered by the canopy: fade inside a soft cone rather than passing
+  // straight through the main tree and its ornaments.
+  float pr = length(wp.xz);
+  float crown = 1.48 * (1.0 - clamp((wp.y - 0.45) / 4.5, 0.0, 1.0)) + 0.16;
+  float shelter = 1.0 - 0.88 * (1.0 - smoothstep(crown * 0.72, crown * 1.04, pr))
+                    * smoothstep(0.35, 0.55, wp.y) * (1.0 - smoothstep(4.9, 5.4, wp.y));
+  // Flakes catch a little warmth near the tree lights and stay cold-blue at
+  // the edges — a cheap, constant-time colour transfer.
+  float warmth = exp(-pr * 0.33) * 0.35;
+  vec3 tint = mix(vec3(0.76, 0.86, 0.97), vec3(1.0, 0.90, 0.74), warmth);
+  vAlpha = fadeIn * fadeOut * groundFade * shelter * alpha * uReveal;
+  vec4 mv = modelViewMatrix * vec4(wp, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float sz = size * mix(0.72, 1.06, clamp(yrel / uSpan, 0.0, 1.0)) * uPixelScale / max(0.8, -mv.z);
+  gl_PointSize = clamp(sz, 1.15, 64.0);
+}
+`;
+const SNOW_WORLD_FRAG = `
+precision mediump float;
+varying float vAlpha;
+void main(){
+  vec2 c = gl_PointCoord - 0.5;
+  float d = length(c) * 2.0;
+  if (d > 1.0) discard;
+  float a = (1.0 - smoothstep(0.35, 1.0, d)) * vAlpha;
+  gl_FragColor = vec4(vec3(0.84, 0.92, 1.0), a);
+}
+`;
+const SNOW_NEAR_VERT = `
+uniform float uTime;
+uniform float uPixelScale;
+uniform float uReveal;
+uniform float uSpan;
+uniform float uBase;
+uniform float uSpread;
+attribute vec4 aParam;
+varying float vAlpha;
+varying float vWarm;
+void main(){
+  float spd = aParam.x, phase = aParam.y, size = aParam.z, alpha = aParam.w;
+  float t = uTime;
+  vec3 lp = position;
+  float yrel = mod(lp.y - uBase * 0.0 - t * spd, uSpan);
+  lp.y = uBase + yrel;
+  lp.x *= uSpread;
+  lp.x += 0.30 * sin(t * 0.19 + phase * 9.0 + lp.y * 0.7) + 0.18 * sin(t * 0.33 + phase * 15.0);
+  lp.z += 0.20 * cos(t * 0.23 + phase * 7.0 + lp.x * 0.5);
+  vec4 mv = vec4(lp, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = clamp(size * uPixelScale / max(0.6, -mv.z), 3.0, 120.0);
+  vWarm = 0.5 + 0.5 * sin(t * 0.11 + phase * 4.0);
+  vAlpha = smoothstep(0.0, uSpan * 0.14, yrel) * (1.0 - smoothstep(uSpan * 0.86, uSpan, yrel))
+         * alpha * uReveal;
+}
+`;
+const SNOW_NEAR_FRAG = `
+precision mediump float;
+varying float vAlpha;
+varying float vWarm;
+void main(){
+  vec2 c = gl_PointCoord - 0.5;
+  float d = length(c) * 2.0;
+  if (d > 1.0) discard;
+  // Deliberately very soft: a large lens-bokeh disc with a clearer centre.
+  float disc = 1.0 - smoothstep(0.62, 1.0, d);
+  float core = 1.0 - smoothstep(0.0, 0.74, d);
+  float a = (disc * 0.42 + core * 0.35) * vAlpha;
+  vec3 tint = mix(vec3(0.80, 0.90, 1.0), vec3(1.0, 0.94, 0.82), 0.22 * vWarm);
+  gl_FragColor = vec4(tint, a);
+}
+`;
+const SPARKLE_VERT = `
+uniform float uTime;
+uniform float uPixelScale;
+uniform float uReveal;
+attribute vec3 aParam;
+varying float vA;
+varying vec3 vTint;
+void main(){
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float tw = sin(uTime * (0.55 + aParam.x * 2.7) + aParam.y * 6.283 + sin(uTime * 0.37 + aParam.y * 20.0) * 1.6);
+  float glint = pow(max(tw, 0.0), 26.0);
+  float r = length(position.xz);
+  float warm = exp(-r * 0.72);
+  vTint = mix(vec3(0.70, 0.86, 1.0), vec3(1.0, 0.84, 0.58), warm * 0.85);
+  vA = glint * aParam.z * uReveal;
+  gl_PointSize = clamp((0.020 + 0.030 * aParam.x) * uPixelScale / max(1.0, -mv.z), 1.0, 5.0);
+}
+`;
+const SPARKLE_FRAG = `
+precision mediump float;
+varying float vA;
+varying vec3 vTint;
+void main(){
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  if (d > 1.0) discard;
+  float soft = 1.0 - smoothstep(0.0, 1.0, d);
+  gl_FragColor = vec4(vTint, vA * soft);
+}
+`;
+
+export function createChristmasWorld(options) {
+  const THREE = options && options.THREE;
+  const scene = options && options.scene;
+  const renderer = options && options.renderer;
+  const camera = options && options.camera;
+  if (!THREE || !scene || !renderer) throw new Error('Christmas world needs THREE, scene and renderer');
+  const mobile = !!options.mobile;
+  const reduced = !!options.reduced;
+  const rand = mulberry(mobile ? 7731 : 4271);
+  const root = new THREE.Group();
+  root.name = 'aurora-noel-world-v2';
+  const textures = [];
+  const shared = [];
+  const uniformSets = [];
+  let disposed = false;
+  let time = 0;
+  let prevFog = null;
+  let layoutKey = '';
+  let ageSeen = 0;
+
+  /* --------------------------------------------------------------- lights */
+  /* Only two extra lights: cold sky fill + a cold directional rim. The warm
+     key and three point lights already come from Aurora Noël's own rig. */
+  const hemi = new THREE.HemisphereLight(0x4d7ba8, 0x0b111a, 0.30);
+  root.add(hemi);
+  const moon = new THREE.DirectionalLight(0x9fc4e8, 0.42);
+  moon.position.set(-5.5, 7.5, -6.0);
+  root.add(moon);
+
+  /* --------------------------------------------------------------- fog */
+  prevFog = scene.fog || null;
+  const FOG_COLOR = 0x081a2b;
+  scene.fog = new THREE.FogExp2(FOG_COLOR, mobile ? 0.019 : 0.016);
+
+  /* -------------------------------------------------------------- snow */
+  const discTex = makeDiscTexture(THREE, 0.95);
+  if (discTex) textures.push(discTex);
+
+  const makeParamAttr = (count, cfg) => {
+    const a = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) {
+      a[i * 4] = cfg.speed[0] + rand() * (cfg.speed[1] - cfg.speed[0]);
+      a[i * 4 + 1] = rand();
+      a[i * 4 + 2] = cfg.size[0] + rand() * (cfg.size[1] - cfg.size[0]);
+      a[i * 4 + 3] = cfg.alpha[0] + rand() * (cfg.alpha[1] - cfg.alpha[0]);
+    }
+    return new THREE.BufferAttribute(a, 4);
+  };
+  const makeWorldSnow = (count, xRange, zRange, yRange, cfg) => {
+    const g = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (rand() * 2 - 1) * xRange;
+      pos[i * 3 + 1] = yRange[0] + rand() * (yRange[1] - yRange[0]);
+      pos[i * 3 + 2] = zRange[0] + rand() * (zRange[1] - zRange[0]);
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aParam', makeParamAttr(count, cfg));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (yRange[0] + yRange[1]) * 0.5, (zRange[0] + zRange[1]) * 0.5),
+      Math.max(xRange, yRange[1] - yRange[0]) * 2.2);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SNOW_WORLD_VERT, fragmentShader: SNOW_WORLD_FRAG,
+      uniforms: {
+        uTime: { value: 0 }, uPixelScale: { value: 1000 }, uSpan: { value: cfg.span },
+        uWind: { value: cfg.wind }, uTurb: { value: cfg.turb }, uReveal: { value: 1 },
+        uGroundBias: { value: cfg.groundBias || 0 }
+      },
+      transparent: true, depthWrite: false, depthTest: true, blending: THREE.NormalBlending
+    });
+    uniformSets.push(mat.uniforms);
+    const pts = new THREE.Points(g, mat);
+    pts.frustumCulled = false;
+    pts.name = 'world-snow-' + cfg.name;
+    pts.renderOrder = 12;
+    root.add(pts);
+    return { pts, mat };
+  };
+  makeWorldSnow(mobile ? 150 : 300, mobile ? 4.0 : 8.5, [-2.5, 7.5], [0.10, 7.6], {
+    name: 'mid', span: 7.6, speed: [0.42, 0.86], size: [0.030, 0.060], alpha: [0.42, 0.78],
+    wind: 0.42, turb: 0.20, groundBias: 0.01
+  });
+  makeWorldSnow(mobile ? 340 : 840, mobile ? 8.5 : 21, [-28, 6.5], [0.10, 10.5], {
+    name: 'far', span: 10.5, speed: [0.16, 0.42], size: [0.034, 0.066], alpha: [0.16, 0.36],
+    wind: 0.26, turb: 0.11, groundBias: 0.22
+  });
+  {
+    const count = mobile ? 12 : 26;
+    const g = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    const nearHalfX = mobile ? 1.15 : 2.7;
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (rand() * 2 - 1) * nearHalfX;
+      pos[i * 3 + 1] = rand() * 5.2;
+      pos[i * 3 + 2] = -2.3 - rand() * 2.2;
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const cfg = { speed: [0.36, 0.66], size: mobile ? [0.026, 0.045] : [0.040, 0.074], alpha: [0.26, 0.50] };
+    g.setAttribute('aParam', makeParamAttr(count, cfg));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, -3), 8);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SNOW_NEAR_VERT, fragmentShader: SNOW_NEAR_FRAG,
+      uniforms: { uTime: { value: 0 }, uPixelScale: { value: 1000 }, uReveal: { value: 1 }, uSpan: { value: 5.2 }, uBase: { value: 0 }, uSpread: { value: 1 } },
+      transparent: true, depthWrite: false, depthTest: true, blending: THREE.NormalBlending
+    });
+    uniformSets.push(mat.uniforms);
+    const pts = new THREE.Points(g, mat);
+    pts.frustumCulled = false;
+    pts.renderOrder = 32;
+    root.add(pts);
+    var nearSnow = pts;
+  }
+
+  /* -------------------------------------------------- follow-camera near prop */
+  const nearRoot = new THREE.Group();
+  nearRoot.name = 'noel-near-prop';
+  root.add(nearRoot);
+  if (nearSnow) nearRoot.add(nearSnow);
+  const boughTexL = makeBoughTexture(THREE, false);
+  const boughTexR = makeBoughTexture(THREE, true);
+  if (boughTexL) textures.push(boughTexL);
+  if (boughTexR) textures.push(boughTexR);
+  let boughL = null, boughR = null;
+  if (boughTexL && boughTexR) {
+    const mk = (tex, rot) => {
+      const m = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.90, depthWrite: false, depthTest: false, fog: false, color: 0x9db5b0 });
+      m.rotation = rot;
+      shared.push(m);
+      const sp = new THREE.Sprite(m);
+      sp.renderOrder = 31;
+      nearRoot.add(sp);
+      return sp;
+    };
+    boughL = mk(boughTexL, 0.18);
+    boughR = mk(boughTexR, -0.20);
+  }
+
+  /* ------------------------------------------------------------- snowfield */
+  const groundMat = new THREE.MeshStandardMaterial({
+    color: 0x9db3c4, roughness: 0.90, metalness: 0.0, vertexColors: true,
+    envMapIntensity: 0.30, fog: true
+  });
+  shared.push(groundMat);
+  {
+    const segX = mobile ? 52 : 104;
+    const segZ = mobile ? 42 : 80;
+    const geo = new THREE.PlaneGeometry(mobile ? 64 : 108, 112, segX, segZ);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, 0, -30);
+    const p = geo.attributes.position;
+    const colors = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      p.setY(i, groundHeight(x, z));
+      const r = Math.hypot(x, z);
+      const warm = Math.exp(-r * r / 4.2) * 0.72;
+      // Cool hollows on drift lee-sides, a honeyed undertone under the tree.
+      const driftShade = 0.5 + 0.5 * Math.sin(x * 0.58 + 1.2) * Math.cos(z * 0.43 - 0.5);
+      const cold = 0.80 + 0.14 * driftShade;
+      colors[i * 3] = cold + 0.20 * warm;
+      colors[i * 3 + 1] = cold + 0.045 * warm;
+      colors[i * 3 + 2] = cold * 1.06 - 0.20 * warm;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    const ground = new THREE.Mesh(geo, groundMat);
+    ground.name = 'noel-drift-field';
+    ground.receiveShadow = false;
+    root.add(ground);
+  }
+
+  /* Warm reflected pool: additive mesh that hugs the actual terrain height,
+     so light pools in the drift hollows instead of floating as a decal. */
+  let halo = null;
+  {
+    const R = 3.6, seg = 40;
+    const g = new THREE.CircleGeometry(R, seg, 0, TAU);
+    g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position;
+    const cols = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      p.setY(i, groundHeight(x, z) + 0.022);
+      const d = Math.hypot(x, z) / R;
+      const fall = Math.pow(Math.max(0, 1 - d), 2.4);
+      cols[i * 3] = 0.34 * fall;
+      cols[i * 3 + 1] = 0.185 * fall;
+      cols[i * 3 + 2] = 0.065 * fall;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    const m = new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
+    shared.push(m);
+    halo = new THREE.Mesh(g, m);
+    halo.renderOrder = 2;
+    halo.frustumCulled = false;
+    root.add(halo);
+  }
+
+  /* Soft contact shadows: one instanced quad + one radial alpha texture. */
+  {
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.rotateX(-Math.PI / 2);
+    const m = new THREE.MeshBasicMaterial({
+      map: discTex || null, transparent: true, opacity: 0.58, depthWrite: false,
+      color: 0x02080e, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
+    if (discTex) shared.push(m);
+    const gifts = CHRISTMAS_GIFTS.concat(SECONDARY_GIFTS);
+    const inst = new THREE.InstancedMesh(geo, m, gifts.length + 1);
+    inst.frustumCulled = false;
+    inst.renderOrder = 1;
+    const dm = new THREE.Object3D();
+    for (let i = 0; i < gifts.length; i++) {
+      const g = gifts[i];
+      const gy = groundHeight(g.x, g.z);
+      dm.position.set(g.x - 0.045, gy + 0.016, g.z + 0.035);
+      dm.rotation.set(0, g.yaw || 0, 0);
+      dm.scale.set(g.hx * 4.7 + 0.20, 1, g.hz * 4.7 + 0.24);
+      dm.updateMatrix();
+      inst.setMatrixAt(i, dm.matrix);
+    }
+    dm.position.set(0, groundHeight(0, 0) + 0.012, 0);
+    dm.rotation.set(0, 0, 0);
+    dm.scale.set(5.6, 1, 4.4);
+    dm.updateMatrix();
+    inst.setMatrixAt(gifts.length, dm.matrix);
+    inst.instanceMatrix.needsUpdate = true;
+    inst.name = 'noel-contact-shadows';
+    root.add(inst);
+  }
+
+  /* ---------------------------------------------------------- trees (3D) */
+  const pineMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, roughness: 0.88, metalness: 0.0, vertexColors: true,
+    flatShading: true, envMapIntensity: 0.22, fog: true
+  });
+  shared.push(pineMat);
+  const pineGeoA = makePineGeometry(THREE, 11.3, { tiers: 5, radius: 0.315, trunkH: 0.14 });
+  const pineGeoB = makePineGeometry(THREE, 47.1, { tiers: 4, radius: 0.375, trunkH: 0.11 });
+  const pineGeos = [pineGeoA, pineGeoB];
+
+  const addPines = (trees, name) => {
+    const byVariant = [[], []];
+    for (const t of trees) byVariant[t.v & 1].push(t);
+    for (let v = 0; v < 2; v++) {
+      const list = byVariant[v];
+      if (!list.length) continue;
+      const inst = new THREE.InstancedMesh(pineGeos[v], pineMat, list.length);
+      inst.name = 'noel-pines-' + name + '-' + v;
+      inst.frustumCulled = false;
+      const dm = new THREE.Object3D();
+      const col = new THREE.Color();
+      for (let i = 0; i < list.length; i++) {
+        const t = list[i];
+        const gy = groundHeight(t.x, t.z);
+        dm.position.set(t.x, gy - 0.035, t.z);
+        dm.rotation.set(0, t.rot, 0);
+        dm.scale.set(t.h * t.wide, t.h, t.h * t.wide);
+        dm.updateMatrix();
+        inst.setMatrixAt(i, dm.matrix);
+        const g = t.tint || 1;
+        col.setRGB(g * (0.86 + 0.12 * rand()), g * (0.93 + 0.08 * rand()), g * (0.96 + 0.08 * rand()));
+        inst.setColorAt(i, col);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      root.add(inst);
+    }
+  };
+  const makeTree = (x, z, h, wide, tint) => ({ x, z, h, wide, tint, v: rand() > 0.48 ? 1 : 0, rot: rand() * TAU });
+  {
+    // A handful of small bog cedars around the clearing (mid-ground).
+    const grove = mobile
+      ? [[-3.05, 0.35, 1.30], [2.95, -1.75, 1.48], [-1.55, -3.65, 1.85]]
+      : [[-3.20, -1.35, 1.85], [3.45, -2.20, 2.05], [-4.75, -3.10, 2.35], [4.85, -4.25, 2.15], [-2.80, -4.90, 1.80], [6.30, -1.85, 1.70]];
+    addPines(grove.map((p) => makeTree(p[0], p[1], p[2], 0.90 + 0.12 * rand(), 0.95 + 0.08 * rand())), 'grove');
+  }
+  {
+    // Layer 1 — dark near wood, flanking the clearing; never in front of it.
+    const list = [];
+    const n = mobile ? 9 : 18;
+    const xr = mobile ? 5.4 : 18;
+    for (let i = 0; i < n; i++) {
+      const side = rand() > 0.5 ? 1 : -1;
+      const x = side * (2.45 + rand() * (xr - 2.45));
+      const z = -10.5 - rand() * 10.5;
+      list.push(makeTree(x, z, 1.55 + rand() * 1.35, 0.82 + rand() * 0.36, 0.88 + 0.10 * rand()));
+    }
+    addPines(list, 'mid');
+  }
+  {
+    // Layer 2 — receding conifers, a colder tint and slightly longer silhouettes.
+    const list = [];
+    const n = mobile ? 16 : 40;
+    const xr = mobile ? 8.0 : 30;
+    for (let i = 0; i < n; i++) {
+      list.push(makeTree((rand() * 2 - 1) * xr, -22 - rand() * 14, 2.25 + rand() * 1.75, 0.80 + rand() * 0.36, 0.92 + 0.08 * rand()));
+    }
+    addPines(list, 'far-a');
+  }
+  {
+    // Layer 3 — farthest fine forest, kept short so it hugs the horizon under
+    // the aurora instead of growing into the sky.
+    const list = [];
+    const n = mobile ? 24 : 58;
+    const xr = mobile ? 10.5 : 48;
+    for (let i = 0; i < n; i++) {
+      list.push(makeTree((rand() * 2 - 1) * xr, -38 - rand() * 26, 2.7 + rand() * 2.15, 0.82 + rand() * 0.34, 0.96 + 0.06 * rand()));
+    }
+    addPines(list, 'far-b');
+  }
+
+  /* --------------------------------------------------- snow stones + ice */
+  const rockGeo = makeRockGeometry(THREE, 3.7);
+  {
+    const rockSpots = mobile
+      ? [[-2.55, 1.75, 0.24], [1.95, -1.55, 0.30], [-1.45, -3.25, 0.34]]
+      : [[-3.15, 0.35, 0.34], [2.75, -1.45, 0.42], [-3.75, -2.55, 0.38], [3.40, -3.15, 0.46], [1.45, -3.65, 0.26]];
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.90, metalness: 0, vertexColors: true, flatShading: true, envMapIntensity: 0.25, fog: true });
+    shared.push(mat);
+    const inst = new THREE.InstancedMesh(rockGeo, mat, rockSpots.length);
+    inst.frustumCulled = false;
+    const dm = new THREE.Object3D();
+    const col = new THREE.Color();
+    for (let i = 0; i < rockSpots.length; i++) {
+      const [x, z, s] = rockSpots[i];
+      dm.position.set(x, groundHeight(x, z) - 0.04, z);
+      dm.rotation.set(0, rand() * TAU, 0);
+      dm.scale.set(s * (1.0 + 0.3 * rand()), s * (0.85 + 0.25 * rand()), s * (0.85 + 0.3 * rand()));
+      dm.updateMatrix();
+      inst.setMatrixAt(i, dm.matrix);
+      const k = 0.88 + 0.14 * rand();
+      col.setRGB(k, k, k * 1.03);
+      inst.setColorAt(i, col);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    inst.name = 'noel-snow-stones';
+    root.add(inst);
+
+    // Ice crystal shards catch the tree light; low geometry, shared shader.
+    const iceGeo = new THREE.OctahedronGeometry(1, 0);
+    iceGeo.scale(0.24, 1.0, 0.24);
+    const iceMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc7e9f1, roughness: 0.10, metalness: 0.0, transparent: true, opacity: 0.58,
+      emissive: 0x1a414d, emissiveIntensity: 0.40, envMapIntensity: 1.3, clearcoat: 1.0, clearcoatRoughness: 0.1,
+      depthWrite: false, fog: true
+    });
+    shared.push(iceMat);
+    const clusters = mobile
+      ? [[2.05, 0.45], [-1.72, -2.25], [1.45, -3.35]]
+      : [[2.95, 0.85], [-3.05, 0.05], [3.55, -1.65], [-3.65, -2.30], [1.90, -3.30]];
+    const shards = [];
+    for (const [cx, cz] of clusters) {
+      const k = 2 + (rand() > 0.55 ? 1 : 0);
+      for (let j = 0; j < k; j++) {
+        shards.push({
+          x: cx + (rand() - 0.5) * 0.34, z: cz + (rand() - 0.5) * 0.30,
+          h: 0.12 + rand() * 0.16, rx: (rand() - 0.5) * 0.45, rz: (rand() - 0.5) * 0.45, ry: rand() * TAU
+        });
+      }
+    }
+    const ice = new THREE.InstancedMesh(iceGeo, iceMat, shards.length);
+    ice.frustumCulled = false;
+    ice.renderOrder = 3;
+    for (let i = 0; i < shards.length; i++) {
+      const s = shards[i];
+      dm.position.set(s.x, groundHeight(s.x, s.z) + s.h * 0.46, s.z);
+      dm.rotation.set(s.rx, s.ry, s.rz);
+      dm.scale.set(s.h * (0.75 + 0.45 * rand()), s.h, s.h * (0.75 + 0.45 * rand()));
+      dm.updateMatrix();
+      ice.setMatrixAt(i, dm.matrix);
+    }
+    ice.instanceMatrix.needsUpdate = true;
+    ice.name = 'noel-ice-shards';
+    root.add(ice);
+  }
+
+  /* ------------------------------------------------------------ snow glints */
+  {
+    const count = mobile ? 170 : 420;
+    const pos = new Float32Array(count * 3);
+    const prm = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const r = 0.8 + Math.pow(rand(), 0.72) * (mobile ? 5.2 : 7.8);
+      const a = rand() * TAU;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.9 + 0.4;
+      pos[i * 3] = x; pos[i * 3 + 1] = groundHeight(x, z) + 0.018; pos[i * 3 + 2] = z;
+      prm[i * 3] = rand(); prm[i * 3 + 1] = rand(); prm[i * 3 + 2] = 0.35 + 0.65 * rand();
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aParam', new THREE.BufferAttribute(prm, 3));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 12);
+    const m = new THREE.ShaderMaterial({
+      vertexShader: SPARKLE_VERT, fragmentShader: SPARKLE_FRAG,
+      uniforms: { uTime: { value: 0 }, uPixelScale: { value: 1000 }, uReveal: { value: 1 } },
+      transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending
+    });
+    uniformSets.push(m.uniforms);
+    const pts = new THREE.Points(g, m);
+    pts.frustumCulled = false;
+    pts.renderOrder = 4;
+    pts.name = 'noel-snow-glints';
+    root.add(pts);
+    var glintsMat = m;
+  }
+
+  /* -------------------------------------------------------------- cabins */
+  {
+    const hutMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94, metalness: 0, vertexColors: true, flatShading: true, envMapIntensity: 0.2, fog: true });
+    const winMat = new THREE.MeshBasicMaterial({ color: 0xffc576, toneMapped: false, fog: true });
+    const doorMat = new THREE.MeshBasicMaterial({ color: 0x05090d, toneMapped: true, fog: true });
+    shared.push(hutMat, winMat, doorMat);
+    const winGeo = new THREE.PlaneGeometry(1, 1);
+    const glowMat = new THREE.SpriteMaterial({
+      map: discTex, color: 0xffb45e, transparent: true, opacity: 0.30, depthWrite: false,
+      depthTest: true, blending: THREE.AdditiveBlending, toneMapped: false, fog: false
+    });
+    if (discTex) shared.push(glowMat);
+    const huts = mobile
+      ? [{ x: -3.45, z: -24.0, s: 2.05, v: 0 }, { x: 3.55, z: -28.5, s: 2.25, v: 1 }]
+      : [{ x: -8.1, z: -26.0, s: 2.35, v: 0 }, { x: 9.6, z: -30.0, s: 2.55, v: 1 }, { x: -15.2, z: -36.0, s: 2.65, v: 0 }, { x: 15.7, z: -38.0, s: 2.50, v: 1 }];
+    const hg = [makeHutGeometry(THREE, 5.1), makeHutGeometry(THREE, 23.7)];
+    for (const h of huts) {
+      const grp = new THREE.Group();
+      grp.position.set(h.x, groundHeight(h.x, h.z) - 0.03, h.z);
+      grp.rotation.y = (rand() - 0.5) * 0.55 + (h.x < 0 ? 0.16 : -0.16);
+      grp.scale.setScalar(h.s);
+      const body = new THREE.Mesh(hg[h.v], hutMat);
+      grp.add(body);
+      // Front facade (+z): two small warm panes and a dark door.
+      // Children live in the hut's local (unscaled) units; grp.scale applies
+      // to the whole cabin exactly once.
+      const frontZ = 0.36 + 0.012;
+      for (const sx of [-0.27, 0.27]) {
+        const win = new THREE.Mesh(winGeo, winMat);
+        win.position.set(sx, 0.39, frontZ);
+        win.scale.set(0.135, 0.155, 1);
+        grp.add(win);
+      }
+      const door = new THREE.Mesh(winGeo, doorMat);
+      door.position.set(0, 0.25, frontZ);
+      door.scale.set(0.115, 0.30, 1);
+      grp.add(door);
+      // One restrained warm halo around the windows, not a bloom pass.
+      for (const sx of [-0.27, 0.27]) {
+        if (!discTex) break;
+        const sp = new THREE.Sprite(glowMat);
+        sp.position.set(sx, 0.39, frontZ + 0.02);
+        sp.scale.set(0.52, 0.48, 1);
+        sp.renderOrder = 8;
+        grp.add(sp);
+      }
+      grp.name = 'noel-cabin';
+      root.add(grp);
+    }
+  }
+
+  scene.add(root);
+
+  function layoutNear() {
+    if (!camera) return;
+    const el = renderer.domElement;
+    const aspect = el && el.height > 0 ? el.width / el.height : 16 / 9;
+    const fov = camera.fov || 38;
+    const key = aspect.toFixed(3) + ':' + fov.toFixed(1);
+    if (key === layoutKey) return;
+    layoutKey = key;
+    const tanHalf = Math.tan(fov * Math.PI / 360);
+    const d = 3.0;
+    const visH = 2 * d * tanHalf;
+    const visW = visH * aspect;
+    const s = visH * 0.60;
+    const showBough = !mobile && aspect > 1.15;
+    if (boughL) {
+      boughL.visible = showBough;
+      boughL.position.set(-visW * 0.405, -visH * 0.115, -d);
+      boughL.scale.set(s, s, 1);
+      boughL.material.rotation = 0.18;
+    }
+    if (boughR) {
+      boughR.visible = showBough;
+      boughR.position.set(visW * 0.405, visH * 0.055, -d);
+      boughR.scale.set(s, s, 1);
+      boughR.material.rotation = -0.20;
+    }
+    // Near snow: keep the wide volume of the screen filled on narrow devices.
+    if (nearSnow) {
+      nearSnow.material.uniforms.uSpread.value = mobile ? Math.min(1, visW * 0.54 / 1.15) : 1;
+    }
+  }
+
+  const pixelScratch = { w: 0, h: 0 };
+  function updateUniforms() {
+    const el = renderer.domElement;
+    const w = el ? el.width : 0, h = el ? el.height : 0;
+    if (w !== pixelScratch.w || h !== pixelScratch.h) {
+      pixelScratch.w = w; pixelScratch.h = h;
+      const fov = (camera && camera.fov) || 38;
+      const scale = Math.max(1, h) / (2 * Math.tan(fov * Math.PI / 360));
+      for (const u of uniformSets) {
+        if (u.uPixelScale) u.uPixelScale.value = scale;
+        u.uTime.value = time;
+      }
+      if (glintsMat) glintsMat.uniforms.uPixelScale.value = scale;
+    } else {
+      for (const u of uniformSets) u.uTime.value = time;
+      if (glintsMat) glintsMat.uniforms.uPixelScale.value = Math.max(1, h) / (2 * Math.tan(((camera && camera.fov) || 38) * Math.PI / 360));
+    }
+  }
+
+  function update(dt) {
+    if (disposed) return;
+    const step = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.06) : 0;
+    if (!reduced) time = (time + step) % 3600;
+    const tl = arguments.length > 1 ? arguments[1] : null;
+    let night = 1, theme = 1, groundReveal = 1;
+    if (tl) {
+      ageSeen = Math.max(ageSeen, Number(tl.age) || 0);
+      if (tl.reduced) { night = 1; theme = 1; groundReveal = 1; }
+      else {
+        night = clamp01(tl.night);
+        theme = clamp01(tl.theme);
+        groundReveal = clamp01(tl.ground) * (0.22 + 0.78 * theme);
+      }
+    }
+    // Sparse early snow, full once the night has opened.
+    const snowReveal = tl && !tl.reduced ? 0.32 + 0.68 * night : 1;
+    // Explicit per-system story values.
+    for (const u of uniformSets) {
+      if (u.uSpan && u.uWind) u.uReveal.value = snowReveal;
+      else if (u.uSpan && u.uBase) u.uReveal.value = tl && tl.reduced ? 1 : 0.35 + 0.65 * night;
+    }
+    if (glintsMat) glintsMat.uniforms.uReveal.value = 0.25 + 0.75 * groundReveal;
+    if (halo) halo.material.opacity = 0.72 * groundReveal;
+    // The near rig follows the camera transform with zero lag; because the
+    // engine calls update after _updateCamera, the matrix is current.
+    if (camera) {
+      nearRoot.position.copy(camera.position);
+      nearRoot.quaternion.copy(camera.quaternion);
+    }
+    layoutNear();
+    updateUniforms();
+  }
+
+  function reset() {
+    time = 0;
+    ageSeen = 0;
+    layoutKey = '';
+    if (glintsMat) glintsMat.uniforms.uTime.value = 0;
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    try {
+      scene.remove(root);
+      scene.fog = prevFog;
+      const geos = new Set(), mats = new Set(), texs = new Set();
+      root.traverse((o) => {
+        if (o.geometry) geos.add(o.geometry);
+        if (o.isInstancedMesh && typeof o.dispose === 'function') o.dispose();
+        const mm = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+        for (const m of mm) if (m) mats.add(m);
+      });
+      for (const m of mats) {
+        for (const k in m) {
+          const v = m[k];
+          if (v && v.isTexture) texs.add(v);
+        }
+        if (m.uniforms) {
+          for (const k in m.uniforms) {
+            const v = m.uniforms[k] && m.uniforms[k].value;
+            if (v && v.isTexture) texs.add(v);
+          }
+        }
+        if (m.map && m.map.isTexture) texs.add(m.map);
+        if (typeof m.dispose === 'function') m.dispose();
+      }
+      for (const t of textures) if (t) texs.add(t);
+      for (const g of geos) if (g && typeof g.dispose === 'function') g.dispose();
+      for (const t of texs) if (t && typeof t.dispose === 'function') t.dispose();
+      root.clear();
+    } catch (err) { /* best-effort cleanup; the renderer is being torn down */ }
+    uniformSets.length = 0;
+    shared.length = 0;
+  }
+
+  update(0, null);
+  return { root, update, reset, dispose, heightAt: groundHeight };
+}

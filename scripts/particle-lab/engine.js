@@ -47,13 +47,14 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, FLIGHT, sampleSleigh
-} from './christmas.js?v=8824';
-import { createAuroraNoel } from './christmas-aurora.js?v=8824';
+} from './christmas.js?v=9000';
+import { createAuroraNoel } from './christmas-aurora.js?v=9000';
+import { createChristmasWorld } from './christmas-world.js?v=9000';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=8824';
+} from './christmas-shaders.js?v=9000';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -218,7 +219,7 @@ const CHRISTMAS_THEMES = Object.freeze([
 /* v8813 — one clock for the whole Christmas opening. Sky, sledge, seed,
    particle growth, gifts, ornaments, crown star, theme UI and title all read
    these eased segments from the same frame, never independent timers. */
-const CHRISTMAS_INTRO_DURATION = 10.8;
+const CHRISTMAS_INTRO_DURATION = 15.0;
 const CHRISTMAS_REDUCED_DURATION = 0.55;
 const christmasEase = (t) => {
   const x = clamp(t, 0, 1);
@@ -241,7 +242,7 @@ function flyCaravan(sky, tl, cameraYaw) {
   if (sky.launchYaw == null) sky.launchYaw = cameraYaw;
   sleigh.rotation.y = sky.launchYaw;
   const departure = age - FLIGHT.start - FLIGHT.lap;
-  const bank = 0.14 * christmasSeg(age, 1.75, FLIGHT.start)
+  const bank = 0.14 * christmasSeg(age, FLIGHT.start - 1.70, FLIGHT.start - 0.55)
     * (1 - christmasSeg(departure, 0, 0.85));
   const size = 0.50 * (1 - 0.43 * christmasSeg(departure, 0, 2.45));
   const view = cameraYaw - sky.launchYaw;
@@ -297,7 +298,7 @@ function flyCaravan(sky, tl, cameraYaw) {
       pose.z + 0.10*u*Math.cos(k*2.7));
   }
   attr.needsUpdate = true;
-  wake.material.opacity = 0.82 * christmasSeg(age, 0.68, 1.57)
+  wake.material.opacity = 0.82 * christmasSeg(age, FLIGHT.start - 0.95, FLIGHT.start - 0.15)
     * (1 - christmasSeg(departure, 1.22, FLIGHT.end - FLIGHT.start - FLIGHT.lap));
 }
 
@@ -1239,26 +1240,26 @@ async _initialize() {
     }
     const night = christmasSeg(age, 0.18, 1.95);
     const sleigh = clamp((age - FLIGHT.start) / FLIGHT.lap, 0, 1);
-    const sleighAlpha = christmasSeg(age, 0.32, 1.42)
-      * (1 - christmasSeg(age, FLIGHT.start + FLIGHT.lap + 0.76, FLIGHT.end - 0.31));
+    const sleighAlpha = christmasSeg(age, FLIGHT.start - 0.95, FLIGHT.start - 0.25)
+      * (1 - christmasSeg(age, FLIGHT.start + FLIGHT.lap + 0.70, FLIGHT.end - 0.35));
     const seedFall = clamp((age - FLIGHT.drop) / 1.08, 0, 1);
     const seedAlpha = christmasSeg(age, FLIGHT.drop, 1.55) * (1 - christmasSeg(age, 2.36, 2.57));
     const ripple = christmasSeg(age, 2.34, 4.12);
     const rippleAlpha = 1 - ripple;
     const ground = christmasSeg(age, 2.32, 4.05);
     const grow = christmasSeg(age, 2.36, 5.64);
-    const star = christmasSeg(age, 5.12, 6.46);
-    const theme = christmasSeg(age, 6.45, 10.1);
-    const title = christmasSeg(age, 7.1, 9.65);
+    const star = christmasSeg(age, 5.55, 6.95);
+    const theme = christmasSeg(age, 5.30, 8.35);
+    const title = christmasSeg(age, 11.4, 13.7);
     const ready = age >= CHRISTMAS_INTRO_DURATION;
     let phase = 6;
     if (age < 0.45) phase = 0;
     else if (age < FLIGHT.drop) phase = 1;
     else if (age < 2.40) phase = 2;
     else if (age < 5.64) phase = 3;
-    else if (age < 10.1) phase = 4;
+    else if (age < 8.35) phase = 4;
     else if (!ready) phase = 5;
-    const phaseLabels = ['冬夜降临', '雪橇送福', '星种落地', '松针生长', '点亮圣诞', '温暖相伴', 'Merry Christmas'];
+    const phaseLabels = ['极夜初醒', '星尘汇聚', '星种落地', '松林生长', '灯火苏醒', '雪橇祝福', 'Merry Christmas'];
     return {
       age, duration, progress, reduced: false, ready,
       night, sleigh, sleighAlpha, seedFall, seedAlpha, ripple, rippleAlpha,
@@ -1913,8 +1914,37 @@ async _initialize() {
 
   _initChristmasExtras() {
     this._initAuroraVeil();
-    this._initChristmasGround();
     if (typeof this._initChristmasProps === 'function') this._initChristmasProps();
+    if (typeof this._initChristmasWorld === 'function') this._initChristmasWorld();
+  }
+
+  /* AURORA NOËL batch 2 — five-layer 3D environment. Owns its geometry,
+     materials, textures, lights, procedural ice/forest instances and its
+     scoped exp-fog; all are released on tree change or scene exit. */
+  _initChristmasWorld() {
+    this._disposeChristmasWorld();
+    if (this.mode !== 'christmas' || !this.THREE || !this.scene || !this.renderer) return;
+    try {
+      this._christmasWorld = createChristmasWorld({
+        THREE: this.THREE, scene: this.scene, renderer: this.renderer, camera: this.camera,
+        mobile: !!this.mobile, reduced: !!this.reduced
+      });
+    } catch (err) {
+      this._christmasWorld = null;
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('[ParticleLab] Aurora Noël environment unavailable; tree continues:', err && err.message ? err.message : err);
+      }
+    }
+  }
+
+  _disposeChristmasWorld() {
+    if (this._christmasWorld) {
+      try { this._christmasWorld.dispose(); } catch (err) { /* best effort */ }
+      this._christmasWorld = null;
+    }
+    /* Legacy classic ground glow is no longer used under the sculpted drift;
+       keep its disposal path for hot reloads of older instances. */
+    if (this.christmasGround) this._disposeChristmasGround();
   }
 
   _disposeChristmasSkyStory() {
@@ -2100,12 +2130,12 @@ async _initialize() {
   _updateChristmasSkyStory(tl) {
     const sky = this._christmasSky;
     if (!sky || !tl) return;
-    sky.sleigh.visible = !tl.reduced && tl.age > 0.32 && tl.age < FLIGHT.end;
+    sky.sleigh.visible = !tl.reduced && tl.age > FLIGHT.start - 1.0 && tl.age < FLIGHT.end && tl.sleighAlpha > 0.001;
     if (sky.sleigh.visible) {
       flyCaravan(sky, tl, this.yaw);
       sky.carriage.visible = tl.sleighAlpha > 0;
       // A slow GLB decode must not replace the carriage during a pass.
-      if (sky.model && !sky.usingModel && tl.age < 0.40) this._showChristmasCarriage(sky);
+      if (sky.model && !sky.usingModel && tl.age < FLIGHT.start - 0.2) this._showChristmasCarriage(sky);
     }
     const seedVisible = tl.seedAlpha > 0.002;
     sky.seed.visible = seedVisible;
@@ -2199,6 +2229,7 @@ async _initialize() {
   }
 
   _disposeChristmasProps() {
+    this._disposeChristmasWorld();
     if (this._auroraNoel) {
       try { this._auroraNoel.dispose(); } catch (err) { /* the classic cleanup still runs below */ }
       this._auroraNoel = null;
@@ -2425,7 +2456,7 @@ async _initialize() {
     if (this.gifts) {
       const { bases, lids, baseRibbons, lidRibbons, state, ribbonWidths, bows, starAura } = this.gifts;
       const [bowL, bowR, bowKnot] = bows || [];
-      const giftStarts = [3.80, 4.36, 4.86];
+      const giftStarts = [5.82, 6.22, 6.58];
       for (let i = 0; i < CHRISTMAS_GIFTS.length; i += 1) {
         const g = CHRISTMAS_GIFTS[i];
         const s = state[i];
@@ -2515,7 +2546,7 @@ async _initialize() {
       const { entries } = this.ornaments;
       const touched = new Set();
       for (const entry of entries) {
-        const lightStart = entry.kind === 12 ? 0 : 4.26 + entry.norm * 2.35;
+        const lightStart = entry.kind === 12 ? 0 : 5.55 + entry.norm * 2.35;
         const a = entry.kind === 12 ? tl.star : (tl.reduced ? 1 : christmasSeg(tl.age, lightStart, lightStart + 0.52));
         const pop = a < 1 ? a * (1.32 - 0.32 * a) : 1;
         const pulse = (entry.kind === 11 ? 1 + 0.14 * Math.sin(this.time * 2.8 + entry.phase) : 1) * pop;
@@ -2679,7 +2710,7 @@ async _initialize() {
 
   _maybePlaySleighIntro(tl) {
     if (!this._christmasAudioArmed || this._christmasSleighPlayed || tl.reduced) return;
-    if (tl.age >= 0.50 && tl.age <= 3.30) this.playChristmasSleigh();
+    if (tl.age >= FLIGHT.start - 0.55 && tl.age <= FLIGHT.start + 2.40) this.playChristmasSleigh();
   }
 
   _playChristmasChime(index, kind) {
@@ -3197,6 +3228,7 @@ async _initialize() {
     if (this.mode !== 'christmas') return false;
     this.christmas.introAge = 0;
     if (this._auroraNoel && typeof this._auroraNoel.reset === 'function') this._auroraNoel.reset();
+    if (this._christmasWorld && typeof this._christmasWorld.reset === 'function') this._christmasWorld.reset();
     if (this._christmasSky) {
       const sky = this._christmasSky;
       sky.launchYaw = null;
@@ -3211,6 +3243,21 @@ async _initialize() {
     if (typeof this.options.onIntro === 'function') {
       try { this.options.onIntro(); } catch (err) { /* optional callback */ }
     }
+    return true;
+  }
+
+  /* Skip is a single clock jump, not a second timeline: every opening
+     segment, including the sleigh and title, resolves from introAge. */
+  skipChristmasIntro() {
+    if (this.mode !== 'christmas' || this.reduced) return false;
+    if (this.christmas.introAge >= CHRISTMAS_INTRO_DURATION) return false;
+    this.christmas.introAge = CHRISTMAS_INTRO_DURATION + 0.01;
+    this._christmasSleighPlayed = true;
+    this.christmas.burstAge = Infinity;
+    if (this._christmasSky) this._christmasSky.sleigh.visible = false;
+    if (this.uniforms) this.uniforms.uIntro.value = 1;
+    this._setMode('FLOW');
+    this._requestRender();
     return true;
   }
 
@@ -5807,6 +5854,17 @@ async _initialize() {
     }
 
     this._updateCamera(step);
+    if (this.mode === 'christmas' && this._christmasWorld) {
+      try {
+        this._christmasWorld.update(step, this._christmasTimeline());
+      } catch (err) {
+        try { this._christmasWorld.dispose(); } catch (e) { /* ignore */ }
+        this._christmasWorld = null;
+        if (typeof console !== 'undefined' && console.warn) {
+          console.warn('[ParticleLab] Aurora Noël environment update stopped:', err && err.message ? err.message : err);
+        }
+      }
+    }
     if (this.weatherLayer && !this._weatherFailed) {
       const exitFade = this.uniforms && this.uniforms.uExit ? 1 - clamp(this.uniforms.uExit.value, 0, 1) : 1;
       /* The dedicated cloud/rain/fog sprites are additive cold-white graphics.
@@ -5915,7 +5973,7 @@ async _initialize() {
   }
 
   _allowNoelFrame(now) {
-    const interval = 1000 / Math.max(1, this.mobile ? 36 : 60);
+    const interval = 1000 / Math.max(1, this.mobile ? 30 : 60);
     if (this._nextNoelFrameAt && now + 0.75 < this._nextNoelFrameAt) return false;
     if (!this._nextNoelFrameAt) {
       this._nextNoelFrameAt = now + interval;

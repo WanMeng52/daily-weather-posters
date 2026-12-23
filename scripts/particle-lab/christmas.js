@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas tree field sampler (v=8822).
+/* HJ.FORM — Christmas tree field sampler (v=9000).
    Astral-noel inspired layered sampling, still deterministic pure CPU:
    drooping tiered boughs, winding ribbons, ornament clusters on the shared
    raycast anchors, a five-arm crown star and the original gift boxes.
@@ -21,7 +21,7 @@ const STAR_Y = 4.96;
 
 // Seconds on the existing intro clock. Local +Z faces the opening camera.
 // A single turn through the foreground connects two tangent, receding arcs.
-export const FLIGHT = Object.freeze({ drop: 1.32, start: 2.45, lap: 5.6, end: 10.55 });
+export const FLIGHT = Object.freeze({ drop: 1.32, start: 7.45, lap: 5.35, end: 14.95 });
 export function sampleSleigh(age, out) {
   const t = age - FLIGHT.start;
   const omega = TAU / FLIGHT.lap;

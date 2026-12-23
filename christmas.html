@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=8818">
   <link rel="preload" href="assets/fonts/christmas-display.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/site-nav.css?v=8824">
-  <link rel="stylesheet" href="styles/christmas.css?v=8824">
+  <link rel="stylesheet" href="styles/christmas.css?v=9000">
 </head>
 <body class="has-site-nav xmas-page">
   <a class="xmas-skip" href="#christmas-stage">跳到圣诞舞台 / Skip to the stage</a>
@@ -79,7 +79,8 @@
       </div>
       <div id="xmas-intro-caption" class="xmas-intro-caption" aria-live="polite">
         <span class="xmas-intro-caption__dot" aria-hidden="true"></span>
-        <span id="xmas-phase-label">冬夜降临</span>
+        <span id="xmas-phase-label">极夜初醒</span>
+        <button id="xmas-skip-intro" class="xmas-intro-skip" type="button" data-i18n="skipIntro">跳过开场</button>
       </div>
     </main>
 
@@ -88,7 +89,7 @@
       <p class="xmas-eyebrow"><span>04 / XMAS</span><span class="xmas-info__live" data-i18n="liveEdition">限定现场</span></p>
       <p class="xmas-info__lede" data-i18n="lede">让每一粒光，都落在愿望上。</p>
       <div class="xmas-phase">
-        <div class="xmas-phase__meta"><span data-i18n="opening">开场</span><b id="xmas-phase-label-2">冬夜降临</b></div>
+        <div class="xmas-phase__meta"><span data-i18n="opening">开场</span><b id="xmas-phase-label-2">极夜初醒</b></div>
         <div class="xmas-phase__track" aria-hidden="true"><span id="xmas-phase-fill"></span></div>
       </div>
       <dl class="xmas-stats">
@@ -205,6 +206,6 @@
   </noscript>
 
   <script src="scripts/site-nav.js?v=8824" defer></script>
-  <script type="module" src="scripts/particle-lab/christmas-page.js?v=8824"></script>
+  <script type="module" src="scripts/particle-lab/christmas-page.js?v=9000"></script>
 </body>
 </html>

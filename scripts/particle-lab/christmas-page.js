@@ -1,13 +1,13 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=8818).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=9000).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=8824';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=8824';
-import { createChristmasSky } from './christmas-sky.js?v=8824';
+import { ParticleEngine } from './engine.js?v=9000';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9000';
+import { createChristmasSky } from './christmas-sky.js?v=9000';
 
-const VERSION = '8824';
+const VERSION = '9000';
 const editionYear = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Shanghai' }).format(new Date());
 const BGM_SRC = new URL('../../assets/audio/christmas-bgm.mp3', import.meta.url).href;
 const BGM_LEVEL = 0.22;
@@ -27,7 +27,7 @@ const TEXT = {
     autoOn: '30 秒自动巡游 · 开启', autoOff: '30 秒自动巡游 · 已暂停', autoReduced: '减少动态 · 自动巡游已停用',
     atlasHint: 'Q / E、方向键、滚轮或拖拽切换树形；30 秒自动巡游，手动切换后重新计时。',
     interactHint: '拖拽环绕 · 点击金盒开礼 · 轻点挂饰听铃',
-    replay: '点亮圣诞树', replayAlt: '/ 重播', burst: '星雪爆发', wishes: '留言板', gesture: '手势',
+    replay: '点亮圣诞树', replayAlt: '/ 重播', skipIntro: '跳过开场', introSkipped: '已跳过开场，进入雪夜。', burst: '星雪爆发', wishes: '留言板', gesture: '手势',
     blessingTitle: '礼物已打开', blessingSign: '圣诞限定 · ' + editionYear,
     wishTitle: '把愿望留在雪夜里', wishHint: '纯文本留言 · 你的愿望只保存在这台设备。', nickLabel: '昵称',
     nickPlaceholder: '怎么称呼你', wishLabel: '愿望', wishPlaceholder: '写下一句温暖的愿望…', wishSubmit: '挂在树上',
@@ -56,7 +56,7 @@ const TEXT = {
     autoOn: '30s auto tour · on', autoOff: '30s auto tour · paused', autoReduced: 'Reduced motion · auto tour off',
     atlasHint: 'Press Q / E, arrow keys, scroll or use gestures to switch trees. Auto tour advances every 30s and restarts on a manual switch.',
     interactHint: 'Drag to orbit · Click a gift to open it · Tap an ornament to ring it',
-    replay: 'Light the tree', replayAlt: '/ Replay', burst: 'Starlight burst', wishes: 'Wishes', gesture: 'Gesture',
+    replay: 'Light the tree', replayAlt: '/ Replay', skipIntro: 'Skip intro', introSkipped: 'Opening skipped — welcome to the winter night.', burst: 'Starlight burst', wishes: 'Wishes', gesture: 'Gesture',
     blessingTitle: 'A gift is open', blessingSign: 'Christmas Limited · ' + editionYear,
     wishTitle: 'Leave a wish in the snow', wishHint: 'Plain-text wishes · saved only on this device.', nickLabel: 'Name',
     nickPlaceholder: 'What shall we call you?', wishLabel: 'Wish', wishPlaceholder: 'Write one warm wish…', wishSubmit: 'Hang it up',
@@ -76,8 +76,8 @@ const TEXT = {
 };
 
 const PHASES = {
-  zh: ['冬夜降临', '雪橇送福', '星种落地', '松针生长', '点亮圣诞', '温暖相伴', 'Merry Christmas'],
-  en: ['Winter night falls', 'Sleigh of wishes', 'A seed of light', 'Pines awaken', 'Lights come alive', 'Warmth gathers', 'Merry Christmas']
+  zh: ['极夜初醒', '星尘汇聚', '星种落地', '松林生长', '灯火苏醒', '雪橇祝福', 'Merry Christmas'],
+  en: ['Polar night wakes', 'Stardust gathers', 'A seed of light', 'Pines awaken', 'Lights awake', 'Sleigh of wishes', 'Merry Christmas']
 };
 const GIFT_TEXT = {
   zh: [
@@ -106,6 +106,8 @@ let lastAutoSeconds = '';
 let lastCount = '';
 let lastTitle = '';
 let lastBgmShown = '';
+let lastActivityAt = 0;
+let idleHidden = false;
 
 /* Audio: one HTMLAudioElement, one dedicated AudioContext, one master gain.
    BGM bed = 0.22; the engine's sleigh / ornament chimes use a separate gain. */
@@ -150,7 +152,8 @@ function cacheElements() {
     'burst-btn', 'wish-btn', 'wish-count-badge', 'gesture-btn', 'gesture-label', 'gesture-preview', 'gesture-status',
     'gesture-readout', 'gesture-canvas', 'gesture-video', 'xmas-blessing', 'blessing-close', 'blessing-gift',
     'blessing-title', 'blessing-text', 'wish-backdrop', 'wish-drawer', 'wish-close', 'wish-list', 'wish-form',
-    'wish-nick', 'wish-text', 'wish-count-live', 'wish-error', 'wish-submit', 'xmas-status', 'xmas-sr-status'
+    'wish-nick', 'wish-text', 'wish-count-live', 'wish-error', 'wish-submit', 'xmas-status', 'xmas-sr-status',
+    'xmas-skip-intro'
   ];
   const out = {};
   for (const id of ids) out[id] = $(id);
@@ -298,6 +301,14 @@ function tick() {
       if (els['xmas-phase-fill'].style.width !== pct) els['xmas-phase-fill'].style.width = pct;
     }
     if (els['burst-btn']) els['burst-btn'].disabled = !tl.ready;
+    if (els.app) {
+      const busy = wishDrawerOpen || gesturePanelOpen || blessingVisible || document.hidden;
+      const idle = !!tl.ready && !busy && performance.now() - lastActivityAt > 9000;
+      if (idle !== idleHidden) {
+        idleHidden = idle;
+        els.app.classList.toggle('is-idle', idle);
+      }
+    }
   }
   let snap = null;
   try { snap = engine.christmasSnapshot ? engine.christmasSnapshot() : null; } catch (err) { snap = null; }
@@ -386,10 +397,22 @@ function replayIntro() {
   // BGM stays independent and still waits for its own Music button click.
   try { engine.unlockChristmasAudio(); } catch (err) { /* optional */ }
   engine.replayChristmasIntro();
+  lastActivityAt = performance.now();
+  idleHidden = false;
+  els.app?.classList.remove('is-idle');
   lastPhase = -1;
   lastTitle = '';
   try { titleOpacity(0); } catch (err) { /* best effort */ }
   announce(t('introReplayed'));
+  tick();
+}
+
+function skipIntro() {
+  if (!engine || introReady()) return;
+  const ok = engine.skipChristmasIntro ? engine.skipChristmasIntro() : false;
+  if (!ok) return;
+  lastPhase = -1; lastTitle = '';
+  announce(t('introSkipped'));
   tick();
 }
 
@@ -945,6 +968,13 @@ function bindEvents() {
     announce(t('autoChanged'));
   });
   push(els['replay-btn'], 'click', replayIntro);
+  push(els['xmas-skip-intro'], 'click', skipIntro);
+  const wakeHud = () => {
+    lastActivityAt = performance.now();
+    if (idleHidden) { idleHidden = false; els.app?.classList.remove('is-idle'); }
+  };
+  for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) push(window, ev, wakeHud, { passive: true });
+  lastActivityAt = performance.now();
   push(els['burst-btn'], 'click', () => {
     if (!engine || !introReady()) return;
     if (engine.christmasBurst()) { announce(t('burstDone')); }
@@ -1086,7 +1116,11 @@ async function boot() {
     onRenderFrame: (dt) => {
       if (disposed) return;
       if (sky) {
-        try { sky.render(dt); } catch (err) { /* sky owns its own fail-safe */ }
+        try {
+          const tl = engine && engine.christmasTimeline ? engine.christmasTimeline() : null;
+          if (tl && typeof sky.setStory === 'function') sky.setStory(tl.night || 0, tl.theme || 0, !!tl.reduced);
+          sky.render(dt);
+        } catch (err) { /* sky owns its own fail-safe */ }
       }
       tick();
     },
@@ -1136,6 +1170,7 @@ async function boot() {
       get sky() { return sky; },
       snapshot: pageSnapshot,
       replay: replayIntro,
+      skipIntro,
       switchTree: (index) => switchTree(index, 'api')
     };
     await engine.init();
