@@ -47,14 +47,14 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, FLIGHT, sampleSleigh
-} from './christmas.js?v=9003';
-import { createAuroraNoel } from './christmas-aurora.js?v=9003';
-import { createChristmasWorld } from './christmas-world.js?v=9003';
+} from './christmas.js?v=9004';
+import { createAuroraNoel } from './christmas-aurora.js?v=9004';
+import { createChristmasWorld } from './christmas-world.js?v=9004';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=9003';
+} from './christmas-shaders.js?v=9004';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -315,7 +315,7 @@ export class ParticleEngine {
     this.transparentStage = this.mode === 'christmas' && this.options.transparentStage === true;
     this.christmas = {
       treeMode: normalizeChristmasMode(this.options.treeMode),
-      auto: !this.reduced,
+      auto: false,
       polarity: 1,
       burstAge: Infinity,
       burstOrigin: null,
@@ -327,7 +327,10 @@ export class ParticleEngine {
       morphPending: null,
       fallbackMorph: null,
       scatter: 0,
-      scatterTarget: 0
+      scatterTarget: 0,
+      scatterVelocity: 0,
+      scatterLatched: false,
+      scatterBurstAt: -Infinity
     };
     this.christmas.autoAge = 0;
     this._christmasFallback = false;
@@ -2943,6 +2946,37 @@ async _initialize() {
     return geometry;
   }
 
+  /* One underdamped spring drives both the GPU scatter and the solid extras.
+     Sub-stepping keeps the larger flare stable on slow frames; the Points
+     stage expands radially by ~1.8x (mobile keeps a lighter budget). */
+  _stepChristmasScatter(dt) {
+    const CH = this.christmas;
+    CH.scatterTarget = clamp(Number(CH.scatterTarget) || 0, 0, 1);
+    CH.scatter = Number.isFinite(CH.scatter) ? CH.scatter : 0;
+    CH.scatterVelocity = Number.isFinite(CH.scatterVelocity) ? CH.scatterVelocity : 0;
+    if (this.reduced) {
+      CH.scatter = CH.scatterTarget;
+      CH.scatterVelocity = 0;
+    } else if (dt > 0) {
+      const steps = Math.min(5, Math.max(1, Math.ceil(dt / 0.0167)));
+      const h = Math.min(dt, 0.05) / steps;
+      let s = CH.scatter;
+      let v = CH.scatterVelocity;
+      for (let i = 0; i < steps; i += 1) {
+        const accel = (CH.scatterTarget - s) * 120 - v * 16;
+        v += accel * h;
+        s += v * h;
+      }
+      CH.scatter = Math.max(-0.09, Math.min(1.16, s));
+      CH.scatterVelocity = Math.max(-6, Math.min(6, v));
+    }
+    if (this.points) {
+      const radial = Math.max(0, CH.scatter) * (this.mobile ? 0.62 : 0.82);
+      this.points.scale.set(1 + radial, 1 + radial * 0.20, 1 + radial);
+    }
+    return CH.scatter;
+  }
+
   _applyChristmasUniforms(dt) {
     if (this.mode !== 'christmas' || !this.uniforms) return;
     const CH = this.christmas;
@@ -2973,11 +3007,7 @@ async _initialize() {
     U.uIntro.value = this.reduced ? 1 : this._christmasTimeline().grow;
     U.uBurst.value = active ? 1 - phase : 0;
     U.uBurstPulse.value = active ? Math.sin(phase * Math.PI) : 0;
-    CH.scatterTarget = clamp(Number(CH.scatterTarget) || 0, 0, 1);
-    CH.scatter = clamp(Number(CH.scatter) || 0, 0, 1);
-    CH.scatter = this.reduced
-      ? CH.scatterTarget
-      : CH.scatter + (CH.scatterTarget - CH.scatter) * Math.min(1, dt * 4.6);
+    this._stepChristmasScatter(dt);
     if (U.uScatter) U.uScatter.value = CH.scatter;
     if (CH.burstOrigin) U.uBurstOrigin.value.copy(CH.burstOrigin);
     U.uDayMode.value = this._dayMode ? 1 : 0;
@@ -3021,6 +3051,7 @@ async _initialize() {
     CH.introAge += dt;
     CH.burstAge += dt;
     CH.autoAge += dt;
+    this._stepChristmasScatter(dt);
     this._maybePlaySleighIntro(this._christmasTimeline());
     if (CH.morphAge < 1 && CH.morphPending) {
       CH.morphAge = this.reduced ? 1 : Math.min(1, CH.morphAge + dt / CH.morphDuration);
@@ -3234,7 +3265,9 @@ async _initialize() {
 
   setChristmasAuto(on) {
     if (this.mode !== 'christmas') return false;
-    this.christmas.auto = on == null ? !this.christmas.auto : !!on;
+    const next = on == null ? !this.christmas.auto : !!on;
+    this.christmas.auto = next && !this.reduced;
+    if (next) this.christmas.autoAge = 0;
     this._requestRender();
     return this.christmas.auto && !this.reduced;
   }
@@ -3274,6 +3307,11 @@ async _initialize() {
     }
     this.christmas.burstAge = Infinity;
     this.christmas.autoAge = 0;
+    this.christmas.scatterTarget = 0;
+    this.christmas.scatter = 0;
+    this.christmas.scatterVelocity = 0;
+    this.christmas.scatterLatched = false;
+    if (this.points) this.points.scale.set(1, 1, 1);
     this._christmasSleighPlayed = false;
     this._setMode('FLOW');
     if (this.uniforms) this.uniforms.uIntro.value = 0;
@@ -3331,16 +3369,30 @@ async _initialize() {
       case 'replayIntro': return this.replayChristmasIntro();
       case 'scatter': {
         const p = payload || {};
-        this.christmas.scatterTarget = clamp(Number(p.amount) || 0, 0, 1);
-        if (this.reduced) this.christmas.scatter = this.christmas.scatterTarget;
+        const CH = this.christmas;
+        const amount = clamp(Number(p.amount) || 0, 0, 1);
+        CH.scatterTarget = amount;
+        /* One latch per open-palm episode; a fist or a released pose rearms it.
+           The short time lock also prevents duplicate gesture dispatches. */
+        if (amount > 0.02 && !this.reduced && !CH.scatterLatched && this.time - CH.scatterBurstAt > 0.55) {
+          CH.scatterLatched = true;
+          CH.scatterBurstAt = this.time;
+          if (CH.burstOrigin) CH.burstOrigin.set(0, 2.05, 0);
+          CH.burstAge = 0;
+          this._setMode('BURST');
+        }
+        if (this.reduced) CH.scatter = CH.scatterTarget;
         this._requestRender();
         return true;
       }
-      case 'gather':
-        this.christmas.scatterTarget = 0;
-        if (this.reduced) this.christmas.scatter = 0;
+      case 'gather': {
+        const CH = this.christmas;
+        CH.scatterTarget = 0;
+        CH.scatterLatched = false;
+        if (this.reduced) { CH.scatter = 0; CH.scatterVelocity = 0; }
         this._requestRender();
         return true;
+      }
       default: return null;
     }
   }
@@ -5085,6 +5137,11 @@ async _initialize() {
       const prop = this._pickChristmasProp(e.clientX, e.clientY);
       if (prop && prop.type === 'gift') clickBurst = this._openChristmasGift(prop.instanceId);
       else if (prop && prop.type === 'ornament') clickBurst = this._ringChristmasOrnament(prop);
+      else if (prop && prop.type === 'memory') {
+        if (typeof this.options.onMemory === 'function') {
+          try { this.options.onMemory({ index: prop.memoryIndex }); } catch (err) { /* optional callback */ }
+        }
+      }
       else if (prop && prop.type === 'wish') {
         this._playChristmasHint('wish');
         if (typeof this.options.onWish === 'function') {

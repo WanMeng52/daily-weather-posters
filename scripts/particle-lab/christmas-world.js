@@ -1,4 +1,4 @@
-/* v=9000 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
+/* v=9004 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
    A physically layered, low-cost 3D stage for the existing particle tree:
      near   soft bokeh snow + out-of-focus pine boughs at the viewport edges
      main   (untouched: the Aurora Noël tree, ornaments, gifts and star)
@@ -10,7 +10,7 @@
    scene. Snow motion and glints run in vertex/fragment shaders; there is no
    per-frame allocation and no extra rAF. */
 
-import { CHRISTMAS_GIFTS } from './christmas.js?v=9003';
+import { CHRISTMAS_GIFTS } from './christmas.js?v=9004';
 
 /* Decorative second-row gifts rendered by christmas-aurora.js. Only their
    grounding shadows live here, so the full arrangement sits in the snow. */
@@ -86,6 +86,7 @@ function makePineGeometry(THREE, seed, opts) {
   const parts = [];
   const trunkH = opts.trunkH;
   const span = 1 - trunkH;
+  const snowBias = typeof opts.snow === 'number' ? opts.snow : 0;
   const trunk = new THREE.CylinderGeometry(0.018, 0.030, trunkH, 5, 1, false);
   trunk.translate(0, trunkH / 2, 0);
   parts.push({ geo: trunk, color: [0.028, 0.022, 0.017] });
@@ -115,10 +116,10 @@ function makePineGeometry(THREE, seed, opts) {
       geo: cone, colorAt: (x, y, z) => {
         const rel = clamp01((y - yBase) / th);
         const line = rel + 0.10 * Math.sin(x * 31 + seed * 1.7 + i) + 0.06 * Math.sin(z * 43 + seed);
-        const snow = sstep(0.38, 0.58, line);
+        const snow = sstep(0.38 - snowBias, 0.58 - snowBias, line);
         const leafN = 0.5 + 0.5 * Math.sin(x * 17 + z * 23 + seed);
-        const leaf = [0.019 + 0.010 * leafN, 0.058 + 0.020 * leafN, 0.047 + 0.014 * leafN];
-        const snowCol = [0.39 * slope, 0.49 * slope, 0.60 * slope];
+        const leaf = [0.027 + 0.013 * leafN, 0.071 + 0.025 * leafN, 0.059 + 0.018 * leafN];
+        const snowCol = [0.47 * slope, 0.57 * slope, 0.68 * slope];
         return mix3(leaf, snowCol, snow);
       }
     });
@@ -645,17 +646,18 @@ export function createChristmasWorld(options) {
   const pineMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 0.86, metalness: 0.0, vertexColors: true,
     flatShading: true, envMapIntensity: 0.24, fog: true,
-    emissive: 0x1c4550, emissiveIntensity: 0.62
+    emissive: 0x1c4550, emissiveIntensity: 0.70
   });
   shared.push(pineMat);
-  const pineGeoA = makePineGeometry(THREE, 11.3, { tiers: 5, radius: 0.315, trunkH: 0.14 });
-  const pineGeoB = makePineGeometry(THREE, 47.1, { tiers: 4, radius: 0.375, trunkH: 0.11 });
-  const pineGeos = [pineGeoA, pineGeoB];
+  const pineGeoA = makePineGeometry(THREE, 11.3, { tiers: 5, radius: 0.315, trunkH: 0.14, snow: 0.025 });
+  const pineGeoB = makePineGeometry(THREE, 47.1, { tiers: 4, radius: 0.375, trunkH: 0.11, snow: -0.025 });
+  const pineGeoC = makePineGeometry(THREE, 83.7, { tiers: 6, radius: 0.285, trunkH: 0.16, snow: 0.085 });
+  const pineGeos = [pineGeoA, pineGeoB, pineGeoC];
 
   const addPines = (trees, name) => {
-    const byVariant = [[], []];
-    for (const t of trees) byVariant[t.v & 1].push(t);
-    for (let v = 0; v < 2; v++) {
+    const byVariant = [[], [], []];
+    for (const t of trees) byVariant[t.v % 3].push(t);
+    for (let v = 0; v < pineGeos.length; v++) {
       const list = byVariant[v];
       if (!list.length) continue;
       const inst = new THREE.InstancedMesh(pineGeos[v], pineMat, list.length);
@@ -680,7 +682,7 @@ export function createChristmasWorld(options) {
       root.add(inst);
     }
   };
-  const makeTree = (x, z, h, wide, tint) => ({ x, z, h, wide, tint, v: rand() > 0.48 ? 1 : 0, rot: rand() * TAU });
+  const makeTree = (x, z, h, wide, tint) => ({ x, z, h, wide, tint, v: Math.min(2, Math.floor(rand() * 3)), rot: rand() * TAU });
   {
     // A handful of small bog cedars around the clearing (mid-ground).
     const grove = mobile
@@ -876,13 +878,13 @@ export function createChristmasWorld(options) {
   {
     const cabin = new THREE.Group();
     cabin.name = 'noel-interactive-cabin';
-    /* Smaller forest keep (about one third smaller) pushed right and deeper
-       into the snowfield, so the hero tree and outer orbit ring lead. */
-    const cx = mobile ? 2.56 : 3.34;
-    const cz = mobile ? -1.36 : -1.12;
+    /* Generous forest keep (~1.5× the old model), pushed a little right and
+       deeper into the snowfield so the hero tree and orbit ring stay clear. */
+    const cx = mobile ? 2.86 : 3.88;
+    const cz = mobile ? -1.56 : -1.68;
     cabin.position.set(cx, groundHeight(cx, cz) + 0.005, cz);
     cabin.rotation.y = mobile ? -0.18 : -0.30;
-    cabin.scale.setScalar(mobile ? 0.47 : 0.61);
+    cabin.scale.setScalar(mobile ? 0.69 : 0.90);
 
     const wood = new THREE.MeshStandardMaterial({ color: 0x4a3021, roughness: 0.84, metalness: 0.02 });
     const woodDark = new THREE.MeshStandardMaterial({ color: 0x241711, roughness: 0.92 });
@@ -981,6 +983,191 @@ export function createChristmasWorld(options) {
     if (!cabinPick) return null;
     const hit = raycaster.intersectObject(cabinPick, false)[0];
     return hit ? { type: 'cabin', mesh: cabinPick, distance: hit.distance } : null;
+  }
+
+  /* ------------------------------------ snowy trail props (low draw calls) */
+  {
+    const instMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.90, metalness: 0, flatShading: true,
+      envMapIntensity: 0.22, fog: true
+    });
+    const propMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.90, metalness: 0, vertexColors: true,
+      flatShading: true, envMapIntensity: 0.22, fog: true
+    });
+    shared.push(instMat, propMat);
+    const dm = new THREE.Object3D();
+    const tint = new THREE.Color();
+
+    /* Wooden fence: posts, twin rails and snow caps share one InstancedMesh. */
+    const fenceLine = mobile
+      ? [[-4.15, -2.15], [-3.25, -2.72], [-2.38, -3.02]]
+      : [[-4.88, -2.30], [-3.98, -2.92], [-3.02, -3.34], [-2.10, -3.28]];
+    const fencePieces = [];
+    for (let i = 0; i < fenceLine.length; i++) {
+      const x = fenceLine[i][0], z = fenceLine[i][1];
+      const gy = groundHeight(x, z);
+      fencePieces.push({
+        x, y: gy + 0.38, z, sx: 0.125, sy: 0.84, sz: 0.125,
+        ry: (rand() - 0.5) * 0.16, c: [0.27, 0.19, 0.125]
+      });
+      fencePieces.push({
+        x: x + 0.012, y: gy + 0.815, z, sx: 0.18, sy: 0.065, sz: 0.19,
+        ry: (rand() - 0.5) * 0.2, c: [0.63, 0.73, 0.81]
+      });
+      if (i === 0) continue;
+      const px = fenceLine[i - 1][0], pz = fenceLine[i - 1][1];
+      const dx = x - px, dz = z - pz;
+      const len = Math.hypot(dx, dz);
+      const y0 = groundHeight(px, pz);
+      const ry = Math.atan2(-dz, dx);
+      for (let k = 0; k < 2; k++) {
+        const level = k === 0 ? 0.32 : 0.63;
+        fencePieces.push({
+          x: (px + x) / 2, y: (y0 + gy) / 2 + level, z: (pz + z) / 2,
+          sx: len - 0.06, sy: 0.065, sz: 0.06, ry, c: [0.22, 0.155, 0.10]
+        });
+      }
+    }
+    const fenceMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1), instMat, fencePieces.length
+    );
+    fenceMesh.name = 'noel-wood-fence';
+    fenceMesh.frustumCulled = false;
+    for (let i = 0; i < fencePieces.length; i++) {
+      const p = fencePieces[i];
+      dm.position.set(p.x, p.y, p.z);
+      dm.rotation.set(0, p.ry, 0);
+      dm.scale.set(p.sx, p.sy, p.sz);
+      dm.updateMatrix();
+      fenceMesh.setMatrixAt(i, dm.matrix);
+      tint.setRGB(p.c[0], p.c[1], p.c[2]);
+      fenceMesh.setColorAt(i, tint);
+    }
+    fenceMesh.instanceMatrix.needsUpdate = true;
+    if (fenceMesh.instanceColor) fenceMesh.instanceColor.needsUpdate = true;
+    root.add(fenceMesh);
+
+    /* Warm trail lanterns: instanced poles + globes, one points halo batch. */
+    const lampSpots = mobile
+      ? [[-3.72, -1.72, 0.92], [2.26, -2.42, 0.92]]
+      : [[-4.42, -1.82, 1.0], [2.42, -2.68, 1.0], [-1.62, -4.22, 1.0]];
+    const postGeo = new THREE.CylinderGeometry(0.035, 0.052, 1.22, 6);
+    postGeo.translate(0, 0.61, 0);
+    const postMat = new THREE.MeshStandardMaterial({
+      color: 0x3a302a, roughness: 0.86, metalness: 0.08, flatShading: true,
+      envMapIntensity: 0.3, fog: true
+    });
+    shared.push(postMat);
+    const lanterns = new THREE.InstancedMesh(postGeo, postMat, lampSpots.length);
+    lanterns.name = 'noel-trail-lantern-posts';
+    lanterns.frustumCulled = false;
+    const globeGeo = new THREE.SphereGeometry(0.105, 8, 6);
+    globeGeo.scale(1, 1.16, 1);
+    const globeMat = new THREE.MeshBasicMaterial({ color: 0xffd28c, toneMapped: false, fog: true });
+    shared.push(globeMat);
+    const globes = new THREE.InstancedMesh(globeGeo, globeMat, lampSpots.length);
+    globes.name = 'noel-trail-lantern-globes';
+    globes.frustumCulled = false;
+    const haloPos = new Float32Array(lampSpots.length * 3);
+    for (let i = 0; i < lampSpots.length; i++) {
+      const x = lampSpots[i][0], z = lampSpots[i][1], s = lampSpots[i][2];
+      const gy = groundHeight(x, z);
+      dm.position.set(x, gy, z);
+      dm.rotation.set(0, 0, 0);
+      dm.scale.setScalar(s);
+      dm.updateMatrix();
+      lanterns.setMatrixAt(i, dm.matrix);
+      dm.position.set(x, gy + 1.24 * s, z);
+      dm.updateMatrix();
+      globes.setMatrixAt(i, dm.matrix);
+      haloPos[i * 3] = x; haloPos[i * 3 + 1] = gy + 1.24 * s; haloPos[i * 3 + 2] = z;
+    }
+    lanterns.instanceMatrix.needsUpdate = true;
+    globes.instanceMatrix.needsUpdate = true;
+    root.add(lanterns, globes);
+    if (discTex) {
+      const hg = new THREE.BufferGeometry();
+      hg.setAttribute('position', new THREE.BufferAttribute(haloPos, 3));
+      const hm = new THREE.PointsMaterial({
+        map: discTex, color: 0xffbf73, size: 0.92, sizeAttenuation: true,
+        transparent: true, opacity: 0.28, depthWrite: false,
+        blending: THREE.AdditiveBlending, toneMapped: false
+      });
+      shared.push(hm);
+      const lights = new THREE.Points(hg, hm);
+      lights.name = 'noel-trail-lantern-halos';
+      lights.frustumCulled = false;
+      lights.renderOrder = 4;
+      root.add(lights);
+    }
+
+    /* One merged low-poly snowman (snow, carrot, coal, scarf, twig arms, hat). */
+    const part = (list, geo, color, x, y, z, rx, ry, rz, sx, sy, sz) => {
+      geo.scale(sx || 1, sy || 1, sz || 1);
+      if (rx) geo.rotateX(rx);
+      if (ry) geo.rotateY(ry);
+      if (rz) geo.rotateZ(rz);
+      geo.translate(x || 0, y || 0, z || 0);
+      list.push({ geo, color });
+    };
+    const sm = [];
+    const snowLight = [0.76, 0.84, 0.90], snowBright = [0.83, 0.90, 0.94];
+    const coal = [0.035, 0.045, 0.055], twig = [0.22, 0.16, 0.11], scarf = [0.56, 0.11, 0.10];
+    part(sm, new THREE.IcosahedronGeometry(0.28, 1), snowLight, 0, 0.27, 0, 0, 0, 0, 1, 0.94, 0.96);
+    part(sm, new THREE.IcosahedronGeometry(0.21, 1), snowLight, 0, 0.63, 0, 0, 0, 0, 1, 0.95, 1);
+    part(sm, new THREE.IcosahedronGeometry(0.155, 1), snowBright, 0, 0.93, 0);
+    part(sm, new THREE.ConeGeometry(0.042, 0.17, 5), [0.92, 0.48, 0.12], 0, 0.955, 0.185, Math.PI / 2, 0, 0);
+    part(sm, new THREE.SphereGeometry(0.026, 6, 5), coal, -0.055, 0.995, 0.137);
+    part(sm, new THREE.SphereGeometry(0.026, 6, 5), coal, 0.055, 0.995, 0.137);
+    part(sm, new THREE.SphereGeometry(0.028, 6, 5), coal, 0, 0.67, 0.205);
+    part(sm, new THREE.SphereGeometry(0.028, 6, 5), coal, 0, 0.57, 0.225);
+    part(sm, new THREE.SphereGeometry(0.028, 6, 5), coal, 0, 0.47, 0.24);
+    part(sm, new THREE.CylinderGeometry(0.018, 0.027, 0.43, 5), twig, -0.36, 0.70, 0, 0, 0, 1.15);
+    part(sm, new THREE.CylinderGeometry(0.018, 0.027, 0.43, 5), twig, 0.36, 0.70, 0, 0, 0, -1.15);
+    part(sm, new THREE.TorusGeometry(0.13, 0.03, 5, 12), scarf, 0, 0.81, 0, Math.PI / 2, 0, 0);
+    part(sm, new THREE.BoxGeometry(0.06, 0.18, 0.034), scarf, 0.125, 0.725, 0.09, 0, 0, -0.14);
+    part(sm, new THREE.CylinderGeometry(0.19, 0.19, 0.035, 10), coal, 0, 1.06, 0);
+    part(sm, new THREE.CylinderGeometry(0.125, 0.145, 0.21, 10), coal, 0, 1.165, 0);
+    part(sm, new THREE.IcosahedronGeometry(0.11, 0), snowBright, 0, 1.285, 0, 0, 0, 0, 1, 0.36, 1);
+    const snowman = new THREE.Mesh(combineChunks(THREE, sm), propMat);
+    snowman.name = 'noel-snowman';
+    {
+      const sx = mobile ? -2.44 : -3.04, sz = mobile ? -2.06 : -2.33;
+      snowman.position.set(sx, groundHeight(sx, sz) - 0.015, sz);
+      snowman.rotation.y = mobile ? 0.18 : 0.27;
+      snowman.scale.setScalar(mobile ? 0.76 : 0.90);
+      root.add(snowman);
+    }
+
+    /* Two snow-dusted oak barrels beside the keep (one InstancedMesh). */
+    const barrelParts = [];
+    const lathe = new THREE.LatheGeometry([
+      new THREE.Vector2(0.105, 0), new THREE.Vector2(0.145, 0.08),
+      new THREE.Vector2(0.17, 0.21), new THREE.Vector2(0.145, 0.34),
+      new THREE.Vector2(0.115, 0.42)
+    ], 10);
+    part(barrelParts, lathe, [0.34, 0.23, 0.14], 0, 0, 0);
+    part(barrelParts, new THREE.CylinderGeometry(0.162, 0.162, 0.028, 10, 1, true), [0.18, 0.20, 0.22], 0, 0.105, 0);
+    part(barrelParts, new THREE.CylinderGeometry(0.164, 0.164, 0.028, 10, 1, true), [0.18, 0.20, 0.22], 0, 0.315, 0);
+    part(barrelParts, new THREE.CylinderGeometry(0.095, 0.12, 0.045, 10), snowBright, 0, 0.432, 0);
+    const barrelGeo = combineChunks(THREE, barrelParts);
+    const barrelSpots = mobile
+      ? [[2.28, -1.35, 0.90, 0.5]]
+      : [[2.95, -1.22, 1.0, 0.4], [4.58, -1.25, 0.9, 1.1]];
+    const barrels = new THREE.InstancedMesh(barrelGeo, propMat, barrelSpots.length);
+    barrels.name = 'noel-snow-barrels';
+    barrels.frustumCulled = false;
+    for (let i = 0; i < barrelSpots.length; i++) {
+      const x = barrelSpots[i][0], z = barrelSpots[i][1], s = barrelSpots[i][2], r = barrelSpots[i][3];
+      dm.position.set(x, groundHeight(x, z) - 0.015, z);
+      dm.rotation.set(0, r, 0);
+      dm.scale.setScalar(s);
+      dm.updateMatrix();
+      barrels.setMatrixAt(i, dm.matrix);
+    }
+    barrels.instanceMatrix.needsUpdate = true;
+    root.add(barrels);
   }
 
   scene.add(root);

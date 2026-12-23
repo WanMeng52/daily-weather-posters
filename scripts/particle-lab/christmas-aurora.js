@@ -1,4 +1,4 @@
-/* HJ.FORM — AURORA NOËL v2 / 2026 Christmas studio layer.
+/* HJ.FORM — AURORA NOËL v2 (v=9004) / 2026 Christmas studio layer.
    ------------------------------------------------------------------------
    This module is renderer-agnostic: the caller passes THREE, the scene and
    the renderer. Everything else — procedural gift wrapping, faceted glass,
@@ -17,7 +17,7 @@ import {
   christmasHangingAnchors,
   christmasTreeProfile,
   normalizeChristmasMode
-} from './christmas.js?v=9003';
+} from './christmas.js?v=9004';
 
 const TAU = Math.PI * 2;
 const NOEL_BASE_Y = 0.55;
@@ -338,6 +338,21 @@ function paintWishCard(canvas, slot, wish) {
   const px = 21, py = 21, pw = W - 42, ph = Math.round(H * 0.62);
   ctx.save();
   roundRectCanvas(ctx, px, py, pw, ph, 9); ctx.clip();
+  if (wish && wish.image) {
+    /* Local memory photo: cover-crop without distortion, then add a light vignette. */
+    const img = wish.image;
+    const iw = img.naturalWidth || img.videoWidth || img.width || 1;
+    const ih = img.naturalHeight || img.videoHeight || img.height || 1;
+    const targetRatio = pw / ph;
+    let sw = iw, sh = ih, sx = 0, sy = 0;
+    if (iw / ih > targetRatio) { sw = ih * targetRatio; sx = (iw - sw) * 0.5; }
+    else { sh = iw / targetRatio; sy = (ih - sh) * 0.42; }
+    ctx.fillStyle = '#091422'; ctx.fillRect(px, py, pw, ph);
+    try { ctx.drawImage(img, sx, sy, sw, sh, px, py, pw, ph); } catch (_) { /* keep deep-blue fallback */ }
+    const shade = ctx.createLinearGradient(0, py + ph * 0.52, 0, py + ph);
+    shade.addColorStop(0, 'rgba(6,14,26,0)'); shade.addColorStop(1, 'rgba(6,14,26,0.56)');
+    ctx.fillStyle = shade; ctx.fillRect(px, py, pw, ph);
+  } else {
   const grad = ctx.createLinearGradient(px, py, px + pw, py + ph);
   grad.addColorStop(0, art[0]); grad.addColorStop(1, art[1]);
   ctx.fillStyle = grad; ctx.fillRect(px, py, pw, ph);
@@ -382,6 +397,7 @@ function paintWishCard(canvas, slot, wish) {
     const base = py + ph + 2;
     const h = 18 + hash01(k + slot * 2.7) * 20;
     ctx.beginPath(); ctx.moveTo(bx, base - h); ctx.lineTo(bx + h * 0.32, base); ctx.lineTo(bx - h * 0.32, base); ctx.closePath(); ctx.fill();
+  }
   }
   ctx.restore();
   ctx.strokeStyle = 'rgba(255,238,200,0.42)'; ctx.lineWidth = 1.2;
@@ -901,6 +917,7 @@ export function createAuroraNoel(options = {}) {
   let wishWaveStart = -1;
   let hoveredGift = -1;
   let wishTexts = [];
+  const memoryOverrides = new Array(6).fill(null);
   const state = { mode, mobile };
   const scratch = {
     pos: new THREE.Vector3(), quat: new THREE.Quaternion(), quatY: new THREE.Quaternion(),
@@ -1040,7 +1057,9 @@ export function createAuroraNoel(options = {}) {
       const lidDecor = new THREE.Mesh(pieces.lidDecor, ribbonMat);
       lidPivot.add(lidDecor);
       let innerGlow = null;
-      const interactive = i < 3;
+      /* Eight independently wrap-able gifts: the original three plus five
+         extras. The last two stay as quiet background props. */
+      const interactive = i < 8;
       if (interactive) {
         if (glowTex) {
           const gm = new THREE.SpriteMaterial({
@@ -1062,7 +1081,7 @@ export function createAuroraNoel(options = {}) {
         spec: g, index: i, root, lidPivot, lidRestY: pieces.lidRestY, lidX: pieces.lidX,
         lift: 0, openUntil: -Infinity, appear: 0, interactive,
         hover: 0, hoverTarget: 0, paperMat, ribbonMat, lidDecor, baseRibbon,
-        startAt: i < 3 ? giftStarts[i] : 6.80 + 0.19 * (i - 3) + 0.14 * hash01(i * 7.3 + 2.1),
+        startAt: i < 3 ? giftStarts[i] : 6.06 + 0.16 * (i - 3) + 0.10 * hash01(i * 7.3 + 2.1),
         innerGlow
       });
       /* A soft, short-lived snow-dust envelope on landing. One shared texture,
@@ -1415,7 +1434,7 @@ export function createAuroraNoel(options = {}) {
     ].join('\n');
     const orbitFrag = [
       'precision highp float;',
-      'uniform float uTime; uniform float uPresence; uniform float uPhase; uniform float uSpeed;',
+      'uniform float uTime; uniform float uPresence; uniform float uPhase; uniform float uSpeed; uniform float uAlpha;',
       'uniform vec3 uColorA; uniform vec3 uColorB;',
       'varying vec2 vUv;',
       'void main() {',
@@ -1425,17 +1444,18 @@ export function createAuroraNoel(options = {}) {
       '  float g1 = pow(0.5 + 0.5 * sin(6.2831853 * (t - uTime * uSpeed * 3.2 + uPhase)), 8.0);',
       '  float g2 = pow(0.5 + 0.5 * sin(6.2831853 * (3.0 * t + uTime * uSpeed * 1.37 + uPhase * 1.9)), 10.0);',
       '  vec3 col = mix(uColorA, uColorB, flow);',
-      '  float a = band * (0.11 + 0.17 * flow + 0.56 * g1 + 0.46 * g2) * uPresence;',
-      '  gl_FragColor = vec4(col * (0.72 + 0.70 * flow + 0.70 * g1 + 0.60 * g2), a);',
+      '  // Separate silk widths/brightness per band so the five orbits read as layers.',
+      '  float a = band * uAlpha * (0.085 + 0.15 * flow + 0.44 * g1 + 0.29 * g2) * uPresence;',
+      '  gl_FragColor = vec4(col * (0.68 + 0.50 * flow + 0.55 * g1 + 0.42 * g2), a);',
       '  #include <colorspace_fragment>',
       '}'
     ].join('\n');
     const orbitDefs = [
-      { a: 3.55, b: 1.85, width: 0.046, rx: 1.14, ry: 0.20, rz: 0.26, y: 2.50, cA: 0xffc66d, cB: 0xfff4d6, phase: 0.05, speed: 0.042 },
-      { a: 2.95, b: 2.05, width: 0.036, rx: 1.32, ry: -0.35, rz: -0.48, y: 2.34, cA: 0xff6b72, cB: 0xffd1a3, phase: 1.70, speed: 0.036 },
-      { a: 2.78, b: 1.34, width: 0.030, rx: 0.86, ry: 0.42, rz: 0.66, y: 2.78, cA: 0xc8e6ff, cB: 0xffedbc, phase: 3.20, speed: 0.052 },
-      { a: 3.98, b: 1.58, width: 0.032, rx: 1.52, ry: -0.18, rz: 0.14, y: 2.62, cA: 0xffd47d, cB: 0xffffff, phase: 5.00, speed: 0.030 },
-      { a: 2.62, b: 1.12, width: 0.028, rx: 1.04, ry: 0.64, rz: -0.52, y: 2.55, cA: 0xff667a, cB: 0xffe2b8, phase: 2.40, speed: 0.060 }
+      { a: 3.55, b: 1.85, width: 0.054, rx: 1.14, ry: 0.20, rz: 0.26, y: 2.50, cA: 0xffc66d, cB: 0xfff4d6, phase: 0.05, speed: 0.042, alpha: 0.92 },
+      { a: 2.95, b: 2.05, width: 0.030, rx: 1.32, ry: -0.35, rz: -0.48, y: 2.34, cA: 0xff6b72, cB: 0xffd1a3, phase: 1.70, speed: 0.036, alpha: 0.72 },
+      { a: 2.78, b: 1.34, width: 0.041, rx: 0.86, ry: 0.42, rz: 0.66, y: 2.78, cA: 0xc8e6ff, cB: 0xffedbc, phase: 3.20, speed: 0.052, alpha: 0.78 },
+      { a: 3.98, b: 1.58, width: 0.024, rx: 1.52, ry: -0.18, rz: 0.14, y: 2.62, cA: 0xffd47d, cB: 0xffffff, phase: 5.00, speed: 0.030, alpha: 0.58 },
+      { a: 2.62, b: 1.12, width: 0.035, rx: 1.04, ry: 0.64, rz: -0.52, y: 2.55, cA: 0xff667a, cB: 0xffe2b8, phase: 2.40, speed: 0.060, alpha: 0.68 }
     ];
     const orbits = [];
     const orbitSegments = mobile ? 46 : 84;
@@ -1445,6 +1465,7 @@ export function createAuroraNoel(options = {}) {
       const material = new THREE.ShaderMaterial({
         uniforms: {
           uTime: { value: 0 }, uPresence: { value: 0 }, uPhase: { value: def.phase }, uSpeed: { value: def.speed },
+          uAlpha: { value: def.alpha },
           uColorA: { value: new THREE.Color(def.cA) }, uColorB: { value: new THREE.Color(def.cB) }
         },
         vertexShader: orbitVert, fragmentShader: orbitFrag,
@@ -1493,6 +1514,8 @@ export function createAuroraNoel(options = {}) {
       const mesh = new THREE.Mesh(cardGeometry, mat);
       mesh.name = 'noel-wish-card-' + i;
       mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 6;
+      mesh.userData.noel = { type: 'memory', index: i };
+      pickables.push(mesh);
       galaxyRoot.add(mesh);
       cardStates.push({
         canvas, ctx, tex, material: mat, mesh,
@@ -1506,11 +1529,18 @@ export function createAuroraNoel(options = {}) {
         from: 5.95 + i * 0.16
       });
     }
+    function cardPaintData(index) {
+      const memory = memoryOverrides[index];
+      if (memory && (memory.image || memory.caption)) {
+        return { image: memory.image || null, text: memory.caption || '', nick: 'LOCAL MEMORY' };
+      }
+      return wishTexts.length ? wishTexts[index % wishTexts.length] : null;
+    }
     function repaintWishCards() {
       for (let i = 0; i < cardStates.length; i += 1) {
         const c = cardStates[i];
         if (!c.canvas || !c.ctx) continue;
-        paintWishCard(c.canvas, i, wishTexts.length ? wishTexts[i % wishTexts.length] : null);
+        paintWishCard(c.canvas, i, cardPaintData(i));
         if (c.tex) c.tex.needsUpdate = true;
       }
     }
@@ -1655,6 +1685,20 @@ export function createAuroraNoel(options = {}) {
       repaintWishCards();
     }
 
+    function setMemoryCard(index, data) {
+      if (disposed) return false;
+      const i = clamp(Number(index) | 0, 0, cardStates.length - 1);
+      const caption = data && typeof data.caption === 'string' ? data.caption.trim().slice(0, 80) : '';
+      const image = data && data.image ? data.image : null;
+      memoryOverrides[i] = (image || caption) ? { image, caption } : null;
+      const c = cardStates[i];
+      if (c && c.canvas && c.ctx) {
+        paintWishCard(c.canvas, i, cardPaintData(i));
+        if (c.tex) c.tex.needsUpdate = true;
+      }
+      return !!memoryOverrides[i];
+    }
+
     function applyGrowth(ageValue) {
       if (!growthParts) return;
       const age = Number.isFinite(ageValue) ? ageValue : 0;
@@ -1718,11 +1762,13 @@ export function createAuroraNoel(options = {}) {
       if (still) {
         galaxyReach = 0; galaxyVelocity = 0;
       } else if (dt > 0) {
-        const target = clamp(scatter, 0, 1);
-        const steps = Math.min(3, Math.max(1, Math.ceil(dt / 0.0334)));
+        /* ~1.6–1.9x radial flare: all orbit/card/mote multipliers below use
+           galaxyReach, so one spring drives every floating layer together. */
+        const target = clamp(scatter, 0, 1.16) * (mobile ? 1.55 : 1.72);
+        const steps = Math.min(4, Math.max(1, Math.ceil(dt / 0.026)));
         const h = dt / steps;
         for (let step = 0; step < steps; step += 1) {
-          galaxyVelocity += ((target - galaxyReach) * 18 - galaxyVelocity * 6.4) * h;
+          galaxyVelocity += ((target - galaxyReach) * 21 - galaxyVelocity * 6.8) * h;
           galaxyReach += galaxyVelocity * h;
         }
         if (Math.abs(target - galaxyReach) < 0.0004 && Math.abs(galaxyVelocity) < 0.0004) {
@@ -1777,10 +1823,10 @@ export function createAuroraNoel(options = {}) {
         const swayZ = Math.cos(time * speed * 0.83 + e.phase * 1.31) * 0.022;
         const radial = Math.hypot(e.ax, e.az) || 0.001;
         const outX = e.ax / radial, outZ = e.az / radial;
-        const flare = scatter * (0.22 + 0.32 * e.phase01);
+        const flare = scatter * (0.38 + 0.54 * e.phase01);
         const px = e.ax + swayX + outX * flare;
         const pz = e.az + swayZ + outZ * flare;
-        const py = e.ay - e.topY * s - 0.022 + scatter * (0.045 + 0.11 * e.phase01);
+        const py = e.ay - e.topY * s - 0.022 + scatter * (0.08 + 0.18 * e.phase01);
         scratch.pos.set(px, py, pz);
         const yaw = e.yaw + Math.sin(time * 0.43 + e.phase) * 0.055 + e.pulse * 0.22 + scatter * Math.sin(e.phase * 1.7 + time * 1.4) * 1.35;
         scratch.quatY.setFromAxisAngle(Y_AXIS, yaw);
@@ -2043,9 +2089,9 @@ export function createAuroraNoel(options = {}) {
       const snowPresence = still ? 0 : smooth(6.15, 7.30, effectiveAge);
       snowMesh.visible = snowPresence > 0.002;
       if (snowMesh.visible) {
-        snowMat.opacity = 0.80 * snowPresence;
+        snowMat.opacity = 0.64 * snowPresence;
         snowLastPresence = snowPresence;
-        const spread = 1 + galaxyReach * 0.30;
+        const spread = 1 + galaxyReach * 0.36;
         for (let i = 0; i < snowCount; i += 1) {
           const s = snowStates[i];
           const cyc = (s.yBase + time * s.speed) % s.span;
@@ -2057,7 +2103,7 @@ export function createAuroraNoel(options = {}) {
           );
           scratch.euler.set(time * s.spinX + s.phase, time * s.spinY + s.phase * 1.3, time * s.spinZ + s.phase * 0.7);
           scratch.quat.setFromEuler(scratch.euler);
-          const sc = s.size * (0.45 + 0.55 * snowPresence);
+          const sc = s.size * 0.84 * (0.45 + 0.55 * snowPresence);
           scratch.scale.set(sc, sc, sc);
           scratch.m.compose(scratch.pos, scratch.quat, scratch.scale);
           snowMesh.setMatrixAt(i, scratch.m);
@@ -2122,6 +2168,14 @@ export function createAuroraNoel(options = {}) {
           return {
             type: 'wish', mesh: hit.object, instanceId: hit.index,
             wishIndex: wishCount - 1 - hit.index, distance: hit.distance
+          };
+        }
+        if (meta.type === 'memory') {
+          const c = cardStates[meta.index];
+          if (!c || !hit.object.visible || c.material.opacity < 0.14) continue;
+          return {
+            type: 'memory', mesh: hit.object, instanceId: meta.index,
+            memoryIndex: meta.index, index: meta.index, distance: hit.distance
           };
         }
         if (meta.type === 'gift') {
@@ -2228,6 +2282,7 @@ export function createAuroraNoel(options = {}) {
     state.pick = pick;
     state.openGift = openGift;
     state.setWishes = setWishes;
+    state.setMemoryCard = setMemoryCard;
     state.hoverGift = hoverGift;
     state.ring = ring;
     state.reset = reset;

@@ -160,6 +160,41 @@ body.xmas-page [hidden] { display: none !important; }
   transition: background 0.6s ease;
 }
 
+/* -------------------------------------------------------- frost corners */
+/* Tiny procedural SVG crystals in the four corners + a soft rime vignette.
+   Above the WebGL stage, below the HUD/controls; never takes pointer input. */
+.xmas-frost {
+  --xmas-frost-crystal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23d8eff8' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath id='a' d='M120 120V16M120 36L103 21M120 36L137 21M120 62L96 44M120 62L144 44M120 88L103 74M120 88L137 74'/%3E%3Cuse href='%23a' transform='rotate(60 120 120)'/%3E%3Cuse href='%23a' transform='rotate(120 120 120)'/%3E%3Cuse href='%23a' transform='rotate(180 120 120)'/%3E%3Cuse href='%23a' transform='rotate(240 120 120)'/%3E%3Cuse href='%23a' transform='rotate(300 120 120)'/%3E%3Ccircle cx='120' cy='120' r='31' stroke-opacity='.24' stroke-dasharray='2 9'/%3E%3Ccircle cx='120' cy='120' r='13' stroke-opacity='.75'/%3E%3Ccircle cx='120' cy='120' r='4' fill='%23e8f7fc' stroke='none'/%3E%3Ccircle cx='120' cy='16' r='3' fill='%23e8f7fc' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  position: absolute;
+  inset: 0;
+  z-index: 23;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint style;
+  background:
+    radial-gradient(132% 106% at 50% 50%, transparent 56%, rgba(188, 225, 235, 0.05) 78%, rgba(200, 233, 241, 0.16) 100%);
+  animation: xmas-frost-breathe 13s ease-in-out infinite;
+}
+.xmas-frost::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  pointer-events: none;
+  background-image:
+    var(--xmas-frost-crystal), var(--xmas-frost-crystal),
+    var(--xmas-frost-crystal), var(--xmas-frost-crystal);
+  background-repeat: no-repeat;
+  background-position:
+    -36px -30px, calc(100% + 30px) -34px,
+    -34px calc(100% + 32px), calc(100% + 28px) calc(100% + 30px);
+  background-size:
+    clamp(170px, 19vw, 300px) auto, clamp(145px, 16vw, 250px) auto,
+    clamp(155px, 17vw, 265px) auto, clamp(125px, 14vw, 215px) auto;
+  opacity: 0.56;
+  animation: xmas-frost-drift 19s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
 /* ---------------------------------------------------------------- top HUD */
 .xmas-topbar {
   position: absolute;
@@ -712,6 +747,7 @@ body.xmas-page [hidden] { display: none !important; }
   opacity: 0;
   transition: opacity 0.45s ease;
 }
+.xmas-gift-progress { margin-top: 2px; color: #e7d4a4; }
 .xmas-app[data-intro="ready"] .xmas-interact-hint { opacity: 1; }
 
 .xmas-gift-hint {
@@ -1603,6 +1639,182 @@ html[data-hud="off"] .xmas-app .hud-secondary {
 .xmas-cabin__captions { display: flex; align-items: center; gap: 9px; margin: 11px 2px 0; color: rgba(241, 211, 154, 0.66); font-family: var(--xmas-mono); font-size: 8.5px; letter-spacing: 0.13em; }
 .xmas-cabin__captions i { width: 24px; height: 1px; background: rgba(241, 211, 154, 0.25); }
 .xmas-cabin__hint { margin: 12px 2px 14px; font-size: 12px; line-height: 1.65; color: var(--xmas-faint); }
+
+/* ------------------------------------------------ galaxy memory cards (local only) */
+.xmas-memory[hidden],
+#memory-backdrop[hidden] { display: none !important; }
+#memory-backdrop {
+  z-index: 74;
+  background: radial-gradient(ellipse 70% 60% at 50% 48%, rgba(22, 58, 62, 0.26), transparent 70%), rgba(0, 6, 11, 0.70);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+.xmas-memory:not([hidden]) { display: block; animation: xmas-detail-in 0.24s ease both; }
+.xmas-memory {
+  position: fixed;
+  z-index: 76;
+  top: 50%;
+  left: 50%;
+  width: min(800px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  color: var(--xmas-ink);
+  transform: translate(-50%, -50%);
+}
+.xmas-memory__panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(210px, 0.84fr) minmax(0, 1.16fr);
+  gap: clamp(18px, 3vw, 30px);
+  align-items: center;
+  max-height: calc(100dvh - 28px);
+  padding: clamp(18px, 2.6vw, 28px);
+  overflow-y: auto;
+  border: 1px solid rgba(241, 211, 154, 0.26);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse 70% 65% at 8% 12%, rgba(68, 168, 146, 0.12), transparent 64%),
+    linear-gradient(155deg, rgba(10, 30, 42, 0.985), rgba(3, 12, 20, 0.992));
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 236, 200, 0.11);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.xmas-memory__close { position: absolute; z-index: 2; top: 11px; right: 11px; }
+.xmas-memory__photo {
+  position: relative;
+  align-self: center;
+  width: 100%;
+  max-width: 286px;
+  margin: 8px auto 6px;
+  padding: 12px 12px 40px;
+  border: 1px solid rgba(255, 246, 225, 0.72);
+  border-radius: 7px;
+  background: linear-gradient(150deg, #fbf4e5, #e8dcc7);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(221, 177, 104, 0.42), inset 0 0 22px rgba(125, 91, 46, 0.08);
+  transform: rotate(-1.1deg);
+}
+.xmas-memory__photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 3px;
+  background: #081522;
+}
+.xmas-memory__tape {
+  position: absolute;
+  z-index: 1;
+  top: -9px;
+  left: 50%;
+  width: 72px;
+  height: 20px;
+  background: linear-gradient(180deg, rgba(250, 231, 195, 0.66), rgba(225, 198, 146, 0.46));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  opacity: 0.9;
+  transform: translateX(-50%) rotate(2deg);
+}
+.xmas-memory__badge {
+  position: absolute;
+  left: 20px;
+  bottom: 11px;
+  font-family: var(--xmas-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  color: #755a32;
+}
+.xmas-memory__body { min-width: 0; padding: 6px 4px 2px 0; }
+.xmas-memory__body > .xmas-eyebrow {
+  margin: 0;
+  font-family: var(--xmas-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  color: rgba(103, 216, 189, 0.76);
+}
+.xmas-memory__body h2 {
+  margin: 8px 0 8px;
+  padding-right: 32px;
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+  font-size: clamp(25px, 2.8vw, 32px);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: #fff5e3;
+}
+.xmas-memory__intro { margin: 0 0 16px; max-width: 400px; font-size: 11.5px; line-height: 1.78; color: var(--xmas-soft); }
+.xmas-memory__body > label {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--xmas-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--xmas-soft);
+}
+.xmas-memory textarea {
+  display: block;
+  width: 100%;
+  min-height: 74px;
+  padding: 11px 13px;
+  resize: vertical;
+  border: 1px solid rgba(200, 235, 223, 0.17);
+  border-radius: 11px;
+  outline: none;
+  background: rgba(1, 11, 18, 0.52);
+  color: var(--xmas-ink);
+  font-family: "Songti SC", "STSong", Georgia, serif;
+  font-size: 15px;
+  line-height: 1.75;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.xmas-memory textarea::placeholder { color: rgba(222, 242, 235, 0.35); }
+.xmas-memory textarea:focus-visible { border-color: rgba(241, 211, 154, 0.62); box-shadow: 0 0 0 3px rgba(241, 211, 154, 0.10); }
+.xmas-memory__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 13px; }
+.xmas-memory__file { position: fixed; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.xmas-memory__upload { min-height: 40px; padding: 0 14px; justify-content: center; }
+.xmas-memory__save { min-height: 40px; padding: 0 19px; }
+.xmas-memory__ghost {
+  appearance: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(214, 241, 231, 0.17);
+  border-radius: 999px;
+  outline: none;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--xmas-soft);
+  font-family: var(--xmas-sans);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.xmas-memory__ghost:hover:not(:disabled),
+.xmas-memory__ghost:focus-visible { border-color: rgba(241, 211, 154, 0.44); background: rgba(241, 211, 154, 0.08); color: #fff3dd; }
+.xmas-memory__ghost:disabled { opacity: 0.35; cursor: default; }
+.xmas-memory__status { min-height: 18px; margin: 12px 0 0; font-family: var(--xmas-mono); font-size: 10px; line-height: 1.6; letter-spacing: 0.02em; color: rgba(241, 211, 154, 0.86); }
+.xmas-memory__status.is-error { color: #ffb4a5; }
+.xmas-memory__note { margin: 5px 0 0; font-size: 10px; line-height: 1.65; color: var(--xmas-faint); }
+
+@media (max-width: 700px) {
+  .xmas-memory { width: calc(100vw - 22px); }
+  .xmas-memory__panel {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 18px 16px 16px;
+    border-radius: 20px;
+  }
+  .xmas-memory__photo { width: min(188px, 58vw); margin: 2px auto 0; padding: 8px 8px 30px; }
+  .xmas-memory__badge { left: 14px; bottom: 8px; font-size: 7.5px; }
+  .xmas-memory__body { padding: 0 1px 2px; }
+  .xmas-memory__body h2 { margin: 5px 0 5px; font-size: 24px; }
+  .xmas-memory__intro { margin-bottom: 10px; font-size: 11px; }
+  .xmas-memory textarea { min-height: 64px; font-size: 14px; }
+  .xmas-memory__actions { gap: 6px; margin-top: 10px; }
+  .xmas-memory__upload { flex: 1 1 130px; }
+  .xmas-memory__save { flex: 1 1 96px; }
+  .xmas-memory__ghost { flex: 1 1 auto; }
+  .xmas-memory__status { margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-memory:not([hidden]) { animation: none; }
+  .xmas-memory__photo { transform: none; }
+}
 .xmas-cabin__panel .xmas-submit { width: 100%; min-height: 42px; }
 
 @keyframes xmas-cabin-flame {
@@ -1639,4 +1851,28 @@ html[data-hud="off"] .xmas-app .hud-secondary {
   .xmas-cabin__panel,
   .xmas-cabin__flame,
   .xmas-cabin__garland i { animation: none !important; }
+}
+
+@keyframes xmas-frost-breathe {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+@keyframes xmas-frost-drift {
+  0% { transform: translate3d(-3px, -3px, 0) rotate(-0.35deg); }
+  100% { transform: translate3d(4px, 5px, 0) rotate(0.45deg); }
+}
+@media (max-width: 700px) {
+  .xmas-frost { opacity: 0.70; }
+  .xmas-frost::before {
+    opacity: 0.46;
+    background-position:
+      -18px -16px, calc(100% + 16px) -18px,
+      -18px calc(100% + 14px), calc(100% + 14px) calc(100% + 14px);
+    background-size:
+      124px auto, 102px auto, 110px auto, 92px auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-frost, .xmas-frost::before { animation: none !important; }
+  .xmas-frost::before { will-change: auto; }
 }
