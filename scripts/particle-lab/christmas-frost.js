@@ -1,4 +1,4 @@
-/* Christmas 9006 — edge rime refraction.
+/* Christmas 9007 — edge rime refraction.
    A 5×5 gaussian soft-ice bed plus crisp cached frost ferns. Every sample
    lives inside the small 256px edge patches; the centre is untouched.
    One cached draw per ~18fps, no per-frame objects, textures or gradients. */
@@ -17,7 +17,7 @@ function makeIceTextures() {
   const make = () => { const c = document.createElement('canvas'); c.width = size; c.height = size; return c; };
   const crisp = make(), soft = make(), blur = make();
   const c = crisp.getContext('2d'), s = soft.getContext('2d'), b = blur.getContext('2d');
-  const rand = seeded(0x9006);
+  const rand = seeded(0x9007);
   for (let i = 0; i < 12; i += 1) {
     const cx = size * (0.12 + rand() * 0.76), cy = size * (0.12 + rand() * 0.76);
     const rad = 22 + rand() * 38, arms = 5 + (i % 2);

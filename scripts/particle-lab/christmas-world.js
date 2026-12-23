@@ -1,4 +1,4 @@
-/* v=9006 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
+/* v=9007 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
    A physically layered, low-cost 3D stage for the existing particle tree:
      near   soft bokeh snow + out-of-focus pine boughs at the viewport edges
      main   (untouched: the Aurora Noël tree, ornaments, gifts and star)
@@ -10,7 +10,7 @@
    scene. Snow motion and glints run in vertex/fragment shaders; there is no
    per-frame allocation and no extra rAF. */
 
-import { CHRISTMAS_GIFTS } from './christmas.js?v=9006';
+import { CHRISTMAS_GIFTS } from './christmas.js?v=9007';
 
 /* Decorative second-row gifts rendered by christmas-aurora.js. Only their
    grounding shadows live here, so the full arrangement sits in the snow. */
@@ -82,45 +82,99 @@ function combineChunks(THREE, chunks) {
 }
 
 function makePineGeometry(THREE, seed, opts) {
+  /* 9007 — sculpted boreal pines instead of stacked cones: a tapered bark
+     trunk, irregular whorls of drooping four-sided boughs (open cones, so
+     each bough is only 4 triangles), selective snow-laden tips and a cold
+     blue rim. Still ONE merged geometry per variant, one InstancedMesh per
+     variant, zero extra draw calls. */
   const rand = mulberry(seed);
   const parts = [];
   const trunkH = opts.trunkH;
   const span = 1 - trunkH;
   const snowBias = typeof opts.snow === 'number' ? opts.snow : 0;
-  const trunk = new THREE.CylinderGeometry(0.018, 0.030, trunkH, 5, 1, false);
+  const trunk = new THREE.CylinderGeometry(0.020, 0.042, trunkH, 6, 1, false);
   trunk.translate(0, trunkH / 2, 0);
-  parts.push({ geo: trunk, color: [0.028, 0.022, 0.017] });
-  for (let i = 0; i < opts.tiers; i++) {
-    const f = opts.tiers > 1 ? i / (opts.tiers - 1) : 0;
-    const yBase = trunkH + f * span * 0.66;
-    const th = span * (0.36 - 0.06 * f);
-    const radius = opts.radius * (1 - f * 0.82) * (0.86 + 0.24 * rand());
-    const cone = new THREE.ConeGeometry(radius, th, 7, 2, false);
-    cone.rotateY(rand() * TAU);
-    cone.translate(0, yBase + th / 2, 0);
-    const pa = cone.attributes.position;
-    const phase = rand() * TAU;
-    for (let k = 0; k < pa.count; k++) {
-      const y = pa.getY(k);
-      const rel = clamp01((y - yBase) / th);
-      if (rel < 0.995) {
-        const x = pa.getX(k), z = pa.getZ(k);
-        const a = Math.atan2(z, x);
-        const j = 1 + 0.17 * Math.sin(a * 3 + phase) + 0.09 * Math.sin(a * 5 - phase);
-        pa.setX(k, x * j); pa.setZ(k, z * j);
-        pa.setY(k, y - (1 - rel) * th * 0.06 * Math.sin(a * 2 + phase));
+  parts.push({
+    geo: trunk, colorAt: (x, y, z, nx) => {
+      const bark = 0.74 + 0.26 * Math.sin(y * 86 + seed);
+      const rim = Math.max(0, nx) * 0.35;
+      return [0.034 * bark + 0.020 * rim, 0.026 * bark + 0.036 * rim, 0.022 * bark + 0.052 * rim];
+    }
+  });
+
+  const up = new THREE.Vector3(0, 1, 0);
+  const dir = new THREE.Vector3();
+  const obj = new THREE.Object3D();
+  const whorls = opts.tiers + 4;
+  const tipBaseY = trunkH * 0.70;
+  for (let i = 0; i < whorls; i++) {
+    const f = i / (whorls - 1);
+    const y = tipBaseY + f * span * 0.88;
+    const R = opts.radius * (1 - Math.pow(f, 0.92) * 0.86) * (0.82 + 0.30 * rand());
+    const n = Math.max(3, Math.round(6 - f * 2.7 + rand() * 0.7));
+    const phase = i * 2.39996 + rand() * 0.9;
+    for (let k = 0; k < n; k++) {
+      const a = phase + k * (TAU / n) + (rand() - 0.5) * 0.34;
+      const len = R * (1.42 + 0.34 * rand()) * (0.92 + 0.22 * (1 - f));
+      const droop = 0.18 + (1 - f) * 0.30 + 0.14 * rand();
+      dir.set(Math.cos(a), -droop, Math.sin(a)).normalize();
+      const w0 = R * (0.25 + 0.09 * rand());
+      const baseX = Math.cos(a) * 0.014, baseZ = Math.sin(a) * 0.014;
+      obj.position.set(baseX, y - 0.028 * rand(), baseZ);
+      obj.quaternion.setFromUnitVectors(up, dir);
+      obj.updateMatrix();
+
+      const bough = new THREE.ConeGeometry(w0, len, 4, 1, true);
+      bough.translate(0, len / 2, 0);
+      bough.applyMatrix4(obj.matrix);
+      const bSeed = rand() * 12.0;
+      const shade = 0.80 + 0.26 * rand();
+      parts.push({
+        geo: bough, colorAt: (x, yy, z, nx, ny, nz) => {
+          const upFace = clamp01(ny * 0.5 + 0.5);
+          const radial = clamp01(Math.hypot(x, z) / (opts.radius * 1.70));
+          const tip = clamp01((radial - 0.18) * 1.15);
+          const leafN = 0.5 + 0.5 * Math.sin(x * 24 + z * 29 + yy * 19 + bSeed);
+          const deep = [0.020 + 0.010 * leafN, 0.062 + 0.022 * leafN, 0.054 + 0.021 * leafN];
+          const fresh = [0.062, 0.205, 0.170];
+          const cc = mix3(deep, fresh, tip * tip * shade * 0.85);
+          const rim = Math.pow(upFace, 1.5) * 0.50;
+          return [clamp01(cc[0] + rim * 0.090), clamp01(cc[1] + rim * 0.190), clamp01(cc[2] + rim * 0.320)];
+        }
+      });
+
+      /* Layered snow: only the upper side of selected boughs carries a
+         narrower white-blue cap, leaving dark boughs visible between. */
+      const snowGate = clamp01(0.50 + snowBias * 2.2 + f * 0.10);
+      if (rand() < snowGate) {
+        obj.position.set(baseX, y + 0.010 + 0.010 * rand(), baseZ);
+        obj.updateMatrix();
+        const capH = len * 0.82;
+        const cap = new THREE.ConeGeometry(w0 * 0.66, capH, 4, 1, true);
+        cap.translate(0, len * 0.17 + capH / 2, 0);
+        cap.applyMatrix4(obj.matrix);
+        parts.push({
+          geo: cap, colorAt: (x, yy, z, nx, ny) => {
+            const upFace = clamp01(ny * 0.5 + 0.5);
+            const n = 0.5 + 0.5 * Math.sin(x * 31 + z * 37 + yy * 23 + bSeed);
+            const rime = mix3([0.44, 0.57, 0.72], [0.70, 0.83, 0.96], upFace * 0.7 + n * 0.3);
+            return rime;
+          }
+        });
       }
     }
-    const slope = 0.9 - f * 0.25;
+  }
+  /* Crown spire: a slim snow-dusted leader keeps the silhouette readable at
+     distance instead of a blunt top. */
+  {
+    const spireH = span * 0.30;
+    const spire = new THREE.ConeGeometry(0.040, spireH, 5, 1, true);
+    spire.translate(0, tipBaseY + span * 0.82 + spireH / 2, 0);
     parts.push({
-      geo: cone, colorAt: (x, y, z) => {
-        const rel = clamp01((y - yBase) / th);
-        const line = rel + 0.10 * Math.sin(x * 31 + seed * 1.7 + i) + 0.06 * Math.sin(z * 43 + seed);
-        const snow = sstep(0.38 - snowBias, 0.58 - snowBias, line);
-        const leafN = 0.5 + 0.5 * Math.sin(x * 17 + z * 23 + seed);
-        const leaf = [0.027 + 0.013 * leafN, 0.071 + 0.025 * leafN, 0.059 + 0.018 * leafN];
-        const snowCol = [0.47 * slope, 0.57 * slope, 0.68 * slope];
-        return mix3(leaf, snowCol, snow);
+      geo: spire, colorAt: (x, y) => {
+        const g = clamp01((y - tipBaseY) / span);
+        const c = mix3([0.040, 0.130, 0.120], [0.50, 0.64, 0.78], clamp01((g - 0.86) * 5));
+        return [c[0], c[1], c[2]];
       }
     });
   }
@@ -645,8 +699,8 @@ export function createChristmasWorld(options) {
   /* ---------------------------------------------------------- trees (3D) */
   const pineMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 0.86, metalness: 0.0, vertexColors: true,
-    flatShading: true, envMapIntensity: 0.24, fog: true,
-    emissive: 0x1c4550, emissiveIntensity: 0.70
+    flatShading: true, envMapIntensity: 0.30, fog: true,
+    emissive: 0x173b4a, emissiveIntensity: 0.52
   });
   shared.push(pineMat);
   const pineGeoA = makePineGeometry(THREE, 11.3, { tiers: 5, radius: 0.315, trunkH: 0.14, snow: 0.025 });
@@ -1180,6 +1234,268 @@ export function createChristmasWorld(options) {
     propRefs.barrels = barrels; propRefs.barrelSpots = barrelSpots;
   }
 
+  /* ---------------------------------------------- 9007 scene depth & keeps */
+  /* Everything below is built once from shared discTex and merged vertex-
+     coloured geometry: far ridge (1 draw), low mist bands (1 instanced draw),
+     sleigh ruts (1 draw), far hamlet + windows (2 draws), porch kit + frost
+     pane (2 draws) and fence faerie garland (1 draw). Mobile halves counts
+     and skips the second ridge layer. None of it allocates in update(). */
+  let mistGroup = null, hamletWinMat = null, guideMat = null;
+  {
+    /* (1) Two-layer far ridge silhouette dissolving into the night haze. */
+    const ridgeLayers = mobile ? 1 : 2;
+    for (let L = 0; L < ridgeLayers; L++) {
+      const cols = mobile ? 26 : 48;
+      const z = -64 - L * 7.5;
+      const pos = [], col = [];
+      for (let i = 0; i < cols; i++) {
+        const x0 = -78 + (156 * i) / cols, x1 = -78 + (156 * (i + 1)) / cols;
+        const prof = (x) => 2.6 + L * 1.1
+          + 3.1 * Math.abs(Math.sin(x * 0.085 + L * 1.7 + 0.4))
+          + 2.0 * Math.abs(Math.sin(x * 0.21 + L * 0.6))
+          + 0.9 * Math.sin(x * 0.63 + L * 2.2);
+        const h0 = prof(x0), h1 = prof(x1);
+        const base = -2.5, y0 = base, y1 = base;
+        pos.push(x0, y0, z, x1, y1, z, x1, h1, z, x0, y0, z, x1, h1, z, x0, h0, z);
+        const lo = [0.036 + L * 0.008, 0.068 + L * 0.010, 0.110 + L * 0.012];
+        const hi = [0.185 + L * 0.045, 0.295 + L * 0.055, 0.450 + L * 0.060];
+        col.push(...lo, ...lo, ...hi, ...lo, ...hi, ...hi);
+      }
+      const rg = new THREE.BufferGeometry();
+      rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      rg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      rg.computeBoundingSphere();
+      const rm = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true });
+      shared.push(rm);
+      const ridge = new THREE.Mesh(rg, rm);
+      ridge.name = 'noel-far-ridge-' + L;
+      ridge.frustumCulled = false;
+      root.add(ridge);
+    }
+
+    /* (2) Low blue mist bands hugging the valley floor between forest layers. */
+    if (discTex) {
+      const n = mobile ? 3 : 6;
+      const pg = new THREE.PlaneGeometry(1, 1, 1, 1);
+      const mm = new THREE.MeshBasicMaterial({
+        map: discTex, color: 0x6f9bc8, transparent: true, opacity: 0.105,
+        depthWrite: false, blending: THREE.AdditiveBlending, fog: true, toneMapped: false, side: THREE.DoubleSide
+      });
+      shared.push(mm);
+      const mist = new THREE.InstancedMesh(pg, mm, n);
+      mist.name = 'noel-low-mist-bands';
+      mist.frustumCulled = false; mist.renderOrder = 2;
+      const dm = new THREE.Object3D();
+      for (let i = 0; i < n; i++) {
+        dm.position.set((rand() - 0.5) * 26, 0.55 + rand() * 1.25, -14 - i * (mobile ? 9 : 6.2) - rand() * 3);
+        dm.rotation.set(0, (rand() - 0.5) * 0.2, 0);
+        dm.scale.set(22 + rand() * 16, 1.3 + rand() * 1.3, 1);
+        dm.updateMatrix(); mist.setMatrixAt(i, dm.matrix);
+      }
+      mist.instanceMatrix.needsUpdate = true;
+      mistGroup = new THREE.Group();
+      mistGroup.name = 'noel-valley-mist';
+      mistGroup.add(mist);
+      root.add(mistGroup);
+    }
+
+    /* (3) Sleigh ruts: two tapered ribbons that follow the actual drift. */
+    {
+      const N = mobile ? 18 : 32, pos = [], col = [];
+      const zStart = 4.4, zEnd = mobile ? -13.5 : -17.5;
+      const centre = (z) => (mobile ? 1.78 : 2.10) + 0.34 * Math.sin(z * 0.27 + 0.85);
+      for (let rail = -1; rail <= 1; rail += 2) {
+        for (let i = 0; i < N; i++) {
+          const za = zStart + (zEnd - zStart) * (i / N), zb = zStart + (zEnd - zStart) * ((i + 1) / N);
+          const off = rail * 0.185;
+          const xa = centre(za) + off, xb = centre(zb) + off;
+          const w = 0.048;
+          const ya = groundHeight(xa, za) + 0.028, yb = groundHeight(xb, zb) + 0.028;
+          pos.push(xa - w, ya, za, xb - w, yb, zb, xb + w, yb, zb);
+          pos.push(xa - w, ya, za, xb + w, yb, zb, xa + w, ya, za);
+          const fadeA = 0.45 + 0.55 * (i / N), fadeB = 0.45 + 0.55 * ((i + 1) / N);
+          const dark = [0.095, 0.140, 0.225];
+          col.push(dark[0] * fadeA, dark[1] * fadeA, dark[2] * fadeA,
+            dark[0] * fadeB, dark[1] * fadeB, dark[2] * fadeB,
+            dark[0] * fadeB, dark[1] * fadeB, dark[2] * fadeB,
+            dark[0] * fadeA, dark[1] * fadeA, dark[2] * fadeA,
+            dark[0] * fadeB, dark[1] * fadeB, dark[2] * fadeB,
+            dark[0] * fadeA, dark[1] * fadeA, dark[2] * fadeA);
+        }
+      }
+      const rutGeo = new THREE.BufferGeometry();
+      rutGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      rutGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      rutGeo.computeBoundingSphere();
+      const rutMat = new THREE.MeshBasicMaterial({
+        vertexColors: true, transparent: true, opacity: 0.50, depthWrite: false, fog: true
+      });
+      shared.push(rutMat);
+      const ruts = new THREE.Mesh(rutGeo, rutMat);
+      ruts.name = 'noel-sleigh-ruts';
+      ruts.renderOrder = 1;
+      ruts.frustumCulled = false;
+      root.add(ruts);
+    }
+
+    /* (4) Far hamlet: one merged low-poly hut (dark timber + snow roof). */
+    {
+      const parts = [];
+      const b = new THREE.BoxGeometry(0.62, 0.42, 0.52); b.translate(0, 0.21, 0);
+      parts.push({
+        geo: b, colorAt: (x, y) => {
+          const n = 0.5 + 0.5 * Math.sin(x * 31 + y * 47 + 2.1);
+          return [0.034 + 0.012 * n, 0.050 + 0.014 * n, 0.078 + 0.018 * n];
+        }
+      });
+      const roof = new THREE.ConeGeometry(0.53, 0.36, 4, 1, false);
+      roof.rotateY(Math.PI / 4); roof.translate(0, 0.60, 0);
+      parts.push({
+        geo: roof, colorAt: (x, y) => {
+          const t = clamp01((y - 0.44) / 0.34);
+          const c = mix3([0.26, 0.37, 0.52], [0.62, 0.76, 0.91], 0.35 + 0.65 * t);
+          return [c[0], c[1], c[2]];
+        }
+      });
+      const chimney = new THREE.BoxGeometry(0.065, 0.26, 0.065); chimney.translate(0.17, 0.62, -0.10);
+      parts.push({ geo: chimney, color: [0.055, 0.065, 0.090] });
+      const hamletGeo = combineChunks(THREE, parts);
+      const spots = mobile
+        ? [[-24, -42, 2.2, 0.3], [-9, -39, 1.7, -0.2], [14, -48, 2.0, 0.5], [28, -42, 2.3, -0.35]]
+        : [[-29, -46, 2.4, 0.35], [-19, -52, 2.0, -0.25], [-10, -41, 1.7, 0.2], [7.5, -45, 1.8, -0.45],
+           [16, -55, 2.2, 0.32], [25, -43, 2.0, -0.15], [34, -50, 2.5, 0.4], [-37, -58, 2.6, -0.3]];
+      const hamletMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff, roughness: 0.95, metalness: 0, vertexColors: true, flatShading: true,
+        envMapIntensity: 0.15, emissive: 0x0b1b2b, emissiveIntensity: 0.34, fog: true
+      });
+      shared.push(hamletMat);
+      const hamlet = new THREE.InstancedMesh(hamletGeo, hamletMat, spots.length);
+      hamlet.name = 'noel-far-hamlet';
+      hamlet.frustumCulled = false;
+      const dm = new THREE.Object3D();
+      const winPos = new Float32Array(spots.length * 2 * 3);
+      for (let i = 0; i < spots.length; i++) {
+        const s = spots[i], gy = groundHeight(s[0], s[1]);
+        dm.position.set(s[0], gy - 0.05, s[1]);
+        dm.rotation.set(0, s[3], 0);
+        dm.scale.setScalar(s[2]);
+        dm.updateMatrix(); hamlet.setMatrixAt(i, dm.matrix);
+        const cs = Math.cos(s[3]), sn = Math.sin(s[3]);
+        for (let j = 0; j < 2; j++) {
+          const lx = j === 0 ? -0.16 : 0.16, lz = 0.267;
+          const q = (i * 2 + j) * 3;
+          winPos[q] = s[0] + (lx * cs + lz * sn) * s[2];
+          winPos[q + 1] = gy - 0.05 + 0.245 * s[2];
+          winPos[q + 2] = s[1] + (-lx * sn + lz * cs) * s[2];
+        }
+      }
+      hamlet.instanceMatrix.needsUpdate = true;
+      root.add(hamlet);
+      if (discTex) {
+        const wg = new THREE.BufferGeometry();
+        wg.setAttribute('position', new THREE.BufferAttribute(winPos, 3));
+        const wm = new THREE.PointsMaterial({
+          map: discTex, color: 0xffb45e, size: mobile ? 0.34 : 0.30, sizeAttenuation: true,
+          transparent: true, opacity: 0.68, depthWrite: false,
+          blending: THREE.AdditiveBlending, toneMapped: false, fog: true
+        });
+        shared.push(wm);
+        const wins = new THREE.Points(wg, wm);
+        wins.name = 'noel-hamlet-windows';
+        wins.frustumCulled = false; wins.renderOrder = 2;
+        root.add(wins);
+        hamletWinMat = wm;
+      }
+    }
+
+    /* (5) Foreground keep: porch deck, posts, beam, snowy roof, sill + a faint
+       frosted window sheen. Merged into a single vertex-coloured mesh. */
+    {
+      const pk = [];
+      const pbox = (w, h, d, color, x, y, z, rx) => {
+        const g = new THREE.BoxGeometry(w, h, d);
+        if (rx) g.rotateX(rx);
+        g.translate(x, y, z); pk.push({ geo: g, color });
+      };
+      const wood = [0.20, 0.135, 0.085], woodL = [0.285, 0.195, 0.120];
+      const snowP = [0.60, 0.72, 0.85], snowS = [0.44, 0.56, 0.69];
+      pbox(1.12, 0.050, 0.34, wood, 0, 0.060, 0.635);
+      pbox(1.10, 0.020, 0.30, snowS, 0, 0.096, 0.63);
+      pbox(0.46, 0.040, 0.155, woodL, 0, 0.030, 0.865);
+      pbox(0.44, 0.016, 0.13, snowS, 0, 0.056, 0.86);
+      for (let s = -1; s <= 1; s += 2) {
+        pbox(0.036, 0.41, 0.036, woodL, s * 0.47, 0.305, 0.792);
+        pbox(0.075, 0.030, 0.075, snowP, s * 0.47, 0.522, 0.792);
+        pbox(0.055, 0.20, 0.050, wood, s * 0.47, 0.175, 0.747);
+      }
+      pbox(1.06, 0.046, 0.050, woodL, 0, 0.492, 0.792);
+      pbox(1.16, 0.034, 0.40, wood, 0, 0.542, 0.685, 0.135);
+      pbox(1.16, 0.024, 0.34, snowP, 0, 0.573, 0.678, 0.135);
+      pbox(0.40, 0.030, 0.085, snowP, -0.31, 0.342, 0.512);
+      pbox(0.36, 0.030, 0.060, snowP, 0.00, 0.226, 0.520);
+      /* Little snow drifts tucked against the porch skirt. */
+      for (let s = -1; s <= 1; s += 2) {
+        const mound = new THREE.IcosahedronGeometry(0.105, 0);
+        mound.scale(1.5, 0.55, 0.9); mound.translate(s * 0.44, 0.035, 0.80);
+        pk.push({ geo: mound, color: snowS });
+      }
+      const porchGeo = combineChunks(THREE, pk);
+      const porchMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff, roughness: 0.90, metalness: 0, vertexColors: true,
+        flatShading: true, envMapIntensity: 0.26, fog: true
+      });
+      shared.push(porchMat);
+      const porch = new THREE.Mesh(porchGeo, porchMat);
+      porch.name = 'noel-cabin-porch-kit';
+      root.add(porch);
+      const frostGeo = new THREE.PlaneGeometry(0.282, 0.258);
+      const frostMat = new THREE.MeshBasicMaterial({
+        color: 0xc4e4ff, transparent: true, opacity: 0.085, depthWrite: false,
+        blending: THREE.AdditiveBlending, fog: true, toneMapped: false
+      });
+      shared.push(frostMat);
+      const frostPane = new THREE.Mesh(frostGeo, frostMat);
+      frostPane.name = 'noel-cabin-window-frost';
+      frostPane.position.set(-0.31, 0.512, 0.5045);
+      root.add(frostPane);
+    }
+
+    /* (6) Faerie-light garland swagged between the fence posts (one Points). */
+    if (discTex) {
+      const fl = mobile
+        ? [[-4.15, -2.15], [-3.25, -2.72], [-2.38, -3.02]]
+        : [[-4.88, -2.30], [-3.98, -2.92], [-3.02, -3.34], [-2.10, -3.28]];
+      const per = mobile ? 5 : 7;
+      const pos = [], col = [];
+      for (let i = 0; i < fl.length - 1; i++) {
+        const ax = fl[i][0], az = fl[i][1], bx = fl[i + 1][0], bz = fl[i + 1][1];
+        const ga = groundHeight(ax, az), gb = groundHeight(bx, bz);
+        for (let k = 0; k <= per; k++) {
+          if (i > 0 && k === 0) continue;
+          const t = k / per;
+          pos.push(ax + (bx - ax) * t, ga + (gb - ga) * t + 0.78 - Math.sin(Math.PI * t) * 0.20,
+            az + (bz - az) * t);
+          const warm = 0.5 + 0.5 * Math.sin((i * per + k) * 2.3 + 0.7);
+          col.push(1.0, 0.66 + 0.20 * warm, 0.36 + 0.24 * warm);
+        }
+      }
+      const gg = new THREE.BufferGeometry();
+      gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      gg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      const gm = new THREE.PointsMaterial({
+        map: discTex, vertexColors: true, color: 0xffffff, size: mobile ? 0.092 : 0.105,
+        sizeAttenuation: true, transparent: true, opacity: 0.86, depthWrite: false,
+        blending: THREE.AdditiveBlending, toneMapped: false, fog: true
+      });
+      shared.push(gm);
+      const garland = new THREE.Points(gg, gm);
+      garland.name = 'noel-fence-faerie-lights';
+      garland.frustumCulled = false; garland.renderOrder = 3;
+      root.add(garland);
+      guideMat = gm;
+    }
+  }
+
   /* Prop micro-interactions: fixed particle pools, shared media and zero per-frame allocation. */
   const fxSmoke = (() => {
     const cap = mobile ? 14 : 24;
@@ -1537,6 +1853,16 @@ export function createChristmasWorld(options) {
     }
     layoutNear();
     updateUniforms();
+    /* 9007 depth motion: slow drifting mist, breathing hamlet windows and a
+       gentle twinkle on the fence garland. Scalars only, skipped for reduced. */
+    if (!reduced) {
+      if (mistGroup) {
+        mistGroup.position.x = Math.sin(time * 0.045) * 0.9;
+        mistGroup.position.z = Math.cos(time * 0.031) * 0.35;
+      }
+      if (hamletWinMat) hamletWinMat.opacity = 0.62 + 0.10 * Math.sin(time * 0.8);
+      if (guideMat) guideMat.opacity = 0.80 + 0.12 * Math.sin(time * 1.7);
+    }
     updateProps(reduced ? 0 : step);
   }
 

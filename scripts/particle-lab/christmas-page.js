@@ -1,13 +1,13 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=9006).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=9007).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=9006';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9006';
+import { ParticleEngine } from './engine.js?v=9007';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9007';
 import { createChristmasSky } from './christmas-sky.js?v=9005';
 
-const VERSION = '9006';
+const VERSION = '9007';
 const COMFORT_PREFS_KEY = 'hform.christmas.comfort.v1';
 const FROST_LEVELS = [1, 1.35, 0.55];
 const FROST_TITLE_KEYS = ['frostOn', 'frostStrong', 'frostLight'];

@@ -47,12 +47,12 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, FLIGHT, sampleSleigh
-} from './christmas.js?v=9006';
-import { createAuroraNoel } from './christmas-aurora.js?v=9006';
-import { createChristmasWorld } from './christmas-world.js?v=9006';
-import { createChristmasFrost } from './christmas-frost.js?v=9006';
-import { createChristmasSnow } from './christmas-snow.js?v=9006';
-import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9006';
+} from './christmas.js?v=9007';
+import { createAuroraNoel } from './christmas-aurora.js?v=9007';
+import { createChristmasWorld } from './christmas-world.js?v=9007';
+import { createChristmasFrost } from './christmas-frost.js?v=9007';
+import { createChristmasSnow } from './christmas-snow.js?v=9007';
+import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9007';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
@@ -3156,6 +3156,32 @@ async _initialize() {
     const data = sampleChristmasParticles(count, this.christmas.treeMode);
     for (let i = 0; i < data.positions.length; i += 1) {
       if (!Number.isFinite(data.positions[i])) data.positions[i] = 0;
+    }
+    /* 9007 — prune ~30% of the over-dense needle/snow micro-sprays (kinds 15
+       and 16), deterministically by seed. Boughs, twigs, lights, ornaments
+       and the crown stay untouched, so the silhouette gets cleaner and the
+       vertex/overdraw budget actually shrinks instead of only shrinking size. */
+    {
+      let drop = 0;
+      const keep = new Uint8Array(data.count);
+      for (let i = 0; i < data.count; i += 1) {
+        const k = data.kinds[i];
+        if (k > 14.5 && data.seeds[i] < 0.30) { drop += 1; continue; }
+        keep[i] = 1;
+      }
+      if (drop > 0) {
+        const n = data.count - drop;
+        const pos = new Float32Array(n * 3), kinds = new Float32Array(n);
+        const seeds = new Float32Array(n), sizes = new Float32Array(n);
+        let o = 0;
+        for (let i = 0; i < data.count; i += 1) {
+          if (!keep[i]) continue;
+          pos[o * 3] = data.positions[i * 3]; pos[o * 3 + 1] = data.positions[i * 3 + 1]; pos[o * 3 + 2] = data.positions[i * 3 + 2];
+          kinds[o] = data.kinds[i]; seeds[o] = data.seeds[i]; sizes[o] = data.sizes[i];
+          o += 1;
+        }
+        data.positions = pos; data.kinds = kinds; data.seeds = seeds; data.sizes = sizes; data.count = n;
+      }
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));

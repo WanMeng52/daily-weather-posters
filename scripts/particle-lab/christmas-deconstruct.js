@@ -1,4 +1,6 @@
-/* Christmas 9006 — long-press deconstruction with damped spring recall.
+/* Christmas 9007 — long-press deconstruction with damped spring recall.
+   9007: wider radial/normal throw, stronger prop tumble, indexed stardust
+   trails; the vertex budget is unchanged (no bigger points, no yellow wash).
    The tree's 80k/30k/15k field is displaced in its existing vertex program;
    floating aurora props use transform wrappers (parents unchanged), and
    instanced ornaments / mini gifts / ribbons / snow crystals are rewritten
@@ -21,21 +23,36 @@ export function enhanceChristmasVertexShader(source) {
     '  if (decon > 0.0001) {',
     '    float sideSign = aSeed > 0.5 ? 1.0 : -1.0;',
     '    vec2 deconDir = normalize(p.xz + vec2(sin(seed * 91.0), cos(seed * 57.0)) * 0.052 + vec2(0.001));',
-    '    float reach = decon * (0.20 + 0.86 * seed) * (0.78 + 0.30 * (1.0 - height));',
-    '    float ang = decon * (0.36 + 0.80 * seed) * sideSign;',
+    '    float reach = decon * (0.34 + 1.46 * seed) * (0.78 + 0.30 * (1.0 - height));',
+    '    float ang = decon * (0.58 + 1.28 * seed) * sideSign;',
     '    float ca = cos(ang); float sa = sin(ang);',
     '    vec2 deconSwirl = vec2(deconDir.x * ca - deconDir.y * sa, deconDir.x * sa + deconDir.y * ca);',
-    '    p.xz += (deconDir * 0.55 + deconSwirl * 0.56) * reach;',
-    '    p.y += decon * (0.12 + 0.42 * seed - 0.10 * height) + sin(uDeconTime * 1.25 + seed * 31.0) * 0.070 * decon;',
-    '    p.xz += vec2(sin(uDeconTime * 0.77 + seed * 23.0), cos(uDeconTime * 0.69 + seed * 17.0)) * 0.040 * decon;',
+    '    p.xz += (deconDir * 0.62 + deconSwirl * 0.52) * reach;',
+    '    p.y += decon * (0.22 + 0.78 * seed - 0.12 * height) + sin(uDeconTime * 1.25 + seed * 31.0) * 0.085 * decon;',
+    '    p.xz += vec2(sin(uDeconTime * 0.77 + seed * 23.0), cos(uDeconTime * 0.69 + seed * 17.0)) * 0.048 * decon;',
     '  }',
     '  vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);'
   ].join('\n'));
   out = out.replace('  vColor = clamp(col, vec3(0.0), vec3(1.12));', [
-    '  col = mix(col, mix(vec3(1.0, 0.86, 0.63), vec3(0.72, 0.92, 1.0), step(0.5, seed)) * 1.12, clamp(decon * 0.26, 0.0, 0.34));',
+    '  col = mix(col, mix(vec3(1.0, 0.88, 0.68), vec3(0.74, 0.92, 1.0), step(0.5, seed)) * 1.04, clamp(decon * 0.17, 0.0, 0.22));',
     '  vColor = clamp(col, vec3(0.0), vec3(1.12));'
   ].join('\n'));
-  out = out.replace('gl_PointSize = clamp(px, 1.0, 56.0 * uPixelRatio);', 'gl_PointSize = clamp(px, 1.0, 78.0 * uPixelRatio);');
+  /* 9007 tree balance: deeper teal needles with less yellow-green lift,
+     larger dark bough/twig cues, and brighter but tamer warm bulbs. */
+  out = out.replace('    col = mix(vec3(0.105, 0.375, 0.200), uColorMint, 0.30 + 0.36 * seed);', '    col = mix(vec3(0.030, 0.205, 0.150), uColorMint, 0.26 + 0.30 * seed);');
+  out = out.replace('    col = mix(col, uColorLime, smoothstep(0.34, 0.94, height) * 0.42);', '    col = mix(col, uColorLime, smoothstep(0.46, 0.98, height) * 0.15);');
+  out = out.replace('    sizeMul = 1.10 + 0.16 * seed;', '    sizeMul = 1.34 + 0.22 * seed;');
+  out = out.replace('    col = mix(vec3(0.075, 0.265, 0.155), uColorMint, 0.28 + 0.20 * seed);', '    col = mix(vec3(0.042, 0.190, 0.140), uColorMint, 0.24 + 0.18 * seed);');
+  out = out.replace('    sizeMul = 0.94;', '    sizeMul = 1.08;');
+  out = out.replace('    sizeMul = 0.82;', '    sizeMul = 0.96;');
+  out = out.replace('  if (kind > 1.5 && kind < 2.5) px *= 1.0 + 0.12 * sin(uTime * 2.15 + seed * 6.28318);', '  if (kind > 1.5 && kind < 2.5) px *= (1.0 + 0.12 * sin(uTime * 2.15 + seed * 6.28318)) * 1.22;');
+  out = out.replace('  if (kind > 4.5 && kind < 5.5) px *= 0.92;', '  if (kind > 4.5 && kind < 5.5) px *= 0.92;\n  if (kind > 3.5 && kind < 4.5) px *= 1.09;');
+  /* Keep pinch attraction and burst recolour cool: the old lime lift pushed
+     clustered needles and ornaments into yellow-green mush. */
+  out = out.replace('  col = mix(col, uColorLime, pin * 0.42);', '  col = mix(col, uColorLime, pin * 0.18);');
+  out = out.replace('clamp(uBurst * 0.42 + reach * 0.34 + burstForce * 0.20, 0.0, 0.72)', 'clamp(uBurst * 0.30 + reach * 0.22 + burstForce * 0.16, 0.0, 0.50)');
+  /* Do not inflate points while exploding: keeps stardust crisp, not a fog. */
+  out = out.replace('gl_PointSize = clamp(px, 1.0, 56.0 * uPixelRatio);', 'gl_PointSize = clamp(px, 1.0, 54.0 * uPixelRatio);');
   return out;
 }
 
@@ -81,14 +98,27 @@ export function createChristmasDeconstruct(options) {
   };
   const wrappers = [];
   const instanced = [];
-  const dustCount = mobile ? 110 : 220;
+  /* 9007: each head owns a short analytic arc of trail samples, so the
+     stardust writes a comet tail without any per-frame geometry allocation. */
+  const dustCount = mobile ? 96 : 190;
+  const dustTrail = mobile ? 3 : 4;
+  const dustStride = dustTrail + 1;
+  const dustPoints = dustCount * dustStride;
   const dustSeeds = new Float32Array(dustCount * 4);
-  const dustPositions = new Float32Array(dustCount * 3);
+  const dustPositions = new Float32Array(dustPoints * 3);
+  const dustColors = new Float32Array(dustPoints * 3);
   for (let i = 0; i < dustCount; i += 1) {
     dustSeeds[i * 4] = Math.random() * TAU;             // angle
     dustSeeds[i * 4 + 1] = 0.22 + Math.random() * 1.28; // radius
     dustSeeds[i * 4 + 2] = 0.28 + Math.random() * 3.55; // height
     dustSeeds[i * 4 + 3] = 0.45 + Math.random() * 1.45; // speed
+    for (let k = 0; k < dustStride; k += 1) {
+      const j = (i * dustStride + k) * 3;
+      const fade = k === 0 ? 1 : Math.pow(0.56, k);
+      dustColors[j] = 1.0 * fade;
+      dustColors[j + 1] = (0.91 - 0.07 * k) * fade;
+      dustColors[j + 2] = (0.76 + 0.06 * k) * fade;
+    }
   }
 
   let dust = null;
@@ -141,11 +171,12 @@ export function createChristmasDeconstruct(options) {
     try {
       dustGeo = new THREE.BufferGeometry();
       dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
-      dustGeo.setDrawRange(0, dustCount);
+      dustGeo.setAttribute('color', new THREE.BufferAttribute(dustColors, 3));
+      dustGeo.setDrawRange(0, dustPoints);
       dustTex = makeDustTexture(THREE);
       dustMat = new THREE.PointsMaterial({
-        color: 0xffedcc, size: mobile ? 0.042 : 0.052, sizeAttenuation: true,
-        map: dustTex, transparent: true, opacity: 0, depthWrite: false,
+        color: 0xffffff, size: mobile ? 0.042 : 0.050, sizeAttenuation: true,
+        map: dustTex, vertexColors: true, transparent: true, opacity: 0, depthWrite: false,
         depthTest: true, blending: THREE.AdditiveBlending, toneMapped: false
       });
       dust = new THREE.Points(dustGeo, dustMat);
@@ -192,15 +223,15 @@ export function createChristmasDeconstruct(options) {
       const rr = Math.hypot(bx, bz);
       const dirX = rr > 0.02 ? bx / rr : Math.cos(w.phase);
       const dirZ = rr > 0.02 ? bz / rr : Math.sin(w.phase);
-      const push = s * (0.24 + 0.52 * w.seed) * (mobile ? 0.9 : 1);
-      const wobble = Math.sin(state.clock * 1.35 + w.phase) * 0.045 * s;
+      const push = s * (0.42 + 0.88 * w.seed) * (mobile ? 0.9 : 1);
+      const wobble = Math.sin(state.clock * 1.35 + w.phase) * 0.060 * s;
       w.wrapper.position.set(
         dirX * push - dirZ * push * 0.28 + wobble,
-        push * (0.30 + 0.26 * w.seed) + Math.cos(state.clock * 1.1 + w.phase) * 0.035 * s,
+        push * (0.36 + 0.42 * w.seed) + Math.cos(state.clock * 1.1 + w.phase) * 0.045 * s,
         dirZ * push + dirX * push * 0.28 - wobble * 0.6
       );
       w.axis.set(dirZ * 0.24, 1, -dirX * 0.24).normalize();
-      w.wrapper.quaternion.setFromAxisAngle(w.axis, s * (0.26 + 0.42 * w.seed));
+      w.wrapper.quaternion.setFromAxisAngle(w.axis, s * (0.50 + 0.82 * w.seed));
     }
   }
 
@@ -220,8 +251,8 @@ export function createChristmasDeconstruct(options) {
         const rr = Math.hypot(_baseP.x, _baseP.z);
         const dirX = rr > 0.02 ? _baseP.x / rr : Math.cos(i * 1.37 + e);
         const dirZ = rr > 0.02 ? _baseP.z / rr : Math.sin(i * 1.37 + e);
-        const push = s * (0.16 + 0.50 * h) * (mobile ? 0.88 : 1);
-        const swirlAngle = s * (0.26 + 0.56 * h) * (h >= 0.5 ? 1 : -1);
+        const push = s * (0.30 + 0.84 * h) * (mobile ? 0.88 : 1);
+        const swirlAngle = s * (0.48 + 0.90 * h) * (h >= 0.5 ? 1 : -1);
         _swirlQ.setFromAxisAngle(baseY, swirlAngle);
         _p.applyQuaternion(_swirlQ);
         _p.x += dirX * push - dirZ * push * 0.30 + Math.sin(state.clock * 1.5 + h * 21) * 0.030 * s;
@@ -229,7 +260,7 @@ export function createChristmasDeconstruct(options) {
         _p.z += dirZ * push + dirX * push * 0.30 + Math.cos(state.clock * 1.3 + h * 17) * 0.030 * s;
         _q.premultiply(_swirlQ);
         _tiltAxis.set(dirZ * 0.30 + (h - 0.5) * 0.18, 0.6, -dirX * 0.30).normalize();
-        _swirlQ.setFromAxisAngle(_tiltAxis, s * (0.40 + 0.64 * h));
+        _swirlQ.setFromAxisAngle(_tiltAxis, s * (0.72 + 1.05 * h));
         _q.premultiply(_swirlQ);
         _outM.compose(_p, _q, _s);
         _outM.toArray(arr, a);
@@ -239,24 +270,28 @@ export function createChristmasDeconstruct(options) {
     }
   }
 
-  const DUST_XZ = new Float32Array(dustCount);
   function applyDust(s) {
     if (!dust || !dustGeo) return;
     if (s <= 0.002) { dust.visible = false; dustMat.opacity = 0; return; }
+    const clock = state.clock;
     for (let i = 0; i < dustCount; i += 1) {
       const a0 = dustSeeds[i * 4];
       const r0 = dustSeeds[i * 4 + 1];
       const y0 = dustSeeds[i * 4 + 2];
       const speed = dustSeeds[i * 4 + 3];
-      const t = state.clock * speed;
-      const angle = a0 + t * 0.52 + s * 0.85;
-      const radius = r0 * (0.60 + s * 0.62) + Math.sin(t * 0.9 + i) * 0.045 * s;
-      dustPositions[i * 3] = Math.cos(angle) * radius;
-      dustPositions[i * 3 + 1] = 0.25 + y0 + s * (0.10 + 0.66 * ((i * 0.6180339) % 1)) + Math.sin(t * 1.24 + a0) * 0.09 * s;
-      dustPositions[i * 3 + 2] = Math.sin(angle) * radius;
+      const lift = 0.12 + 0.72 * ((i * 0.6180339) % 1);
+      for (let k = 0; k < dustStride; k += 1) {
+        const t = (clock - k * 0.10) * speed;
+        const angle = a0 + t * 0.52 + s * 0.92;
+        const radius = r0 * (0.55 + s * 1.02) + Math.sin(t * 0.9 + i) * 0.045 * s;
+        const j = (i * dustStride + k) * 3;
+        dustPositions[j] = Math.cos(angle) * radius;
+        dustPositions[j + 1] = 0.25 + y0 + s * lift + Math.sin(t * 1.24 + a0) * 0.09 * s;
+        dustPositions[j + 2] = Math.sin(angle) * radius;
+      }
     }
     dustGeo.attributes.position.needsUpdate = true;
-    dustMat.opacity = clamp(s * 0.88, 0, 0.86);
+    dustMat.opacity = clamp(s * 0.92, 0, 0.9);
     dust.visible = true;
   }
 
@@ -301,7 +336,9 @@ export function createChristmasDeconstruct(options) {
     const substeps = Math.max(1, Math.ceil(step / 0.010));
     const h = step / substeps;
     for (let n = 0; n < substeps; n += 1) {
-      const accel = (state.target - state.value) * 92 - state.velocity * 8.7;
+      /* 9007: slightly firmer damping lets the wider throw gather back without
+         ringing; the 0.55 s release cooldown and reduced-motion guard remain. */
+      const accel = (state.target - state.value) * 90 - state.velocity * 10.4;
       state.velocity += accel * h;
       state.value += state.velocity * h;
       if (!state.held && state.value < 0) { state.value = 0; state.velocity = 0; break; }
@@ -357,7 +394,7 @@ export function createChristmasDeconstruct(options) {
       cooldown: +state.cooldown.toFixed(3), active: state.active,
       triggers: state.triggers, releases: state.releases,
       wrappers: state.wrappers, instancedMeshes: state.instanced, instanceCount: state.instanceCount,
-      dustCount, shaderPatched, reduced, mobile,
+      dustCount, dustTrail, dustPoints, shaderPatched, reduced, mobile,
       reconfigured: state.reconfigured, reconfigures: state.reconfigures, decorRound: state.decorRound
     };
   }

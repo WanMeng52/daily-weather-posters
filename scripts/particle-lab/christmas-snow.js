@@ -1,7 +1,9 @@
-/* Christmas 9006 — readable snow trail: raycast boot prints + pooled roses.
-   No external asset is fetched here. The rose is one merged, vertex-coloured
-   procedural mesh (cupped layered petals, ruffled rims, sepals and a calyx),
-   shared by every pooled object. All transient state is preallocated. */
+/* Christmas 9007 — readable snow trail: alternating raycast boot prints plus
+   short-lived frost rosettes. No external asset is fetched. The rosette is
+   one merged, vertex-coloured low-poly mesh (outer ice blades around a rose
+   heart, rose-gold inner petals, buds, crystal tip and sepals), shared by
+   the instanced pool. 2.5–3.35 s life, then it sinks, flattens and cools
+   into the drift. All transient state is preallocated. */
 
 const TAU = Math.PI * 2;
 
@@ -63,9 +65,14 @@ function buildRoseGeometry(THREE, mobile) {
   const positions = [];
   const colors = [];
   const indices = [];
-  const USEG = mobile ? 3 : 4;
-  const VSEG = mobile ? 5 : 6;
-  const LAYERS = mobile ? 6 : 8;
+  /* 9007: a low-poly faceted frost rosette instead of stacked cupped petals.
+     Outer ice blades carry a rose heart; inner rose-gold petals carry the
+     festive colour. Mobile drops a segment and two petals. */
+  const USEG = mobile ? 2 : 3;
+  const VSEG = 3;
+  const OUTER = mobile ? 5 : 6;
+  const INNER = mobile ? 4 : 5;
+  const BUDS = mobile ? 2 : 3;
   const addPatch = (vertexFn, us, vs) => {
     const base = positions.length / 3;
     for (let iv = 0; iv <= vs; iv += 1) {
@@ -88,74 +95,104 @@ function buildRoseGeometry(THREE, mobile) {
     }
   };
 
-  /* Eight whorls: tight dark heart → broad, lighter, ruffled guard petals. */
-  for (let layer = 0; layer < LAYERS; layer += 1) {
-    const t = layer / (LAYERS - 1);
-    const n = mobile ? 2 + Math.floor(layer * 0.8) : 3 + layer;
-    const r0 = 0.010 + 0.012 * t;
-    const r1 = 0.052 + 0.165 * Math.pow(t, 0.82);
-    const baseY = 0.060 + 0.020 * (1 - t);
-    const rise = 0.118 - 0.060 * t;
-    const droop = 0.022 + 0.082 * t;
-    const span = 0.63 + 0.34 * t;
-    const phase = layer * 2.39996 + (layer % 2) * 0.22;
-    for (let petal = 0; petal < n; petal += 1) {
-      const angle = phase + petal * (TAU / n);
-      const variation = 0.82 + 0.26 * ((Math.sin(layer * 33.7 + petal * 17.3) + 1) * 0.5);
-      addPatch((u, v) => {
-        const w = Math.pow(Math.max(0.002, Math.sin(Math.PI * (0.10 + 0.82 * v))), 0.68);
-        const phi = u * span * w * variation;
-        const rr = r0 + (r1 - r0) * Math.pow(v, 0.78) + 0.020 * u * u * v * v
-          + 0.008 * Math.sin(Math.PI * v) * Math.sin(u * 2.1 + layer);
-        const ruffle = Math.sin(u * 4.6 + layer * 1.7 + petal * 2.2) * 0.010 * v * v * (0.35 + t);
-        const yy = baseY + rise * Math.sin(Math.PI * 0.78 * v) + 0.030 * (1 - u * u) * v
-          - droop * u * u * v * v - 0.020 * t * v * v + ruffle;
-        const a = angle + phi;
-        const x = rr * Math.sin(a);
-        const z = rr * Math.cos(a);
-        const front = clamp(0.78 + 0.22 * Math.cos(a - 0.48) + 0.07 * (1 - u * u), 0.50, 1.08);
-        const light = front * (0.52 + 0.48 * Math.pow(v, 0.72));
-        const tip = Math.pow(v, 2.15);
-        let cr = (0.38 + 0.50 * v + 0.16 * t * tip) * light + 0.05 * tip;
-        let cg = (0.012 + 0.032 * v + 0.135 * t * tip * tip) * light + 0.018 * tip;
-        let cb = (0.025 + 0.052 * v + 0.145 * t * tip * tip) * light + 0.025 * tip;
-        cr = clamp(cr, 0, 1); cg = clamp(cg, 0, 1); cb = clamp(cb, 0, 1);
-        return [x, yy, z, cr, cg, cb];
-      }, USEG, VSEG);
-    }
+  /* Outer frost blades: flat, pointed, slightly cupped at the spine. Each has
+     a faceted ice rim (cold blue-white) and a deep rose heart at the base. */
+  for (let i = 0; i < OUTER; i += 1) {
+    const angle = 0.26 + i * (TAU / OUTER);
+    const len = 0.148 + 0.018 * Math.sin(i * 2.7 + 0.4);
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    addPatch((u, v) => {
+      const w = Math.pow(Math.max(0.001, Math.sin(Math.PI * (0.10 + 0.86 * v))), 0.78);
+      const rr = 0.010 + len * v;
+      const lat = u * 0.052 * w;
+      const yy = 0.020 + 0.040 * Math.sin(Math.PI * Math.min(1, v * 0.92))
+        - 0.010 * v * v - 0.013 * u * u * v + 0.008 * Math.abs(u) * (1 - v) * v;
+      const x = ca * rr - sa * lat;
+      const z = sa * rr + ca * lat;
+      const facet = 1 + 0.10 * Math.sin(u * 4.4 + i * 1.9);
+      const light = clamp(0.76 + 0.24 * Math.cos(angle - 0.5) + 0.08 * (1 - Math.abs(u)), 0.55, 1.08) * facet;
+      const ice = smooth(0.20, 0.95, v);
+      let cr = (0.68 - 0.34 * ice) * light;
+      let cg = (0.16 + 0.72 * ice) * light;
+      let cb = (0.22 + 0.62 * ice) * light;
+      const rim = smooth(0.52, 1, Math.abs(u)) * smooth(0.35, 0.95, v) * 0.30;
+      cr += rim * 0.72; cg += rim * 0.90; cb += rim * 0.95;
+      return [x, yy, z, clamp(cr, 0, 1), clamp(cg, 0, 1), clamp(cb, 0, 1)];
+    }, USEG, VSEG);
   }
 
-  /* Closed dark heart, so the top is never a bald hole from above. */
+  /* Inner rose-gold petals: shorter, steeper, warm rose → gilded tip. */
+  for (let i = 0; i < INNER; i += 1) {
+    const angle = 0.62 + i * (TAU / INNER) + (i % 2) * 0.15;
+    const len = 0.068 + 0.010 * Math.sin(i * 4.1 + 1.0);
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    addPatch((u, v) => {
+      const w = Math.pow(Math.max(0.001, Math.sin(Math.PI * (0.12 + 0.85 * v))), 0.80);
+      const rr = 0.004 + len * v;
+      const lat = u * 0.029 * w;
+      const yy = 0.034 + 0.050 * Math.sin(Math.PI * 0.62 * v) - 0.006 * u * u * v;
+      const x = ca * rr - sa * lat;
+      const z = sa * rr + ca * lat;
+      const light = clamp(0.84 + 0.20 * Math.cos(angle - 0.4), 0.6, 1.08) * (1 + 0.08 * Math.sin(u * 3.6 + i));
+      const gold = smooth(0.42, 1, v);
+      let cr = (0.78 + 0.24 * gold) * light;
+      let cg = (0.20 + 0.62 * gold) * light;
+      let cb = (0.24 + 0.20 * gold) * light;
+      const gild = smooth(0.55, 1, Math.abs(u)) * gold * 0.36;
+      cr += gild * 0.90; cg += gild * 0.78; cb += gild * 0.30;
+      return [x, yy, z, clamp(cr, 0, 1), clamp(cg, 0, 1), clamp(cb, 0, 1)];
+    }, USEG, VSEG);
+  }
+
+  /* Three small upright buds close the centre, then a faceted crystal tip. */
+  for (let i = 0; i < BUDS; i += 1) {
+    const angle = 1.1 + i * (TAU / BUDS);
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    addPatch((u, v) => {
+      const w = Math.sin(Math.PI * (0.14 + 0.84 * v));
+      const rr = 0.002 + 0.030 * v;
+      const lat = u * 0.018 * w;
+      const yy = 0.040 + 0.058 * v - 0.010 * v * v + 0.006 * (1 - Math.abs(u)) * v;
+      const x = ca * rr - sa * lat;
+      const z = sa * rr + ca * lat;
+      const light = 0.90 + 0.10 * Math.sin(u * 3.1 + i * 2.0);
+      return [x, yy, z, clamp((0.86 + 0.12 * v) * light, 0, 1),
+        clamp((0.36 + 0.48 * v) * light, 0, 1), clamp((0.30 + 0.24 * v) * light, 0, 1)];
+    }, 2, 2);
+  }
   {
     const base = positions.length / 3;
-    const apexY = 0.190;
-    positions.push(0, apexY, 0); colors.push(0.34, 0.022, 0.040);
-    const sides = 10;
+    const sides = mobile ? 5 : 6;
+    positions.push(0, 0.112, 0); colors.push(1.0, 0.93, 0.74);
+    positions.push(0, 0.066, 0); colors.push(0.52, 0.18, 0.20);
     for (let i = 0; i < sides; i += 1) {
-      const a = (i / sides) * TAU;
-      positions.push(Math.cos(a) * 0.023, 0.112, Math.sin(a) * 0.023);
-      colors.push(0.26, 0.010, 0.024);
+      const a = (i / sides) * TAU + 0.3;
+      positions.push(Math.cos(a) * 0.011, 0.088, Math.sin(a) * 0.011);
+      colors.push(0.96, 0.80, 0.50);
     }
     for (let i = 0; i < sides; i += 1) {
-      indices.push(base, base + 1 + ((i + 1) % sides), base + 1 + i);
+      const a = base + 2 + i, b = base + 2 + ((i + 1) % sides);
+      indices.push(base, a, b);
+      indices.push(base + 1, b, a);
     }
   }
 
-  /* Three pointed, folded sepals at the foot — green only, never competing
-     with the red bloom. */
-  for (let leaf = 0; leaf < 3; leaf += 1) {
-    const angle = 0.65 + leaf * (TAU / 3) + leaf * 0.13;
+  /* Two or three pointed, slightly frosted sepals at the foot. */
+  const LEAVES = mobile ? 2 : 3;
+  for (let leaf = 0; leaf < LEAVES; leaf += 1) {
+    const angle = 0.95 + leaf * (TAU / LEAVES) + leaf * 0.13;
+    const ca = Math.cos(angle), sa = Math.sin(angle);
     addPatch((u, v) => {
-      const radial = 0.085 + 0.170 * v;
-      const half = 0.072 * Math.sin(Math.PI * (0.12 + 0.88 * v));
-      const a = angle + (u * half) / (radial + 0.03);
-      const x = Math.cos(a) * radial;
-      const z = Math.sin(a) * radial;
-      const yy = 0.038 + 0.042 * Math.sin(Math.PI * v) - 0.028 * v * v + Math.abs(u) * 0.022 * v;
-      const light = 0.72 + 0.28 * Math.cos(a - 0.5) - 0.08 * Math.abs(u);
-      return [x, yy, z, clamp((0.045 + 0.10 * v) * light, 0, 1),
-        clamp((0.17 + 0.22 * v) * light, 0, 1), clamp((0.075 + 0.08 * v) * light, 0, 1)];
-    }, 4, 5);
+      const w = Math.sin(Math.PI * (0.12 + 0.86 * v));
+      const rr = 0.020 + 0.108 * v;
+      const lat = u * 0.042 * w;
+      const yy = 0.016 + 0.026 * Math.sin(Math.PI * v) - 0.012 * v * v + Math.abs(u) * 0.008 * v;
+      const light = 0.76 + 0.20 * Math.cos(angle - 0.5) - 0.06 * Math.abs(u);
+      return [ca * rr - sa * lat, yy, sa * rr + ca * lat,
+        clamp((0.085 + 0.10 * v) * light, 0, 1),
+        clamp((0.24 + 0.20 * v) * light, 0, 1),
+        clamp((0.21 + 0.22 * v) * light, 0, 1)];
+    }, 2, 3);
   }
 
   const geometry = new THREE.BufferGeometry();
@@ -163,7 +200,7 @@ function buildRoseGeometry(THREE, mobile) {
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   geometry.computeBoundingSphere();
-  geometry.name = 'noel-procedural-rose-head';
+  geometry.name = 'noel-procedural-frost-rosette';
   return geometry;
 }
 
@@ -181,10 +218,11 @@ export function createChristmasSnow(options) {
   /* Object pools stay fixed; InstancedMesh keeps all prints in one draw call
      and every rose in a second draw call. Per-item alpha rides aTint. */
   const FOOT_MAX = mobile ? 56 : 112;
-  const ROSE_MAX = mobile ? 15 : 30;
+  /* 9007: fewer rosettes on screen at once, each living only 2.5–3.35 s. */
+  const ROSE_MAX = mobile ? 8 : 16;
   const FOOT_LIFE = mobile ? 6.6 : 9.0;
-  const ROSE_LIFE_BASE = mobile ? 6.8 : 7.3;
-  const ROSE_LIFE_VAR = 3.0;
+  const ROSE_LIFE_BASE = 2.5;
+  const ROSE_LIFE_VAR = 0.85;
   const STEP = mobile ? 0.118 : 0.108;
   const GROUND_Y = 0.032;
   const MIN_R = 0.48;
@@ -193,7 +231,7 @@ export function createChristmasSnow(options) {
   const heightAt = typeof o.heightAt === 'function' ? o.heightAt : null;
 
   let time = 0, footCursor = 0, roseCursor = 0, leftFoot = true;
-  let roseTravel = 0, nextRoseGap = 0.48 + Math.random() * 0.38;
+  let roseTravel = 0, nextRoseGap = 0.72 + Math.random() * 0.55;
   let disposed = false, pointerId = null, pointerDown = false, anchorValid = false;
   let lastRoseAt = -10, spawnedFeet = 0, spawnedRoses = 0, pointerType = '';
 
@@ -331,7 +369,7 @@ export function createChristmasSnow(options) {
     const i = roseCursor; roseCursor = (roseCursor + 1) % ROSE_MAX;
     const e = rosePool[i]; e.active = true; e.age = 0; e.life = ROSE_LIFE_BASE + Math.random() * ROSE_LIFE_VAR;
     e.x = px; e.z = pz; e.y = snowY(px, pz, 0.018);
-    e.baseScale = mobile ? 0.80 + Math.random() * 0.20 : 0.88 + Math.random() * 0.32;
+    e.baseScale = mobile ? 0.52 + Math.random() * 0.14 : 0.58 + Math.random() * 0.22;
     e.baseYaw = Math.random() * TAU; e.phase = Math.random() * TAU; e.fade = 1;
     dummy.position.set(px, e.y, pz); dummy.rotation.set(0, e.baseYaw, 0); dummy.scale.setScalar(0.04);
     dummy.updateMatrix(); roseMesh.setMatrixAt(i, dummy.matrix);
@@ -363,8 +401,8 @@ export function createChristmasSnow(options) {
       anchor.x += ux * STEP; anchor.z += uz * STEP;
       spawnFoot(anchor.x, anchor.z, ux, uz);
       roseTravel += STEP;
-      if (roseTravel >= nextRoseGap && time - lastRoseAt > 0.36) {
-        roseTravel = 0; nextRoseGap = 0.50 + Math.random() * 0.54; spawnRose(anchor.x, anchor.z);
+      if (roseTravel >= nextRoseGap && time - lastRoseAt > 0.45) {
+        roseTravel = 0; nextRoseGap = 0.78 + Math.random() * 0.60; spawnRose(anchor.x, anchor.z);
       }
     }
   }
@@ -427,16 +465,24 @@ export function createChristmasSnow(options) {
       const r = rosePool[i]; if (!r.active) continue;
       roseDirty = true; r.age += step;
       if (r.age >= r.life) { hideRose(i); continue; }
-      const bloom = smooth(r.age / 0.86);
-      const pop = 1 + 0.09 * Math.sin(Math.PI * clamp(r.age / 1.15, 0, 1));
-      const fade = 1 - smooth((r.age - (r.life - 2.05)) / 2.05);
+      const bloom = smooth(r.age / 0.62);
+      const pop = 1 + 0.05 * Math.sin(Math.PI * clamp(r.age / 0.90, 0, 1));
+      /* The last 1.35 s sink the rosette back into the drift: vertical scale
+         collapses first (buried), alpha and a cool tint follow. */
+      const cover = smooth((r.age - (r.life - 1.35)) / 1.35);
+      const fade = 1 - smooth((r.age - (r.life - 1.15)) / 1.15);
       r.fade = fade;
-      const sway = Math.sin(time * 1.24 + r.phase) * 0.065 + Math.sin(time * 0.71 + r.phase * 2.3) * 0.028;
-      dummy.position.set(r.x + Math.sin(time * 1.57 + r.phase) * 0.006, r.y - (1 - fade) * 0.036 * r.baseScale, r.z + Math.cos(time * 1.31 + r.phase) * 0.004);
-      dummy.rotation.set(Math.sin(time * 0.77 + r.phase * 1.4) * 0.045 * bloom, r.baseYaw + Math.sin(time * 0.83 + r.phase) * 0.10, sway * bloom);
-      dummy.scale.setScalar(Math.max(0.03, r.baseScale * bloom * pop * (0.88 + 0.12 * fade)));
+      const sway = Math.sin(time * 1.24 + r.phase) * 0.044 + Math.sin(time * 0.71 + r.phase * 2.3) * 0.020;
+      dummy.position.set(r.x + Math.sin(time * 1.57 + r.phase) * 0.004, r.y - cover * 0.026 * r.baseScale, r.z + Math.cos(time * 1.31 + r.phase) * 0.003);
+      dummy.rotation.set(Math.sin(time * 0.77 + r.phase * 1.4) * 0.030 * bloom, r.baseYaw + Math.sin(time * 0.83 + r.phase) * 0.07, sway * bloom);
+      const s = Math.max(0.012, r.baseScale * bloom * pop * (1 - cover * 0.92));
+      dummy.scale.set(s, s * (1 - cover * 0.75), s);
       dummy.updateMatrix(); roseMesh.setMatrixAt(i, dummy.matrix);
-      roseTint.array[i * 4 + 3] = Math.min(1, r.age / 0.34) * fade;
+      const ti = i * 4;
+      roseTint.array[ti] = 1 - 0.16 * cover;
+      roseTint.array[ti + 1] = 1 - 0.05 * cover;
+      roseTint.array[ti + 2] = 1 + 0.08 * cover;
+      roseTint.array[ti + 3] = Math.min(1, r.age / 0.22) * fade;
     }
     if (footDirty) { footMesh.instanceMatrix.needsUpdate = true; footTint.needsUpdate = true; }
     if (roseDirty) { roseMesh.instanceMatrix.needsUpdate = true; roseTint.needsUpdate = true; }
@@ -467,7 +513,8 @@ export function createChristmasSnow(options) {
       spawnedFeet, spawnedRoses, pointerType, reduced: false, mobile,
       drawCalls: 2, instanced: true, minRadius: MIN_R, maxRadius: MAX_R,
       coversCabinOuterRing: true, cabinExcluded: true,
-      roseVertices: roseGeo.getAttribute('position').count, roseSource: 'procedural-cupped-petal-mesh-fallback'
+      roseLife: [ROSE_LIFE_BASE, ROSE_LIFE_BASE + ROSE_LIFE_VAR],
+      roseVertices: roseGeo.getAttribute('position').count, roseSource: 'procedural-frost-crystal-rosette'
     };
   }
   reset();
