@@ -1,26 +1,28 @@
 /* ==========================================================================
-   SITE NAV v8823 · 全站唯一导航（渲染 + 当前页高亮 + 今日海报入口）
+   SITE NAV v8824 · 全站唯一导航（渲染 + 当前页高亮 + 今日海报入口）
    - 根页面仅保留 <nav class="site-nav" data-site-nav></nav> 占位，
-     这里统一渲染与 index.html 封面顶栏一致的 HJ.FORM / 粒子实验室 /
-     作品集 / 归档 / 工作室 / 一日三作 / NEW 今日海报。
+     这里统一渲染 HJ.FORM 品牌 + 粒子实验室 / NEW 今日海报 / 工作室 /
+     归档 / 作品集五个入口，顺序与桌面端、移动端保持一致。
    - 所有链接按「脚本根 URL → 当前页面目录」计算相对路径：根页面为
      particle-lab.html，archive/ 为 ../particle-lab.html，products/ 为 ../../…；
      直接在 /daily-weather-posters/ 子路径或 localhost 下也可用。
-   - 今日海报跳转站点原主页 index.html（含三重塔罗与作品列表）。
+   - 今日海报直达原主页海报内容区域（index.html?home=1#timeline），
+     由主页脚本跳过粒子开场并滚到每日海报列表。
    - 旧页面（如 about.html）若仍带静态 .site-nav，则不重建，只刷新高亮。
    ========================================================================== */
 (function () {
   'use strict';
 
-  var TODAY_HREF = 'index.html';
+  var TODAY_HREF = 'index.html?home=1#timeline';
   var TODAY_LABEL_ZH = '今日海报';
   var TODAY_LABEL_EN = 'TODAY';
 
   var SPEC = [
-    { key: 'lab', file: 'particle-lab.html', label: '粒子实验室', en: 'PARTICLE LAB' },
-    { key: 'projects', file: 'projects.html', label: '作品集', en: 'PROJECTS' },
-    { key: 'archive', file: 'archive.html', label: '归档', en: 'ARCHIVE' },
-    { key: 'resources', file: 'resources.html', label: '工作室', en: 'STUDIO' }
+    { key: 'lab', file: 'particle-lab.html', label: '粒子实验室', en: 'PARTICLE LAB', i18n: 'nav_lab' },
+    { key: 'today', file: TODAY_HREF, label: TODAY_LABEL_ZH, en: TODAY_LABEL_EN, today: true },
+    { key: 'resources', file: 'resources.html', label: '工作室', en: 'STUDIO', i18n: 'nav_studio' },
+    { key: 'archive', file: 'archive.html', label: '归档', en: 'ARCHIVE', i18n: 'nav_archive' },
+    { key: 'projects', file: 'projects.html', label: '作品集', en: 'PROJECTS', i18n: 'nav_projects' }
   ];
 
   /* 脚本自身所在目录的上一级 = 站点根（兼容 /daily-weather-posters/ 子路径） */
@@ -61,7 +63,6 @@
     if (file === 'particle-lab.html' || file === 'christmas.html' || file === 'timber-pavilion.html') return 'lab';
     if (file === 'project.html' || file === 'projects.html') return 'projects';
     if (file === 'archive.html' || file === 'detail.html') return 'archive';
-    if (file === 'edition.html') return 'edition';
     if (file === 'resources.html') return 'resources';
     if (/^poster(-\d+)?\.html$/.test(file) && /\/products\//.test(path)) return 'today';
     if (/^poster_\d{8}/.test(file) || /\/archive\//.test(path)) return 'archive';
@@ -82,13 +83,12 @@
   function updateTodayLabel(root) {
     if (!window.HJ_I18N) {
       SPEC.forEach(function (item) {
+        if (item.today) return;
         var link = (root || document).querySelector('[data-nav="' + item.key + '"] .site-nav__en');
         if (link) link.textContent = isEN() ? item.en : item.label;
       });
     }
-    (root || document).querySelectorAll('[data-nav-edition]').forEach(function (el) {
-      el.textContent = isEN() ? 'TRIPTYCH' : '一日三作';
-    });
+    /* 今日海报文案由 data-nav-today 统一驱动。 */
     var nodes = (root || document).querySelectorAll('[data-nav-today]');
     for (var i = 0; i < nodes.length; i++) {
       nodes[i].textContent = isEN() ? TODAY_LABEL_EN : TODAY_LABEL_ZH;
@@ -109,16 +109,17 @@
     var h = '<div class="site-nav__links">';
     for (var i = 0; i < SPEC.length; i++) {
       var s = SPEC[i];
-      h += '<a class="site-nav__link" data-nav="' + s.key + '" href="' + rel(s.file) + '">'
-        + '<span class="site-nav__en" data-i18n="' + (s.key === 'lab' ? 'nav_lab' : s.key === 'projects' ? 'nav_projects' : s.key === 'archive' ? 'nav_archive' : 'nav_studio') + '">' + s.label + '</span>'
-        + '</a>';
+      if (s.today) {
+        h += '<a class="site-nav__link site-nav__link--today" data-nav="today" href="' + rel(s.file) + '">'
+          + '<span class="site-nav__new" aria-hidden="true">NEW</span>'
+          + '<span class="site-nav__en" data-nav-today>' + (isEN() ? TODAY_LABEL_EN : TODAY_LABEL_ZH) + '</span>'
+          + '</a>';
+      } else {
+        h += '<a class="site-nav__link" data-nav="' + s.key + '" href="' + rel(s.file) + '">'
+          + '<span class="site-nav__en"' + (s.i18n ? ' data-i18n="' + s.i18n + '"' : '') + '>' + s.label + '</span>'
+          + '</a>';
+      }
     }
-    h += '<a class="site-nav__link" data-nav="edition" href="' + rel('edition.html') + '">'
-      + '<span class="site-nav__en" data-nav-edition>一日三作</span></a>';
-    h += '<a class="site-nav__link site-nav__link--today" data-nav="today" href="' + rel(TODAY_HREF) + '">'
-      + '<span class="site-nav__new" aria-hidden="true">NEW</span>'
-      + '<span class="site-nav__en" data-nav-today>' + (isEN() ? TODAY_LABEL_EN : TODAY_LABEL_ZH) + '</span>'
-      + '</a>';
     return h + '</div>';
   }
 
@@ -127,7 +128,7 @@
     nav.innerHTML = brandHTML() + linksHTML();
     nav.setAttribute('data-nav-ready', '1');
     if (!nav.getAttribute('aria-label')) nav.setAttribute('aria-label', '全站导航 / Site navigation');
-    /* 重新渲染后让 i18n 立即翻译；无 i18n 时仅英文页做最小兜底 */
+    /* 重新渲染后让 i18n 立即翻译；data-nav-today 不在词典里，最后统一写入。 */
     try {
       if (window.HJ_I18N && typeof window.HJ_I18N.apply === 'function') window.HJ_I18N.apply(nav);
       else if (isEN()) {

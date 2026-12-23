@@ -94,12 +94,35 @@
     else freshEl.removeAttribute('data-state');
   }
 
+  /* 动态状态文案本文件负责双语；index.html 不再给 #tarot-fresh / #tarot-status 挂
+     data-i18n，否则 HJ_I18N.apply(document) 会在语言切换或退出粒子封面时把它们
+     重置回“正在读取今日牌面 / 正在读取今日海报…”。 */
+  function statusCopy(revealed) {
+    var total = core.CARD_COUNT;
+    if (TL('zh', 'en') !== 'en') return core.statusText(revealed, total);
+    if (revealed >= total) return 'ALL DATA REVEALED / Today\'s data fully decoded';
+    if (!revealed) return 'AWAITING DRAW · LOVE / CAREER / WEALTH — one draw each';
+    return 'DATA ' + String(revealed).padStart(2, '0') + ' / ' + String(total).padStart(2, '0')
+      + ' REVEALED · continue flipping the remaining cards';
+  }
+
+  function freshnessCopy(posters) {
+    var issue = core.freshness(posters, today);
+    if (TL('zh', 'en') !== 'en') return issue;
+    var md = issue.latest ? String(issue.latest).slice(5).replace('-', '.') : '';
+    var text = issue.text;
+    if (issue.state === 'today') text = 'ISSUE ' + md + ' · Today\'s works synced';
+    else if (issue.state === 'stale') text = 'LATEST ISSUE ' + md + ' · Today\'s posters are not out yet — showing the latest issue';
+    else if (issue.state === 'empty') text = 'NO POSTER DATA · Today\'s works are missing; the reading remains available';
+    return { state: issue.state, latest: issue.latest, text: text };
+  }
+
   function updateStatus() {
     var states = cards.map(function (card) {
       return card.getAttribute('data-state') || 'back';
     });
     var revealed = core.revealCount(states);
-    setStatus(core.statusText(revealed, core.CARD_COUNT), revealed >= core.CARD_COUNT ? 'done' : (revealed ? 'partial' : ''));
+    setStatus(statusCopy(revealed), revealed >= core.CARD_COUNT ? 'done' : (revealed ? 'partial' : ''));
   }
 
   /* ---------------------------- parametric art -------------------------- */
@@ -619,7 +642,7 @@
     }
 
     stage.setAttribute('aria-busy', 'false');
-    setFresh(core.freshness(currentPosters, today));
+    setFresh(freshnessCopy(currentPosters));
     updateStatus();
     applyPause();
   }
@@ -686,6 +709,16 @@
   });
 
   window.addEventListener('focus', checkDay);
+  /* 导航语言切换（含退出粒子封面后的 apply）只刷新动态状态，绝不回退到加载占位。 */
+  window.addEventListener('hj:langchange', function () {
+    if (!settled) {
+      setStatus(TL('SYNCING MANIFEST · 读取今日海报', 'SYNCING MANIFEST · LOADING TODAY’S POSTERS'), '');
+      setFresh({ state: 'sync', text: 'SYNCING /*' });
+      return;
+    }
+    setFresh(freshnessCopy(currentPosters));
+    updateStatus();
+  });
   window.addEventListener('resize', function () {
     cards.forEach(function (card) { scaleArt(card.__art); });
   }, { passive: true });

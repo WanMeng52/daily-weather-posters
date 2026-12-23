@@ -28,13 +28,14 @@
 })();
 </script>
 <script>
-/* V8.3.8 SINGLE FIELD — 首页默认是顶层粒子实验室封面；?home=1 / ?cover=0 / #site 直达主页。
+/* V8.3.8 SINGLE FIELD — 首页默认是顶层粒子实验室封面；?home=1 / ?cover=0 / #site / #timeline 直达主页。
    page-shell 已嵌入的页面（hj_embed=1 或位于 iframe）不再重复显示封面。 */
 (function () {
   var q = location.search;
   var embedded = window.parent !== window || /(?:^|[?&])hj_embed=1(?:&|$)/.test(q);
   var home = embedded || /(?:^|[?&])home=1(?:&|$)/.test(q) ||
-             /(?:^|[?&])cover=0(?:&|$)/.test(q) || location.hash === '#site';
+             /(?:^|[?&])cover=0(?:&|$)/.test(q) ||
+             location.hash === '#site' || location.hash === '#timeline';
   window.HJ_TOP_HOME = home;
   window.HJ_TOP_COVER = !home;
   var root = document.documentElement;
@@ -729,13 +730,13 @@
 <script src="scripts/weather-location.js?v=8301" defer></script>
 <script src="scripts/city-picker.js?v=526" defer></script>
 <script src="scripts/tarot-core.js" defer></script>
-<script src="scripts/tarot.js?v=600" defer></script>
+<script src="scripts/tarot.js?v=601" defer></script>
 <script src="scripts/cursor.js" defer></script>
 <!-- AMBIENCE · 环境音播放器：样式 + 站点暗黑皮肤 -->
 <link rel="stylesheet" href="styles/ambience.css">
 <!-- UI KIT · 启动台 / 故障标题 / 全站图标按钮（最后加载以覆盖旧按钮语言） -->
 <link rel="stylesheet" href="styles/ui-kit.css">
-<link rel="stylesheet" href="styles/site-nav.css?v=8823">
+<link rel="stylesheet" href="styles/site-nav.css?v=8824">
 <!-- COVER · 封面层：实时三维气象装置 / 电影级排版 / 系统索引 -->
 <link rel="stylesheet" href="styles/v4-ui.css?v=454">
 <link rel="stylesheet" href="styles/v41.css?v=454">
@@ -744,7 +745,7 @@
 <link rel="stylesheet" href="styles/form-field.css?v=8304">
 <!-- QUICK BAR · 全局固定悬浮控制栏（语言 / 明暗） -->
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
-<script src="scripts/site-nav.js?v=8823" defer></script>
+<script src="scripts/site-nav.js?v=8824" defer></script>
 <script src="scripts/site-quickbar.js?v=525" defer></script>
 <script>
 /* 顶层封面的实验室样式只在封面激活时加载：它使用自己的 :root 调色板与 body 规则，
@@ -1156,10 +1157,11 @@
       <span class="tarot-kicker" data-i18n="tarot_kicker">每日互动</span>
       <h2 class="tarot-title" id="tarot-title" data-i18n="tarot_title">今日塔罗</h2>
       <p class="tarot-hint" data-i18n="tarot_hint">爱情 · 事业 · 财运，各抽一次</p>
-      <p class="tarot-fresh" id="tarot-fresh" role="note" data-i18n="tarot_loading">正在读取今日牌面</p>
+<!-- 动态状态文案由 tarot.js 写入，不能挂 data-i18n，否则切语言 / 退出封面时的 apply(document) 会把它重置回“正在读取”。 -->
+<p class="tarot-fresh" id="tarot-fresh" role="note">正在读取今日牌面</p>
     </div>
     <div class="tarot-stage" id="tarot-stage" aria-busy="true"></div>
-    <p class="tarot-status" id="tarot-status" role="status" aria-live="polite" data-i18n="tarot_poster_loading">正在读取今日海报…</p>
+<p class="tarot-status" id="tarot-status" role="status" aria-live="polite">正在读取今日海报…</p>
     <noscript><p class="tarot-noscript" data-i18n="tarot_noscript">启用 JavaScript 后即可进行今日抽牌。</p></noscript>
   </section>
 
@@ -1205,6 +1207,21 @@
     </div>
     <div class="grid filter-grid" id="archive-grid">
 <!-- ARCHIVE_CARDS -->
+    <a class="card" data-module="WEATHER" data-title="Art Deco" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261223.html&amp;cat=typo&amp;style=Art%20Deco&amp;date=2026-12-23&amp;module=WEATHER">
+      <span class="tag">TYPOGRAPHY</span>
+      <div class="shot"><iframe data-src="archive/poster_20261223.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.23</b></span><span class="mch">WEATHER</span><span class="cap-title">Art Deco · 装饰艺术</span></div>
+    </a>
+    <a class="card" data-module="WEATHER" data-title="Maximalism" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261223-2.html&amp;cat=typo&amp;style=Maximalism&amp;date=2026-12-23&amp;module=WEATHER">
+      <span class="tag">TYPOGRAPHY</span>
+      <div class="shot"><iframe data-src="archive/poster_20261223-2.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.23</b></span><span class="mch">WEATHER</span><span class="cap-title">Maximalism · 极繁主义</span></div>
+    </a>
+    <a class="card" data-module="WEATHER" data-title="Op Art" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261223-3.html&amp;cat=typo&amp;style=Op%20Art&amp;date=2026-12-23&amp;module=WEATHER">
+      <span class="tag">TYPOGRAPHY</span>
+      <div class="shot"><iframe data-src="archive/poster_20261223-3.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.23</b></span><span class="mch">WEATHER</span><span class="cap-title">Op Art · 欧普艺术</span></div>
+    </a>
     <a class="card" data-module="WEATHER" data-title="Futurism" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261222.html&amp;cat=typo&amp;style=Futurism&amp;date=2026-12-22&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe data-src="archive/poster_20261222.html" loading="lazy" tabindex="-1"></iframe></div>
@@ -1265,21 +1282,6 @@
       <div class="shot"><iframe data-src="archive/poster_20261219-3.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.19</b></span><span class="mch">WEATHER</span><span class="cap-title">Wabi-Sabi · 侘寂</span></div>
     </a>
-    <a class="card" data-module="WEATHER" data-title="Brutalism" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261218.html&amp;cat=typo&amp;style=Brutalism&amp;date=2026-12-18&amp;module=WEATHER">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe data-src="archive/poster_20261218.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.18</b></span><span class="mch">WEATHER</span><span class="cap-title">Brutalism · 粗野主义</span></div>
-    </a>
-    <a class="card" data-module="WEATHER" data-title="Oriental Minimal" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261218-2.html&amp;cat=typo&amp;style=Oriental%20Minimal&amp;date=2026-12-18&amp;module=WEATHER">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe data-src="archive/poster_20261218-2.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.18</b></span><span class="mch">WEATHER</span><span class="cap-title">Oriental Minimal · 东方极简</span></div>
-    </a>
-    <a class="card" data-module="WEATHER" data-title="Parametric" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261218-3.html&amp;cat=typo&amp;style=Parametric&amp;date=2026-12-18&amp;module=WEATHER">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe data-src="archive/poster_20261218-3.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.18</b></span><span class="mch">WEATHER</span><span class="cap-title">Parametric · 参数化生成</span></div>
-    </a>
     <!-- /ARCHIVE_CARDS -->
     </div>
     <div class="grid-foot" id="archive-grid-foot" hidden>
@@ -1291,9 +1293,9 @@
   <!-- 数据看板：由 scripts/generate_daily.mjs 在 rebuildIndex 时重写 -->
   <section class="stats" id="stats">
 <!-- STATS -->
-    <div class="stat"><span class="k">持续创作</span><div class="v" data-stat="days">22</div><span class="u">天</span></div>
-    <div class="stat"><span class="k">海报</span><div class="v" data-stat="total">87</div><span class="u">件归档作品</span></div>
-    <div class="stat"><span class="k">最近风格</span><div class="v" data-stat="style">Futurism</div><span class="u">最后更新 · 2026.12.22</span></div>
+    <div class="stat"><span class="k">持续创作</span><div class="v" data-stat="days">23</div><span class="u">天</span></div>
+    <div class="stat"><span class="k">海报</span><div class="v" data-stat="total">90</div><span class="u">件归档作品</span></div>
+    <div class="stat"><span class="k">最近风格</span><div class="v" data-stat="style">Art Deco</div><span class="u">最后更新 · 2026.12.23</span></div>
 <!-- /STATS -->
   </section>
 

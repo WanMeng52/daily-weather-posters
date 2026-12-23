@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="styles/v4-ui.css?v=454">
 <link rel="stylesheet" href="styles/v41.css?v=454">
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
-<link rel="stylesheet" href="styles/site-nav.css?v=8823">
+<link rel="stylesheet" href="styles/site-nav.css?v=8824">
 <link rel="stylesheet" href="styles/brand.css?v=601">
 <link rel="stylesheet" href="styles/support.css?v=70">
 <style>
@@ -180,15 +180,8 @@
   </button>
 </div>
 
-<nav class="site-nav" aria-label="站点导航 / Site navigation">
-  <a class="site-nav__brand" href="index.html" aria-label="HJ.FORM 首页 / Home" translate="no"><i aria-hidden="true"></i>HJ<em>.</em>FORM</a>
-  <div class="site-nav__links">
-    <a class="site-nav__link" data-nav="posters" href="index.html"><span class="site-nav__en" data-i18n="nav_posters">每日海报</span></a>
-    <a class="site-nav__link" data-nav="lab" href="particle-lab.html"><span class="site-nav__en" data-i18n="nav_lab">粒子实验室</span></a>
-    <a class="site-nav__link" data-nav="archive" href="archive.html"><span class="site-nav__en" data-i18n="nav_archive">归档</span></a>
-    <a class="site-nav__link" data-nav="resources" href="resources.html"><span class="site-nav__en" data-i18n="nav_studio">工作室</span></a>
-  </div>
-</nav>
+<!-- 与全站共用同一渲染器：品牌 + 粒子实验室 / 今日海报 / 工作室 / 归档 / 作品集。 -->
+<nav class="site-nav" data-site-nav aria-label="站点导航 / Site navigation"></nav>
 
 <main class="card" aria-labelledby="about-name">
   <p class="kicker" data-i18n="about_kicker">关于</p>
@@ -228,7 +221,7 @@
 </main>
 
 <script src="scripts/i18n.js?v=608" defer></script>
-<script src="scripts/site-nav.js?v=8823" defer></script>
+<script src="scripts/site-nav.js?v=8824" defer></script>
 <script src="scripts/ambience.js?v=525"></script>
 <script src="scripts/skin.js?v=602"></script>
 <script src="scripts/site-quickbar.js?v=525" defer></script>

@@ -356,7 +356,7 @@ function termLabel(t) {
   return `${t.name} T${t.diff > 0 ? '−' + n : t.diff < 0 ? '+' + n : '±0'}`;
 }
 
-async function weather() {
+async function weatherOnce() {
   const url = 'https://api.open-meteo.com/v1/forecast'
     + `?latitude=${CITY.lat}&longitude=${CITY.lon}`
     + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,cloud_cover'
@@ -383,6 +383,26 @@ async function weather() {
     max: Math.round(d.temperature_2m_max[0] * 10) / 10,
     min: Math.round(d.temperature_2m_min[0] * 10) / 10,
   };
+}
+
+/* Open-Meteo 偶发超时 / 5xx：正式生成前做 3 次短退避重试，避免一次抖动就把当天任务打空。 */
+async function weather() {
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const w = await weatherOnce();
+      const obsDay = String(w.observation || '').slice(0, 10);
+      if (!obsDay || w.forecastDate !== obsDay) {
+        throw new Error(`Open-Meteo date mismatch: observation ${w.observation} / forecast ${w.forecastDate}`);
+      }
+      return w;
+    } catch (err) {
+      lastErr = err;
+      console.error(`[warn] weather attempt ${attempt}/3 failed: ${err && err.message ? err.message : err}`);
+      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 2000));
+    }
+  }
+  throw lastErr || new Error('weather unavailable');
 }
 
 /* ---------------------------- 版式结构 ---------------------------- */
@@ -1529,13 +1549,14 @@ function checked(html, where) {
   return html;
 }
 
-/* ---------------------------- 统一站点导航注入（v8823） ----------------------------
- * 每日海报是自包含 HTML（内联 CSS/图片）。为让新产出的 archive/poster_*.html 与
- * products/YYYY-MM-DD/poster*.html 也带上与根页面一致的全站导航，这里在写盘前把
- * 导航标记与内联样式注入页面：不依赖外部脚本/样式/字体，不影响既有海报画面。
- * 仅注入本次新生成的内容；历史海报保持原样。archive/ 激活「归档」，products/ 激活「今日海报」。
+/* ---------------------------- 统一站点导航注入（v8824） ----------------------------
+ * 每日海报是自包含 HTML（内联 CSS/图片）。统一导航为：
+ * 粒子实验室 / 今日海报 / 工作室 / 归档 / 作品集；今日海报直达 index.html?home=1#timeline。
+ * 只有 products/YYYY-MM-DD/poster*.html 这类独立成片页注入导航并把「今日海报」标为当前页。
+ * archive/poster_*.html 是首页 / 归档页缩略图 iframe 的源文档，保持纯海报、不注入导航，
+ * 否则缩略图内部会出现第二条导航（外层页面已有唯一导航）。历史成片页保持原样。
  * ------------------------------------------------------------------------------- */
-const POSTER_NAV_CSS = `<style data-hj-poster-nav="8823">
+const POSTER_NAV_CSS = `<style data-hj-poster-nav="8824">
 :root{--pnav-h:60px}
 body.has-site-nav{padding-top:var(--pnav-h)!important}
 .site-nav{position:fixed;inset:0 0 auto 0;z-index:2147483000;height:var(--pnav-h);display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 clamp(14px,3vw,44px);background:rgba(4,7,10,.94);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid rgba(232,255,220,.14);box-shadow:0 8px 26px rgba(0,0,0,.22);color:#f4f8f9;font-family:"JetBrains Mono","SF Mono",Consolas,"Liberation Mono",monospace;letter-spacing:.16em;text-transform:uppercase;line-height:normal;text-align:left;-webkit-font-smoothing:antialiased}
@@ -1569,7 +1590,7 @@ body.has-site-nav{padding-top:var(--pnav-h)!important}
 .site-nav__brand-txt{font-size:13px}
 .site-nav__links{margin-left:4px}
 .site-nav__link{padding:0 7px;font-size:9px;letter-spacing:.05em}
-.site-nav__new{margin-right:4px;padding:1px 3px;font-size:6.5px;letter-spacing:.06em}
+.site-nav__new{margin-right:3px;padding:1px 2px;font-size:6px;letter-spacing:.03em}
 }
 @media(max-width:560px){
 .site-nav{gap:6px;padding:0 12px}
@@ -1577,9 +1598,9 @@ body.has-site-nav{padding-top:var(--pnav-h)!important}
 .site-nav__brand-txt,.site-nav__brand-sub{display:none}
 .site-nav__mark{width:24px;height:24px}
 .site-nav__mark svg{width:14px;height:14px}
-.site-nav__links{flex:1 1 auto;justify-content:space-between;margin-left:2px;overflow-x:auto;scrollbar-width:none}.site-nav__new{display:none}
+.site-nav__links{flex:1 1 auto;justify-content:space-between;margin-left:2px;overflow-x:auto;scrollbar-width:none}
 .site-nav__link{padding:0 4px;font-size:9px;letter-spacing:.02em}
-.site-nav__new{margin-right:3px;padding:1px 3px;font-size:6.5px;letter-spacing:.04em}
+.site-nav__new{margin-right:3px;padding:1px 2px;font-size:6px;letter-spacing:.03em}
 }
 @media(max-width:380px){
 .site-nav__mark{width:22px;height:22px}
@@ -1593,29 +1614,34 @@ function posterNavHTML(kind, dateStr) {
   const isProduct = kind === 'product';
   const up = isProduct ? '../../' : '../';
   const activeKey = isProduct ? 'today' : 'archive';
-  const todayHref = `${up}index.html`;
+  const todayHref = `${up}index.html?home=1#timeline`;
   const brandMark = '<span class="site-nav__mark" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M12 7H18V20H30V7H36V31L26 41H21V35H24L30 29V26H18V41H12Z" fill="currentColor"/></svg></span>';
   const items = [
     ['lab', 'particle-lab.html', '粒子实验室'],
-    ['projects', 'projects.html', '作品集'],
-    ['archive', 'archive.html', '归档'],
+    ['today', '', '今日海报'],
     ['resources', 'resources.html', '工作室'],
-    ['edition', 'edition.html', '一日三作'],
+    ['archive', 'archive.html', '归档'],
+    ['projects', 'projects.html', '作品集'],
   ];
   let h = '<nav class="site-nav" data-site-nav aria-label="全站导航 / Site navigation">'
     + `<a class="site-nav__brand" href="${up}index.html" aria-label="HJ.FORM 首页 / Home" translate="no">${brandMark}<span class="site-nav__brand-txt">HJ<span>.</span>FORM</span><span class="site-nav__brand-sub">COMPUTATIONAL ART</span></a>`
     + '<div class="site-nav__links">';
   for (const [key, file, label] of items) {
     const on = key === activeKey;
-    h += `<a class="site-nav__link${on ? ' is-active' : ''}" data-nav="${key}" href="${up}${file}"${on ? ' aria-current="page"' : ''}><span class="site-nav__en">${label}</span></a>`;
+    if (key === 'today') {
+      h += `<a class="site-nav__link site-nav__link--today${on ? ' is-active' : ''}" data-nav="today" href="${todayHref}"${on ? ' aria-current="page"' : ''}><span class="site-nav__new" aria-hidden="true">NEW</span><span class="site-nav__en">${label}</span></a>`;
+    } else {
+      h += `<a class="site-nav__link${on ? ' is-active' : ''}" data-nav="${key}" href="${up}${file}"${on ? ' aria-current="page"' : ''}><span class="site-nav__en">${label}</span></a>`;
+    }
   }
-  const todayOn = activeKey === 'today';
-  h += `<a class="site-nav__link site-nav__link--today${todayOn ? ' is-active' : ''}" data-nav="today" href="${todayHref}"${todayOn ? ' aria-current="page"' : ''}><span class="site-nav__new" aria-hidden="true">NEW</span><span class="site-nav__en">今日海报</span></a>`;
   return h + '</div></nav>';
 }
 
 function injectPosterNav(html, kind, dateStr) {
   const src = String(html || '');
+  if (kind === 'archive') {
+    throw new Error(`[NAV-INJECT] ${kind}/${dateStr} 归档源文档用于缩略图，禁止注入导航`);
+  }
   if (src.includes('data-site-nav')) return src;
   if (!/<\/head\s*>/i.test(src) || !/<body(?:\s[^>]*)?>/i.test(src)) {
     throw new Error(`[NAV-INJECT] ${kind}/${dateStr} 海报缺少 </head> 或 <body>，无法注入统一导航`);
@@ -1907,6 +1933,11 @@ async function regenerate(listArg) {
 
 async function main() {
   const dateStr = arg('date') || todayCN();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)
+      || Number.isNaN(Date.parse(`${dateStr}T00:00:00Z`))
+      || new Date(`${dateStr}T00:00:00Z`).toISOString().slice(0, 10) !== dateStr) {
+    throw new Error(`[DATE] 无效日期 ${dateStr}，需为真实存在的 YYYY-MM-DD（北京时间）`);
+  }
   console.log(`[RULES] ${rulesDoc ? 'design_rules.md' : 'builtin'} · hero>=${RULES.titleMinPx}px · note=${RULES.notePx}px · whitespace>=${Math.round(RULES.whitespaceMin * 100)}% · accent<=${RULES.accentMax} · grid=${RULES.gridColumns}col/${RULES.gridBaselinePx}px`);
   console.log(`[STYLES] ${STYLES.length} 流派（styles.json ${MAP.styles.length} + master ${MASTER_STYLES.length}）`);
   console.log(`[DAILY] 每天 ${DAILY_POSTER_COUNT} 张 · 同日 style / layout / motif 强制互异`);
@@ -1919,6 +1950,9 @@ async function main() {
   const ymd = dateStr.replace(/-/g, '');
   const suffix = arg('suffix') || '';
   const previewPath = arg('preview');
+  if (!DRY && !previewPath && dateStr > todayCN()) {
+    throw new Error(`[DATE] 拒绝生成未来日期 ${dateStr}（北京时间今天 ${todayCN()}）`);
+  }
 
   /* 扫描档案，并用旧 manifest 补齐天气 / 照片等 scanArchive 读不到的元数据 */
   const prevManifest = readManifest();
@@ -1954,7 +1988,7 @@ async function main() {
       ? readFileSync(join(ROOT, 'scripts', 'slots.json'), 'utf8') : '{}').sponsor)
     || 'https://ifdian.net/a/weatherposter';
 
-  /* 天气照常抓取（失败不阻塞）；历史日期或断网时沿用当日已存档的天气 */
+  /* 正式生成必须取得与目标日期一致的真实观测；失败重试后仍不可用则走存档兜底或明确失败。 */
   const festive = isChristmasDate(dateStr);
   const official = !DRY && !previewPath;
   if (festive && official && dateStr !== todayCN()) {
@@ -1973,6 +2007,11 @@ async function main() {
   } else {
     try { w = await weather(); weatherSource = 'open-meteo'; }
     catch (e) { console.error(`[warn] weather unavailable: ${e.message} — 继续无气象数据渲染`); }
+  }
+  if (w && official && (w.observation?.slice(0, 10) !== dateStr || w.forecastDate !== dateStr)) {
+    console.error(`[DATE-FAIL] ${dateStr} 天气观测日期不匹配：observation=${w.observation || 'missing'} forecast=${w.forecastDate || 'missing'} — 丢弃该响应`);
+    w = null;
+    weatherSource = 'missing';
   }
   if (festive && official && (w?.observation?.slice(0, 10) !== dateStr || w?.forecastDate !== dateStr
       || ![w.temp, w.wind, w.hum, w.feels, w.min, w.max, w.code].every(Number.isFinite))) {
@@ -2174,7 +2213,8 @@ async function main() {
 
     mkdirSync(ARCDIR, { recursive: true });
     try {
-      writeFileSync(join(ARCDIR, file), checked(injectPosterNav(chosen.html, 'archive', dateStr), file), { encoding: 'utf8', flag: 'wx' });
+      /* 归档源文档同时被首页 / 归档缩略图 iframe 引用：保持纯海报，不注入站内导航。 */
+      writeFileSync(join(ARCDIR, file), checked(chosen.html, file), { encoding: 'utf8', flag: 'wx' });
     } catch (err) {
       if (err && err.code === 'EEXIST') {
         skipped.push({ file, slot: plan.slot, reason: '排他创建发现同名档案 — 跳过，不覆盖旧作' });

@@ -1,12 +1,16 @@
 name: daily-poster
 
 # 主任务：北京时间 08:17；备用任务：北京时间 12:37。
+# GitHub 计划任务可能被延迟数小时：16:37 / 20:37 两个补跑窗口负责当天补齐；
+# 生成器幂等（已有 3 张有效海报即跳过），所以补跑不会覆盖或重复生成。
 # 纯 Node 生成器：不依赖 Chrome / puppeteer / 截图，不做浏览器质检。
 # 需要的仓库 Secret：无（生成器联网读取 Open-Meteo 真实天气）。
 on:
   schedule:
-    - cron: '17 0 * * *'
-    - cron: '37 4 * * *'
+    - cron: '17 0 * * *'   # 北京时间 08:17 主调度
+    - cron: '37 4 * * *'   # 北京时间 12:37 备用调度
+    - cron: '37 8 * * *'   # 北京时间 16:37 补跑
+    - cron: '37 12 * * *'  # 北京时间 20:37 补跑
   workflow_dispatch: {}
 
 permissions:
@@ -59,13 +63,48 @@ jobs:
             exit 1
           fi
 
+      - name: Resolve and validate Beijing target date
+        run: |
+          TARGET_DATE="$(TZ=Asia/Shanghai date +%F)"
+          if ! [[ "$TARGET_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "::error::invalid Beijing target date: ${TARGET_DATE}"
+            exit 1
+          fi
+          echo "TARGET_DATE=${TARGET_DATE}" >> "$GITHUB_ENV"
+          echo "Beijing target date: ${TARGET_DATE}"
+
       - name: Generate today's poster (Beijing date)
-        run: node scripts/generate_daily.mjs
+        run: |
+          if [ -z "$TARGET_DATE" ]; then
+            echo "::error::TARGET_DATE missing — refusing to generate without a validated date"
+            exit 1
+          fi
+          for attempt in 1 2 3; do
+            echo "generate attempt ${attempt}/3 for ${TARGET_DATE}"
+            if node scripts/generate_daily.mjs --date="$TARGET_DATE"; then
+              echo "generate ok on attempt ${attempt}"
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::poster generation failed after 3 attempts for ${TARGET_DATE}"
+              exit 1
+            fi
+            echo "::warning::generation attempt ${attempt} failed; retrying in 15s"
+            sleep 15
+          done
 
       - name: Stage and validate today's files only
         run: |
-          TARGET_DATE="$(date +%F)"
-          echo "TARGET_DATE=$TARGET_DATE" >> "$GITHUB_ENV"
+          if [ -z "$TARGET_DATE" ]; then
+            echo "::error::TARGET_DATE missing — refusing to stage unvalidated files"
+            exit 1
+          fi
+          CURRENT_DATE="$(TZ=Asia/Shanghai date +%F)"
+          if [ "$CURRENT_DATE" != "$TARGET_DATE" ]; then
+            echo "::error::Beijing date rolled over during generation (${TARGET_DATE} -> ${CURRENT_DATE}); refusing to stage mismatched day"
+            exit 1
+          fi
+          echo "Staging verified Beijing date: ${TARGET_DATE}"
           # 精确暂存当日白名单，并校验暂存范围；任何越界（历史海报、源码、临时文件）立即失败
           node scripts/daily_stage_guard.mjs --date="$TARGET_DATE" --stage
 
