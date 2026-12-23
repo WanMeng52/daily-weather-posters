@@ -47,12 +47,12 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, OPENING, FLIGHT, sampleSleigh
-} from './christmas.js?v=9008';
-import { createAuroraNoel } from './christmas-aurora.js?v=9008';
-import { createChristmasWorld } from './christmas-world.js?v=9008';
-import { createChristmasFrost } from './christmas-frost.js?v=9008';
-import { createChristmasSnow } from './christmas-snow.js?v=9008';
-import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9008';
+} from './christmas.js?v=9009';
+import { createAuroraNoel } from './christmas-aurora.js?v=9009';
+import { createChristmasWorld } from './christmas-world.js?v=9009';
+import { createChristmasFrost } from './christmas-frost.js?v=9009';
+import { createChristmasSnow } from './christmas-snow.js?v=9009';
+import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9009';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
@@ -1315,7 +1315,11 @@ async _initialize() {
 
   _capChristmasDpr(quality, count) {
     if (!quality) return quality;
-    if (this.mobile) quality.maxDpr = Math.min(quality.maxDpr || 1, this._glVersion === 1 || count <= 15000 ? 1 : 1.25);
+    if (this.mobile) {
+      quality.maxDpr = Math.min(quality.maxDpr || 1.25, this._glVersion === 1 || count <= 15000 ? 1 : 1.25);
+    } else {
+      quality.maxDpr = Math.min(quality.maxDpr || 1.5, 1.5);
+    }
     return quality;
   }
 
@@ -3467,6 +3471,8 @@ async _initialize() {
 
   cycleChristmasTree(direction) {
     if (this.mode !== 'christmas') return false;
+    if (this.time - (this._christmasTreeCycleAt || -10) < 0.9) return false;
+    this._christmasTreeCycleAt = this.time;
     const dir = Number(direction) < 0 ? -1 : 1;
     const current = this.christmas.treeMode;
     return this.setTreeMode((current + dir + CHRISTMAS_TREES.length) % CHRISTMAS_TREES.length);
@@ -3652,8 +3658,175 @@ async _initialize() {
         this._requestRender();
         return true;
       }
+      case 'zoom': {
+        const p = payload || {};
+        const delta = clamp(Number(p.delta) || 0, -0.4, 0.4);
+        if (Math.abs(delta) < 0.0002) return false;
+        this.zoomFactor = clamp(this.zoomFactor * Math.pow(1.16, delta), TERRAIN_ZOOM_MIN, TERRAIN_ZOOM_MAX);
+        this._requestRender();
+        return true;
+      }
+      case 'noelHands': return this._handleChristmasHands(payload);
       default: return null;
     }
+  }
+
+  /* v9009 — one gesture adapter on top of the existing classifier stream:
+     open/fist stay continuous, a quick fist onset adds a cooldown-latched
+     micro burst, horizontal palm sweeps cycle the five trees, and a single
+     pointing or pinching hand drives the centre reticle onto the same pick
+     targets as a pointer. No camera loop or inference lives here. */
+  christmasGestureAim() {
+    const s = this._noelHandState;
+    return s ? { active: s.aimActive, x: s.aimX, y: s.aimY, pinch: s.pinchClosed } : null;
+  }
+
+  _handleChristmasHands(payload) {
+    if (this.mode !== 'christmas') return false;
+    const CH = this.christmas;
+    const s = this._noelHandState || (this._noelHandState = {
+      openActive: false, openLevel: 0, openReleaseAt: 0, fistLatched: false,
+      fistBurstAt: -10, lastWaveAt: -10, prevX: null, waveDir: 0, waveTravel: 0,
+      aimActive: false, aimX: 0.5, aimY: 0.5, pinchClosed: false, pointLatched: false,
+      lastAimAt: -10, aimFired: false
+    });
+    const now = this.time;
+    const p = payload || {};
+    const hands = Array.isArray(p.hands) ? p.hands : [];
+    const result = p.result || {};
+    const count = Math.min(2, hands.length);
+    s.aimActive = false;
+    if (!count || result.paused) {
+      if (s.openActive) { s.openActive = false; s.openReleaseAt = now + (result.paused ? 0 : 0.5); }
+      if (result.paused) s.openReleaseAt = 0;
+      s.prevX = null; s.waveDir = 0; s.waveTravel = 0;
+      s.fistLatched = false; s.pinchClosed = false; s.pointLatched = false; s.aimFired = false;
+      if (s.openReleaseAt && now < s.openReleaseAt) {
+        CH.scatterTarget = s.openLevel;
+      } else if (s.openReleaseAt) {
+        s.openReleaseAt = 0;
+        if (CH.scatterTarget > 0) CH.scatterTarget = 0;
+      } else if (result.paused && CH.scatterTarget > 0) {
+        CH.scatterTarget = 0;
+      }
+      return true;
+    }
+    const pose = result.pose;
+    const mode = result.mode;
+    const isOpen = pose === 'open' || mode === 'scatter';
+    const isFist = !isOpen && (pose === 'fist' || mode === 'gather');
+    if (isOpen) {
+      s.openActive = true;
+      s.openLevel = clamp(CH.scatterTarget || 0.72, 0.4, 1);
+      s.openReleaseAt = now + 0.6;
+      s.fistLatched = false;
+      s.prevX = null; s.waveTravel = 0; s.waveDir = 0;
+    } else if (isFist) {
+      if (s.openActive || s.openReleaseAt) { s.openActive = false; s.openReleaseAt = 0; CH.scatterTarget = 0; }
+      s.prevX = null; s.waveTravel = 0; s.waveDir = 0;
+      if (!s.fistLatched) {
+        s.fistLatched = true;
+        if (!this.reduced && now - s.fistBurstAt >= 1.2) {
+          s.fistBurstAt = now;
+          if (CH.burstOrigin) CH.burstOrigin.set(0.92, 0.82, -1.05);
+          CH.burstAge = 0;
+          this._setMode('BURST');
+          this._playChristmasChime(0, 'star');
+          this._requestRender();
+        }
+      }
+    } else {
+      s.fistLatched = false;
+      if (s.openActive) { s.openActive = false; s.openReleaseAt = now + 0.6; CH.scatterTarget = s.openLevel; }
+      else if (s.openReleaseAt && now < s.openReleaseAt) { CH.scatterTarget = s.openLevel; }
+      else if (s.openReleaseAt) { s.openReleaseAt = 0; if (CH.scatterTarget > 0) CH.scatterTarget = 0; }
+    }
+    // Read a single hand's finger geometry with scalar math only.
+    const h = count === 1 ? hands[0] : null;
+    let palmX = 0, visibleX = 0, gap = 1, indexExt = 1, midExt = 1, ringExt = 1, pinkyExt = 1;
+    let ax = -1, ay = -1, aimKind = 0, canWave = false;
+    if (h && h.length >= 21) {
+      const dx = (a, b) => h[a].x - h[b].x;
+      const dy = (a, b) => h[a].y - h[b].y;
+      const dist = (a, b) => Math.hypot(dx(a, b), dy(a, b));
+      const scale = Math.max(dist(0, 9), 1e-4);
+      palmX = (h[0].x + h[5].x + h[9].x + h[13].x + h[17].x) * 0.2;
+      visibleX = 1 - palmX;
+      gap = dist(4, 8) / scale;
+      indexExt = dist(8, 0) / Math.max(dist(6, 0), 1e-4);
+      midExt = dist(12, 0) / Math.max(dist(10, 0), 1e-4);
+      ringExt = dist(16, 0) / Math.max(dist(14, 0), 1e-4);
+      pinkyExt = dist(20, 0) / Math.max(dist(18, 0), 1e-4);
+      const pinchNow = gap < 0.5;
+      const pinchRelease = gap > 0.68;
+      if (pinchNow && !s.pinchClosed) s.pinchClosed = true;
+      else if (s.pinchClosed && pinchRelease) s.pinchClosed = false;
+      const pointing = !s.pinchClosed && indexExt > 1.08 &&
+        midExt < 0.98 && ringExt < 0.98 && pinkyExt < 0.98;
+      if (pointing && !s.pointLatched) s.pointLatched = true;
+      else if (!pointing) s.pointLatched = false;
+      if (s.pinchClosed) { ax = 1 - (h[4].x + h[8].x) * 0.5; ay = (h[4].y + h[8].y) * 0.5; aimKind = 1; }
+      else if (pointing) { ax = 1 - h[8].x; ay = h[8].y; aimKind = 2; }
+      if (ax >= 0 && ax <= 1 && ay >= 0 && ay <= 1) {
+        s.aimActive = true; s.aimX = ax; s.aimY = ay;
+        const fire = (aimKind === 1 && s.pinchClosed && !s.aimFired) ||
+          (aimKind === 2 && pointing && !s.aimFired && !s.pinchClosed);
+        if (fire && now - s.lastAimAt > 0.55) {
+          s.aimFired = true; s.lastAimAt = now;
+          const rect = this.canvas && this.canvas.getBoundingClientRect ? this.canvas.getBoundingClientRect() : null;
+          if (rect && rect.width > 0 && rect.height > 0) {
+            this._activateChristmasAim(rect.left + ax * rect.width, rect.top + ay * rect.height);
+          }
+        }
+      }
+      if (!s.pinchClosed && !pointing) s.aimFired = false;
+      if (s.pinchClosed || pointing) s.aimFired = true;
+      canWave = !isOpen && !isFist && !s.pinchClosed && !pointing && !s.aimActive &&
+        pose !== 'v' && mode !== 'v';
+    } else {
+      s.pinchClosed = false; s.pointLatched = false; s.aimFired = false;
+    }
+    if (canWave) {
+      if (s.prevX != null) {
+        const stepX = visibleX - s.prevX;
+        if (Math.abs(stepX) > 0.0006) {
+          const dir = stepX > 0 ? 1 : -1;
+          if (dir === s.waveDir) s.waveTravel += stepX;
+          else { s.waveDir = dir; s.waveTravel = stepX; }
+          if (Math.abs(s.waveTravel) > 0.17 && now - s.lastWaveAt >= 1.0) {
+            this.cycleChristmasTree(dir);
+            s.lastWaveAt = now; s.waveTravel = 0; s.waveDir = 0;
+          }
+        }
+      }
+      s.prevX = visibleX;
+    } else { s.prevX = null; s.waveTravel = 0; s.waveDir = 0; }
+    this._requestRender();
+    return true;
+  }
+
+  _activateChristmasAim(clientX, clientY) {
+    const prop = this._pickChristmasProp(clientX, clientY);
+    if (!prop) return false;
+    let ok = false;
+    if (prop.type === 'gift') ok = this._openChristmasGift(prop.instanceId);
+    else if (prop.type === 'ornament') ok = this._ringChristmasOrnament(prop);
+    else if (prop.type === 'memory') {
+      if (typeof this.options.onMemory === 'function') { try { this.options.onMemory({ index: prop.memoryIndex }); } catch (err) {} }
+      ok = true;
+    } else if (prop.type === 'wish') {
+      this._playChristmasHint('wish');
+      if (typeof this.options.onWish === 'function') { try { this.options.onWish({ index: prop.wishIndex }); } catch (err) {} }
+      ok = true;
+    } else if (this._christmasWorld && typeof this._christmasWorld.interact === 'function' && this._christmasWorld.interact(prop)) {
+      ok = true;
+      this._playChristmasChime(prop.type === 'lantern' ? 2 : 3, prop.type === 'lantern' ? 'light' : 'star');
+      if (prop.type === 'cabin' && typeof this.options.onCabin === 'function') {
+        try { this.options.onCabin({}); } catch (err) {}
+      }
+    }
+    if (ok) this._requestRender();
+    return ok;
   }
 
   /* V8.4.0 — MÖBIUS FIELD. A single half-twisted ribbon sampled once into
@@ -5425,6 +5598,15 @@ async _initialize() {
         this._playChristmasHint('wish');
         if (typeof this.options.onWish === 'function') {
           try { this.options.onWish({ index: prop.wishIndex }); } catch (err) { /* optional callback */ }
+        }
+      }
+      else if (prop && (prop.type === 'cabin-door' || prop.type === 'cabin-window')) {
+        const opened = !!(this._christmasWorld && typeof this._christmasWorld.interact === 'function'
+          && this._christmasWorld.interact(prop));
+        if (opened) {
+          clickBurst = true;
+          this._playChristmasChime(3, 'star');
+          this._requestRender();
         }
       }
       else if (prop && prop.type === 'cabin') {

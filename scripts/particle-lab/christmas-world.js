@@ -1,4 +1,4 @@
-/* v=9008 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
+/* v=9009 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
    A physically layered, low-cost 3D stage for the existing particle tree:
      near   soft bokeh snow + out-of-focus pine boughs at the viewport edges
      main   (untouched: the Aurora Noël tree, ornaments, gifts and star)
@@ -10,7 +10,7 @@
    scene. Snow motion and glints run in vertex/fragment shaders; there is no
    per-frame allocation and no extra rAF. */
 
-import { CHRISTMAS_GIFTS } from './christmas.js?v=9008';
+import { CHRISTMAS_GIFTS } from './christmas.js?v=9009';
 
 /* Decorative second-row gifts rendered by christmas-aurora.js. Only their
    grounding shadows live here, so the full arrangement sits in the snow. */
@@ -1001,6 +1001,17 @@ export function createChristmasWorld(options) {
   /* One interactive forest keep, built from shared low-cost primitives. It sits
      in the right-rear snowfield, clear of the hero tree and clickable gifts. */
   let cabinPick = null, cabinRef = null, cabinWindowMat = null, cabinDoorLampMat = null, cabinGlowMat = null;
+  let doorPivot = null, doorPick = null, windowPick = null, shutterLeft = null, shutterRight = null;
+  let windowWarmTex = null, windowSilhouetteTex = null, windowMode = 0, doorOpen = false;
+  let doorAngle = 0, shutterOpen = 1;
+  let snowmanWorldPos = null;
+  function applyWindowLook() {
+    if (!cabinWindowMat) return;
+    const tex = windowMode === 2 ? null : (windowMode === 1 ? windowSilhouetteTex : windowWarmTex);
+    if (cabinWindowMat.map !== tex) { cabinWindowMat.map = tex; cabinWindowMat.needsUpdate = true; }
+    if (windowMode === 2) cabinWindowMat.color.setRGB(0.17, 0.21, 0.29);
+    else cabinWindowMat.color.setRGB(1, 1, 1);
+  }
   const propRefs = { fenceMesh: null, globes: null, haloMat: null, snowman: null, barrels: null, barrelSpots: null };
   {
     const cabin = new THREE.Group();
@@ -1011,7 +1022,9 @@ export function createChristmasWorld(options) {
     const cz = mobile ? -1.56 : -1.68;
     cabin.position.set(cx, groundHeight(cx, cz) + 0.005, cz);
     cabin.rotation.y = mobile ? -0.18 : -0.30;
-    cabin.scale.setScalar(mobile ? 0.69 : 0.90);
+    /* v9009 — readable forest keep: 1.29× the v9008 desktop kit and 1.30×
+       on compact screens, with its porch now parented to the same rig. */
+    cabin.scale.setScalar(mobile ? 0.90 : 1.16);
     cabinRef = cabin;
 
     const wood = new THREE.MeshStandardMaterial({ color: 0x4a3021, roughness: 0.84, metalness: 0.02 });
@@ -1023,6 +1036,9 @@ export function createChristmasWorld(options) {
     cabinWindowMat = windowMat; cabinDoorLampMat = lampMat;
     const greenMat = new THREE.MeshStandardMaterial({ color: 0x24513b, roughness: 0.8 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xd8ad62, roughness: 0.32, metalness: 0.72 });
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x8a4e2e, roughness: 0.78, metalness: 0.02 });
+    const interiorMat = new THREE.MeshBasicMaterial({ color: 0xffb75c, toneMapped: false });
+    const interiorLightMat = new THREE.MeshBasicMaterial({ color: 0xffe6aa, toneMapped: false });
     const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
     const mesh = (geo, mat, x, y, z, name) => {
       const m = new THREE.Mesh(geo, mat);
@@ -1031,7 +1047,46 @@ export function createChristmasWorld(options) {
       cabin.add(m);
       return m;
     };
-
+    const canvasTex = (draw) => {
+      try {
+        if (typeof document === 'undefined') return null;
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 128;
+        const ctx = cv.getContext('2d');
+        if (!ctx) return null;
+        draw(ctx);
+        const tex = new THREE.CanvasTexture(cv);
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        textures.push(tex);
+        return tex;
+      } catch (err) { return null; }
+    };
+    windowWarmTex = canvasTex((ctx) => {
+      const g = ctx.createRadialGradient(64, 48, 6, 64, 64, 86);
+      g.addColorStop(0, '#fff0bf'); g.addColorStop(0.5, '#ffd17c'); g.addColorStop(1, '#e69a4a');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = 'rgba(255,244,206,.75)'; ctx.lineWidth = 3;
+      ctx.strokeRect(6, 6, 116, 116);
+    });
+    windowSilhouetteTex = canvasTex((ctx) => {
+      const g = ctx.createLinearGradient(0, 0, 0, 128);
+      g.addColorStop(0, '#ffe2a1'); g.addColorStop(0.72, '#ffc26d'); g.addColorStop(1, '#dc8b49');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = 'rgba(255,247,214,.85)';
+      for (const [x, y, r] of [[26, 26, 2.2], [91, 20, 1.8], [103, 46, 2], [41, 53, 1.5]]) {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#5a3322';
+      ctx.beginPath(); ctx.moveTo(64, 30); ctx.lineTo(98, 110); ctx.lineTo(30, 110); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(64, 54); ctx.lineTo(104, 120); ctx.lineTo(24, 120); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#3e271d'; ctx.fillRect(60, 101, 8, 17);
+      ctx.fillStyle = '#ffe8ad'; ctx.beginPath(); ctx.arc(64, 29, 4, 0, Math.PI * 2); ctx.fill();
+    });
+    if (windowWarmTex) {
+      windowMat.map = windowWarmTex;
+      windowMat.color.setRGB(1, 1, 1);
+      windowMat.needsUpdate = true;
+    }
     mesh(box(1.34, 0.08, 1.02), new THREE.MeshStandardMaterial({ color: 0x5d6264, roughness: 0.95 }), 0, 0.04, 0, 'cabin-stone-foot');
     mesh(box(1.24, 0.72, 0.92), wood, 0, 0.44, 0, 'cabin-log-body');
     // Timber courses: a handful of slim shared ribs, not a texture or extra draw call per log.
@@ -1060,15 +1115,115 @@ export function createChristmasWorld(options) {
     mesh(box(0.30, 0.28, 0.022), windowMat, -0.31, 0.51, 0.49, 'cabin-window-light');
     mesh(box(0.026, 0.29, 0.028), woodDark, -0.31, 0.51, 0.505, 'cabin-window-mullion-v');
     mesh(box(0.31, 0.025, 0.028), woodDark, -0.31, 0.51, 0.505, 'cabin-window-mullion-h');
-    mesh(box(0.29, 0.50, 0.035), wood, 0.29, 0.31, 0.466, 'cabin-door');
+    // Hinged front door: warm interior backing is revealed when the leaf swings.
+    mesh(box(0.24, 0.455, 0.012), interiorMat, 0.29, 0.31, 0.4615, 'cabin-door-interior');
+    mesh(box(0.075, 0.15, 0.014), interiorLightMat, 0.255, 0.35, 0.469, 'cabin-interior-lamp');
+    mesh(new THREE.ConeGeometry(0.052, 0.14, 6), greenMat, 0.32, 0.31, 0.476, 'cabin-interior-tree');
     mesh(box(0.035, 0.51, 0.045), woodDark, 0.135, 0.31, 0.476, 'cabin-door-frame');
-    mesh(new THREE.SphereGeometry(0.018, 8, 6), goldMat, 0.39, 0.32, 0.50, 'cabin-door-knob');
-    const wreath = mesh(new THREE.TorusGeometry(0.075, 0.017, 6, 16), greenMat, 0.29, 0.36, 0.495, 'cabin-door-wreath');
-    mesh(box(0.07, 0.05, 0.026), goldMat, 0.29, 0.285, 0.51, 'cabin-wreath-bow');
+    mesh(box(0.34, 0.035, 0.05), woodDark, 0.29, 0.575, 0.48, 'cabin-door-lintel');
+    doorPivot = new THREE.Group();
+    doorPivot.name = 'cabin-door-hinge';
+    doorPivot.position.set(0.155, 0.31, 0.489);
+    doorPivot.userData.dynamic = true;
+    cabin.add(doorPivot);
+    const doorLeaf = new THREE.Mesh(box(0.275, 0.50, 0.03), doorMat);
+    doorLeaf.position.set(0.14, 0, 0); doorLeaf.name = 'cabin-door'; doorPivot.add(doorLeaf);
+    for (const py of [0.115, -0.115]) {
+      const inset = new THREE.Mesh(box(0.185, 0.155, 0.012), wood);
+      inset.position.set(0.14, py, 0.018); doorPivot.add(inset);
+    }
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), goldMat);
+    knob.position.set(0.248, 0.015, 0.034); doorPivot.add(knob);
+    const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.017, 6, 16), greenMat);
+    wreath.position.set(0.14, 0.05, 0.033); doorPivot.add(wreath);
+    for (const [bx, by] of [[0.14, 0.128], [0.095, 0.095], [0.185, 0.095], [0.14, 0.02]]) {
+      const berry = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 5), goldMat);
+      berry.position.set(bx, by, 0.049); doorPivot.add(berry);
+    }
+    const bow = new THREE.Mesh(box(0.07, 0.04, 0.022), goldMat);
+    bow.position.set(0.14, -0.005, 0.043); doorPivot.add(bow);
     mesh(new THREE.SphereGeometry(0.048, 10, 8), lampMat, 0.29, 0.63, 0.50, 'cabin-door-lamp');
     // Hand-sized sign above the door: the wordless honey glow reads as "come in".
     mesh(box(0.22, 0.065, 0.03), woodDark, 0.29, 0.74, 0.48, 'cabin-sign');
     mesh(box(0.12, 0.018, 0.034), goldMat, 0.29, 0.74, 0.50, 'cabin-sign-inlay');
+
+    // Hinged slatted shutters: open to reveal either warm glass or the silhouetted tree.
+    const shutter = (dir, hx) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(hx, 0.51, 0.503);
+      pivot.userData.dynamic = true;
+      cabin.add(pivot);
+      const panel = new THREE.Mesh(box(0.145, 0.37, 0.026), greenMat);
+      panel.position.x = dir * 0.0725; pivot.add(panel);
+      for (let j = 0; j < 5; j++) {
+        const slat = new THREE.Mesh(box(0.115, 0.012, 0.014), goldMat);
+        slat.position.set(dir * 0.0725, -0.125 + j * 0.062, 0.019); pivot.add(slat);
+      }
+      return pivot;
+    };
+    shutterLeft = shutter(1, -0.495);
+    shutterRight = shutter(-1, -0.125);
+    shutterLeft.rotation.y = shutterRight.rotation.y = 0;
+    shutterLeft.userData.closedAngle = -1.42;
+    shutterRight.userData.closedAngle = 1.42;
+
+    // Firewood stack at the left gable, flower box under the front window.
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3 - (row % 2); col++) {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.038, 0.27, 6), row === 1 ? wood : doorMat);
+        log.rotation.x = Math.PI / 2;
+        log.position.set(-0.73 + col * 0.072 + (row % 2) * 0.035, 0.125 + row * 0.067, 0.26 + (col % 2) * 0.027);
+        log.name = 'cabin-firewood'; cabin.add(log);
+      }
+    }
+    mesh(box(0.36, 0.055, 0.085), woodDark, -0.31, 0.305, 0.548, 'cabin-flowerbox');
+    for (let k = 0; k < 5; k++) {
+      const bloom = mesh(new THREE.IcosahedronGeometry(0.039, 0), k % 2 ? greenMat : goldMat,
+        -0.455 + k * 0.072, 0.355 + (k % 2) * 0.018, 0.56, 'cabin-flowerbox-bloom');
+      bloom.scale.set(1.1, 0.8, 1);
+    }
+
+    // Eave lantern string: one tiny additive Points draw call.
+    if (discTex) {
+      const lp = [], lc = [];
+      const bulbs = mobile ? 11 : 17;
+      for (let i = 0; i < bulbs; i++) {
+        const t = i / (bulbs - 1);
+        lp.push(-0.58 + t * 1.16, 0.915 - Math.sin(Math.PI * t) * 0.055, 0.615);
+        const warm = 0.72 + 0.28 * Math.sin(i * 2.1 + 0.4);
+        lc.push(1.0, 0.68 + 0.17 * warm, 0.36 + 0.2 * warm);
+      }
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+      lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
+      const lm = new THREE.PointsMaterial({
+        map: discTex, vertexColors: true, size: mobile ? 0.075 : 0.062, sizeAttenuation: true,
+        transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending,
+        toneMapped: false, fog: false
+      });
+      const string = new THREE.Points(lg, lm);
+      string.name = 'cabin-eave-lights'; string.frustumCulled = false; string.renderOrder = 5;
+      cabin.add(string);
+      mesh(box(1.16, 0.012, 0.015), woodDark, 0, 0.919, 0.618, 'cabin-eave-lamp-wire');
+    }
+
+    // Icicles beneath both snowy eaves: a single instanced mesh.
+    const iceGeo = new THREE.ConeGeometry(0.022, 0.14, 5);
+    iceGeo.rotateX(Math.PI);
+    const iceMat = new THREE.MeshStandardMaterial({ color: 0xc7e8fa, roughness: 0.2, metalness: 0.08, transparent: true, opacity: 0.82 });
+    const iceCount = mobile ? 10 : 18;
+    const icicles = new THREE.InstancedMesh(iceGeo, iceMat, iceCount);
+    icicles.name = 'cabin-icicles';
+    const iceDummy = new THREE.Object3D();
+    for (let i = 0; i < iceCount; i++) {
+      const side = i % 2 ? -1 : 1;
+      iceDummy.position.set(side * (0.57 + (i % 3) * 0.020), 0.915 - (i % 3) * 0.010, -0.42 + (i * 0.113) % 0.84);
+      iceDummy.scale.set(1, 0.65 + ((i * 7) % 5) * 0.12, 1);
+      iceDummy.rotation.set(0, 0, 0); iceDummy.updateMatrix();
+      icicles.setMatrixAt(i, iceDummy.matrix);
+    }
+    icicles.instanceMatrix.needsUpdate = true;
+    cabin.add(icicles);
 
     if (discTex) {
       const haloMat = new THREE.MeshBasicMaterial({
@@ -1086,7 +1241,7 @@ export function createChristmasWorld(options) {
         depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false
       });
       cabinGlowMat = glowMat;
-      for (const [gx, gy, gz, gs] of [[-0.31, 0.51, 0.53, 0.82], [0.29, 0.63, 0.54, 0.46]]) {
+    for (const [gx, gy, gz, gs] of [[-0.31, 0.51, 0.53, 0.82], [0.29, 0.63, 0.54, 0.46]]) {
         const sp = new THREE.Sprite(glowMat);
         sp.position.set(gx, gy, gz);
         sp.scale.set(gs, gs * 0.86, 1);
@@ -1107,6 +1262,13 @@ export function createChristmasWorld(options) {
     cabinPick.visible = false;
     cabinPick.name = 'cabin-ray-proxy';
     cabin.add(cabinPick);
+    const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
+    doorPick = new THREE.Mesh(box(0.31, 0.54, 0.10), proxyMat);
+    doorPick.position.set(0.29, 0.31, 0.57); doorPick.visible = false; doorPick.name = 'cabin-door-ray-proxy';
+    cabin.add(doorPick);
+    windowPick = new THREE.Mesh(box(0.46, 0.40, 0.10), proxyMat);
+    windowPick.position.set(-0.31, 0.51, 0.57); windowPick.visible = false; windowPick.name = 'cabin-window-ray-proxy';
+    cabin.add(windowPick);
     root.add(cabin);
   }
   function pickCabin(raycaster) {
@@ -1126,7 +1288,7 @@ export function createChristmasWorld(options) {
   {
     appleX = mobile ? 2.30 : 2.42;
     appleZ = mobile ? -2.46 : -2.58;
-    appleBaseScale = mobile ? 0.76 : 0.88;
+    appleBaseScale = mobile ? 0.70 : 0.88;
     appleGround = groundHeight(appleX, appleZ) + 0.012;
     appleRoot = new THREE.Group();
     appleRoot.name = 'noel-peace-apple';
@@ -1373,7 +1535,8 @@ export function createChristmasWorld(options) {
       propRefs.haloMat = hm;
     }
 
-    /* One merged low-poly snowman (snow, carrot, coal, scarf, twig arms, hat). */
+    /* One merged low-poly snowman: three snowballs, carrot, coal, twig arms,
+       striped tasselled scarf and a red Santa hat, parked on the porch side. */
     const part = (list, geo, color, x, y, z, rx, ry, rz, sx, sy, sz) => {
       geo.scale(sx || 1, sy || 1, sz || 1);
       if (rx) geo.rotateX(rx);
@@ -1383,32 +1546,63 @@ export function createChristmasWorld(options) {
       list.push({ geo, color });
     };
     const sm = [];
-    const snowLight = [0.76, 0.84, 0.90], snowBright = [0.83, 0.90, 0.94];
-    const coal = [0.035, 0.045, 0.055], twig = [0.22, 0.16, 0.11], scarf = [0.56, 0.11, 0.10];
-    part(sm, new THREE.IcosahedronGeometry(0.28, 1), snowLight, 0, 0.27, 0, 0, 0, 0, 1, 0.94, 0.96);
-    part(sm, new THREE.IcosahedronGeometry(0.21, 1), snowLight, 0, 0.63, 0, 0, 0, 0, 1, 0.95, 1);
-    part(sm, new THREE.IcosahedronGeometry(0.155, 1), snowBright, 0, 0.93, 0);
-    part(sm, new THREE.ConeGeometry(0.042, 0.17, 5), [0.92, 0.48, 0.12], 0, 0.955, 0.185, Math.PI / 2, 0, 0);
-    part(sm, new THREE.SphereGeometry(0.026, 6, 5), coal, -0.055, 0.995, 0.137);
-    part(sm, new THREE.SphereGeometry(0.026, 6, 5), coal, 0.055, 0.995, 0.137);
-    part(sm, new THREE.SphereGeometry(0.028, 6, 5), coal, 0, 0.67, 0.205);
-    part(sm, new THREE.SphereGeometry(0.028, 6, 5), coal, 0, 0.57, 0.225);
-    part(sm, new THREE.SphereGeometry(0.028, 6, 5), coal, 0, 0.47, 0.24);
-    part(sm, new THREE.CylinderGeometry(0.018, 0.027, 0.43, 5), twig, -0.36, 0.70, 0, 0, 0, 1.15);
-    part(sm, new THREE.CylinderGeometry(0.018, 0.027, 0.43, 5), twig, 0.36, 0.70, 0, 0, 0, -1.15);
-    part(sm, new THREE.TorusGeometry(0.13, 0.03, 5, 12), scarf, 0, 0.81, 0, Math.PI / 2, 0, 0);
-    part(sm, new THREE.BoxGeometry(0.06, 0.18, 0.034), scarf, 0.125, 0.725, 0.09, 0, 0, -0.14);
-    part(sm, new THREE.CylinderGeometry(0.19, 0.19, 0.035, 10), coal, 0, 1.06, 0);
-    part(sm, new THREE.CylinderGeometry(0.125, 0.145, 0.21, 10), coal, 0, 1.165, 0);
-    part(sm, new THREE.IcosahedronGeometry(0.11, 0), snowBright, 0, 1.285, 0, 0, 0, 0, 1, 0.36, 1);
+    const snowLight = [0.78, 0.86, 0.92], snowBright = [0.88, 0.94, 0.98];
+    const coal = [0.035, 0.045, 0.055], twig = [0.22, 0.16, 0.11];
+    const scarf = [0.70, 0.075, 0.085], cream = [0.93, 0.91, 0.84], santa = [0.78, 0.085, 0.085];
+    part(sm, new THREE.IcosahedronGeometry(0.20, 1), snowLight, 0, 0.17, 0, 0, 0, 0, 1, 0.94, 0.96);
+    part(sm, new THREE.IcosahedronGeometry(0.15, 1), snowLight, 0, 0.39, 0, 0, 0, 0, 1, 0.95, 1);
+    part(sm, new THREE.IcosahedronGeometry(0.115, 1), snowBright, 0, 0.565, 0);
+    // Snow-grain highlights catch the warm porch light.
+    for (const [hx, hy, hz, hr] of [[-0.105, 0.23, 0.135, 0.014], [0.075, 0.20, 0.155, 0.011],
+      [-0.09, 0.43, 0.108, 0.011], [0.07, 0.60, 0.095, 0.010], [0.04, 0.64, 0.096, 0.007]]) {
+      part(sm, new THREE.SphereGeometry(hr, 5, 4), [1.0, 0.96, 0.86], hx, hy, hz);
+    }
+    part(sm, new THREE.ConeGeometry(0.032, 0.13, 6), [0.95, 0.47, 0.09], 0, 0.57, 0.16, Math.PI / 2, 0, 0);
+    part(sm, new THREE.SphereGeometry(0.021, 6, 5), coal, -0.043, 0.615, 0.102);
+    part(sm, new THREE.SphereGeometry(0.021, 6, 5), coal, 0.043, 0.615, 0.102);
+    for (const [mx, my] of [[-0.04, 0.53], [0, 0.515], [0.04, 0.53]]) {
+      part(sm, new THREE.SphereGeometry(0.010, 5, 4), coal, mx, my, 0.108);
+    }
+    part(sm, new THREE.SphereGeometry(0.021, 6, 5), coal, 0, 0.43, 0.143);
+    part(sm, new THREE.SphereGeometry(0.021, 6, 5), coal, 0, 0.372, 0.145);
+    part(sm, new THREE.SphereGeometry(0.021, 6, 5), coal, 0, 0.314, 0.139);
+    part(sm, new THREE.CylinderGeometry(0.014, 0.022, 0.34, 5), twig, -0.29, 0.43, 0, 0, 0, 1.12);
+    part(sm, new THREE.CylinderGeometry(0.014, 0.022, 0.34, 5), twig, 0.29, 0.43, 0, 0, 0, -1.12);
+    part(sm, new THREE.CylinderGeometry(0.009, 0.015, 0.14, 5), twig, -0.39, 0.51, 0, 0, 0, 0.48);
+    part(sm, new THREE.CylinderGeometry(0.009, 0.015, 0.14, 5), twig, 0.39, 0.51, 0, 0, 0, -0.48);
+    // Red-and-cream scarf, layered stripes and four little fringe tassels.
+    part(sm, new THREE.TorusGeometry(0.103, 0.030, 5, 14), scarf, 0, 0.495, 0, Math.PI / 2, 0, 0);
+    part(sm, new THREE.TorusGeometry(0.108, 0.010, 4, 14), cream, 0, 0.513, 0, Math.PI / 2, 0, 0);
+    part(sm, new THREE.TorusGeometry(0.108, 0.010, 4, 14), cream, 0, 0.477, 0, Math.PI / 2, 0, 0);
+    part(sm, new THREE.BoxGeometry(0.060, 0.065, 0.031), scarf, 0.095, 0.447, 0.088, 0, 0, -0.18);
+    part(sm, new THREE.BoxGeometry(0.060, 0.040, 0.032), cream, 0.103, 0.405, 0.099, 0, 0, -0.18);
+    part(sm, new THREE.BoxGeometry(0.060, 0.055, 0.031), scarf, 0.111, 0.363, 0.108, 0, 0, -0.18);
+    for (let k = 0; k < 4; k++) {
+      part(sm, new THREE.BoxGeometry(0.010, 0.046, 0.013), cream, 0.083 + k * 0.017, 0.323 - k * 0.005, 0.115, 0, 0, -0.18);
+    }
+    // Red Santa hat: soft cone, fluffy brim and pom-pom.
+    part(sm, new THREE.ConeGeometry(0.145, 0.24, 12), santa, 0.012, 0.795, 0, 0, 0, -0.11);
+    part(sm, new THREE.TorusGeometry(0.112, 0.030, 5, 14), cream, 0, 0.692, 0, Math.PI / 2, 0, 0);
+    part(sm, new THREE.IcosahedronGeometry(0.042, 1), cream, 0.034, 0.918, 0);
     const snowman = new THREE.Mesh(combineChunks(THREE, sm), propMat);
     snowman.name = 'noel-snowman';
     {
-      const sx = mobile ? -2.44 : -3.04, sz = mobile ? -2.06 : -2.33;
-      snowman.position.set(sx, groundHeight(sx, sz) - 0.015, sz);
-      snowman.rotation.y = mobile ? 0.18 : 0.27;
-      snowman.scale.setScalar(mobile ? 0.76 : 0.90);
-      root.add(snowman);
+      // Local to the enlarged keep: outside the left porch post, clear of the
+      // door/apple and still generously finger-sized in world space.
+      if (cabinRef) {
+        cabinRef.add(snowman);
+        snowman.position.set(-1.02, 0.045, 0.56);
+        snowman.rotation.y = mobile ? 0.12 : 0.08;
+        snowman.scale.setScalar(0.85);
+      } else {
+        const sx = mobile ? -2.44 : -3.04, sz = mobile ? -2.06 : -2.33;
+        snowman.position.set(sx, groundHeight(sx, sz) - 0.015, sz);
+        snowman.rotation.y = mobile ? 0.18 : 0.27;
+        snowman.scale.setScalar(mobile ? 0.76 : 0.90);
+        root.add(snowman);
+      }
+      snowman.updateMatrixWorld(true);
+      snowmanWorldPos = snowman.getWorldPosition(new THREE.Vector3());
       propRefs.snowman = snowman;
     }
 
@@ -1630,8 +1824,16 @@ export function createChristmasWorld(options) {
       const snowP = [0.60, 0.72, 0.85], snowS = [0.44, 0.56, 0.69];
       pbox(1.12, 0.050, 0.34, wood, 0, 0.060, 0.635);
       pbox(1.10, 0.020, 0.30, snowS, 0, 0.096, 0.63);
-      pbox(0.46, 0.040, 0.155, woodL, 0, 0.030, 0.865);
-      pbox(0.44, 0.016, 0.13, snowS, 0, 0.056, 0.86);
+      // Two snowy steps face the hinged door at local x=.29; side handrails
+      // frame the deck without masking the snowman or the window.
+      pbox(0.32, 0.045, 0.17, woodL, 0.29, 0.032, 0.875);
+      pbox(0.30, 0.018, 0.145, snowP, 0.29, 0.058, 0.875);
+      pbox(0.27, 0.032, 0.13, wood, 0.29, 0.014, 1.005);
+      pbox(0.25, 0.014, 0.11, snowP, 0.29, 0.034, 1.005);
+      for (let side = -1; side <= 1; side += 2) {
+        pbox(0.032, 0.032, 0.27, woodL, side * 0.505, 0.34, 0.64);
+        pbox(0.026, 0.026, 0.24, wood, side * 0.505, 0.25, 0.64);
+      }
       for (let s = -1; s <= 1; s += 2) {
         pbox(0.036, 0.41, 0.036, woodL, s * 0.47, 0.305, 0.792);
         pbox(0.075, 0.030, 0.075, snowP, s * 0.47, 0.522, 0.792);
@@ -1656,7 +1858,7 @@ export function createChristmasWorld(options) {
       shared.push(porchMat);
       const porch = new THREE.Mesh(porchGeo, porchMat);
       porch.name = 'noel-cabin-porch-kit';
-      root.add(porch);
+      if (cabinRef) cabinRef.add(porch); else root.add(porch);
       const frostGeo = new THREE.PlaneGeometry(0.282, 0.258);
       const frostMat = new THREE.MeshBasicMaterial({
         color: 0xc4e4ff, transparent: true, opacity: 0.085, depthWrite: false,
@@ -1666,7 +1868,7 @@ export function createChristmasWorld(options) {
       const frostPane = new THREE.Mesh(frostGeo, frostMat);
       frostPane.name = 'noel-cabin-window-frost';
       frostPane.position.set(-0.31, 0.512, 0.5045);
-      root.add(frostPane);
+      if (cabinRef) cabinRef.add(frostPane); else root.add(frostPane);
     }
 
     /* (6) Faerie-light garland swagged between the fence posts (one Points). */
@@ -1707,21 +1909,42 @@ export function createChristmasWorld(options) {
 
   /* Prop micro-interactions: fixed particle pools, shared media and zero per-frame allocation. */
   const fxSmoke = (() => {
-    const cap = mobile ? 14 : 24;
+    const cap = mobile ? 28 : 56;
     const pos = new Float32Array(cap * 3), col = new Float32Array(cap * 3);
+    const size = new Float32Array(cap), alpha = new Float32Array(cap), seed = new Float32Array(cap);
     for (let i = 0; i < cap; i++) pos[i * 3 + 1] = -999;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
-    const mat = new THREE.PointsMaterial({
-      map: discTex || null, size: mobile ? 0.21 : 0.25, sizeAttenuation: true, transparent: true,
-      depthWrite: false, vertexColors: true, color: 0xffffff, blending: THREE.AdditiveBlending,
-      toneMapped: false, fog: true
+    geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1).setUsage(THREE.DynamicDrawUsage));
+    /* Per-particle projection size + soft normal-blended alpha lets a single
+       tiny Points draw call carry the whole smoke trail: warm grey near the
+       chimney, larger and translucent as the wind carries it to the right. */
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uMap: { value: discTex || null }, uScale: { value: mobile ? 500 : 720 } },
+      vertexShader: [
+        'attribute vec3 aColor; attribute float aSize; attribute float aAlpha;',
+        'uniform float uScale; varying vec3 vColor; varying float vAlpha;',
+        'void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0);',
+        ' gl_PointSize=clamp(aSize*uScale/max(0.6,-mv.z),1.0,210.0);',
+        ' gl_Position=projectionMatrix*mv; vColor=aColor; vAlpha=aAlpha; }'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform sampler2D uMap; varying vec3 vColor; varying float vAlpha;',
+        'void main(){ if(vAlpha<0.004) discard; vec4 t=texture2D(uMap,gl_PointCoord);',
+        ' float d=length(gl_PointCoord-0.5); float soft=1.0-smoothstep(0.12,0.5,d);',
+        ' float a=soft*soft*t.a*vAlpha; if(a<0.004) discard;',
+        ' gl_FragColor=vec4(vColor, a); }'
+      ].join('\n'),
+      transparent: true, depthWrite: false, depthTest: true, blending: THREE.NormalBlending, toneMapped: false
     });
     const points = new THREE.Points(geo, mat);
     points.name = 'noel-chimney-smoke'; points.frustumCulled = false; points.renderOrder = 4;
     root.add(points);
-    return { cap, pos, col, geo, mat, points, life: new Float32Array(cap), max: new Float32Array(cap),
+    return { cap, pos, col, size, alpha, seed, baseSize: new Float32Array(cap),
+      colorAttr: 'aColor', geo, mat, points, life: new Float32Array(cap), max: new Float32Array(cap),
       vx: new Float32Array(cap), vy: new Float32Array(cap), vz: new Float32Array(cap),
       drag: new Float32Array(cap), gravity: new Float32Array(cap), cursor: 0 };
   })();
@@ -1744,12 +1967,18 @@ export function createChristmasWorld(options) {
       vx: new Float32Array(cap), vy: new Float32Array(cap), vz: new Float32Array(cap),
       drag: new Float32Array(cap), gravity: new Float32Array(cap), cursor: 0 };
   })();
-  function emitFx(sys, x, y, z, vx, vy, vz, life, drag, gravity) {
+  function emitFx(sys, x, y, z, vx, vy, vz, life, drag, gravity, baseSize, lifeSeed) {
     const i = sys.cursor;
     sys.cursor = (i + 1) % sys.cap;
     sys.pos[i * 3] = x; sys.pos[i * 3 + 1] = y; sys.pos[i * 3 + 2] = z;
     sys.vx[i] = vx; sys.vy[i] = vy; sys.vz[i] = vz;
     sys.life[i] = life; sys.max[i] = life; sys.drag[i] = drag; sys.gravity[i] = gravity;
+    if (sys.baseSize) {
+      sys.baseSize[i] = baseSize || 0.15;
+      sys.seed[i] = lifeSeed == null ? Math.random() : lifeSeed;
+      sys.size[i] = sys.baseSize[i] * 0.5;
+      sys.alpha[i] = 0;
+    }
   }
   function updateFx(sys, step, warm) {
     const pos = sys.pos, col = sys.col;
@@ -1758,29 +1987,53 @@ export function createChristmasWorld(options) {
       sys.life[i] -= step;
       if (sys.life[i] <= 0) {
         sys.life[i] = 0; pos[i * 3 + 1] = -999; col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0;
+        if (sys.alpha) { sys.alpha[i] = 0; sys.size[i] = 0; }
         continue;
       }
       const d = Math.exp(-sys.drag[i] * step);
       sys.vx[i] *= d; sys.vz[i] *= d; sys.vy[i] = sys.vy[i] * d - sys.gravity[i] * step;
-      pos[i * 3] += sys.vx[i] * step; pos[i * 3 + 1] += sys.vy[i] * step; pos[i * 3 + 2] += sys.vz[i] * step;
       const f = sys.life[i] / sys.max[i];
       if (warm) {
-        col[i * 3] = 0.82 * f * f; col[i * 3 + 1] = 0.50 * f * f; col[i * 3 + 2] = 0.28 * f * f;
+        const rise = 1 - f, phase = sys.seed[i] * 6.283 + time * 0.55;
+        // Lateral valley wind: a coherent rightward bend plus slow turbulence.
+        pos[i * 3] += (0.075 * rise + Math.sin(phase + rise * 3.4) * 0.085) * step;
+        pos[i * 3 + 2] += Math.cos(phase * 0.8 + rise * 2.1) * 0.042 * step;
+        sys.vx[i] += 0.055 * rise * step;
+        sys.size[i] = sys.baseSize[i] * (0.55 + rise * 2.35);
+        const fadeIn = Math.min(1, (1 - f) * 7 + 0.12);
+        sys.alpha[i] = fadeIn * Math.pow(f, 0.78) * Math.min(1, (1 - f) * 1.3) * 0.62;
+        // Lit warm grey turning to pale champagne gold in the moonlit upper air.
+        col[i * 3] = 0.74 + rise * 0.16;
+        col[i * 3 + 1] = 0.70 + rise * 0.12;
+        col[i * 3 + 2] = 0.66 + rise * 0.02;
+      }
+      pos[i * 3] += sys.vx[i] * step; pos[i * 3 + 1] += sys.vy[i] * step; pos[i * 3 + 2] += sys.vz[i] * step;
+      if (warm) {
+        // Color and alpha are already shaped by the warm-smoke branch above.
       } else {
         col[i * 3] = 0.88 * f; col[i * 3 + 1] = 0.94 * f; col[i * 3 + 2] = f;
       }
     }
-    sys.geo.attributes.position.needsUpdate = true; sys.geo.attributes.color.needsUpdate = true;
+    sys.geo.attributes.position.needsUpdate = true;
+    if (sys.colorAttr) {
+      sys.geo.attributes.aColor.needsUpdate = true;
+      sys.geo.attributes.aSize.needsUpdate = true;
+      sys.geo.attributes.aAlpha.needsUpdate = true;
+    } else {
+      sys.geo.attributes.color.needsUpdate = true;
+    }
   }
-  const chimneyPos = new THREE.Vector3(0.36, 1.45, -0.20);
+  const chimneyPos = new THREE.Vector3(0.36, 1.47, -0.20);
   if (cabinRef) chimneyPos.applyEuler(cabinRef.rotation).multiplyScalar(cabinRef.scale.x).add(cabinRef.position);
   function emitSmoke(count) {
     for (let k = 0; k < count; k++) {
+      const seed = Math.random() * 1000;
       emitFx(fxSmoke,
-        chimneyPos.x + (Math.random() - 0.5) * 0.09, chimneyPos.y + Math.random() * 0.08,
-        chimneyPos.z + (Math.random() - 0.5) * 0.09,
-        (Math.random() - 0.5) * 0.08, 0.16 + Math.random() * 0.14, (Math.random() - 0.5) * 0.06,
-        2.0 + Math.random() * 0.8, 0.82, -0.07);
+        chimneyPos.x + (Math.random() - 0.5) * 0.075, chimneyPos.y + Math.random() * 0.06,
+        chimneyPos.z + (Math.random() - 0.5) * 0.075,
+        0.16 + Math.random() * 0.10, 0.24 + Math.random() * 0.12, -0.02 + (Math.random() - 0.5) * 0.06,
+        (mobile ? 4.4 : 4.9) + Math.random() * 1.35, 0.50 + Math.random() * 0.10, -0.024,
+        mobile ? 0.145 : 0.155, seed * 0.01);
     }
   }
   function emitFenceFlurry(point, count) {
@@ -1846,10 +2099,26 @@ export function createChristmasWorld(options) {
     if (propRefs.haloMat) propRefs.haloMat.opacity = 0.28 * (lampCount ? sum / lampCount : 1);
   }
   function updateProps(step) {
+    // Both openings ease around their real hinge. The door reveals the warm
+    // miniature interior; shutters fold across the glass when the house is
+    // switched off, and fan back open for warm-glass / silhouette modes.
+    const targetDoor = doorOpen ? -1.46 : 0;
+    const doorK = reduced ? 1 : 1 - Math.exp(-step * 9.5);
+    doorAngle += (targetDoor - doorAngle) * doorK;
+    if (Math.abs(doorAngle - targetDoor) < 0.0005) doorAngle = targetDoor;
+    if (doorPivot) doorPivot.rotation.y = doorAngle;
+    const targetClose = windowMode === 2 ? 1 : 0;
+    shutterOpen += (targetClose - shutterOpen) * (reduced ? 1 : 1 - Math.exp(-step * 8.5));
+    if (Math.abs(shutterOpen - targetClose) < 0.0005) shutterOpen = targetClose;
+    if (shutterLeft) shutterLeft.rotation.y = shutterLeft.userData.closedAngle * shutterOpen;
+    if (shutterRight) shutterRight.rotation.y = shutterRight.userData.closedAngle * shutterOpen;
     if (reduced) {
       for (let i = 0; i < lampCount; i++) lampLevel[i] = lampOn[i] ? 1 : 0.08;
       applyLampColors();
-      if (cabinWindowMat) cabinWindowMat.color.setRGB(1.0, 0.83, 0.60);
+      if (cabinWindowMat) {
+        if (windowMode === 2) cabinWindowMat.color.setRGB(0.17, 0.21, 0.29);
+        else cabinWindowMat.color.setRGB(1.0, 0.96, 0.88);
+      }
       if (cabinDoorLampMat) cabinDoorLampMat.color.setRGB(1.0, 0.89, 0.65);
       if (cabinGlowMat) cabinGlowMat.opacity = 0.34;
       return;
@@ -1858,11 +2127,15 @@ export function createChristmasWorld(options) {
     const breathe = 0.87 + 0.13 * Math.sin(time * 1.16 + 0.4);
     windowPulse = Math.max(0, windowPulse - step * 1.8);
     const glowK = Math.min(1.35, breathe + windowPulse * 0.38);
-    if (cabinWindowMat) cabinWindowMat.color.setRGB(1.0 * glowK, 0.83 * glowK, 0.60 * glowK);
+    if (cabinWindowMat) {
+      if (windowMode === 2) cabinWindowMat.color.setRGB(0.17, 0.21, 0.29);
+      else if (windowMode === 1) cabinWindowMat.color.setRGB(glowK, glowK, glowK);
+      else cabinWindowMat.color.setRGB(glowK, glowK * 0.97, glowK * 0.9);
+    }
     if (cabinDoorLampMat) cabinDoorLampMat.color.setRGB(1.0 * glowK, 0.89 * glowK, 0.65 * glowK);
     if (cabinGlowMat) cabinGlowMat.opacity = 0.34 * glowK;
     smokeTimer -= step;
-    if (smokeTimer <= 0) { smokeTimer = mobile ? 0.78 : 0.56; emitSmoke(1); }
+    if (smokeTimer <= 0) { smokeTimer = mobile ? 0.40 : 0.20; emitSmoke(1); }
     // Snowman: short damped side-to-side wobble only while touched.
     if (propRefs.snowman) {
       if (snowWobble > 0) {
@@ -1925,6 +2198,7 @@ export function createChristmasWorld(options) {
     test(propRefs.snowman, 'snowman'); test(propRefs.barrels, 'barrel');
     test(propRefs.lanterns, 'lantern'); test(propRefs.globes, 'lantern'); test(propRefs.fenceMesh, 'fence');
     if (appleShown > 0.5) test(applePick, 'apple');
+    test(doorPick, 'cabin-door'); test(windowPick, 'cabin-window');
     const c = pickCabin(raycaster);
     if (c) best.push({ type: 'cabin', index: 0, point: c.point || null, distance: c.distance });
     if (!best.length) return null;
@@ -1951,8 +2225,18 @@ export function createChristmasWorld(options) {
       return true;
     }
     if (hit.type === 'snowman') {
-      if (reduced) return false;
-      snowWobble = 1; return true;
+      if (reduced) return true;
+      snowWobble = 1;
+      const n = mobile ? 10 : 20;
+      const sx = snowmanWorldPos ? snowmanWorldPos.x : 0;
+      const sy = snowmanWorldPos ? snowmanWorldPos.y : 0.4;
+      const sz = snowmanWorldPos ? snowmanWorldPos.z : -1.9;
+      for (let k = 0; k < n; k++) {
+        emitFx(fxFlakes, sx + (rand() - 0.5) * 0.5, sy + 0.15 + rand() * 0.72,
+          sz + (rand() - 0.5) * 0.34, (rand() - 0.5) * 0.36, 0.15 + rand() * 0.28,
+          (rand() - 0.5) * 0.30, 0.72 + rand() * 0.65, 1.15, 0.24);
+      }
+      return true;
     }
     if (hit.type === 'lantern') {
       const i = hit.index | 0;
@@ -1969,6 +2253,19 @@ export function createChristmasWorld(options) {
     if (hit.type === 'fence') {
       if (reduced) return false;
       emitFenceFlurry(hit.point, mobile ? 14 : 26); return true;
+    }
+    if (hit.type === 'cabin-door') {
+      doorOpen = !doorOpen;
+      if (reduced) { doorAngle = doorOpen ? -1.46 : 0; if (doorPivot) doorPivot.rotation.y = doorAngle; }
+      windowPulse = 1;
+      return true;
+    }
+    if (hit.type === 'cabin-window') {
+      windowMode = (windowMode + 1) % 3;
+      applyWindowLook();
+      if (reduced) { shutterOpen = windowMode === 2 ? 1 : 0; }
+      windowPulse = 0.7;
+      return true;
     }
     if (hit.type === 'cabin') {
       if (reduced) return true;
@@ -1998,10 +2295,17 @@ export function createChristmasWorld(options) {
   }
   function getPropsDebug() {
     return { type: 'noel-prop-interactions', lampCount, lampOn: Array.from(lampOn), barrelCount,
-      snowWobble, snowDensity, flakeBudget: mobile ? 32 : 68, smokePool: fxSmoke.cap, flakePool: fxFlakes.cap, ripplePool: rippleCap };
+      snowWobble, snowDensity, doorOpen, doorAngle: +doorAngle.toFixed(3), windowMode,
+      shutterOpen: +shutterOpen.toFixed(3), flakeBudget: mobile ? 32 : 68, smokePool: fxSmoke.cap,
+      flakePool: fxFlakes.cap, ripplePool: rippleCap };
   }
   function resetProps() {
     snowWobble = 0; windowPulse = 0; smokeTimer = 0.35;
+    doorOpen = false; doorAngle = 0; windowMode = 0; shutterOpen = 1;
+    if (doorPivot) doorPivot.rotation.y = 0;
+    if (shutterLeft) shutterLeft.rotation.y = 0;
+    if (shutterRight) shutterRight.rotation.y = 0;
+    applyWindowLook();
     appleTurn = 0; appleShown = 0;
     if (appleRoot) appleRoot.visible = false;
     if (appleSpin) appleSpin.rotation.y = appleStartAngle = appleTargetAngle = 0.22;
@@ -2012,7 +2316,15 @@ export function createChristmasWorld(options) {
     for (const sys of [fxSmoke, fxFlakes]) {
       sys.life.fill(0); sys.col.fill(0);
       for (let i = 0; i < sys.cap; i++) sys.pos[i * 3 + 1] = -999;
-      sys.geo.attributes.position.needsUpdate = true; sys.geo.attributes.color.needsUpdate = true;
+      sys.geo.attributes.position.needsUpdate = true;
+      if (sys.colorAttr) {
+        sys.size.fill(0); sys.alpha.fill(0);
+        sys.geo.attributes.aColor.needsUpdate = true;
+        sys.geo.attributes.aSize.needsUpdate = true;
+        sys.geo.attributes.aAlpha.needsUpdate = true;
+      } else {
+        sys.geo.attributes.color.needsUpdate = true;
+      }
     }
     for (let i = 0; i < rippleCap; i++) {
       rippleStates[i].active = false; rippleStates[i].mesh.visible = false; rippleStates[i].mesh.material.opacity = 0;
@@ -2051,6 +2363,7 @@ export function createChristmasWorld(options) {
     if (nearSnow) {
       nearSnow.material.uniforms.uSpread.value = mobile ? Math.min(1, visW * 0.54 / 1.15) : 1;
     }
+    if (fxSmoke) fxSmoke.mat.uniforms.uScale.value = (el ? Math.max(1, el.height) : 720) / (2 * tanHalf);
   }
 
   const pixelScratch = { w: 0, h: 0 };
@@ -2061,6 +2374,7 @@ export function createChristmasWorld(options) {
       pixelScratch.w = w; pixelScratch.h = h;
       const fov = (camera && camera.fov) || 38;
       const scale = Math.max(1, h) / (2 * Math.tan(fov * Math.PI / 360));
+      if (fxSmoke) fxSmoke.mat.uniforms.uScale.value = scale;
       for (const u of uniformSets) {
         if (u.uPixelScale) u.uPixelScale.value = scale;
         u.uTime.value = time;
@@ -2069,6 +2383,7 @@ export function createChristmasWorld(options) {
     } else {
       for (const u of uniformSets) u.uTime.value = time;
       if (glintsMat) glintsMat.uniforms.uPixelScale.value = Math.max(1, h) / (2 * Math.tan(((camera && camera.fov) || 38) * Math.PI / 360));
+      if (fxSmoke) fxSmoke.mat.uniforms.uScale.value = Math.max(1, h) / (2 * Math.tan(((camera && camera.fov) || 38) * Math.PI / 360));
     }
   }
 
@@ -2159,6 +2474,17 @@ export function createChristmasWorld(options) {
     shared.length = 0;
   }
 
+  /* v9009 — static local matrices are composed once. Hinges, shutters,
+     snowman wobble, the apple turn and the camera-following near rig remain
+     dynamic, so every animated transform still runs through the same rAF. */
+  const dynamicRoots = new Set([nearRoot, appleRoot, appleSpin, propRefs.snowman,
+    doorPivot, shutterLeft, shutterRight, mistGroup].concat(rippleStates.map((s) => s.mesh)));
+  root.updateMatrixWorld(true);
+  (function freezeStatic(o) {
+    if (dynamicRoots.has(o)) return;
+    if (o === root || o.isMesh || o.isPoints || o.isInstancedMesh) o.matrixAutoUpdate = false;
+    for (let i = 0; i < o.children.length; i++) freezeStatic(o.children[i]);
+  })(root);
   update(0, null);
   return { root, update, reset, dispose, heightAt: groundHeight, pickCabin, pickProps,
     interact, triggerShake, setSnowDensity, getPropsDebug };

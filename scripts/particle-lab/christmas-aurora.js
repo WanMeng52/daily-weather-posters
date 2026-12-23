@@ -1,4 +1,4 @@
-/* HJ.FORM — AURORA NOËL v2 (v=9008) / 2026 Christmas studio layer.
+/* HJ.FORM — AURORA NOËL v2 (v=9009) / 2026 Christmas studio layer.
    ------------------------------------------------------------------------
    This module is renderer-agnostic: the caller passes THREE, the scene and
    the renderer. Everything else — procedural gift wrapping, faceted glass,
@@ -18,7 +18,7 @@ import {
   christmasTreeProfile,
   normalizeChristmasMode,
   OPENING
-} from './christmas.js?v=9008';
+} from './christmas.js?v=9009';
 
 const TAU = Math.PI * 2;
 const NOEL_BASE_Y = 0.55;

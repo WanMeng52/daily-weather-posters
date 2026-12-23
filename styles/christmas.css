@@ -1,4 +1,4 @@
-/* christmas.css — standalone Christmas Limited stage (v=9008).
+/* christmas.css — standalone Christmas Limited stage (v=9009).
    Scoped to christmas.html; never imported by the root cover or particle-lab. */
 
 @font-face {
@@ -1097,6 +1097,43 @@ body.xmas-page [hidden] { display: none !important; }
 #gesture-close:focus-visible, #gesture-close:hover { outline: 1px solid var(--xmas-gold); }
 .xmas-gesture__keys { margin: 6px 0 0; font-size: 11px; line-height: 1.5; color: #dfc69f; }
 .xmas-gesture { max-height: calc(100svh - 166px); overflow-y: auto; overscroll-behavior: contain; }
+
+/* v9009 gesture reticle: follows index tip / pinch midpoint; only shown while
+   a pointing or pinching hand is aiming, never intercepts pointer input. */
+.xmas-reticle {
+  position: fixed;
+  z-index: 24;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border: 1.5px solid rgba(255, 233, 188, 0.94);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(140, 242, 213, 0.16), 0 0 18px rgba(255, 208, 130, 0.36);
+  opacity: 0;
+  transform: scale(0.82);
+  transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+  pointer-events: none;
+  will-change: left, top, transform, opacity;
+}
+.xmas-reticle::before, .xmas-reticle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: rgba(255, 244, 220, 0.95);
+  transform: translate(-50%, -50%);
+}
+.xmas-reticle::before { width: 14px; height: 1.5px; }
+.xmas-reticle::after { width: 1.5px; height: 14px; }
+.xmas-reticle[data-active="true"] { opacity: 0.96; transform: scale(1); }
+.xmas-reticle[data-pinch="true"] {
+  border-color: #ffd78d;
+  transform: scale(0.78);
+  box-shadow: 0 0 0 3px rgba(255, 205, 120, 0.2), 0 0 22px rgba(255, 186, 88, 0.5);
+}
+html[data-reduced-motion="true"] .xmas-reticle { transition: none; }
 
 /* ---------------------------------------------------------------- utilities / states */
 .xmas-status {

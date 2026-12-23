@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=8818">
   <link rel="preload" href="assets/fonts/christmas-display.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/site-nav.css?v=8824">
-  <link rel="stylesheet" href="styles/christmas.css?v=9008">
+ <link rel="stylesheet" href="styles/christmas.css?v=9009">
 </head>
 <body class="has-site-nav xmas-page">
   <a class="xmas-skip" href="#christmas-stage">跳到圣诞舞台 / Skip to the stage</a>
@@ -318,6 +318,9 @@
       <p class="xmas-gesture__keys" data-i18n="mirrorHint">镜像 · V 左划下一棵，右划上一棵</p>
     </aside>
 
+    <!-- 手势准星：食指指向或拇指食指捏合时落到 3D 热区；轻确认触发 -->
+    <div id="gesture-reticle" class="xmas-reticle" data-active="false" data-pinch="false" aria-hidden="true"></div>
+
     <!-- 状态提示条（加载 / WebGL 回退） -->
     <div id="xmas-status" class="xmas-status" role="status" aria-live="polite">正在布置圣诞夜…</div>
     <div id="xmas-sr-status" class="xmas-sr-only" role="status" aria-live="polite"></div>
@@ -332,6 +335,6 @@
   </noscript>
 
   <script src="scripts/site-nav.js?v=8824" defer></script>
-  <script type="module" src="scripts/particle-lab/christmas-page.js?v=9008"></script>
+ <script type="module" src="scripts/particle-lab/christmas-page.js?v=9009"></script>
 </body>
 </html>
