@@ -18,6 +18,7 @@ uniform float uPointerStrength;
 uniform float uPointerPolarity;
 uniform float uBurst;
 uniform float uBurstPulse;
+uniform float uScatter;
 uniform float uIntro;
 uniform float uMode;
 uniform float uMorph;
@@ -257,6 +258,22 @@ void main() {
   float crownShock = exp(-(crownDelta * crownDelta)) * burstForce;
   p.xz += normalize(p.xz + vec2(0.0001)) * crownShock * 0.10;
 
+  /* Open-palm / fist interaction: breathe the tree and snowfall outward
+     while the existing growth timeline stays untouched underneath. */
+  float scatter = clamp(uScatter, 0.0, 1.0);
+  if (scatter > 0.0001 && kind > 3.5) {
+    vec2 outDir = normalize(p.xz + vec2(sin(seed * 17.0), cos(seed * 13.0)) * 0.05);
+    float reachOut = scatter * scatter * (0.42 + 0.86 * seed);
+    p.xz += outDir * reachOut;
+    p.y += scatter * (0.08 + 0.46 * seed);
+    p.xz += vec2(sin(uTime * 0.8 + seed * 28.0), cos(uTime * 0.7 + seed * 19.0)) * scatter * 0.08;
+  }
+  if (scatter > 0.0001 && kind > 2.5 && kind < 3.5) {
+    /* Open palm nudges the snowfall with the same soft breath as the lights. */
+    p.x += sin(uTime * 0.64 + seed * 23.0) * scatter * 0.16;
+    p.z += cos(uTime * 0.52 + seed * 17.0) * scatter * 0.09;
+  }
+
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mvPosition;
 
@@ -275,6 +292,7 @@ void main() {
     float pulse = 0.5 + 0.5 * sin(uTime * 2.2 - position.y * 2.8 + seed * 6.28318);
     float depth = (uMode > 1.5 && uMode < 2.5) ? mix(0.58, 1.12, pulse) : mix(0.72, 1.10, pulse);
     col *= depth;
+    col *= 1.0 + scatter * (0.10 + 0.06 * sin(uTime * 1.15 + seed * 9.0));
   }
   if (kind > 3.5 && kind < 4.5) col *= 0.86 + 0.24 * sin(uTime * 2.6 + seed * 15.0);
   if (kind > 5.5 && kind < 6.5) col *= 0.88 + 0.20 * sin(uTime * 0.8 + seed * 6.28318);

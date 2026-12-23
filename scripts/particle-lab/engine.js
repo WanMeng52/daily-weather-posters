@@ -47,14 +47,14 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, FLIGHT, sampleSleigh
-} from './christmas.js?v=9000';
-import { createAuroraNoel } from './christmas-aurora.js?v=9000';
-import { createChristmasWorld } from './christmas-world.js?v=9000';
+} from './christmas.js?v=9001';
+import { createAuroraNoel } from './christmas-aurora.js?v=9001';
+import { createChristmasWorld } from './christmas-world.js?v=9001';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=9000';
+} from './christmas-shaders.js?v=9001';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -325,7 +325,9 @@ export class ParticleEngine {
       morphAge: 1,
       morphDuration: 0.92,
       morphPending: null,
-      fallbackMorph: null
+      fallbackMorph: null,
+      scatter: 0,
+      scatterTarget: 0
     };
     this.christmas.autoAge = 0;
     this._christmasFallback = false;
@@ -1286,6 +1288,7 @@ async _initialize() {
       uPointerPolarity: { value: 1 },
       uBurst: { value: 0 },
       uBurstPulse: { value: 0 },
+      uScatter: { value: 0 },
       uBurstOrigin: { value: CH.burstOrigin },
       uIntro: { value: this.reduced ? 1 : 0 },
       uMode: { value: CH.treeMode },
@@ -2264,6 +2267,7 @@ async _initialize() {
         THREE: this.THREE,
         scene: this.scene,
         renderer: this.renderer,
+        camera: this.camera,
         mode: this.christmas.treeMode,
         mobile: !!this.mobile,
         reduced: !!this.reduced
@@ -2731,16 +2735,23 @@ async _initialize() {
       const bellNotes = [783.99, 880.0, 987.77, 1046.5, 1174.66];
       const base = kind === 'gift' ? (261.63 * (1 + (index % 3) * 0.12))
         : kind === 'light' ? 1174.66 * (1 + (index % 4) * 0.08)
-          : kind === 'star' ? 1567.98 : kind === 'sleigh' ? 987.77 : bellNotes[index % bellNotes.length];
+          : kind === 'star' ? 1567.98 : kind === 'sleigh' ? 987.77
+            : kind === 'wish' ? 1318.51 : kind === 'gather' ? 523.25
+              : kind === 'share' ? 880.0 : bellNotes[index % bellNotes.length];
       const partials = kind === 'gift'
         ? [[1, 0.15], [1.25, 0.09], [1.5, 0.07]]
         : kind === 'light'
           ? [[1, 0.065], [1.5, 0.038], [2, 0.024]]
-          : [[1, 0.095], [2.01, 0.055], [2.99, 0.028]];
-      const duration = kind === 'gift' ? 1.15 : kind === 'sleigh' ? 1.35 : 0.9;
+          : kind === 'wish' ? [[1, 0.055], [1.5, 0.032], [2.01, 0.018]]
+            : kind === 'gather' ? [[1, 0.065], [2.0, 0.026]]
+              : kind === 'share' ? [[1, 0.055], [1.5, 0.028], [2.0, 0.016]]
+                : [[1, 0.095], [2.01, 0.055], [2.99, 0.028]];
+      const duration = kind === 'gift' ? 1.15 : kind === 'sleigh' ? 1.35
+        : kind === 'wish' ? 1.6 : kind === 'gather' ? 1.25 : 0.9;
       const master = ctx.createGain();
       /* v8.15 — chime / sleigh-bell channel stays above the BGM master (0.22). */
-      master.gain.value = kind === 'sleigh' ? 0.16 : 0.30;
+      master.gain.value = kind === 'sleigh' ? 0.16
+        : (kind === 'wish' || kind === 'gather' || kind === 'share') ? 0.16 : 0.30;
       master.connect(ctx.destination);
       this._audioMasters.add(master);
       let remaining = partials.length;
@@ -2771,6 +2782,13 @@ async _initialize() {
         console.error('[ParticleLab] Christmas chime unavailable:', err && err.stack ? err.stack : err);
       }
     }
+  }
+
+  playChristmasHint(kind) {
+    if (this.mode !== 'christmas') return false;
+    const name = ['wish', 'gather', 'share'].includes(kind) ? kind : 'share';
+    this._playChristmasChime(0, name);
+    return true;
   }
 
   _suspendChristmasAudio() {
@@ -2948,6 +2966,12 @@ async _initialize() {
     U.uIntro.value = this.reduced ? 1 : this._christmasTimeline().grow;
     U.uBurst.value = active ? 1 - phase : 0;
     U.uBurstPulse.value = active ? Math.sin(phase * Math.PI) : 0;
+    CH.scatterTarget = clamp(Number(CH.scatterTarget) || 0, 0, 1);
+    CH.scatter = clamp(Number(CH.scatter) || 0, 0, 1);
+    CH.scatter = this.reduced
+      ? CH.scatterTarget
+      : CH.scatter + (CH.scatterTarget - CH.scatter) * Math.min(1, dt * 4.6);
+    if (U.uScatter) U.uScatter.value = CH.scatter;
     if (CH.burstOrigin) U.uBurstOrigin.value.copy(CH.burstOrigin);
     U.uDayMode.value = this._dayMode ? 1 : 0;
     this._applyAuroraUniforms();
@@ -3224,6 +3248,13 @@ async _initialize() {
     return true;
   }
 
+  setChristmasWishes(count, fresh) {
+    if (this.mode !== 'christmas' || !this._auroraNoel || typeof this._auroraNoel.setWishes !== 'function') return false;
+    this._auroraNoel.setWishes(count, fresh === true);
+    this._requestRender();
+    return true;
+  }
+
   replayChristmasIntro() {
     if (this.mode !== 'christmas') return false;
     this.christmas.introAge = 0;
@@ -3291,7 +3322,18 @@ async _initialize() {
         : payload);
       case 'autoRotate': return this.toggleChristmasAuto();
       case 'replayIntro': return this.replayChristmasIntro();
-      case 'scatter': case 'gather': return true;
+      case 'scatter': {
+        const p = payload || {};
+        this.christmas.scatterTarget = clamp(Number(p.amount) || 0, 0, 1);
+        if (this.reduced) this.christmas.scatter = this.christmas.scatterTarget;
+        this._requestRender();
+        return true;
+      }
+      case 'gather':
+        this.christmas.scatterTarget = 0;
+        if (this.reduced) this.christmas.scatter = 0;
+        this._requestRender();
+        return true;
       default: return null;
     }
   }
@@ -4996,7 +5038,18 @@ async _initialize() {
       if (!this._noelHoverAt || hoverNow - this._noelHoverAt > 70) {
         this._noelHoverAt = hoverNow;
         const prop = this._pickChristmasProp(e.clientX, e.clientY);
+        const hoveredGift = prop && prop.type === 'gift' ? prop.instanceId : -1;
         this.canvas.style.cursor = prop ? 'pointer' : '';
+        if (typeof this._auroraNoel.hoverGift === 'function') {
+          this._auroraNoel.hoverGift(hoveredGift);
+        }
+        if (this._noelHoveredGift === undefined) this._noelHoveredGift = -1;
+        if (hoveredGift !== this._noelHoveredGift) {
+          this._noelHoveredGift = hoveredGift;
+          if (typeof this.options.onGiftHover === 'function') {
+            try { this.options.onGiftHover(hoveredGift >= 0 ? { index: hoveredGift } : null); } catch (err) { /* optional callback */ }
+          }
+        }
       }
     }
   }
@@ -5024,6 +5077,12 @@ async _initialize() {
       const prop = this._pickChristmasProp(e.clientX, e.clientY);
       if (prop && prop.type === 'gift') clickBurst = this._openChristmasGift(prop.instanceId);
       else if (prop && prop.type === 'ornament') clickBurst = this._ringChristmasOrnament(prop);
+      else if (prop && prop.type === 'wish') {
+        this._playChristmasHint('wish');
+        if (typeof this.options.onWish === 'function') {
+          try { this.options.onWish({ index: prop.wishIndex }); } catch (err) { /* optional callback */ }
+        }
+      }
       else clickBurst = this._burstChristmasAt(e.clientX, e.clientY);
     }
     if (!wasChristmas && !wasLong && !wasDragging && !this.gestureActive && e.type === 'pointerup' && this._decomposeLimit(this._decomposeProfile()) > 0) {
@@ -5060,6 +5119,11 @@ async _initialize() {
     if (this._down) return;
     if (this.canvas && this.canvas.style) this.canvas.style.cursor = '';
     this._noelHoverAt = 0;
+    this._noelHoveredGift = -1;
+    if (this._auroraNoel && typeof this._auroraNoel.hoverGift === 'function') this._auroraNoel.hoverGift(-1);
+    if (typeof this.options.onGiftHover === 'function') {
+      try { this.options.onGiftHover(null); } catch (err) { /* optional callback */ }
+    }
     if (this.mode === 'christmas') this.christmas.polarity = 1;
     this._pointerTarget = 0;
     if (this.reduced) this.mouseStrength = 0;

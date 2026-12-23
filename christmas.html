@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=8818">
   <link rel="preload" href="assets/fonts/christmas-display.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/site-nav.css?v=8824">
-  <link rel="stylesheet" href="styles/christmas.css?v=9000">
+  <link rel="stylesheet" href="styles/christmas.css?v=9001">
 </head>
 <body class="has-site-nav xmas-page">
   <a class="xmas-skip" href="#christmas-stage">跳到圣诞舞台 / Skip to the stage</a>
@@ -135,9 +135,13 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l1.6 6.1 6.1 1.6-6.1 1.6L12 17.9l-1.6-6.1L4.3 10.2l6.1-1.6L12 2.5Zm7 11.7l.72 2.58L22.3 18l-2.58.72L19 21.3l-.72-2.58L15.7 18l2.58-.72L19 14.2Z" fill="currentColor"/></svg>
         <span data-i18n="burst">星雪爆发</span>
       </button>
+      <button id="poster-btn" class="xmas-action" type="button" aria-haspopup="dialog" aria-controls="poster-dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v15H5v-15Zm2.8 3.2h8.4M7.8 11h8.4M7.8 14.3h5.2" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/></svg>
+        <span data-i18n="poster">生成贺卡</span>
+      </button>
       <button id="wish-btn" class="xmas-action" type="button" aria-haspopup="dialog" aria-controls="wish-drawer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5h15v10.2h-15V8.5Zm0 0L12 13l7.5-4.5M8 8.5C6.3 7.2 5.9 5.4 7 4.5c1.5-1 3 .5 5 4 2-3.5 3.5-5 5-4 1.1.9.7 2.7-1 4" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/></svg>
-        <span data-i18n="wishes">留言板</span><span id="wish-count-badge" class="xmas-badge" aria-hidden="true">0</span>
+        <span id="wish-btn-label" data-i18n="wishes">留言板</span><span id="wish-count-badge" class="xmas-badge" aria-hidden="true" hidden>0</span>
       </button>
       <button id="gesture-btn" class="xmas-action" type="button" aria-pressed="false" aria-controls="gesture-preview">
         <span class="xmas-gesture-dot" aria-hidden="true"></span><span id="gesture-label" data-i18n="gesture">手势</span>
@@ -146,6 +150,7 @@
 
     <!-- 金盒与挂饰的常显交互提示（不拦截指针） -->
     <p class="xmas-interact-hint" data-i18n="interactHint">拖拽环绕 · 点击金盒开礼 · 轻点挂饰听铃</p>
+    <p id="xmas-gift-hint" class="xmas-gift-hint" role="status" aria-live="polite" hidden></p>
 
     <!-- 礼物盒弹开后的祝福卡 -->
     <aside id="xmas-blessing" class="xmas-blessing" role="status" aria-live="polite" hidden>
@@ -158,6 +163,20 @@
         <small data-i18n="blessingSign">圣诞限定 · 2026</small>
       </div>
     </aside>
+
+    <!-- 许愿星详情（自己留在本机的愿望；可删除） -->
+    <div id="wish-detail-backdrop" class="xmas-backdrop" hidden></div>
+    <section id="wish-detail" class="xmas-wish-detail" role="dialog" aria-modal="true" aria-labelledby="wish-detail-title" aria-hidden="true" hidden>
+      <button id="wish-detail-close" class="xmas-iconbtn xmas-wish-detail__close" type="button" aria-label="关闭愿望 / Close wish">×</button>
+      <span class="xmas-eyebrow">A WISH UPON A STAR</span>
+      <h2 id="wish-detail-title" data-i18n="wishMine">我的愿望</h2>
+      <p id="wish-detail-nick" class="xmas-wish-detail__nick"></p>
+      <p id="wish-detail-text" class="xmas-wish-detail__text"></p>
+      <div class="xmas-wish-detail__foot">
+        <span data-i18n="wishLocalNote">仅保存在此设备</span>
+        <button id="wish-detail-delete" class="xmas-wish-delete" type="button"><span id="wish-detail-delete-label" data-i18n="wishDelete">擦去这颗星</span></button>
+      </div>
+    </section>
 
     <!-- 留言板抽屉（纯文本渲染） -->
     <div id="wish-backdrop" class="xmas-backdrop" hidden></div>
@@ -173,13 +192,52 @@
       <div id="wish-list" class="xmas-wish-list" role="log" aria-live="polite"></div>
       <form id="wish-form" class="xmas-wish-form" novalidate>
         <label for="wish-nick" data-i18n="nickLabel">昵称</label>
-        <input id="wish-nick" name="nick" type="text" maxlength="20" autocomplete="off" placeholder="怎么称呼你" data-i18n-placeholder="nickPlaceholder">
+        <input id="wish-nick" name="nick" type="text" maxlength="12" autocomplete="off" placeholder="留下称呼（可选）" data-i18n-placeholder="nickPlaceholder">
         <label for="wish-text" data-i18n="wishLabel">愿望</label>
-        <textarea id="wish-text" name="text" maxlength="140" rows="3" placeholder="写下一句温暖的愿望…" data-i18n-placeholder="wishPlaceholder"></textarea>
-        <div class="xmas-wish-form__meta"><span id="wish-count-live">0 / 140</span><span id="wish-error" class="xmas-wish-error" role="alert"></span></div>
-        <button id="wish-submit" class="xmas-submit" type="submit" data-i18n="wishSubmit">挂在树上</button>
+        <textarea id="wish-text" name="text" maxlength="80" rows="3" placeholder="写下一句温暖的愿望…" data-i18n-placeholder="wishPlaceholder"></textarea>
+        <div class="xmas-wish-form__meta"><span id="wish-count-live">0 / 80</span><span id="wish-error" class="xmas-wish-error" role="alert"></span></div>
+        <button id="wish-submit" class="xmas-submit" type="submit" data-i18n="wishSubmit">点亮愿望</button>
       </form>
     </aside>
+
+    <!-- 可编辑极夜贺卡 -->
+    <div id="poster-backdrop" class="xmas-backdrop" hidden></div>
+    <section id="poster-dialog" class="xmas-poster" role="dialog" aria-modal="true" aria-labelledby="poster-title" aria-hidden="true" hidden>
+      <div class="xmas-poster__panel">
+        <header class="xmas-poster__head">
+          <div>
+            <span class="xmas-eyebrow">AURORA NOËL · KEEPSAKE</span>
+            <h2 id="poster-title" data-i18n="posterTitle">把极夜，寄给想念的人</h2>
+            <p data-i18n="posterIntro">此刻的圣诞树、灯火与一句祝福，将留在你的私藏贺卡里。</p>
+          </div>
+          <button id="poster-close" class="xmas-iconbtn" type="button" aria-label="关闭贺卡面板 / Close card maker">×</button>
+        </header>
+        <div class="xmas-poster__body">
+          <div class="xmas-poster__preview"><img id="poster-preview" alt="" decoding="async"></div>
+          <form id="poster-form" class="xmas-poster__form" novalidate>
+            <div class="xmas-poster__label"><label for="poster-name" data-i18n="posterName">署名</label><span data-i18n="posterOptional">选填</span></div>
+            <input id="poster-name" name="poster-name" type="text" maxlength="24" autocomplete="off" placeholder="你的名字 / Your name" data-i18n-placeholder="posterNamePlaceholder">
+            <div class="xmas-poster__label"><label for="poster-message" data-i18n="posterMessage">祝福</label><span data-i18n="posterOptional">选填</span></div>
+            <textarea id="poster-message" name="poster-message" rows="2" maxlength="80" placeholder="写一句留给这个冬夜的话…" data-i18n-placeholder="posterMessagePlaceholder"></textarea>
+            <fieldset class="xmas-poster__styles">
+              <legend data-i18n="posterStyle">版式</legend>
+              <button type="button" class="xmas-poster-style is-active" data-poster-style="portrait" aria-pressed="true" data-i18n="posterVertical">竖版</button>
+              <button type="button" class="xmas-poster-style" data-poster-style="square" aria-pressed="false" data-i18n="posterSquare">方形</button>
+            </fieldset>
+            <button id="poster-make" class="xmas-submit" type="submit" data-i18n="posterMake">留住这一刻</button>
+          </form>
+        </div>
+        <footer class="xmas-poster__foot">
+          <p id="poster-status" class="xmas-poster__status" role="status" aria-live="polite"></p>
+          <div class="xmas-poster__actions">
+            <button id="poster-save" class="xmas-action" type="button" data-i18n="posterSave" disabled>保存 PNG</button>
+            <button id="poster-share" class="xmas-action" type="button" data-i18n="posterShare" hidden>分享</button>
+            <button id="poster-copy" class="xmas-action" type="button" data-i18n="posterCopy">复制链接</button>
+          </div>
+          <p class="xmas-poster__note" data-i18n="posterNoShare">长按图片可保存或分享。</p>
+        </footer>
+      </div>
+    </section>
 
     <!-- 右侧黑底手势捕捉点窗口（不显示摄像头实拍） -->
     <aside id="gesture-preview" class="xmas-gesture hud-secondary" aria-label="手势捕捉点预览 / Gesture capture preview" hidden>
@@ -206,6 +264,6 @@
   </noscript>
 
   <script src="scripts/site-nav.js?v=8824" defer></script>
-  <script type="module" src="scripts/particle-lab/christmas-page.js?v=9000"></script>
+  <script type="module" src="scripts/particle-lab/christmas-page.js?v=9001"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@ import {
   christmasHangingAnchors,
   christmasTreeProfile,
   normalizeChristmasMode
-} from './christmas.js?v=9000';
+} from './christmas.js?v=9001';
 
 const TAU = Math.PI * 2;
 const NOEL_BASE_Y = 0.55;
@@ -621,6 +621,7 @@ export function createAuroraNoel(options = {}) {
   const THREE = options.THREE;
   const scene = options.scene;
   const renderer = options.renderer || null;
+  const camera = options.camera || null;
   if (!THREE || !scene) throw new Error('Aurora Noël requires THREE and a scene');
   const mode = normalizeChristmasMode(options.mode);
   const mobile = !!options.mobile;
@@ -654,6 +655,23 @@ export function createAuroraNoel(options = {}) {
   const ornamentMeshes = [];
   const ornamentListByMesh = new Map();
   const pickables = [];
+  const WISH_CAP = 80;
+  const WISH_FLIGHT_DURATION = 1.7;
+  const WISH_WAVE_DURATION = 1.6;
+  const wishPositions = new Float32Array(WISH_CAP * 3);
+  const wishTarget = new THREE.Vector3();
+  const wishFlight = {
+    sprite: null, core: null, from: new THREE.Vector3(), c1: new THREE.Vector3(),
+    c2: new THREE.Vector3(), pos: new THREE.Vector3()
+  };
+  let wishStars = null;
+  let wishAttr = null;
+  let wishMat = null;
+  let wishCount = 0;
+  let wishBirth = -10;
+  let wishFreshSlot = -1;
+  let wishWaveStart = -1;
+  let hoveredGift = -1;
   const state = { mode, mobile };
   const scratch = {
     pos: new THREE.Vector3(), quat: new THREE.Quaternion(), quatY: new THREE.Quaternion(),
@@ -716,11 +734,13 @@ export function createAuroraNoel(options = {}) {
       const paperMat = new THREE.MeshPhysicalMaterial({
         color: wrapTex ? 0xffffff : look.paper, map: wrapTex || null,
         metalness: 0.20, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.26,
-        sheen: 1, sheenColor: new THREE.Color(0xfff1d8), sheenRoughness: 0.42, envMapIntensity: 0.95
+        sheen: 1, sheenColor: new THREE.Color(0xfff1d8), sheenRoughness: 0.42, envMapIntensity: 0.95,
+        emissive: new THREE.Color(0xffad55), emissiveIntensity: 0
       });
       const ribbonMat = new THREE.MeshPhysicalMaterial({
         color: look.ribbon, metalness: look.ribbonMetal, roughness: 0.245, clearcoat: 1, clearcoatRoughness: 0.16,
-        sheen: 0.9, sheenColor: new THREE.Color(0xfff1d6), sheenRoughness: 0.30, envMapIntensity: 1.25
+        sheen: 0.9, sheenColor: new THREE.Color(0xfff1d6), sheenRoughness: 0.30, envMapIntensity: 1.25,
+        emissive: new THREE.Color(0xffc579), emissiveIntensity: 0
       });
       const pieces = makeGiftPieceGeometries(THREE, g);
       const root = new THREE.Group();
@@ -763,6 +783,7 @@ export function createAuroraNoel(options = {}) {
       giftStates.push({
         spec: g, index: i, root, lidPivot, lidRestY: pieces.lidRestY, lidX: pieces.lidX,
         lift: 0, openUntil: -Infinity, appear: 0, interactive,
+        hover: 0, hoverTarget: 0, paperMat, ribbonMat, lidDecor, baseRibbon,
         startAt: i < 3 ? giftStarts[i] : 6.80 + 0.19 * (i - 3) + 0.14 * hash01(i * 7.3 + 2.1),
         innerGlow
       });
@@ -918,7 +939,7 @@ export function createAuroraNoel(options = {}) {
       group.add(bulbs);
       bulbStrands.push({
         bulbs, bases: new Float32Array(colors), count, seed: config.seed,
-        start: bulbStart(bulbStrands.length), span: config.span || 2.15
+        positions, start: bulbStart(bulbStrands.length), span: config.span || 2.15
       });
       revealables.push({ material: bulbMat, from: bulbStart(bulbStrands.length - 1), to: bulbStart(bulbStrands.length - 1) + 0.55, max: 1 });
 
@@ -1043,6 +1064,61 @@ export function createAuroraNoel(options = {}) {
        christmas-world.js. The former CPU snow field was removed so there is
        one wind model, one depth-sorted fall and no duplicated particle load. */
 
+    /* ------------------------------------------ wishes as living star dust */
+    {
+      const colors = new Float32Array(WISH_CAP * 3);
+      for (let i = 0; i < WISH_CAP; i += 1) {
+        const angle = hash01(i * 4.13 + 0.31) * TAU;
+        const radius = 1.32 + Math.pow(hash01(i * 6.71 + 1.3), 0.72) * 2.85;
+        const y = 2.05 + hash01(i * 9.33 + 2.7) * 4.25;
+        wishPositions[i * 3] = Math.cos(angle) * radius;
+        wishPositions[i * 3 + 1] = y;
+        wishPositions[i * 3 + 2] = Math.sin(angle) * radius;
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(wishPositions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage));
+      wishMat = new THREE.PointsMaterial({
+        map: glowTex || null, color: 0xffffff, size: mobile ? 0.125 : 0.152,
+        sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.92,
+        depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, toneMapped: false
+      });
+      wishStars = new THREE.Points(geometry, wishMat);
+      wishStars.name = 'noel-wish-stars';
+      wishStars.frustumCulled = false;
+      wishStars.renderOrder = 5;
+      wishStars.visible = false;
+      wishStars.userData.noel = { type: 'wish' };
+      wishAttr = geometry.getAttribute('color');
+      group.add(wishStars);
+      pickables.push(wishStars);
+
+      const flightMat = new THREE.SpriteMaterial({
+        map: glowTex || null, color: 0xffd38a, transparent: true, opacity: 0,
+        depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, toneMapped: false
+      });
+      wishFlight.sprite = new THREE.Sprite(flightMat);
+      wishFlight.sprite.name = 'noel-wish-flight';
+      wishFlight.sprite.visible = false;
+      wishFlight.sprite.scale.set(0.72, 0.72, 1);
+      wishFlight.sprite.renderOrder = 12;
+      group.add(wishFlight.sprite);
+
+      const coreMat = flightMat.clone();
+      coreMat.color.set(0xfff5df);
+      coreMat.opacity = 0;
+      wishFlight.core = new THREE.Sprite(coreMat);
+      wishFlight.core.name = 'noel-wish-flight-core';
+      wishFlight.core.visible = false;
+      wishFlight.core.scale.set(0.25, 0.25, 1);
+      wishFlight.core.renderOrder = 13;
+      group.add(wishFlight.core);
+      wishFlight.active = false;
+      wishFlight.startAt = 0;
+      wishFlight.arriveAt = 0;
+      wishFlight.slot = -1;
+    }
+
     /* ------------------------------------------------------------- API ------ */
     const easeOutCubic = (v) => 1 - Math.pow(1 - clamp(v, 0, 1), 3);
 
@@ -1068,6 +1144,7 @@ export function createAuroraNoel(options = {}) {
       updateReveal(age);
 
       // Sequenced light strands: one continuous ignition per strand.
+      const wishWaveAge = (wishWaveStart > -1 && !still) ? time - wishWaveStart : -1;
       for (const st of bulbStrands) {
         if (!st.bulbs.instanceColor) continue;
         const arr = st.bulbs.instanceColor.array;
@@ -1076,7 +1153,15 @@ export function createAuroraNoel(options = {}) {
           const raw = still ? 1 : clamp((age - (st.start + (i / st.count) * st.span)) / 0.42, 0, 1);
           const e = raw * raw * (3 - 2 * raw);
           const shimmer = still ? 1 : 0.87 + 0.13 * Math.sin(time * (0.55 + hash01(i * 2.73 + st.seed) * 1.25) + i * 1.93 + st.seed);
-          const k = e * shimmer * 0.66;
+          let wave = 0;
+          if (wishWaveAge >= 0 && wishWaveAge < WISH_WAVE_DURATION + 0.9) {
+            const dx = st.positions[i * 3] - wishTarget.x;
+            const dy = st.positions[i * 3 + 1] - wishTarget.y;
+            const dz = st.positions[i * 3 + 2] - wishTarget.z;
+            const tt = wishWaveAge - Math.hypot(dx, dy, dz) * 0.115;
+            if (tt > 0) wave = Math.exp(-Math.pow((tt - 0.34) / 0.30, 2)) * clamp(1 - wishWaveAge / WISH_WAVE_DURATION, 0, 1);
+          }
+          const k = e * shimmer * (0.66 + wave * 0.72);
           arr[i * 3] = base[i * 3] * k; arr[i * 3 + 1] = base[i * 3 + 1] * k; arr[i * 3 + 2] = base[i * 3 + 2] * k;
         }
         st.bulbs.instanceColor.needsUpdate = true;
@@ -1107,7 +1192,7 @@ export function createAuroraNoel(options = {}) {
       }
 
       // gifts: drop, land with a soft overshoot, lift lid, warm spill
-      let openLift = 0; let openSpec = null;
+      let openLift = 0; let openSpec = null; let openPriority = -Infinity;
       for (const s of giftStates) {
         const raw = still ? 1 : clamp((age - s.startAt) / 0.62, 0, 1);
         const app = raw * raw * (3 - 2 * raw);
@@ -1117,6 +1202,11 @@ export function createAuroraNoel(options = {}) {
         const target = time < s.openUntil ? 1 : 0;
         if (still) s.lift = target;
         else s.lift += (target - s.lift) * (1 - Math.exp(-Math.max(0, dt) * 7.5));
+        if (still) s.hover = s.hoverTarget;
+        else s.hover += (s.hoverTarget - s.hover) * (1 - Math.exp(-Math.max(0, dt) * 9));
+        s.paperMat.emissiveIntensity = s.hover * 0.24;
+        s.ribbonMat.emissiveIntensity = s.hover * 0.34;
+        s.lidDecor.rotation.z = s.hover * Math.sin(time * 4.4 + s.index * 1.9) * 0.14;
         s.root.visible = app > 0.001;
         s.root.position.set(s.spec.x, s.spec.y - (1 - app) * 0.22, s.spec.z);
         s.root.rotation.y = s.spec.yaw + (1 - app) * 0.48;
@@ -1128,7 +1218,10 @@ export function createAuroraNoel(options = {}) {
           s.innerGlow.material.opacity = s.lift * (0.62 + 0.12 * Math.sin(time * 4.1 + s.index * 1.7));
           s.innerGlow.visible = s.lift > 0.015;
         }
-        if (s.interactive && s.lift > openLift) { openLift = s.lift; openSpec = s.spec; }
+        if (s.interactive && s.lift > 0.02) {
+          if (s.lift > openLift) openLift = s.lift;
+          if (!openSpec || s.openUntil > openPriority) { openPriority = s.openUntil; openSpec = s.spec; }
+        }
       }
       if (giftLight) {
         giftLight.intensity = openLift * (mobile ? 8.5 : 11.0) * (0.92 + 0.08 * Math.sin(time * 5.2));
@@ -1146,27 +1239,101 @@ export function createAuroraNoel(options = {}) {
         }
       }
 
+      // The newest wish rises from below the frame and settles onto its own
+      // real point of light. Reduced-motion skips the flight entirely.
+      if (wishFlight.active) {
+        if (still) {
+          wishFlight.active = false;
+          wishBirth = time;
+          wishWaveStart = -1;
+          if (wishFlight.sprite) wishFlight.sprite.visible = false;
+          if (wishFlight.core) wishFlight.core.visible = false;
+        } else {
+          const p = clamp((time - wishFlight.startAt) / WISH_FLIGHT_DURATION, 0, 1);
+          const u = p * p * (3 - 2 * p);
+          const iu = 1 - u;
+          wishFlight.pos.set(
+            iu * iu * iu * wishFlight.from.x + 3 * iu * iu * u * wishFlight.c1.x + 3 * iu * u * u * wishFlight.c2.x + u * u * u * wishTarget.x,
+            iu * iu * iu * wishFlight.from.y + 3 * iu * iu * u * wishFlight.c1.y + 3 * iu * u * u * wishFlight.c2.y + u * u * u * wishTarget.y,
+            iu * iu * iu * wishFlight.from.z + 3 * iu * iu * u * wishFlight.c1.z + 3 * iu * u * u * wishFlight.c2.z + u * u * u * wishTarget.z
+          );
+          const env = clamp(p / 0.10, 0, 1) * clamp((1 - p) / 0.07, 0, 1);
+          const pulse = 0.86 + 0.14 * Math.sin(time * 17.0);
+          if (wishFlight.sprite) {
+            wishFlight.sprite.visible = env > 0.002;
+            wishFlight.sprite.position.copy(wishFlight.pos);
+            wishFlight.sprite.material.opacity = 0.78 * env;
+            const fs = (0.70 + 0.10 * Math.sin(p * Math.PI)) * pulse;
+            wishFlight.sprite.scale.set(fs, fs, 1);
+          }
+          if (wishFlight.core) {
+            wishFlight.core.visible = env > 0.002;
+            wishFlight.core.position.copy(wishFlight.pos);
+            wishFlight.core.material.opacity = 0.92 * env;
+            const cs = (0.24 + 0.05 * Math.sin(p * Math.PI)) * pulse;
+            wishFlight.core.scale.set(cs, cs, 1);
+          }
+          if (p >= 1) {
+            wishFlight.active = false;
+            wishBirth = time;
+            wishWaveStart = time;
+            if (wishFlight.sprite) wishFlight.sprite.visible = false;
+            if (wishFlight.core) wishFlight.core.visible = false;
+          }
+        }
+      }
+
+      // one shared breath for the crown star and all wish stars
+      const wishPulse = wishBirth > -1
+        ? clamp(1 - Math.max(0, time - wishBirth) / (still ? 1.25 : 0.95), 0, 1) : 0;
+      const wishBreath = wishPulse > 0.0001 ? Math.sin(Math.PI * (1 - wishPulse)) : 0;
+
       // crown star
       if (starMesh) {
         const starIn = tl && Number.isFinite(tl.star) ? (still ? 1 : clamp(tl.star, 0, 1)) : 0;
-        const pop = starIn * (1 + 0.045 * Math.sin(time * 0.85));
+        const pop = starIn * (1 + 0.045 * Math.sin(time * 0.85) + 0.085 * wishBreath);
         starMesh.visible = pop > 0.001;
         starMesh.scale.setScalar(pop);
         starMesh.rotation.y = 0.22 + time * 0.26;
         starMesh.rotation.z = Math.sin(time * 0.41) * 0.035;
         starMesh.rotation.x = Math.sin(time * 0.33 + 1.1) * 0.025;
         if (starHalo) {
-          starHalo.material.opacity = starIn * (0.27 + 0.055 * Math.sin(time * 1.3));
-          const hs = 2.65 + 0.10 * Math.sin(time * 1.3) + 0.25 * (1 - starIn);
+          starHalo.material.opacity = starIn * (0.27 + 0.055 * Math.sin(time * 1.3) + 0.17 * wishBreath);
+          const hs = 2.65 + 0.10 * Math.sin(time * 1.3) + 0.25 * (1 - starIn) + 0.20 * wishBreath;
           starHalo.scale.set(hs, hs, 1);
           starHalo.visible = starIn > 0.002;
         }
         if (starHaloCore) {
-          starHaloCore.material.opacity = starIn * (0.43 + 0.07 * Math.sin(time * 2.1 + 1.7));
-          const hc = 1.04 + 0.06 * Math.sin(time * 1.7);
+          starHaloCore.material.opacity = starIn * (0.43 + 0.07 * Math.sin(time * 2.1 + 1.7) + 0.18 * wishBreath);
+          const hc = 1.04 + 0.06 * Math.sin(time * 1.7) + 0.11 * wishBreath;
           starHaloCore.scale.set(hc, hc, 1);
           starHaloCore.visible = starIn > 0.002;
         }
+      }
+
+      // Every saved wish is a real point of light, newest arrives with the breath.
+      if (wishStars && wishAttr) {
+        const arr = wishAttr.array;
+        for (let i = 0; i < WISH_CAP; i += 1) {
+          let k = 0;
+          if (i < wishCount) {
+            const inTransit = wishFlight.active && i === wishFlight.slot;
+            if (!inTransit) {
+              const speed = 0.55 + hash01(i * 2.17 + 4.1) * 1.15;
+              const tw = still ? 0.95 : 0.70 + 0.30 * Math.sin(time * speed + i * 2.37 + hash01(i * 5.6 + 0.9) * TAU);
+              k = 0.50 + 0.50 * tw;
+              if (i === wishFreshSlot) k += wishPulse * 1.25;
+              k += wishBreath * 0.16;
+            }
+          }
+          const palette = i % 5;
+          const r = palette === 2 ? 0.62 : (palette === 4 ? 0.79 : 1.0);
+          const g = palette === 0 ? 0.82 : (palette === 1 ? 0.93 : (palette === 3 ? 0.86 : 0.89));
+          const b = palette === 0 ? 0.55 : (palette === 1 ? 0.86 : (palette === 3 ? 1.0 : 0.74));
+          arr[i * 3] = r * k; arr[i * 3 + 1] = g * k; arr[i * 3 + 2] = b * k;
+        }
+        wishAttr.needsUpdate = true;
+        wishStars.visible = wishCount > 0;
       }
 
       // twinkle additive halos (lights / foliage dust)
@@ -1184,10 +1351,28 @@ export function createAuroraNoel(options = {}) {
 
     function pick(raycaster) {
       if (!raycaster || disposed || !ready) return null;
-      const hits = raycaster.intersectObjects(pickables, false);
+      let hits;
+      const pointsThreshold = raycaster.params && raycaster.params.Points
+        ? raycaster.params.Points.threshold : undefined;
+      if (raycaster.params && raycaster.params.Points) raycaster.params.Points.threshold = mobile ? 0.18 : 0.16;
+      try {
+        hits = raycaster.intersectObjects(pickables, false);
+      } finally {
+        if (raycaster.params && raycaster.params.Points && pointsThreshold !== undefined) {
+          raycaster.params.Points.threshold = pointsThreshold;
+        }
+      }
       for (const hit of hits) {
         const meta = hit.object && hit.object.userData ? hit.object.userData.noel : null;
         if (!meta) continue;
+        if (meta.type === 'wish') {
+          if (hit.index == null || hit.index >= wishCount) continue;
+          if (wishFlight.active && hit.index === wishFlight.slot) continue;
+          return {
+            type: 'wish', mesh: hit.object, instanceId: hit.index,
+            wishIndex: wishCount - 1 - hit.index, distance: hit.distance
+          };
+        }
         if (meta.type === 'gift') {
           const s = giftStates[meta.index];
           if (!s || !s.interactive || s.appear < 0.94) continue;
@@ -1211,10 +1396,57 @@ export function createAuroraNoel(options = {}) {
     function openGift(index) {
       if (disposed || !ready) return null;
       const s = giftStates[index];
-      if (!s || index < 0 || index > 2 || !s.interactive || s.appear < 0.94) return null;
+      if (!s || !s.interactive || s.appear < 0.94) return null;
       s.openUntil = time + 4.8;
       if (still) s.lift = 1;
       return { index, x: s.spec.x, y: s.spec.y + s.spec.hy + 0.16, z: s.spec.z };
+    }
+
+    function setWishes(count, fresh) {
+      if (disposed || !wishStars) return;
+      const next = clamp(Math.floor(Number(count) || 0), 0, WISH_CAP);
+      wishCount = next;
+      if (fresh === true && next > 0) {
+        const slot = Math.max(0, next - 1);
+        wishFreshSlot = slot;
+        wishBirth = -10;
+        wishWaveStart = -1;
+        wishTarget.set(wishPositions[slot * 3], wishPositions[slot * 3 + 1], wishPositions[slot * 3 + 2]);
+        if (still || !camera) {
+          wishBirth = time;
+          wishFlight.active = false;
+          if (wishFlight.sprite) wishFlight.sprite.visible = false;
+          if (wishFlight.core) wishFlight.core.visible = false;
+        } else {
+          wishFlight.from.set(-0.14, -1.08, 0.35).unproject(camera);
+          wishFlight.c1.copy(wishFlight.from).lerp(wishTarget, 0.28);
+          wishFlight.c1.x += 0.72; wishFlight.c1.y += 0.72; wishFlight.c1.z += 0.44;
+          wishFlight.c2.copy(wishFlight.from).lerp(wishTarget, 0.72);
+          wishFlight.c2.x -= 0.52; wishFlight.c2.y += 0.44; wishFlight.c2.z -= 0.24;
+          wishFlight.startAt = time;
+          wishFlight.arriveAt = time + WISH_FLIGHT_DURATION;
+          wishFlight.slot = slot;
+          wishFlight.active = true;
+          if (wishFlight.sprite) { wishFlight.sprite.visible = true; wishFlight.sprite.position.copy(wishFlight.from); wishFlight.sprite.material.opacity = 0; }
+          if (wishFlight.core) { wishFlight.core.visible = true; wishFlight.core.position.copy(wishFlight.from); wishFlight.core.material.opacity = 0; }
+        }
+      } else {
+        wishBirth = -10;
+        wishFreshSlot = -1;
+        wishWaveStart = -1;
+        wishFlight.active = false;
+        if (wishFlight.sprite) wishFlight.sprite.visible = false;
+        if (wishFlight.core) wishFlight.core.visible = false;
+      }
+      wishStars.visible = next > 0;
+    }
+
+    function hoverGift(index) {
+      if (disposed) return;
+      const next = Number.isInteger(index) ? index : -1;
+      if (next === hoveredGift) return;
+      hoveredGift = next;
+      for (const s of giftStates) s.hoverTarget = (s.interactive && s.index === next) ? 1 : 0;
     }
 
     function ring(hit) {
@@ -1229,8 +1461,11 @@ export function createAuroraNoel(options = {}) {
     }
 
     function reset() {
-      time = 0; ready = false;
-      for (const s of giftStates) { s.lift = 0; s.openUntil = -Infinity; s.appear = 0; }
+      time = 0; ready = false; wishBirth = -10; wishFreshSlot = -1; wishWaveStart = -1;
+      wishFlight.active = false; hoveredGift = -1;
+      if (wishFlight.sprite) wishFlight.sprite.visible = false;
+      if (wishFlight.core) wishFlight.core.visible = false;
+      for (const s of giftStates) { s.lift = 0; s.openUntil = -Infinity; s.appear = 0; s.hover = 0; s.hoverTarget = 0; }
       for (const e of ornamentEntries) { e.pulse = 0; e.appeared = false; }
       if (starMesh) starMesh.scale.setScalar(0.0001);
       if (giftLight) giftLight.intensity = 0;
@@ -1239,12 +1474,15 @@ export function createAuroraNoel(options = {}) {
     state.update = update;
     state.pick = pick;
     state.openGift = openGift;
+    state.setWishes = setWishes;
+    state.hoverGift = hoverGift;
     state.ring = ring;
     state.reset = reset;
     state.dispose = removeEverything;
     state.getDebug = () => ({
       ready, time, mode, mobile,
-      gifts: giftStates.map((s) => ({ index: s.index, interactive: s.interactive, appear: s.appear, lift: s.lift })),
+      wishCount, wishFreshSlot, wishFlight: wishFlight.active, hoveredGift,
+      gifts: giftStates.map((s) => ({ index: s.index, interactive: s.interactive, appear: s.appear, lift: s.lift, hover: s.hover })),
       ornaments: ornamentEntries.map((e) => ({ id: e.id, kind: e.kindName, index: e.index, x: e.x, y: e.y, z: e.z, appeared: e.appeared })),
       ornamentsByMesh: ornamentMeshes.map((mesh) => ornamentListByMesh.get(mesh)),
       pickables, starMesh,

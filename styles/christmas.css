@@ -714,6 +714,29 @@ body.xmas-page [hidden] { display: none !important; }
 }
 .xmas-app[data-intro="ready"] .xmas-interact-hint { opacity: 1; }
 
+.xmas-gift-hint {
+  position: fixed;
+  z-index: 32;
+  left: 50%;
+  bottom: calc(clamp(14px, 2.6vh, 24px) + 92px);
+  margin: 0;
+  padding: 5px 13px;
+  border: 1px solid rgba(241, 211, 154, 0.34);
+  border-radius: 999px;
+  background: rgba(3, 14, 24, 0.72);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 236, 200, 0.08);
+  color: #f4ddb0;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 /* ---------------------------------------------------------------- bottom dock */
 .xmas-dock {
   position: absolute;
@@ -1151,6 +1174,7 @@ html[data-hud="off"] .xmas-app .hud-secondary {
   .xmas-merry__sub { margin-top: 8px; font-size: 8px; letter-spacing: 0.13em; }
   .xmas-dock { bottom: 9px; width: calc(100vw - 16px); justify-content: center; gap: 1px; padding: 4px; }
   .xmas-interact-hint { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); font-size: 9px; letter-spacing: 0.05em; }
+  .xmas-gift-hint { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); padding: 4px 10px; font-size: 9px; letter-spacing: 0.04em; }
   .xmas-action { height: 36px; gap: 5px; padding: 0 8px; font-size: 10.5px; }
   .xmas-action--primary { padding: 0 9px; }
   .xmas-action em { display: none; }
@@ -1203,4 +1227,300 @@ html[data-hud="off"] .xmas-app .hud-secondary {
   .xmas-theme.is-active,
   .xmas-auto,
   .xmas-explorer { border-color: rgba(255, 236, 204, 0.58); }
+}
+
+/* ------------------------------------------------ wish stars and keepsake poster */
+.xmas-wish [hidden],
+.xmas-wish-detail[hidden],
+.xmas-poster[hidden],
+#wish-detail-backdrop[hidden],
+#poster-backdrop[hidden] { display: none !important; }
+.xmas-wish { transition: border-color 0.25s ease, background 0.25s ease; }
+.xmas-wish:hover,
+.xmas-wish:focus-within {
+  border-color: rgba(241, 211, 154, 0.34);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+}
+.xmas-wish__open {
+  appearance: none;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.xmas-wish__open:focus-visible { outline: 2px solid rgba(255, 220, 163, 0.75); outline-offset: 4px; }
+.xmas-wish__idx::after { content: ""; margin-left: 5px; color: rgba(241, 211, 154, 0.6); }
+.xmas-wish__open:hover .xmas-wish__idx::after,
+.xmas-wish__open:focus-visible .xmas-wish__idx::after { content: "↗"; }
+.xmas-wish-empty {
+  margin: 8px 0;
+  padding: 26px 16px;
+  border: 1px dashed rgba(214, 241, 231, 0.16);
+  border-radius: 12px;
+  color: var(--xmas-faint);
+  font-size: 12px;
+  line-height: 1.8;
+  text-align: center;
+}
+
+/* ------------------------------------------------ wish detail */
+#wish-detail-backdrop { z-index: 66; }
+.xmas-wish-detail:not([hidden]) { display: block; animation: xmas-detail-in 0.24s ease both; }
+.xmas-wish-detail {
+  position: fixed;
+  z-index: 68;
+  top: 50%;
+  left: 50%;
+  width: min(430px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  padding: 26px 24px 20px;
+  overflow-y: auto;
+  border: 1px solid rgba(241, 211, 154, 0.28);
+  border-radius: 20px;
+  background: linear-gradient(155deg, rgba(8, 27, 40, 0.98), rgba(3, 12, 20, 0.985));
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 236, 200, 0.1);
+  color: var(--xmas-ink);
+  transform: translate(-50%, -50%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.xmas-wish-detail .xmas-eyebrow { margin: 0; font-family: var(--xmas-mono); font-size: 8.5px; letter-spacing: 0.18em; color: rgba(103, 216, 189, 0.72); }
+.xmas-wish-detail h2 {
+  margin: 8px 0 14px;
+  padding-right: 30px;
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: #fff5e3;
+}
+.xmas-wish-detail__close { position: absolute; top: 11px; right: 11px; }
+.xmas-wish-detail__nick {
+  margin: 0 0 12px;
+  font-family: var(--xmas-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--xmas-gold);
+  overflow-wrap: anywhere;
+}
+.xmas-wish-detail__nick::before { content: "HG / "; color: rgba(241, 211, 154, 0.45); }
+.xmas-wish-detail__text {
+  margin: 0;
+  min-height: 30px;
+  font-family: "Songti SC", "STSong", Georgia, serif;
+  font-size: 17px;
+  line-height: 1.95;
+  letter-spacing: 0.025em;
+  color: rgba(239, 248, 243, 0.94);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.xmas-wish-detail__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(214, 241, 231, 0.12);
+  font-size: 10px;
+  color: var(--xmas-faint);
+}
+.xmas-wish-delete {
+  appearance: none;
+  flex: none;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(142, 38, 56, 0.45);
+  border-radius: 999px;
+  background: rgba(142, 38, 56, 0.12);
+  color: rgba(255, 222, 214, 0.88);
+  font-family: var(--xmas-sans);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.xmas-wish-delete:hover,
+.xmas-wish-delete:focus-visible { outline: none; border-color: rgba(241, 211, 154, 0.4); background: rgba(142, 38, 56, 0.3); }
+
+/* ------------------------------------------------ aurora keepsake poster */
+#poster-backdrop { z-index: 70; background: rgba(0, 6, 11, 0.68); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+.xmas-poster:not([hidden]) { display: grid; place-items: center; }
+.xmas-poster {
+  position: fixed;
+  z-index: 72;
+  inset: var(--site-nav-h, 60px) 0 0;
+  padding: 14px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.xmas-poster__panel {
+  pointer-events: auto;
+  width: min(920px, 100%);
+  max-height: calc(100dvh - var(--site-nav-h, 60px) - 28px);
+  padding: 20px 24px 16px;
+  overflow-y: auto;
+  border: 1px solid rgba(241, 211, 154, 0.32);
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(8, 27, 40, 0.985), rgba(3, 10, 18, 0.99));
+  box-shadow: 0 34px 100px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 236, 200, 0.1);
+  color: var(--xmas-ink);
+  animation: xmas-modal-in 0.28s ease both;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 220, 163, 0.25) transparent;
+}
+.xmas-poster__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.xmas-poster__head .xmas-eyebrow { margin: 0; font-family: var(--xmas-mono); font-size: 8.5px; letter-spacing: 0.18em; color: rgba(103, 216, 189, 0.72); }
+.xmas-poster__head h2 {
+  margin: 6px 0 5px;
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: #fff5e3;
+}
+.xmas-poster__head p { margin: 0; max-width: 610px; font-size: 11.5px; line-height: 1.65; color: var(--xmas-faint); }
+.xmas-poster__body { display: grid; grid-template-columns: minmax(184px, 252px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.xmas-poster__preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border: 1px solid rgba(241, 211, 154, 0.2);
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 28%, rgba(103, 216, 189, 0.1), transparent 60%), #040c14;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.32);
+  transition: aspect-ratio 0.25s ease;
+}
+.xmas-poster__preview[data-style="square"] { aspect-ratio: 1 / 1; align-self: center; }
+.xmas-poster__preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  color: transparent;
+  transition: opacity 0.25s ease;
+}
+.xmas-poster__preview img:not([src]) { visibility: hidden; }
+.xmas-poster__preview.is-loading img { opacity: 0.42; }
+.xmas-poster__preview.is-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid rgba(241, 211, 154, 0.18);
+  border-top-color: rgba(241, 211, 154, 0.85);
+  border-radius: 50%;
+  animation: xmas-card-spin 0.9s linear infinite;
+}
+.xmas-poster__form { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.xmas-poster__label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.xmas-poster__label label { font-family: var(--xmas-mono); font-size: 9px; letter-spacing: 0.12em; color: var(--xmas-soft); }
+.xmas-poster__label span { font-size: 9.5px; color: var(--xmas-faint); }
+.xmas-poster__form input,
+.xmas-poster__form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(214, 241, 231, 0.15);
+  border-radius: 10px;
+  outline: none;
+  background: rgba(0, 9, 14, 0.46);
+  color: #f2faf5;
+  font-family: var(--xmas-sans);
+  font-size: 13px;
+  line-height: 1.55;
+  resize: vertical;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.xmas-poster__form input::placeholder,
+.xmas-poster__form textarea::placeholder { color: rgba(214, 241, 231, 0.3); }
+.xmas-poster__form input:focus,
+.xmas-poster__form textarea:focus { border-color: rgba(255, 220, 163, 0.5); box-shadow: 0 0 0 3px rgba(255, 220, 163, 0.07); }
+.xmas-poster__form textarea { min-height: 66px; max-height: 140px; }
+.xmas-poster__styles { display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 2px; padding: 0; border: 0; }
+.xmas-poster__styles legend { width: 100%; margin-bottom: 5px; padding: 0; font-family: var(--xmas-mono); font-size: 9px; letter-spacing: 0.12em; color: var(--xmas-soft); }
+.xmas-poster-style {
+  appearance: none;
+  flex: 1;
+  min-width: 74px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(214, 241, 231, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--xmas-faint);
+  font-family: var(--xmas-sans);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.xmas-poster-style:hover,
+.xmas-poster-style:focus-visible { outline: none; color: #fff5e3; border-color: rgba(241, 211, 154, 0.38); }
+.xmas-poster-style.is-active { border-color: rgba(241, 211, 154, 0.62); background: rgba(241, 211, 154, 0.12); color: #ffe8c5; }
+.xmas-poster-style:disabled { opacity: 0.5; cursor: default; }
+.xmas-poster__form .xmas-submit { width: 100%; margin-top: 6px; }
+.xmas-poster__form .xmas-submit:disabled { opacity: 0.55; cursor: default; }
+.xmas-poster__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(214, 241, 231, 0.11); }
+.xmas-poster__status { flex: 1 1 180px; min-height: 16px; margin: 0; font-family: var(--xmas-mono); font-size: 9.5px; line-height: 1.5; color: rgba(241, 211, 154, 0.8); }
+.xmas-poster__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.xmas-poster__actions .xmas-action { height: 34px; padding: 0 13px; border: 1px solid rgba(241, 211, 154, 0.2); font-size: 11px; }
+.xmas-poster__note { display: none; flex: 1 0 100%; margin: 0; font-size: 10px; color: var(--xmas-faint); }
+@keyframes xmas-modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes xmas-detail-in {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.985); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes xmas-card-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 760px) {
+  .xmas-poster { inset: var(--site-nav-h, 60px) 0 0; padding: 8px; }
+  .xmas-poster__panel { width: 100%; max-height: calc(100dvh - var(--site-nav-h, 60px) - 16px); padding: 17px 16px 14px; border-radius: 18px; }
+  .xmas-poster__head { margin-bottom: 10px; }
+  .xmas-poster__head h2 { font-size: 22px; }
+  .xmas-poster__head p { font-size: 10.5px; }
+  .xmas-poster__body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .xmas-poster__preview { width: min(188px, 48vw); margin: 0 auto; max-height: 36dvh; }
+  .xmas-poster__form { width: 100%; }
+  .xmas-poster__form input, .xmas-poster__form textarea { font-size: 16px; }
+  .xmas-poster__foot { gap: 8px; }
+  .xmas-poster__actions { width: 100%; }
+  .xmas-poster__actions .xmas-action { flex: 1; justify-content: center; padding: 0 8px; }
+  .xmas-poster__note { display: block; }
+  .xmas-wish-detail { width: calc(100vw - 24px); padding: 22px 18px 16px; }
+  .xmas-wish-detail h2 { font-size: 22px; }
+  .xmas-wish-detail__text { font-size: 16px; }
+}
+@media (max-height: 760px) and (min-width: 761px) {
+  .xmas-poster { padding: 8px; }
+  .xmas-poster__panel { max-height: calc(100dvh - var(--site-nav-h, 60px) - 16px); padding: 14px 20px 12px; }
+  .xmas-poster__head { margin-bottom: 9px; }
+  .xmas-poster__head h2 { font-size: 22px; }
+  .xmas-poster__body { gap: 18px; grid-template-columns: minmax(160px, 212px) minmax(0, 1fr); }
+  .xmas-poster__form { gap: 5px; }
+  .xmas-poster__form input, .xmas-poster__form textarea { padding: 8px 11px; }
+  .xmas-poster__foot { margin-top: 9px; padding-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-poster__panel,
+  .xmas-wish-detail:not([hidden]),
+  .xmas-poster__preview.is-loading::after { animation: none !important; }
+  .xmas-poster__preview img { transition: none; }
 }

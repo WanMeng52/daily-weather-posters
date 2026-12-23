@@ -1,13 +1,13 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=9000).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=9001).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=9000';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9000';
-import { createChristmasSky } from './christmas-sky.js?v=9000';
+import { ParticleEngine } from './engine.js?v=9001';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9001';
+import { createChristmasSky } from './christmas-sky.js?v=9001';
 
-const VERSION = '9000';
+const VERSION = '9001';
 const editionYear = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Shanghai' }).format(new Date());
 const BGM_SRC = new URL('../../assets/audio/christmas-bgm.mp3', import.meta.url).href;
 const BGM_LEVEL = 0.22;
@@ -26,11 +26,11 @@ const TEXT = {
     themesLabel: '极光配色', themeBorealis: '极光青', themeEmber: '鎏金星河', themeRose: '冰玫极夜',
     autoOn: '30 秒自动巡游 · 开启', autoOff: '30 秒自动巡游 · 已暂停', autoReduced: '减少动态 · 自动巡游已停用',
     atlasHint: 'Q / E、方向键、滚轮或拖拽切换树形；30 秒自动巡游，手动切换后重新计时。',
-    interactHint: '拖拽环绕 · 点击金盒开礼 · 轻点挂饰听铃',
+    interactHint: '拖拽环绕 · 点击金盒 · 轻触金饰',
     replay: '点亮圣诞树', replayAlt: '/ 重播', skipIntro: '跳过开场', introSkipped: '已跳过开场，进入雪夜。', burst: '星雪爆发', wishes: '留言板', gesture: '手势',
     blessingTitle: '礼物已打开', blessingSign: '圣诞限定 · ' + editionYear,
-    wishTitle: '把愿望留在雪夜里', wishHint: '纯文本留言 · 你的愿望只保存在这台设备。', nickLabel: '昵称',
-    nickPlaceholder: '怎么称呼你', wishLabel: '愿望', wishPlaceholder: '写下一句温暖的愿望…', wishSubmit: '挂在树上',
+    wishTitle: '把愿望留在雪夜里', wishHint: '写下愿望，它会被挂上圣诞树，并只保存在这台设备。', nickLabel: '昵称（可选）',
+    nickPlaceholder: '留下称呼（可选）', wishLabel: '愿望', wishPlaceholder: '写下一句温暖的愿望…', wishSubmit: '点亮愿望',
     mirrorHint: '镜像 · V 左划下一棵，右划上一棵', gestureOn: '手势已开启', gestureOff: '手势', musicOn: '关闭背景音乐', musicOff: '开启背景音乐',
     introPlaying: '开场进行中，稍候即可切换树形。', treeChanged: '树形已切换。', themeChanged: '极光配色已切换。',
     autoChanged: '自动巡游状态已更新。', burstDone: '星雪已绽放。', introReplayed: '圣诞开场已重新点亮。',
@@ -39,7 +39,21 @@ const TEXT = {
     gestureError: '手势不可用 · 可再次点击重试', gestureStopped: '手势已关闭', gestureNoHand: '未检测到手',
     poseOpen: '张开手掌', poseFist: '握拳 · 星雪爆发', poseV: 'V 手势 · 切换树形', poseTwo: '双手缩放 / 切换', poseRotate: '移动 · 旋转', poseGone: '等待识别',
     idleFist: '等待识别 · 0 手',
-    wishNeedNick: '请先写下昵称。', wishNeedText: '请写下一句愿望。', wishTooLong: '昵称最多 20 字，愿望最多 140 字。', wishAdded: '愿望已挂上圣诞树。',
+    wishNeedNick: '请先写下昵称。', wishNeedText: '请写下一句愿望。', wishTooLong: '昵称最多 12 字，愿望最多 80 字。', wishAdded: '愿望已点亮，正飞向树梢。',
+    wishEmpty: '还没有愿望。点亮第一颗，让它成为今夜的星。', wishAnonymous: '匿名旅人', wishMine: '我的愿望',
+    wishLocalNote: '仅保存在此设备', wishDelete: '擦去这颗星', wishDeleteAgain: '再点一次，确认擦去', wishDeleted: '已擦去这颗星。',
+    wishNeedWait: '上一颗星还在飞向树梢…', wishCode: 'WISH',
+    topicLove: '爱与陪伴', topicDream: '梦想与勇气', topicLuck: '好运与重逢', giftOpened: '已收到这份祝福', giftAgain: '再拆一次 · 换一句祝福',
+    poster: '生成贺卡', posterClose: '关闭贺卡面板', posterTitle: '把极夜，寄给想念的人',
+    posterIntro: '此刻的圣诞树、灯火与一句祝福，将留在你的私藏贺卡里。',
+    posterName: '署名', posterOptional: '选填', posterNamePlaceholder: '你的名字 / Your name', posterMessage: '祝福',
+    posterMessagePlaceholder: '写一句留给这个冬夜的话…', posterStyle: '版式', posterVertical: '竖版', posterSquare: '方形',
+    posterMake: '留住这一刻', posterMaking: '正在留住这一刻…', posterSave: '保存 PNG', posterShare: '分享', posterCopy: '复制链接',
+    posterCopied: '链接已复制。', posterCopyFailed: '链接未能复制，请手动复制地址栏地址。', posterUnsupported: '此浏览器不支持下载，请长按图片保存。',
+    posterShared: '已交给系统分享。', posterShareCancel: '已取消分享。', posterShareFailed: '分享未能完成，可保存图片后再分享。',
+    posterEmpty: '贺卡画面还没有准备好，请稍候再试。', posterFailed: '没能留住这一刻，请重试。', posterReady: '贺卡已生成。', posterSaved: '贺卡已保存。',
+    posterAlt: 'HJ.FORM AURORA NOËL 圣诞贺卡', posterNoShare: '长按图片可保存或分享。', posterDefaultName: 'HJ.FORM',
+    posterDefaultMsg: '愿你被冬夜的灯火温柔以待。', posterEdition: 'AURORA NOËL · 圣诞限定', posterLine: '极光之下，万物静候圣诞。',
     wishSample1: '愿所念之人，平安喜乐。', wishSample2: '希望明年的今天，我们还在彼此身旁。', wishSample3: '冬天很冷，但这里的光很暖。',
     sampleNick1: '雪夜旅人', sampleNick2: '一颗小星星', sampleNick3: '北极来信',
     now: '刚刚', loadedError: '圣诞舞台暂时无法点亮，请刷新页面重试。', lost: '渲染上下文已丢失，请刷新页面重建粒子场。'
@@ -55,11 +69,11 @@ const TEXT = {
     themesLabel: 'Aurora palette', themeBorealis: 'Borealis', themeEmber: 'Golden Embers', themeRose: 'Rose Polar',
     autoOn: '30s auto tour · on', autoOff: '30s auto tour · paused', autoReduced: 'Reduced motion · auto tour off',
     atlasHint: 'Press Q / E, arrow keys, scroll or use gestures to switch trees. Auto tour advances every 30s and restarts on a manual switch.',
-    interactHint: 'Drag to orbit · Click a gift to open it · Tap an ornament to ring it',
+    interactHint: 'Drag to orbit · Click a gift · Tap a gold charm',
     replay: 'Light the tree', replayAlt: '/ Replay', skipIntro: 'Skip intro', introSkipped: 'Opening skipped — welcome to the winter night.', burst: 'Starlight burst', wishes: 'Wishes', gesture: 'Gesture',
     blessingTitle: 'A gift is open', blessingSign: 'Christmas Limited · ' + editionYear,
-    wishTitle: 'Leave a wish in the snow', wishHint: 'Plain-text wishes · saved only on this device.', nickLabel: 'Name',
-    nickPlaceholder: 'What shall we call you?', wishLabel: 'Wish', wishPlaceholder: 'Write one warm wish…', wishSubmit: 'Hang it up',
+    wishTitle: 'Leave a wish in the snow', wishHint: 'Write a wish and it will join the tree. It is saved only on this device.', nickLabel: 'Name (optional)',
+    nickPlaceholder: 'How should we call you? (optional)', wishLabel: 'Wish', wishPlaceholder: 'Write one warm wish…', wishSubmit: 'Light the wish',
     gestureOn: 'Gesture is on', gestureOff: 'Gesture', musicOn: 'Turn background music off', musicOff: 'Play background music',
     introPlaying: 'Opening in progress — trees unlock when it finishes.', treeChanged: 'Tree changed.', themeChanged: 'Palette changed.',
     autoChanged: 'Auto tour updated.', burstDone: 'A starlight burst.', introReplayed: 'The Christmas opening is replaying.',
@@ -68,7 +82,21 @@ const TEXT = {
     gestureError: 'Gesture unavailable · tap again to retry', gestureStopped: 'Gesture off', gestureNoHand: 'No hand detected',
     poseOpen: 'Open palm', poseFist: 'Fist · starlight burst', poseV: 'V sign · switch tree', poseTwo: 'Two hands · zoom / switch', poseRotate: 'Move · rotate', poseGone: 'Waiting',
     idleFist: 'Waiting · 0 hands',
-    wishNeedNick: 'Please add a name first.', wishNeedText: 'Please write a wish.', wishTooLong: 'Name up to 20 characters; wish up to 140.', wishAdded: 'Your wish is now on the tree.',
+    wishNeedNick: 'Please add a name first.', wishNeedText: 'Please write a wish.', wishTooLong: 'Name up to 12 characters; wish up to 80.', wishAdded: 'Your wish is lit — it is rising to the treetop.',
+    wishEmpty: 'No wishes yet. Light the first star in the snow.', wishAnonymous: 'Anonymous traveller', wishMine: 'My wish',
+    wishLocalNote: 'Saved only on this device', wishDelete: 'Erase this star', wishDeleteAgain: 'Tap again to erase', wishDeleted: 'The star has been erased.',
+    wishNeedWait: 'The last star is still rising…', wishCode: 'WISH',
+    topicLove: 'Love & belonging', topicDream: 'Dreams & courage', topicLuck: 'Luck & reunion', giftOpened: 'Blessing received', giftAgain: 'Unwrap again · another blessing',
+    poster: 'Make a card', posterClose: 'Close card maker', posterTitle: 'Send the polar night to someone you miss',
+    posterIntro: 'The tree, the lights and one blessing from this moment, kept in your own Christmas card.',
+    posterName: 'Signature', posterOptional: 'optional', posterNamePlaceholder: 'Your name', posterMessage: 'Blessing',
+    posterMessagePlaceholder: 'Leave a line for this winter night…', posterStyle: 'Format', posterVertical: 'Portrait', posterSquare: 'Square',
+    posterMake: 'Keep this moment', posterMaking: 'Keeping this moment…', posterSave: 'Save PNG', posterShare: 'Share', posterCopy: 'Copy link',
+    posterCopied: 'Link copied.', posterCopyFailed: 'Could not copy the link — copy the address bar URL manually.', posterUnsupported: 'Download is unavailable here; press and hold the image to save it.',
+    posterShared: 'Handed to the system share sheet.', posterShareCancel: 'Sharing cancelled.', posterShareFailed: 'Sharing did not finish — save the card and share the image instead.',
+    posterEmpty: 'The card is not ready yet. Please try again in a moment.', posterFailed: 'Could not capture this moment. Please try again.', posterReady: 'Your card is ready.', posterSaved: 'Your card has been saved.',
+    posterAlt: 'HJ.FORM AURORA NOËL Christmas card', posterNoShare: 'Press and hold the image to save or share.', posterDefaultName: 'HJ.FORM',
+    posterDefaultMsg: 'May the lights of the winter night be gentle with you.', posterEdition: 'AURORA NOËL · CHRISTMAS LIMITED', posterLine: 'Under the aurora, all things wait for Christmas.',
     wishSample1: 'May everyone you love be safe and joyful.', wishSample2: 'Hope we are still beside each other this time next year.', wishSample3: 'Winter is cold, but the light here is warm.',
     sampleNick1: 'Snowbound', sampleNick2: 'A little star', sampleNick3: 'Post from the North',
     now: 'just now', loadedError: 'The Christmas stage could not be lit. Please refresh and try again.', lost: 'The rendering context was lost. Refresh to rebuild the particle field.'
@@ -79,15 +107,90 @@ const PHASES = {
   zh: ['极夜初醒', '星尘汇聚', '星种落地', '松林生长', '灯火苏醒', '雪橇祝福', 'Merry Christmas'],
   en: ['Polar night wakes', 'Stardust gathers', 'A seed of light', 'Pines awaken', 'Lights awake', 'Sleigh of wishes', 'Merry Christmas']
 };
-const GIFT_TEXT = {
-  zh: [
-    ['礼物已打开', '灯已经亮了，愿你的愿望正在赶来。'], ['冬夜的祝福', '雪落无声，愿你想念的人平安喜乐。'], ['来自圣诞的光', '新的一页就要翻开，愿你被温柔以待。']
-  ],
-  en: [
-    ['A gift is open', 'The lights are on. May your wish be on its way.'], ['A winter blessing', 'Soft snow, quiet joy to everyone you hold dear.'], ['Light from Christmas', 'A new page is turning. May you be met with kindness.']
-  ]
+/* Three interactive gifts, ten original blessings each. A repeated opening
+   stays in the same theme and moves to the next blessing. */
+const GIFT_TOPICS = ['love', 'dream', 'luck'];
+const GIFT_CARDS = {
+  zh: {
+    love: [
+      ['细雪有声', '愿你所念之人，都在赶来的路上；愿你的等待，被温柔回应。'],
+      ['灯火可亲', '愿今夜的每一盏灯，都替你照见心里那个名字。'],
+      ['爱有归处', '愿有人懂你的沉默，也陪你数尽每一颗星。'],
+      ['长夜相守', '雪落无声，爱却有回声。愿你们在漫长岁月里，始终并肩。'],
+      ['掌心余温', '愿有人为你拂去肩上的雪，把余下的冬天都捂暖。'],
+      ['炉火与信', '愿写下的挂念都有回音，愿尚未说出口的爱，被听见。'],
+      ['不远万里', '愿所有想念都有归期，所有奔赴，都不被辜负。'],
+      ['岁岁常安', '愿所爱之人平安，愿相守之人长久。'],
+      ['雪夜有灯', '愿风雪敲门时，你知道有一盏灯，始终为你留着。'],
+      ['此刻即永远', '愿这个冬天，有人与你共看极光，也有人等你回家。']
+    ],
+    dream: [
+      ['把梦种进雪里', '愿你的梦有星辰引路，有长夜可渡，也有清晨可归。'],
+      ['慢慢发光', '不必追赶别人的光，你自有你的时节。'],
+      ['向极光许愿', '把心里的那束光留住，慢一点也没关系，你终将抵达。'],
+      ['迈出一步', '愿你每一次笨拙的坚持，都在悄悄靠近想去的地方。'],
+      ['拥有旷野', '愿你既有奔赴远方的勇气，也有停下来看雪的余裕。'],
+      ['未完成也很好', '愿望不必立刻实现，种子发芽之前，也在认真生长。'],
+      ['为你点灯', '愿你在犹疑时，总能遇见一盏恰好亮起的灯。'],
+      ['热爱可抵岁月', '愿你心里永远有一件想做的事，一个人，或一个远方。'],
+      ['做自己的北极星', '愿你在迷雾里仍认得自己的方向。'],
+      ['明天会来', '愿所有没说完的话、没走完的路，都在新的一年继续。']
+    ],
+    luck: [
+      ['初雪带来好消息', '愿新年的第一缕光，先落在你的肩上。'],
+      ['万事顺遂', '愿你所行皆坦途，所求皆有回应，所失皆成过往。'],
+      ['不期而遇', '愿某一个寻常的转角，有你等了很久的好消息。'],
+      ['平安是福', '愿日子清简安稳，家人闲坐，灯火可亲。'],
+      ['小确幸', '愿热汤刚好，雪落恰好，想念的人也在想你。'],
+      ['时来运转', '愿所有低谷都有回转，所有用心都被认真看见。'],
+      ['佳期将至', '愿重逢不迟，归途不冷，想见的人就在下一场雪之前。'],
+      ['多喜乐长安宁', '愿你三餐有味，四季有光，平凡的日子里也藏着糖。'],
+      ['五谷丰登', '愿你来年的每一份付出，都结出沉甸甸的果实。'],
+      ['终得所愿', '愿这一年的遗憾，成为下一年惊喜的序章。']
+    ]
+  },
+  en: {
+    love: [
+      ['Snow speaks softly', 'May everyone you hold dear be on their way to you, and every waiting be answered gently.'],
+      ['A light for a name', 'May every lamp tonight illuminate the name you keep closest to your heart.'],
+      ['A home for love', 'May someone understand your silence, and stay to count every star with you.'],
+      ['Through the long night', 'Snow falls without a sound, but love echoes. May you walk side by side through all the years.'],
+      ['Warmth that stays', 'May someone brush the snow from your shoulders, and warm every winter that follows.'],
+      ['Fire and letters', 'May every unspoken care find its way back, and every unsent love be heard.'],
+      ['However far', 'May every longing find its homecoming, and no journey be in vain.'],
+      ['Safe, year after year', 'May those you love be safe, and those who stay be yours for a long, long time.'],
+      ['A lamp in the snow', 'When the wind knocks at the door, may you know one light is always left on for you.'],
+      ['This moment, forever', 'May this winter bring someone to watch the aurora with you, and someone to come home to.']
+    ],
+    dream: [
+      ['Plant a dream in the snow', 'May your dreams have stars to guide them, a long night to cross, and a morning to return to.'],
+      ['Shine in your own time', 'You do not have to chase another light. You have your own season.'],
+      ['Wish upon the aurora', 'Keep the light inside you. It is all right to go slowly; you will still arrive.'],
+      ['One step', 'May every clumsy, faithful attempt carry you quietly closer to where you want to be.'],
+      ['Room to roam', 'May you have the courage to leave for far places, and the grace to stop and watch the snow.'],
+      ['Unfinished is still growing', 'A wish need not come true at once. Before a seed breaks ground, it is already growing.'],
+      ['A light for the hesitant', 'May a lamp light up just in time, each time you doubt the road ahead.'],
+      ['Love outlasts the years', 'May your heart keep one thing it longs to do, one person, or one faraway place.'],
+      ['Be your own north star', 'May you still know your direction when the mist comes in.'],
+      ['Tomorrow will come', 'May every unfinished sentence and half-walked road continue into the new year.']
+    ],
+    luck: [
+      ['First snow, good news', 'May the first light of the new year rest on your shoulder first.'],
+      ['All things in grace', 'May your roads be kind, your hopes be answered, and what is gone become only the past.'],
+      ['An ordinary turning', 'May a long-awaited piece of good news find you at an ordinary corner.'],
+      ['Peace is the blessing', 'May your days be quiet and sure, your family gathered close, and your lamps warm.'],
+      ['Small, certain joys', 'May the soup be just hot enough, the snow fall just right, and the one you miss be missing you too.'],
+      ['The tide will turn', 'May every low place turn upward, and every care be truly seen.'],
+      ['A good time, soon', 'May the reunion not be late, the road home not be cold, and the one you long to see arrive before the next snow.'],
+      ['Small joys, long peace', 'May every meal have flavour, every season have light, and ordinary days hide their own sweetness.'],
+      ['A full harvest', 'May every effort of the coming year ripen into something you can hold.'],
+      ['A wish, fulfilled', 'May this year’s regret become the opening line of next year’s surprise.']
+    ]
+  }
 };
-const SAMPLE_KEYS = [['sampleNick1', 'wishSample1'], ['sampleNick2', 'wishSample2'], ['sampleNick3', 'wishSample3']];
+const WISH_MAX = 80;
+const WISH_NICK_MAX = 12;
+const WISH_TEXT_MAX = 80;
 const STORAGE_KEY = 'hform.christmas.wishes.v1';
 
 let app = null;
@@ -133,15 +236,31 @@ let gestureFistLatch = false;
 let lastGestureReadout = '';
 let lastGestureStatus = '';
 let lastGestureState = 'idle';
+let wishBusy = false;
+let wishDetailIndex = -1;
+let blessingTopic = 'love';
+let blessingVariant = 0;
+const giftOpenCounts = [0, 0, 0];
+let lastBlessingAt = 0;
+let posterOpen = false;
+let posterStyle = 'portrait';
+let posterBusy = false;
+let posterUrl = '';
+let posterBlob = null;
 
 /* Wishes are ONLY ever rendered with textContent — never innerHTML. */
 let wishes = [];
 let noticeTimer = 0;
+let giftHoverTimer = 0;
+let giftHoverIndex = -1;
 
 function $(id) { return document.getElementById(id); }
 function t(key) { return (TEXT[lang] && TEXT[lang][key]) || TEXT.zh[key] || key; }
 function clamp(v, a, b) { const n = Number(v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : a; }
 function pad2(n) { return String(n).padStart(2, '0'); }
+function charLength(value) { return Array.from(String(value == null ? '' : value)).length; }
+function sliceChars(value, max) { return Array.from(String(value == null ? '' : value)).slice(0, max).join(''); }
+function setText(id, value) { if (els[id]) els[id].textContent = value; }
 
 function cacheElements() {
   const ids = [
@@ -149,11 +268,14 @@ function cacheElements() {
     'xmas-phase-label', 'xmas-phase-label-2', 'xmas-phase-fill', 'xmas-tree-name', 'xmas-count',
     'xmas-auto-count', 'xmas-tree-list', 'xmas-theme-list', 'xmas-theme-name', 'xmas-auto', 'xmas-auto-label',
     'xmas-explorer', 'explorer-close', 'tree-toggle', 'hud-toggle', 'lang-toggle', 'music-toggle', 'replay-btn',
-    'burst-btn', 'wish-btn', 'wish-count-badge', 'gesture-btn', 'gesture-label', 'gesture-preview', 'gesture-status',
+    'burst-btn', 'poster-btn', 'wish-btn', 'wish-btn-label', 'wish-count-badge', 'gesture-btn', 'gesture-label', 'gesture-preview', 'gesture-status',
     'gesture-readout', 'gesture-canvas', 'gesture-video', 'xmas-blessing', 'blessing-close', 'blessing-gift',
     'blessing-title', 'blessing-text', 'wish-backdrop', 'wish-drawer', 'wish-close', 'wish-list', 'wish-form',
-    'wish-nick', 'wish-text', 'wish-count-live', 'wish-error', 'wish-submit', 'xmas-status', 'xmas-sr-status',
-    'xmas-skip-intro'
+    'wish-nick', 'wish-text', 'wish-count-live', 'wish-error', 'wish-submit', 'wish-detail-backdrop', 'wish-detail',
+    'wish-detail-close', 'wish-detail-title', 'wish-detail-nick', 'wish-detail-text', 'wish-detail-delete',
+    'wish-detail-delete-label', 'poster-backdrop', 'poster-dialog', 'poster-close', 'poster-preview', 'poster-form',
+    'poster-name', 'poster-message', 'poster-make', 'poster-status', 'poster-save', 'poster-share', 'poster-copy',
+    'xmas-status', 'xmas-sr-status', 'xmas-skip-intro', 'xmas-gift-hint'
   ];
   const out = {};
   for (const id of ids) out[id] = $(id);
@@ -203,8 +325,9 @@ function applyLanguage(next) {
   if (els.app) els.app.dataset.lang = lang;
   const musicBtn = els['music-toggle'];
   if (musicBtn) musicBtn.title = musicOn ? t('musicOn') : t('musicOff');
-  applyTreeUI(); applyThemeUI(); applyAutoUI(); applyPhaseLabel(); renderWishes(); syncBlessingLanguage(); updateCount(true);
+  applyTreeUI(); applyThemeUI(); applyAutoUI(); applyPhaseLabel(); renderWishes(); syncBlessingLanguage(); syncWishDetailLanguage(); syncPosterLanguage(); updateCount(true);
   updateGestureLanguage();
+  setGiftHover(null);
 }
 
 /* ------------------------------------------------------------- snapshot/UI */
@@ -301,8 +424,9 @@ function tick() {
       if (els['xmas-phase-fill'].style.width !== pct) els['xmas-phase-fill'].style.width = pct;
     }
     if (els['burst-btn']) els['burst-btn'].disabled = !tl.ready;
+    if (els['poster-btn']) els['poster-btn'].disabled = !tl.ready;
     if (els.app) {
-      const busy = wishDrawerOpen || gesturePanelOpen || blessingVisible || document.hidden;
+      const busy = wishDrawerOpen || gesturePanelOpen || blessingVisible || posterOpen || wishDetailIndex >= 0 || document.hidden;
       const idle = !!tl.ready && !busy && performance.now() - lastActivityAt > 9000;
       if (idle !== idleHidden) {
         idleHidden = idle;
@@ -574,13 +698,25 @@ function disposeMusic() {
 /* --------------------------------------------------------------- blessing */
 let currentGiftIndex = 0;
 let blessingVisible = false;
+function renderBlessingCopy() {
+  const cards = (GIFT_CARDS[lang] && GIFT_CARDS[lang][blessingTopic]) || GIFT_CARDS.zh.love;
+  const copy = cards[blessingVariant % cards.length] || cards[0];
+  const topicKey = 'topic' + blessingTopic.charAt(0).toUpperCase() + blessingTopic.slice(1);
+  setText('blessing-gift', 'GIFT ' + pad2(currentGiftIndex + 1) + ' · ' + t(topicKey));
+  setText('blessing-title', copy[0]);
+  setText('blessing-text', copy[1]);
+  return copy;
+}
 function showBlessing(info) {
-  const index = clamp(Number(info && info.index) | 0, 0, Math.max(0, CHRISTMAS_GIFTS.length - 1));
+  const index = clamp(Number(info && info.index) | 0, 0, Math.min(2, Math.max(0, CHRISTMAS_GIFTS.length - 1)));
+  const now = performance.now();
+  if (now - lastBlessingAt < 420) return;
+  lastBlessingAt = now;
+  setGiftHover(null);
   currentGiftIndex = index;
-  const copy = GIFT_TEXT[lang][index] || GIFT_TEXT[lang][0];
-  if (els['blessing-gift']) els['blessing-gift'].textContent = 'GIFT ' + pad2(index + 1);
-  if (els['blessing-title']) els['blessing-title'].textContent = copy[0];
-  if (els['blessing-text']) els['blessing-text'].textContent = copy[1];
+  blessingTopic = GIFT_TOPICS[index] || 'love';
+  blessingVariant = giftOpenCounts[index]++ % 10;
+  const copy = renderBlessingCopy();
   if (els['xmas-blessing']) els['xmas-blessing'].hidden = false;
   blessingVisible = true;
   if (els.app) els.app.dataset.lastGift = String(index);
@@ -590,15 +726,29 @@ function hideBlessing() {
   if (els['xmas-blessing']) els['xmas-blessing'].hidden = true;
   blessingVisible = false;
 }
+function setGiftHover(info) {
+  const hint = els && els['xmas-gift-hint'];
+  if (!hint) return;
+  const index = info && Number.isInteger(info.index) ? info.index : -1;
+  if (index === giftHoverIndex) return;
+  giftHoverIndex = index;
+  if (giftHoverTimer) { clearTimeout(giftHoverTimer); giftHoverTimer = 0; }
+  if (index < 0) { hint.hidden = true; return; }
+  hint.textContent = lang === 'en' ? 'Click to open this gift' : '轻点礼盒，拆开一份圣诞祝福';
+  hint.hidden = false;
+  giftHoverTimer = setTimeout(() => { giftHoverTimer = 0; hint.hidden = true; }, 4200);
+}
 function syncBlessingLanguage() {
   if (!blessingVisible) return;
-  const copy = GIFT_TEXT[lang][currentGiftIndex] || GIFT_TEXT[lang][0];
-  if (els['blessing-title']) els['blessing-title'].textContent = copy[0];
-  if (els['blessing-text']) els['blessing-text'].textContent = copy[1];
+  renderBlessingCopy();
 }
 function closeBlessing() { hideBlessing(); if (els['replay-btn']) els['replay-btn'].focus(); }
 
 /* --------------------------------------------------------------- wishes */
+function cleanWishField(value) {
+  return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+}
+
 function safeReadWishes() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -607,35 +757,44 @@ function safeReadWishes() {
     if (!Array.isArray(parsed)) return [];
     return parsed.filter((w) => w && typeof w === 'object')
       .map((w) => ({
-        nick: String(w.nick == null ? '' : w.nick).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 20) || '—',
-        text: String(w.text == null ? '' : w.text).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 140),
+        /* Migration is lossless: older entries may exceed the new input
+           limits, and we keep every stored character visible. */
+        nick: cleanWishField(w.nick),
+        text: cleanWishField(w.text),
         ts: Number(w.ts) || Date.now()
       }))
       .filter((w) => w.text)
-      .slice(0, 80);
+      .slice(0, WISH_MAX);
   } catch (err) { return []; }
 }
 
 function saveWishes() {
-  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes.slice(0, 80))); return true; } catch (err) { return false; }
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes.slice(0, WISH_MAX))); return true; } catch (err) { return false; }
 }
 
-function sampleWishes() {
-  return SAMPLE_KEYS.map((keys, i) => ({ nick: t(keys[0]), text: t(keys[1]), ts: 0, sample: i }));
-}
-
-function appendWishNode(nick, text, isSample) {
+function appendWishNode(w, index) {
   const item = document.createElement('article');
-  item.className = 'xmas-wish' + (isSample ? ' is-sample' : '');
+  item.className = 'xmas-wish';
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.className = 'xmas-wish__open';
+  open.dataset.wishIndex = String(index);
   const head = document.createElement('header');
+  head.className = 'xmas-wish__head';
   const name = document.createElement('b');
-  name.textContent = nick;
+  name.className = 'xmas-wish__nick';
+  name.textContent = w.nick || t('wishAnonymous');
+  const idx = document.createElement('span');
+  idx.className = 'xmas-wish__idx';
+  idx.textContent = 'WISH ' + pad2(index + 1);
   const time = document.createElement('time');
-  time.textContent = isSample ? '·' : t('now');
-  head.appendChild(name); head.appendChild(time);
+  time.textContent = t('now');
+  head.appendChild(name); head.appendChild(time); head.appendChild(idx);
   const body = document.createElement('p');
-  body.textContent = text;
-  item.appendChild(head); item.appendChild(body);
+  body.className = 'xmas-wish__text';
+  body.textContent = w.text;
+  open.appendChild(head); open.appendChild(body);
+  item.appendChild(open);
   els['wish-list'].appendChild(item);
 }
 
@@ -644,11 +803,23 @@ function renderWishes() {
   if (!list) return;
   list.replaceChildren();
   const stored = safeReadWishes();
-  const shown = stored.length ? stored : sampleWishes();
-  shown.forEach((w) => appendWishNode(w.nick, w.text, !!w.sample || !stored.length));
+  wishes = stored;
+  if (!stored.length) {
+    const empty = document.createElement('p');
+    empty.className = 'xmas-wish-empty';
+    empty.textContent = t('wishEmpty');
+    list.appendChild(empty);
+  } else {
+    stored.forEach((w, i) => appendWishNode(w, i));
+  }
   if (els['wish-count-badge']) {
-    const count = stored.length + (stored.length ? 0 : SAMPLE_KEYS.length);
-    els['wish-count-badge'].textContent = String(count);
+    els['wish-count-badge'].textContent = String(stored.length);
+    els['wish-count-badge'].hidden = stored.length === 0;
+  }
+  if (els['wish-btn-label']) {
+    const key = stored.length ? 'wishMine' : 'wishes';
+    els['wish-btn-label'].dataset.i18n = key;
+    els['wish-btn-label'].textContent = t(key);
   }
   updateWishCounter();
 }
@@ -665,7 +836,7 @@ function openWishDrawer() {
   }
   if (els['wish-btn']) els['wish-btn'].setAttribute('aria-expanded', 'true');
   renderWishes();
-  if (els['wish-nick']) setTimeout(() => { try { els['wish-nick'].focus(); } catch (err) { /* ignore */ } }, 30);
+  if (els['wish-text']) setTimeout(() => { try { els['wish-text'].focus(); } catch (err) { /* ignore */ } }, 30);
 }
 function closeWishDrawer(refocus) {
   wishDrawerOpen = false;
@@ -682,32 +853,562 @@ function closeWishDrawer(refocus) {
   }
 }
 function updateWishCounter() {
-  const len = els['wish-text'] ? els['wish-text'].value.length : 0;
-  if (els['wish-count-live']) els['wish-count-live'].textContent = len + ' / 140';
+  const len = els['wish-text'] ? charLength(els['wish-text'].value) : 0;
+  if (els['wish-count-live']) els['wish-count-live'].textContent = len + ' / ' + WISH_TEXT_MAX;
 }
 function submitWish(event) {
   if (event) event.preventDefault();
   if (!els['wish-nick'] || !els['wish-text']) return;
-  const nick = els['wish-nick'].value.trim();
-  const text = els['wish-text'].value.trim();
+  if (wishBusy) { announce(t('wishNeedWait')); return; }
+  const nick = cleanWishField(els['wish-nick'].value);
+  const text = cleanWishField(els['wish-text'].value);
   let problem = '';
-  if (!nick) problem = t('wishNeedNick');
-  else if (!text) problem = t('wishNeedText');
-  else if (nick.length > 20 || text.length > 140) problem = t('wishTooLong');
+  if (!text) problem = t('wishNeedText');
+  else if (charLength(nick) > WISH_NICK_MAX || charLength(text) > WISH_TEXT_MAX) problem = t('wishTooLong');
   if (els['wish-error']) els['wish-error'].textContent = problem;
   if (problem) { announce(problem); return; }
   const stored = safeReadWishes();
-  stored.unshift({ nick: nick.slice(0, 20), text: text.slice(0, 140), ts: Date.now() });
-  wishes = stored.slice(0, 80);
+  stored.unshift({ nick: sliceChars(nick, WISH_NICK_MAX), text: sliceChars(text, WISH_TEXT_MAX), ts: Date.now() });
+  wishes = stored.slice(0, WISH_MAX);
   saveWishes();
   els['wish-nick'].value = ''; els['wish-text'].value = '';
   updateWishCounter();
   renderWishes();
   if (els['wish-error']) els['wish-error'].textContent = '';
-  announce(t('wishAdded'));
-  if (els['wish-list'] && els['wish-list'].firstElementChild) {
-    try { els['wish-list'].firstElementChild.scrollIntoView({ block: 'nearest' }); } catch (err) { /* ignore */ }
+  let animated = false;
+  if (engine && engine.setChristmasWishes) {
+    try { animated = !!engine.setChristmasWishes(wishes.length, true); } catch (err) { animated = false; }
   }
+  if (engine && engine.playChristmasHint) {
+    try { engine.playChristmasHint('wish'); } catch (err) { /* optional */ }
+  }
+  wishBusy = true;
+  setTimeout(() => { wishBusy = false; }, animated ? 1780 : 360);
+  closeWishDrawer(false);
+  if (els['christmas-stage']) { try { els['christmas-stage'].focus({ preventScroll: true }); } catch (err) { /* ignore */ } }
+  announce(t('wishAdded'));
+}
+
+let wishDeleteArmed = false;
+let wishDeleteTimer = 0;
+function resetWishDeleteState() {
+  wishDeleteArmed = false;
+  if (wishDeleteTimer) { clearTimeout(wishDeleteTimer); wishDeleteTimer = 0; }
+  setText('wish-detail-delete-label', t('wishDelete'));
+}
+function openWishDetail(index) {
+  const stored = safeReadWishes();
+  const w = stored[index];
+  if (!w || !els['wish-detail']) return;
+  if (wishDrawerOpen) closeWishDrawer(false);
+  wishDetailIndex = index;
+  resetWishDeleteState();
+  setText('wish-detail-nick', w.nick || t('wishAnonymous'));
+  setText('wish-detail-text', w.text);
+  if (els['wish-detail-backdrop']) els['wish-detail-backdrop'].hidden = false;
+  els['wish-detail'].hidden = false;
+  els['wish-detail'].setAttribute('aria-hidden', 'false');
+  if (els['wish-detail-close']) setTimeout(() => { try { els['wish-detail-close'].focus(); } catch (err) { /* ignore */ } }, 30);
+}
+function closeWishDetail(refocus) {
+  if (wishDetailIndex < 0 && !els['wish-detail']) return;
+  wishDetailIndex = -1;
+  resetWishDeleteState();
+  if (els['wish-detail']) { els['wish-detail'].hidden = true; els['wish-detail'].setAttribute('aria-hidden', 'true'); }
+  if (els['wish-detail-backdrop']) els['wish-detail-backdrop'].hidden = true;
+  if (refocus && els['wish-btn']) { try { els['wish-btn'].focus(); } catch (err) { /* ignore */ } }
+}
+function syncWishDetailLanguage() {
+  if (wishDetailIndex < 0) return;
+  const w = safeReadWishes()[wishDetailIndex];
+  if (!w) { closeWishDetail(false); return; }
+  setText('wish-detail-nick', w.nick || t('wishAnonymous'));
+  setText('wish-detail-text', w.text);
+  setText('wish-detail-delete-label', wishDeleteArmed ? t('wishDeleteAgain') : t('wishDelete'));
+}
+function requestDeleteWish() {
+  if (wishDetailIndex < 0) return;
+  if (!wishDeleteArmed) {
+    wishDeleteArmed = true;
+    setText('wish-detail-delete-label', t('wishDeleteAgain'));
+    if (wishDeleteTimer) clearTimeout(wishDeleteTimer);
+    wishDeleteTimer = setTimeout(() => {
+      wishDeleteTimer = 0;
+      wishDeleteArmed = false;
+      if (wishDetailIndex >= 0) setText('wish-detail-delete-label', t('wishDelete'));
+    }, 3600);
+    return;
+  }
+  const stored = safeReadWishes();
+  if (!stored[wishDetailIndex]) { closeWishDetail(false); return; }
+  stored.splice(wishDetailIndex, 1);
+  wishes = stored.slice(0, WISH_MAX);
+  saveWishes();
+  if (engine && engine.setChristmasWishes) {
+    try { engine.setChristmasWishes(wishes.length, false); } catch (err) { /* ignore */ }
+  }
+  closeWishDetail(false);
+  renderWishes();
+  if (els['wish-btn']) { try { els['wish-btn'].focus(); } catch (err) { /* ignore */ } }
+  announce(t('wishDeleted'));
+}
+
+/* --------------------------------------------------------------- poster */
+const POSTER_DISPLAY = '"Christmas Display", "Palatino Linotype", Georgia, "Times New Roman", serif';
+const POSTER_SERIF = 'Georgia, "Songti SC", "STSong", "SimSun", serif';
+const POSTER_SANS = '"Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", Arial, sans-serif';
+let posterGeneration = 0;
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
+
+function drawCoverImage(ctx, image, dx, dy, dw, dh) {
+  const iw = Number(image && image.width) || 0;
+  const ih = Number(image && image.height) || 0;
+  if (iw < 2 || ih < 2) return;
+  const scale = Math.max(dw / iw, dh / ih);
+  const sw = Math.min(iw, dw / scale);
+  const sh = Math.min(ih, dh / scale);
+  const sx = Math.max(0, (iw - sw) / 2);
+  const sy = Math.max(0, (ih - sh) / 2);
+  ctx.drawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
+}
+
+function drawContainImage(ctx, image, dx, dy, dw, dh) {
+  const iw = Number(image && image.width) || 0;
+  const ih = Number(image && image.height) || 0;
+  if (iw < 2 || ih < 2) return;
+  const scale = Math.min(dw / iw, dh / ih);
+  const w = iw * scale;
+  const h = ih * scale;
+  ctx.drawImage(image, dx + (dw - w) / 2, dy + (dh - h) / 2, w, h);
+}
+
+function setPosterFont(ctx, text, maxWidth, weight, size, family) {
+  let px = size;
+  do {
+    ctx.font = weight + ' ' + px + 'px ' + family;
+    if (ctx.measureText(text).width <= maxWidth) break;
+    px -= 2;
+  } while (px > 20);
+  return px;
+}
+
+function wrapPosterText(ctx, text, maxWidth, maxLines) {
+  const paragraphs = String(text == null ? '' : text).replace(/\r/g, '').split('\n');
+  const lines = [];
+  for (const para of paragraphs) {
+    let line = '';
+    for (const ch of Array.from(para)) {
+      const test = line + ch;
+      if (line && ctx.measureText(test).width > maxWidth) {
+        lines.push(line.trimEnd());
+        line = ch === ' ' ? '' : ch;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line.trimEnd());
+  }
+  if (lines.length > maxLines) {
+    const kept = lines.slice(0, maxLines);
+    let last = kept[maxLines - 1];
+    while (last && ctx.measureText(last + '…').width > maxWidth) last = last.slice(0, -1);
+    kept[maxLines - 1] = last + '…';
+    return kept;
+  }
+  return lines;
+}
+
+function preparePosterSource() {
+  if (!engine) return false;
+  try {
+    if (typeof engine._resize === 'function') engine._resize();
+    if (typeof engine._renderFrame === 'function') engine._renderFrame(0);
+  } catch (err) { return false; }
+  const stage = els['christmas-stage'];
+  return !!(stage && stage.width > 2 && stage.height > 2);
+}
+
+function paintPosterBackdrop(ctx, width, height) {
+  const base = ctx.createLinearGradient(0, 0, 0, height);
+  base.addColorStop(0, '#030914');
+  base.addColorStop(0.5, '#081b32');
+  base.addColorStop(1, '#050d18');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, width, height);
+  const aurora = ctx.createRadialGradient(width * 0.28, height * 0.14, 0, width * 0.28, height * 0.14, width * 0.8);
+  aurora.addColorStop(0, 'rgba(103,216,189,0.16)');
+  aurora.addColorStop(0.45, 'rgba(68,115,155,0.07)');
+  aurora.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = aurora;
+  ctx.fillRect(0, 0, width, height);
+  const warm = ctx.createRadialGradient(width * 0.68, height * 0.3, 0, width * 0.68, height * 0.3, width * 0.52);
+  warm.addColorStop(0, 'rgba(241,211,154,0.07)');
+  warm.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = warm;
+  ctx.fillRect(0, 0, width, height);
+}
+
+function drawPosterScene(ctx, x, y, w, h, radius) {
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, radius);
+  ctx.clip();
+  ctx.fillStyle = '#06131d';
+  ctx.fillRect(x, y, w, h);
+  const skyCanvas = els['christmas-sky-gl'];
+  if (skyCanvas && skyCanvas.width > 1 && skyCanvas.height > 1) {
+    try { drawCoverImage(ctx, skyCanvas, x, y, w, h); } catch (err) { /* keep the midnight base */ }
+  }
+  const stage = els['christmas-stage'];
+  if (stage && stage.width > 1 && stage.height > 1) {
+    /* Never crop the tree, topper or gifts: sky fills the frame, the stage is contained. */
+    try { drawContainImage(ctx, stage, x, y, w, h); } catch (err) { /* keep the sky */ }
+  }
+  const top = ctx.createLinearGradient(0, y, 0, y + 180);
+  top.addColorStop(0, 'rgba(3,9,20,0.45)');
+  top.addColorStop(1, 'rgba(3,9,20,0)');
+  ctx.fillStyle = top;
+  ctx.fillRect(x, y, w, 180);
+  const low = ctx.createLinearGradient(0, y + h - 230, 0, y + h);
+  low.addColorStop(0, 'rgba(3,9,20,0)');
+  low.addColorStop(1, 'rgba(3,9,20,0.6)');
+  ctx.fillStyle = low;
+  ctx.fillRect(x, y + h - 230, w, 230);
+  ctx.restore();
+}
+
+function buildPosterCanvas(style) {
+  const square = style === 'square';
+  const width = 1080;
+  const height = square ? 1080 : 1920;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const snap = engine && engine.christmasSnapshot ? engine.christmasSnapshot() : null;
+  const rawName = els['poster-name'] ? els['poster-name'].value : '';
+  const rawMessage = els['poster-message'] ? els['poster-message'].value : '';
+  const name = sliceChars(cleanWishField(rawName), 24) || t('posterDefaultName');
+  const message = sliceChars(cleanWishField(rawMessage), 80) || t('posterDefaultMsg');
+  const tree = snap ? (lang === 'en' ? snap.labelEn : snap.label) : '';
+  const palette = snap ? (lang === 'en' ? snap.themeLabelEn : snap.themeLabel) : '';
+
+  paintPosterBackdrop(ctx, width, height);
+  if (square) {
+    drawPosterScene(ctx, 0, 0, width, 790, 0);
+    const shade = ctx.createLinearGradient(0, 420, 0, 1080);
+    shade.addColorStop(0, 'rgba(3,9,20,0)');
+    shade.addColorStop(0.42, 'rgba(3,9,20,0.24)');
+    shade.addColorStop(0.72, 'rgba(3,9,20,0.86)');
+    shade.addColorStop(1, 'rgba(3,9,20,0.985)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 420, 1080, 660);
+    const crown = ctx.createLinearGradient(0, 0, 0, 230);
+    crown.addColorStop(0, 'rgba(3,9,20,0.62)');
+    crown.addColorStop(1, 'rgba(3,9,20,0)');
+    ctx.fillStyle = crown;
+    ctx.fillRect(0, 0, 1080, 230);
+    ctx.strokeStyle = 'rgba(241,211,154,0.42)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 28, 1024, 1024);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,229,179,0.8)';
+    ctx.font = '500 22px ' + POSTER_SANS;
+    ctx.fillText('HJ.FORM / 04', 64, 84);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(226,238,245,0.76)';
+    ctx.fillText('AURORA NOËL', 1016, 84);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#fff4df';
+    setPosterFont(ctx, 'Merry Christmas', 948, 'italic 600', 94, POSTER_DISPLAY);
+    ctx.fillText('Merry Christmas', 64, 760);
+    ctx.fillStyle = 'rgba(226,238,245,0.94)';
+    ctx.font = '400 32px ' + POSTER_SERIF;
+    const lines = wrapPosterText(ctx, message, 920, 3);
+    let y = 818;
+    for (const line of lines) { ctx.fillText(line, 64, y); y += 46; }
+    const sigY = Math.min(966, y + 8);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(241,211,154,0.94)';
+    ctx.font = 'italic 500 32px ' + POSTER_DISPLAY;
+    ctx.fillText('— ' + name, 1016, sigY);
+
+    ctx.strokeStyle = 'rgba(241,211,154,0.24)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(64, 994);
+    ctx.lineTo(1016, 994);
+    ctx.stroke();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(226,238,245,0.76)';
+    setPosterFont(ctx, t('posterLine'), 690, '400', 22, POSTER_SERIF);
+    ctx.fillText(t('posterLine'), 64, 1037);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(241,211,154,0.62)';
+    ctx.font = '500 18px ' + POSTER_SANS;
+    ctx.fillText('HJ.FORM', 1016, 1037);
+    return canvas;
+  }
+
+  drawPosterScene(ctx, 48, 64, 984, 554, 30);
+  ctx.save();
+  roundRectPath(ctx, 48, 64, 984, 554, 30);
+  ctx.strokeStyle = 'rgba(241,211,154,0.5)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255,229,179,0.8)';
+  ctx.font = '500 22px ' + POSTER_SANS;
+  ctx.fillText('HJ.FORM / 04', 84, 110);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(226,238,245,0.76)';
+  ctx.fillText('AURORA NOËL', 996, 110);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(103,216,189,0.82)';
+  ctx.font = '500 22px ' + POSTER_SANS;
+  ctx.fillText(tree + ' · ' + palette, 88, 706);
+  const rule = ctx.createLinearGradient(88, 730, 448, 730);
+  rule.addColorStop(0, 'rgba(103,216,189,0.86)');
+  rule.addColorStop(0.55, 'rgba(241,211,154,0.72)');
+  rule.addColorStop(1, 'rgba(241,211,154,0)');
+  ctx.fillStyle = rule;
+  ctx.fillRect(88, 730, 360, 2);
+  ctx.fillStyle = '#fff4df';
+  setPosterFont(ctx, 'Merry Christmas', 904, 'italic 600', 114, POSTER_DISPLAY);
+  ctx.fillText('Merry Christmas', 84, 886);
+  ctx.fillStyle = 'rgba(226,238,245,0.95)';
+  ctx.font = '400 40px ' + POSTER_SERIF;
+  const lines = wrapPosterText(ctx, message, 900, 4);
+  let y = 992;
+  for (const line of lines) { ctx.fillText(line, 88, y); y += 68; }
+  const sigY = Math.min(1570, y + 32);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(241,211,154,0.94)';
+  ctx.font = 'italic 500 38px ' + POSTER_DISPLAY;
+  ctx.fillText('— ' + name, 992, sigY);
+
+  ctx.fillStyle = 'rgba(241,211,154,0.34)';
+  ctx.fillRect(404, 1606, 112, 1);
+  ctx.fillRect(564, 1606, 112, 1);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(241,211,154,0.72)';
+  ctx.font = '22px ' + POSTER_SERIF;
+  ctx.fillText('✦', 540, 1614);
+
+  ctx.strokeStyle = 'rgba(241,211,154,0.23)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(88, 1750);
+  ctx.lineTo(992, 1750);
+  ctx.stroke();
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(226,238,245,0.78)';
+  setPosterFont(ctx, t('posterLine'), 900, '400', 30, POSTER_SERIF);
+  ctx.fillText(t('posterLine'), 88, 1808);
+  ctx.fillStyle = 'rgba(241,211,154,0.62)';
+  ctx.font = '500 18px ' + POSTER_SANS;
+  ctx.fillText(t('posterEdition'), 88, 1856);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(226,238,245,0.5)';
+  ctx.fillText('HJ.FORM / 04', 992, 1856);
+  return canvas;
+}
+
+function setPosterBusy(uiBusy) {
+  posterBusy = !!uiBusy;
+  if (els['poster-make']) els['poster-make'].disabled = posterBusy;
+  if (els['poster-preview']) els['poster-preview'].classList.toggle('is-loading', posterBusy);
+  document.querySelectorAll('.xmas-poster-style').forEach((btn) => { btn.disabled = posterBusy; });
+}
+
+function revokePosterBlob() {
+  if (posterUrl) {
+    try { URL.revokeObjectURL(posterUrl); } catch (err) { /* ignore */ }
+  }
+  posterUrl = '';
+  posterBlob = null;
+}
+
+function posterFilename() {
+  const d = new Date();
+  return 'HJFORM-AURORA-NOEL-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + posterStyle + '.png';
+}
+
+function setPosterStyle(style) {
+  posterStyle = style === 'square' ? 'square' : 'portrait';
+  if (els['poster-preview'] && els['poster-preview'].parentElement) els['poster-preview'].parentElement.dataset.style = posterStyle;
+  document.querySelectorAll('.xmas-poster-style').forEach((btn) => {
+    const on = btn.dataset.posterStyle === posterStyle;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+async function generatePoster(statusKey) {
+  if (!posterOpen || posterBusy) return;
+  const token = ++posterGeneration;
+  setPosterBusy(true);
+  setText('poster-status', t('posterMaking'));
+  if (els['poster-save']) els['poster-save'].disabled = true;
+  try {
+    await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    if (token !== posterGeneration || !posterOpen) return;
+    if (!preparePosterSource()) throw new Error('POSTER_SOURCE_EMPTY');
+    const canvas = buildPosterCanvas(posterStyle);
+    if (!canvas) throw new Error('POSTER_CANVAS_EMPTY');
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob((value) => { if (value) resolve(value); else reject(new Error('POSTER_BLOB_EMPTY')); }, 'image/png');
+    });
+    if (token !== posterGeneration || !posterOpen) return;
+    revokePosterBlob();
+    posterBlob = blob;
+    posterUrl = URL.createObjectURL(blob);
+    if (els['poster-preview']) {
+      els['poster-preview'].src = posterUrl;
+      els['poster-preview'].alt = t('posterAlt');
+    }
+    if (els['poster-save']) els['poster-save'].disabled = false;
+    if (els['poster-share']) els['poster-share'].hidden = typeof navigator === 'undefined' || typeof navigator.share !== 'function';
+    setText('poster-status', t(statusKey || 'posterReady'));
+  } catch (err) {
+    if (token === posterGeneration && posterOpen) {
+      describePosterFailure(err);
+    }
+  } finally {
+    if (token === posterGeneration && posterOpen) setPosterBusy(false);
+  }
+}
+
+function describePosterFailure(err) {
+  const empty = err && String(err.message || '').indexOf('EMPTY') >= 0;
+  setText('poster-status', t(empty ? 'posterEmpty' : 'posterFailed'));
+  announce(t(empty ? 'posterEmpty' : 'posterFailed'));
+}
+
+function openPoster() {
+  if (!engine || !introReady()) { announce(t('introPlaying')); return; }
+  if (wishDrawerOpen) closeWishDrawer(false);
+  closeWishDetail(false);
+  hideBlessing();
+  if (posterOpen) return;
+  posterOpen = true;
+  posterGeneration++;
+  revokePosterBlob();
+  if (els['poster-preview']) { els['poster-preview'].removeAttribute('src'); els['poster-preview'].alt = t('posterAlt'); }
+  if (els['poster-save']) els['poster-save'].disabled = true;
+  if (els['poster-share']) els['poster-share'].hidden = true;
+  if (els['poster-backdrop']) els['poster-backdrop'].hidden = false;
+  if (els['poster-dialog']) { els['poster-dialog'].hidden = false; els['poster-dialog'].setAttribute('aria-hidden', 'false'); }
+  setPosterStyle(posterStyle);
+  setText('poster-status', '');
+  if (els.app) els.app.dataset.poster = 'open';
+  generatePoster('posterReady');
+  if (els['poster-name']) setTimeout(() => { try { els['poster-name'].focus(); } catch (err) { /* ignore */ } }, 80);
+}
+
+function closePoster() {
+  if (!posterOpen) return;
+  posterOpen = false;
+  posterGeneration++;
+  posterBusy = false;
+  revokePosterBlob();
+  if (els['poster-preview']) { els['poster-preview'].removeAttribute('src'); els['poster-preview'].alt = ''; els['poster-preview'].classList.remove('is-loading'); }
+  if (els['poster-dialog']) { els['poster-dialog'].hidden = true; els['poster-dialog'].setAttribute('aria-hidden', 'true'); }
+  if (els['poster-backdrop']) els['poster-backdrop'].hidden = true;
+  if (els['poster-save']) els['poster-save'].disabled = true;
+  if (els['poster-share']) els['poster-share'].hidden = true;
+  if (els['poster-make']) els['poster-make'].disabled = false;
+  document.querySelectorAll('.xmas-poster-style').forEach((btn) => { btn.disabled = false; });
+  setText('poster-status', '');
+  if (els.app) els.app.dataset.poster = 'closed';
+  if (els['poster-btn']) { try { els['poster-btn'].focus(); } catch (err) { /* ignore */ } }
+}
+
+function syncPosterLanguage() {
+  if (els['poster-preview']) els['poster-preview'].alt = posterOpen ? t('posterAlt') : '';
+  if (posterOpen && !posterBusy) generatePoster('posterReady');
+}
+
+function savePosterFile() {
+  if (!posterBlob || !posterUrl) { setText('poster-status', t('posterEmpty')); return; }
+  const link = document.createElement('a');
+  link.href = posterUrl;
+  link.download = posterFilename();
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  try { link.click(); } catch (err) { /* handled below */ }
+  link.remove();
+  setText('poster-status', t('posterSaved'));
+  announce(t('posterSaved'));
+}
+
+async function sharePosterFile() {
+  if (!posterBlob) { setText('poster-status', t('posterEmpty')); return; }
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+    setText('poster-status', t('posterNoShare'));
+    return;
+  }
+  try {
+    let file = null;
+    if (typeof File === 'function') file = new File([posterBlob], posterFilename(), { type: 'image/png' });
+    if (file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'AURORA NOËL', text: t('posterLine') });
+    } else {
+      await navigator.share({ title: 'AURORA NOËL', text: t('posterLine'), url: location.href });
+    }
+    setText('poster-status', t('posterShared'));
+    announce(t('posterShared'));
+  } catch (err) {
+    const message = err && err.name === 'AbortError' ? t('posterShareCancel') : t('posterShareFailed');
+    setText('poster-status', message);
+    if (err && err.name !== 'AbortError') announce(message);
+  }
+}
+
+function fallbackCopyText(text) {
+  try {
+    const input = document.createElement('textarea');
+    input.value = text;
+    input.setAttribute('readonly', '');
+    input.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+    document.body.appendChild(input);
+    input.select();
+    const ok = document.execCommand && document.execCommand('copy');
+    input.remove();
+    return !!ok;
+  } catch (err) { return false; }
+}
+
+async function copyPosterLink() {
+  let ok = false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(location.href);
+      ok = true;
+    }
+  } catch (err) { ok = false; }
+  if (!ok) ok = fallbackCopyText(location.href);
+  const message = t(ok ? 'posterCopied' : 'posterCopyFailed');
+  setText('poster-status', message);
+  announce(message);
 }
 
 /* -------------------------------------------------------------- gesture */
@@ -985,6 +1686,32 @@ function bindEvents() {
   push(els['wish-backdrop'], 'click', () => closeWishDrawer(true));
   push(els['wish-form'], 'submit', submitWish);
   push(els['wish-text'], 'input', updateWishCounter);
+  push(els['wish-list'], 'click', (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('.xmas-wish__open') : null;
+    if (!btn) return;
+    openWishDetail(Number(btn.dataset.wishIndex));
+  });
+  push(els['wish-detail-close'], 'click', () => closeWishDetail(true));
+  push(els['wish-detail-backdrop'], 'click', () => closeWishDetail(true));
+  push(els['wish-detail-delete'], 'click', requestDeleteWish);
+  push(els['poster-btn'], 'click', () => openPoster());
+  push(els['poster-close'], 'click', closePoster);
+  push(els['poster-backdrop'], 'click', closePoster);
+  push(els['poster-form'], 'submit', (ev) => {
+    ev.preventDefault();
+    generatePoster('posterReady');
+  });
+  document.querySelectorAll('.xmas-poster-style').forEach((btn) => {
+    push(btn, 'click', () => {
+      const next = btn.dataset.posterStyle === 'square' ? 'square' : 'portrait';
+      if (next === posterStyle) return;
+      setPosterStyle(next);
+      generatePoster('posterReady');
+    });
+  });
+  push(els['poster-save'], 'click', savePosterFile);
+  push(els['poster-share'], 'click', sharePosterFile);
+  push(els['poster-copy'], 'click', copyPosterLink);
   push(els['blessing-close'], 'click', closeBlessing);
   push(els['gesture-btn'], 'click', toggleGesture);
   push($('gesture-close'), 'click', () => {
@@ -995,13 +1722,15 @@ function bindEvents() {
   const keydown = (ev) => {
     if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     if (ev.key === 'Escape') {
+      if (posterOpen) { ev.preventDefault(); closePoster(); return; }
+      if (wishDetailIndex >= 0) { ev.preventDefault(); closeWishDetail(true); return; }
       if (wishDrawerOpen) { ev.preventDefault(); closeWishDrawer(true); return; }
       if (blessingVisible) { ev.preventDefault(); closeBlessing(); return; }
       if (gesturePanelOpen) { ev.preventDefault(); closeGesturePanel(); return; }
     }
     const target = ev.target;
     const tag = target && target.tagName ? String(target.tagName).toLowerCase() : '';
-    if (wishDrawerOpen || gesturePanelOpen || tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
+    if (posterOpen || wishDetailIndex >= 0 || wishDrawerOpen || gesturePanelOpen || tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
     const k = String(ev.key || '').toLowerCase();
     if (k === 'q' || ev.key === 'ArrowLeft') {
       ev.preventDefault();
@@ -1015,7 +1744,7 @@ function bindEvents() {
 
   let wheelAt = 0;
   const wheel = (ev) => {
-    if (wishDrawerOpen || !engine) return;
+    if (posterOpen || wishDetailIndex >= 0 || wishDrawerOpen || !engine) return;
     const target = ev.target;
     if (target && target.closest && target.closest('.xmas-explorer, .xmas-drawer, .xmas-gesture')) return;
     if (Math.abs(ev.deltaY) < 6) return;
@@ -1059,6 +1788,9 @@ function teardown() {
   if (disposed) return;
   disposed = true;
   if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = 0; }
+  if (giftHoverTimer) { clearTimeout(giftHoverTimer); giftHoverTimer = 0; }
+  if (wishDeleteTimer) { clearTimeout(wishDeleteTimer); wishDeleteTimer = 0; }
+  revokePosterBlob();
   disposeMusic();
   disposeGesture();
   if (els.__offs) {
@@ -1155,6 +1887,11 @@ async function boot() {
       }
     },
     onGift: (info) => showBlessing(info),
+    onGiftHover: (info) => setGiftHover(info),
+    onWish: (info) => {
+      if (!info || !Number.isInteger(info.index)) return;
+      openWishDetail(info.index);
+    },
     onOrnament: (info) => {
       const kind = info && info.kind ? String(info.kind).toUpperCase() : 'ORNAMENT';
       announce((lang === 'en' ? 'Ornament rung: ' : '挂饰已点亮：') + kind);
@@ -1171,10 +1908,13 @@ async function boot() {
       snapshot: pageSnapshot,
       replay: replayIntro,
       skipIntro,
+      openPoster,
+      closePoster,
       switchTree: (index) => switchTree(index, 'api')
     };
     await engine.init();
     if (disposed) return;
+    try { if (engine.setChristmasWishes) engine.setChristmasWishes(safeReadWishes().length, false); } catch (err) { /* optional glow */ }
     markReady({ count: engine.data ? engine.data.count : 0 });
     bootSnapshot();
   } catch (err) {
@@ -1230,7 +1970,8 @@ function pageSnapshot() {
     gesture: { panelHidden: els['gesture-preview'] ? els['gesture-preview'].hidden : true, busy: gestureBusy, state: gesture ? (gesture.getState().state) : 'idle' },
     fallback: fallbackReason || null,
     nav: navLinks,
-    wishing: { open: wishDrawerOpen, stored: safeReadWishes().length, rendered: els['wish-list'] ? els['wish-list'].children.length : 0 },
+    wishing: { open: wishDrawerOpen, stored: safeReadWishes().length, rendered: els['wish-list'] ? els['wish-list'].querySelectorAll('.xmas-wish').length : 0, detail: wishDetailIndex >= 0 },
+    poster: { open: posterOpen, style: posterStyle, busy: posterBusy, hasBlob: !!posterBlob },
     lastGift: els.app ? els.app.dataset.lastGift || null : null,
     bloom: engine && engine._bloomCompositeMaterial ? { strength: engine._bloomCompositeMaterial.uniforms.uStrength.value, exposure: engine._bloomCompositeMaterial.uniforms.uExposure.value } : null
   };
