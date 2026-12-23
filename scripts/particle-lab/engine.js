@@ -47,12 +47,12 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, FLIGHT, sampleSleigh
-} from './christmas.js?v=9005';
-import { createAuroraNoel } from './christmas-aurora.js?v=9005';
-import { createChristmasWorld } from './christmas-world.js?v=9005';
-import { createChristmasFrost } from './christmas-frost.js?v=9005';
-import { createChristmasSnow } from './christmas-snow.js?v=9005';
-import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9005';
+} from './christmas.js?v=9006';
+import { createAuroraNoel } from './christmas-aurora.js?v=9006';
+import { createChristmasWorld } from './christmas-world.js?v=9006';
+import { createChristmasFrost } from './christmas-frost.js?v=9006';
+import { createChristmasSnow } from './christmas-snow.js?v=9006';
+import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9006';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
@@ -344,6 +344,12 @@ export class ParticleEngine {
     this._christmasFrost = null;
     this._christmasSnow = null;
     this._christmasDeconstruct = null;
+    this._christmasMuted = false;
+    this._christmasFrostStrength = 1;
+    this._christmasSnowAmount = true;
+    this._christmasLastClickAt = -1;
+    this._christmasLastClickX = 0;
+    this._christmasLastClickY = 0;
     this._contextLost = false;
     this._glVersion = 0;
     /* V8806 — procedural sky, low-poly gifts and synthetic ornaments. All
@@ -1962,9 +1968,11 @@ async _initialize() {
   _initChristmasExtras() {
     this._initAuroraVeil();
     this._initChristmasFrost();
-    this._initChristmasSnow();
     if (typeof this._initChristmasProps === 'function') this._initChristmasProps();
     if (typeof this._initChristmasWorld === 'function') this._initChristmasWorld();
+    /* Snow trails follow the sculpted drift height, so they cover the cabin's
+       outer ring without sinking beneath the surrounding snowfield. */
+    this._initChristmasSnow();
   }
 
   _initChristmasFrost() {
@@ -1976,6 +1984,7 @@ async _initialize() {
     try {
       this._christmasFrost = createChristmasFrost({ canvas, mobile: !!this.mobile, reduced: !!this.reduced });
       this._christmasFrost.resize(this.canvas.clientWidth || 1280, this.canvas.clientHeight || 720);
+      if (typeof this._christmasFrost.setStrength === 'function') this._christmasFrost.setStrength(this._christmasFrostStrength);
     } catch (err) {
       this._christmasFrost = null;
       if (typeof console !== 'undefined' && console.warn) console.warn('[ParticleLab] Frost garden disabled:', err && err.message ? err.message : err);
@@ -1994,7 +2003,8 @@ async _initialize() {
     try {
       this._christmasSnow = createChristmasSnow({
         THREE: this.THREE, scene: this.scene, camera: this.camera, canvas: this.canvas,
-        mobile: !!this.mobile, reduced: !!this.reduced
+        mobile: !!this.mobile, reduced: !!this.reduced,
+        heightAt: this._christmasWorld && this._christmasWorld.heightAt ? this._christmasWorld.heightAt : null
       });
     } catch (err) {
       this._christmasSnow = null;
@@ -2033,6 +2043,7 @@ async _initialize() {
     if (this.mode !== 'christmas') return;
     this._initChristmasFrost();
     this._initChristmasSnow();
+    if (this._christmasWorld && typeof this._christmasWorld.reset === 'function') this._christmasWorld.reset();
     if (this._christmasDeconstruct) {
       if (this.reduced) this._longActive = false;
       this._initChristmasDeconstruct();
@@ -2045,7 +2056,9 @@ async _initialize() {
       blurDisabled: !this._bloomEnabled, count: this.data && this.data.count,
       frost: this._christmasFrost && this._christmasFrost.getDebug ? this._christmasFrost.getDebug() : null,
       snow: this._christmasSnow && this._christmasSnow.getDebug ? this._christmasSnow.getDebug() : null,
-      deconstruct: this._christmasDeconstruct && this._christmasDeconstruct.getDebug ? this._christmasDeconstruct.getDebug() : null
+      deconstruct: this._christmasDeconstruct && this._christmasDeconstruct.getDebug ? this._christmasDeconstruct.getDebug() : null,
+      world: this._christmasWorld && this._christmasWorld.getPropsDebug ? this._christmasWorld.getPropsDebug() : null,
+      muted: !!this._christmasMuted, frostStrength: this._christmasFrostStrength, snowAmount: !!this._christmasSnowAmount
     };
   }
 
@@ -2060,6 +2073,9 @@ async _initialize() {
         THREE: this.THREE, scene: this.scene, renderer: this.renderer, camera: this.camera,
         mobile: !!this.mobile, reduced: !!this.reduced
       });
+      if (this._christmasWorld && typeof this._christmasWorld.setSnowDensity === 'function') {
+        this._christmasWorld.setSnowDensity(this._christmasSnowAmount);
+      }
     } catch (err) {
       this._christmasWorld = null;
       if (typeof console !== 'undefined' && console.warn) {
@@ -2701,37 +2717,42 @@ async _initialize() {
   _pickChristmasProp(clientX, clientY) {
     if (this.mode !== 'christmas' || !this._raycaster || !this.camera) return null;
     if (!this._christmasTimeline().ready) return null;
-    if (!this.gifts && !this.ornaments && !this._auroraNoel) return null;
+    if (!this.gifts && !this.ornaments && !this._auroraNoel && !this._christmasWorld) return null;
     const ndc = this._ndcFromEvent({ clientX, clientY });
     this._raycaster.setFromCamera(ndc, this.camera);
     const auroraHit = this._auroraNoel ? this._auroraNoel.pick(this._raycaster) : null;
-    const cabinHit = this._christmasWorld && this._christmasWorld.pickCabin
-      ? this._christmasWorld.pickCabin(this._raycaster)
+    const worldHit = this._christmasWorld
+      ? (this._christmasWorld.pickProps
+        ? this._christmasWorld.pickProps(this._raycaster)
+        : (this._christmasWorld.pickCabin ? this._christmasWorld.pickCabin(this._raycaster) : null))
       : null;
-    if (auroraHit || cabinHit) {
-      if (!auroraHit) return cabinHit;
-      if (!cabinHit) return auroraHit;
-      return cabinHit.distance < auroraHit.distance ? cabinHit : auroraHit;
-    }
+    const candidates = [];
+    if (auroraHit) candidates.push(auroraHit);
+    if (worldHit) candidates.push(worldHit);
     const targets = [];
     if (this.gifts) targets.push(this.gifts.bases, this.gifts.lids);
     if (this.ornaments) targets.push(this.ornaments.bells, this.ornaments.lights, this.ornaments.stars);
     const hits = this._raycaster.intersectObjects(targets.filter(Boolean), false);
-    if (!hits.length) return null;
     const hit = hits[0];
-    if (hit.instanceId == null || !hit.object || !hit.object.userData.christmasProp) return null;
-    return {
-      type: hit.object.userData.christmasProp,
-      mesh: hit.object,
-      instanceId: hit.instanceId,
-      ornamentKind: hit.object.userData.ornamentKind || 0,
-      distance: hit.distance
-    };
+    if (hit && hit.instanceId != null && hit.object && hit.object.userData.christmasProp) {
+      candidates.push({
+        type: hit.object.userData.christmasProp,
+        mesh: hit.object,
+        instanceId: hit.instanceId,
+        ornamentKind: hit.object.userData.ornamentKind || 0,
+        distance: hit.distance
+      });
+    }
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => a.distance - b.distance);
+    return candidates[0];
   }
 
   _openChristmasGift(index) {
     if (this.mode !== 'christmas') return false;
     if (!this._christmasTimeline().ready) return false;
+    const decorRound = this._christmasDeconstruct && this._christmasDeconstruct.state
+      ? Math.max(0, Number(this._christmasDeconstruct.state.decorRound) | 0) : 0;
     if (this._auroraNoel) {
       const opened = this._auroraNoel.openGift(index);
       if (!opened) return false;
@@ -2741,7 +2762,7 @@ async _initialize() {
       this._playChristmasChime(index + 1, 'gift');
       if (typeof this.options.onGift === 'function') {
         try {
-          this.options.onGift({ index, label: 'GIFT ' + String(index + 1).padStart(2, '0') });
+          this.options.onGift({ index, label: 'GIFT ' + String(index + 1).padStart(2, '0'), decorRound });
         } catch (err) {
           if (typeof console !== 'undefined' && console.error) console.error('[ParticleLab] onGift callback failed:', err && err.stack ? err.stack : err);
         }
@@ -2760,7 +2781,7 @@ async _initialize() {
     this._playChristmasChime(index + 1, 'gift');
     if (typeof this.options.onGift === 'function') {
       try {
-        this.options.onGift({ index, label: 'GIFT ' + String(index + 1).padStart(2, '0') });
+        this.options.onGift({ index, label: 'GIFT ' + String(index + 1).padStart(2, '0'), decorRound });
       } catch (err) {
         if (typeof console !== 'undefined' && console.error) console.error('[ParticleLab] onGift callback failed:', err && err.stack ? err.stack : err);
       }
@@ -2836,6 +2857,7 @@ async _initialize() {
   }
 
   playChristmasSleigh() {
+    if (this._christmasMuted) return false;
     this._christmasSleighPlayed = true;
     const el = this._christmasSleighEl;
     if (el && typeof el.play === 'function') {
@@ -2851,11 +2873,12 @@ async _initialize() {
   }
 
   _maybePlaySleighIntro(tl) {
-    if (!this._christmasAudioArmed || this._christmasSleighPlayed || tl.reduced) return;
+    if (this._christmasMuted || !this._christmasAudioArmed || this._christmasSleighPlayed || tl.reduced) return;
     if (tl.age >= FLIGHT.start - 0.55 && tl.age <= FLIGHT.start + 2.40) this.playChristmasSleigh();
   }
 
   _playChristmasChime(index, kind) {
+    if (this._christmasMuted) return;
     if (typeof window === 'undefined') return;
     const AudioCtor = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtor) return;
@@ -2927,6 +2950,79 @@ async _initialize() {
     const name = ['wish', 'gather', 'share'].includes(kind) ? kind : 'share';
     this._playChristmasChime(0, name);
     return true;
+  }
+
+  setChristmasMuted(muted) {
+    this._christmasMuted = !!muted;
+    if (this._christmasMuted && this._christmasSleighEl) {
+      try { this._christmasSleighEl.pause(); } catch (err) { /* optional */ }
+    }
+    this._requestRender();
+    return this._christmasMuted;
+  }
+
+  setChristmasFrostStrength(value) {
+    const strength = clamp(Number(value) || 1, 0.25, 1.5);
+    this._christmasFrostStrength = strength;
+    if (this._christmasFrost && typeof this._christmasFrost.setStrength === 'function') {
+      this._christmasFrost.setStrength(strength);
+    }
+    this._requestRender();
+    return strength;
+  }
+
+  setChristmasSnowAmount(enabled) {
+    this._christmasSnowAmount = !!enabled;
+    if (this._christmasWorld && typeof this._christmasWorld.setSnowDensity === 'function') {
+      this._christmasWorld.setSnowDensity(this._christmasSnowAmount);
+    }
+    this._requestRender();
+    return this._christmasSnowAmount;
+  }
+
+  /* Narrow hit-test for the sculpted tree axis so ornaments/gifts keep priority. */
+  _isChristmasTreeTap(clientX, clientY) {
+    if (this.mode !== 'christmas' || !this._raycaster || !this.camera) return false;
+    const ndc = this._ndcFromEvent({ clientX, clientY });
+    this._raycaster.setFromCamera(ndc, this.camera);
+    const ray = this._raycaster.ray;
+    const a = ray.direction.x * ray.direction.x + ray.direction.z * ray.direction.z;
+    if (a < 1e-6) return false;
+    const b = 2 * (ray.origin.x * ray.direction.x + ray.origin.z * ray.direction.z);
+    const c = ray.origin.x * ray.origin.x + ray.origin.z * ray.origin.z - 0.86 * 0.86;
+    const disc = b * b - 4 * a * c;
+    if (disc < 0) return false;
+    const t = (-b - Math.sqrt(disc)) / (2 * a);
+    if (t <= 0) return false;
+    const y = ray.origin.y + ray.direction.y * t;
+    return y > -0.08 && y < 4.45;
+  }
+
+  _triggerChristmasShake(fromSnow, clientX, clientY) {
+    if (this.mode !== 'christmas' || !this._christmasTimeline().ready) return false;
+    if (this._christmasWorld && typeof this._christmasWorld.triggerShake === 'function') {
+      this._christmasWorld.triggerShake({ x: 0, z: 0.95 });
+    }
+    if (this._auroraNoel && typeof this._auroraNoel.impulseShake === 'function') {
+      this._auroraNoel.impulseShake(1);
+    }
+    if (this._christmasSnow) {
+      if (fromSnow && Number.isFinite(clientX) && Number.isFinite(clientY)) {
+        this._christmasSnow.clusterAt(clientX, clientY, this.mobile ? 4 : 6);
+      } else if (typeof this._christmasSnow.clusterPoint === 'function') {
+        this._christmasSnow.clusterPoint(0, 1.04, this.mobile ? 4 : 6);
+      }
+    }
+    this.christmas.burstAge = this.reduced ? 0.72 : 0;
+    if (this.christmas.burstOrigin) this.christmas.burstOrigin.set(0, 2.15, 0);
+    this._setMode('BURST');
+    this._playChristmasChime(0, 'star');
+    this._requestRender();
+    return true;
+  }
+
+  shakeChristmasTree() {
+    return this._triggerChristmasShake(false);
   }
 
   _suspendChristmasAudio() {
@@ -5297,12 +5393,43 @@ async _initialize() {
         }
       }
       else if (prop && prop.type === 'cabin') {
+        if (this._christmasWorld && typeof this._christmasWorld.interact === 'function') this._christmasWorld.interact(prop);
         this._playChristmasHint('gift');
         if (typeof this.options.onCabin === 'function') {
           try { this.options.onCabin({}); } catch (err) { /* optional callback */ }
         }
       }
-      else clickBurst = this._burstChristmasAt(e.clientX, e.clientY);
+      else if (prop && (prop.type === 'snowman' || prop.type === 'lantern' || prop.type === 'barrel' || prop.type === 'fence')) {
+        const handled = !!(this._christmasWorld && typeof this._christmasWorld.interact === 'function' && this._christmasWorld.interact(prop));
+        if (handled) {
+          clickBurst = true;
+          this._playChristmasChime(prop.type === 'lantern' ? 2 : 3, prop.type === 'lantern' ? 'light' : 'star');
+          this._requestRender();
+        } else {
+          clickBurst = this._burstChristmasAt(e.clientX, e.clientY);
+        }
+      }
+      else {
+        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        const lastAt = this._christmasLastClickAt;
+        const isDouble = lastAt > 0 && now - lastAt > 35 && now - lastAt < 360
+          && Math.hypot(e.clientX - this._christmasLastClickX, e.clientY - this._christmasLastClickY) < 30;
+        if (this._isChristmasTreeTap(e.clientX, e.clientY)) {
+          this._christmasLastClickAt = -1;
+          clickBurst = this._triggerChristmasShake(false, e.clientX, e.clientY);
+        } else if (isDouble) {
+          this._christmasLastClickAt = -1;
+          clickBurst = this._triggerChristmasShake(true, e.clientX, e.clientY);
+        } else {
+          this._christmasLastClickAt = now;
+          this._christmasLastClickX = e.clientX;
+          this._christmasLastClickY = e.clientY;
+          clickBurst = this._burstChristmasAt(e.clientX, e.clientY);
+          if (this._christmasSnow && typeof this._christmasSnow.clickAt === 'function') {
+            this._christmasSnow.clickAt(e.clientX, e.clientY);
+          }
+        }
+      }
     }
     if (!wasChristmas && !wasLong && !wasDragging && !this.gestureActive && e.type === 'pointerup' && this._decomposeLimit(this._decomposeProfile()) > 0) {
       this.selectPartAt(e.clientX, e.clientY, 30);

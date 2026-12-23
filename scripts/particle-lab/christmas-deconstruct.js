@@ -1,4 +1,4 @@
-/* Christmas 9005 — long-press deconstruction with damped spring recall.
+/* Christmas 9006 — long-press deconstruction with damped spring recall.
    The tree's 80k/30k/15k field is displaced in its existing vertex program;
    floating aurora props use transform wrappers (parents unchanged), and
    instanced ornaments / mini gifts / ribbons / snow crystals are rewritten
@@ -76,7 +76,8 @@ export function createChristmasDeconstruct(options) {
   const state = {
     value: 0, velocity: 0, target: 0, held: false, cooldown: 0,
     clock: 0, active: false, triggers: 0, releases: 0,
-    wrappers: 0, instanced: 0, instanceCount: 0, dustCount: 0, disposed: false
+    wrappers: 0, instanced: 0, instanceCount: 0, dustCount: 0, disposed: false,
+    decorRound: 0, reconfigures: 0, reconfigured: false
   };
   const wrappers = [];
   const instanced = [];
@@ -268,6 +269,7 @@ export function createChristmasDeconstruct(options) {
     state.clock = 0;
     state.triggers += 1;
     state.active = true;
+    state.reconfigured = false;
     return true;
   }
 
@@ -309,6 +311,14 @@ export function createChristmasDeconstruct(options) {
     }
     state.active = true;
     const s = state.value;
+    if (!state.reconfigured && s >= 0.90) {
+      state.reconfigured = true;
+      state.reconfigures += 1;
+      state.decorRound = state.reconfigures;
+      if (aurora && typeof aurora.reconfigureDecor === 'function') {
+        try { aurora.reconfigureDecor(state.decorRound); } catch (err) { /* decoration keeps its previous layout */ }
+      }
+    }
     applyTree(s);
     applyWrappers(s);
     applyInstanced(s);
@@ -347,7 +357,8 @@ export function createChristmasDeconstruct(options) {
       cooldown: +state.cooldown.toFixed(3), active: state.active,
       triggers: state.triggers, releases: state.releases,
       wrappers: state.wrappers, instancedMeshes: state.instanced, instanceCount: state.instanceCount,
-      dustCount, shaderPatched, reduced, mobile
+      dustCount, shaderPatched, reduced, mobile,
+      reconfigured: state.reconfigured, reconfigures: state.reconfigures, decorRound: state.decorRound
     };
   }
 

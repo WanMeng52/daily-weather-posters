@@ -1,13 +1,16 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=9005).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=9006).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=9005';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9005';
+import { ParticleEngine } from './engine.js?v=9006';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9006';
 import { createChristmasSky } from './christmas-sky.js?v=9005';
 
-const VERSION = '9005';
+const VERSION = '9006';
+const COMFORT_PREFS_KEY = 'hform.christmas.comfort.v1';
+const FROST_LEVELS = [1, 1.35, 0.55];
+const FROST_TITLE_KEYS = ['frostOn', 'frostStrong', 'frostLight'];
 const editionYear = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Shanghai' }).format(new Date());
 const BGM_SRC = new URL('../../assets/audio/christmas-bgm.mp3', import.meta.url).href;
 const BGM_LEVEL = 0.22;
@@ -38,6 +41,10 @@ const TEXT = {
     wishTitle: '把愿望留在雪夜里', wishHint: '写下愿望，它会被挂上圣诞树，并只保存在这台设备。', nickLabel: '昵称（可选）',
     nickPlaceholder: '留下称呼（可选）', wishLabel: '愿望', wishPlaceholder: '写下一句温暖的愿望…', wishSubmit: '点亮愿望',
     mirrorHint: '镜像 · V 左划下一棵，右划上一棵', gestureOn: '手势已开启', gestureOff: '手势', musicOn: '关闭背景音乐', musicOff: '开启背景音乐',
+    frostShort: '霜冻', snowShort: '雪量', shakeShort: '摇树', muteShort: '静音',
+    frostOn: '霜冻强度：通透（点击加浓）', frostStrong: '霜冻强度：浓霜（点击减淡）', frostLight: '霜冻强度：轻霜（点击恢复）',
+    snowOn: '雪量：丰雪（点击减弱）', snowOff: '雪量：轻雪（点击恢复）', muteOff: '静音提示音效', muteOn: '提示音效已静音（点击恢复）',
+    shake: '轻摇圣诞树：落雪、铃音和玫瑰', shakeDone: '雪落下来了，许个愿吧。',
     introPlaying: '开场进行中，稍候即可切换树形。', treeChanged: '树形已切换。', themeChanged: '极光配色已切换。',
     autoChanged: '自动巡游状态已更新。', burstDone: '星雪已绽放。', introReplayed: '圣诞开场已重新点亮。',
     gestureRequest: '正在请求摄像头…', gestureLoading: '正在加载手势识别…', gestureActive: '手势已开启',
@@ -85,6 +92,10 @@ const TEXT = {
     mirrorHint: 'Mirror · V left for next, right for previous',
     edition: 'Christmas Limited', hudHint: 'Show or hide the HUD', treeToggle: 'Trees', treeHint: 'Open the five trees and palettes panel',
     musicHint: 'Play background music', music: 'Music', merrySub: 'Christmas Limited · ' + editionYear, liveEdition: 'Limited event',
+    frostShort: 'Frost', snowShort: 'Snow', shakeShort: 'Shake', muteShort: 'Mute',
+    frostOn: 'Frost: clear (click for more)', frostStrong: 'Frost: heavy (click to lighten)', frostLight: 'Frost: light (click to restore)',
+    snowOn: 'Snowfall: full (click to lighten)', snowOff: 'Snowfall: light (click to restore)', muteOff: 'Mute sound effects', muteOn: 'Sound effects muted (click to restore)',
+    shake: 'Shake the tree — snow, chimes and roses', shakeDone: 'Snow is falling. Make a wish.',
     lede: 'Let every spark of light land on a wish.', opening: 'Opening', treeNow: 'Current tree', particles: 'Particles', autoNext: 'Auto tour',
     atlasTitle: 'Five Christmas Trees',
     tree0: 'Classic Spiral', tree0en: 'CLASSIC SPIRAL', tree1: 'Snow Cedar', tree1en: 'SNOW CEDAR',
@@ -403,6 +414,9 @@ let blessingVariant = 0;
 const giftOpenCounts = GIFT_TOPICS.map(() => 0);
 const giftOpened = GIFT_TOPICS.map(() => false);
 let lastBlessingAt = 0;
+let frostLevel = 0;
+let snowAmountOn = true;
+let sfxMuted = false;
 let posterOpen = false;
 let posterStyle = 'portrait';
 let posterBusy = false;
@@ -439,7 +453,7 @@ function cacheElements() {
     'christmas-app', 'christmas-sky', 'christmas-sky-gl', 'christmas-stage', 'xmas-merry',
     'xmas-phase-label', 'xmas-phase-label-2', 'xmas-phase-fill', 'xmas-tree-name', 'xmas-count',
     'xmas-auto-count', 'xmas-tree-list', 'xmas-theme-list', 'xmas-theme-name', 'xmas-auto', 'xmas-auto-label', 'xmas-gift-progress',
-    'xmas-explorer', 'explorer-close', 'tree-toggle', 'hud-toggle', 'lang-toggle', 'music-toggle', 'replay-btn',
+    'xmas-explorer', 'explorer-close', 'tree-toggle', 'hud-toggle', 'lang-toggle', 'music-toggle', 'frost-toggle', 'snow-toggle', 'shake-btn', 'mute-toggle', 'replay-btn',
     'burst-btn', 'poster-btn', 'wish-btn', 'wish-btn-label', 'wish-count-badge', 'gesture-btn', 'gesture-label', 'gesture-preview', 'gesture-status',
     'gesture-readout', 'gesture-canvas', 'gesture-video', 'xmas-blessing', 'blessing-close', 'blessing-gift',
     'blessing-title', 'blessing-text', 'wish-backdrop', 'wish-drawer', 'wish-close', 'wish-list', 'wish-form',
@@ -501,6 +515,7 @@ function applyLanguage(next) {
   if (els.app) els.app.dataset.lang = lang;
   const musicBtn = els['music-toggle'];
   if (musicBtn) musicBtn.title = musicOn ? t('musicOn') : t('musicOff');
+  updateComfortUI();
   applyTreeUI(); applyThemeUI(); applyAutoUI(); applyPhaseLabel(); renderWishes(); syncBlessingLanguage(); syncWishDetailLanguage(); syncPosterLanguage(); syncMemoryLanguage(); syncGiftProgress(); updateCount(true);
   updateGestureLanguage();
   setGiftHover(null);
@@ -863,6 +878,76 @@ function stopMusic(immediate) {
 
 function toggleMusic() { if (musicOn) stopMusic(false); else startMusic(); }
 
+/* Compact stage controls persisted per device. These only tune the optional
+   scene layers; audio BGM, gestures and every original interaction stay intact. */
+function loadComfortPrefs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(COMFORT_PREFS_KEY) || 'null');
+    if (!saved) return;
+    if (Number.isInteger(saved.frostLevel) && saved.frostLevel >= 0 && saved.frostLevel < FROST_LEVELS.length) frostLevel = saved.frostLevel;
+    if (typeof saved.snowAmountOn === 'boolean') snowAmountOn = saved.snowAmountOn;
+    if (typeof saved.sfxMuted === 'boolean') sfxMuted = saved.sfxMuted;
+  } catch (err) { /* private mode or old browser: keep defaults */ }
+}
+function saveComfortPrefs() {
+  try { localStorage.setItem(COMFORT_PREFS_KEY, JSON.stringify({ frostLevel, snowAmountOn, sfxMuted })); } catch (err) { /* optional */ }
+}
+function updateComfortUI() {
+  const frost = els['frost-toggle'];
+  if (frost) {
+    frost.dataset.level = String(frostLevel);
+    frost.title = t(FROST_TITLE_KEYS[frostLevel]);
+    frost.setAttribute('aria-label', frost.title);
+  }
+  const frostLayer = document.querySelector('.xmas-frost');
+  if (frostLayer) frostLayer.dataset.strength = ['normal', 'strong', 'light'][frostLevel] || 'normal';
+  const snow = els['snow-toggle'];
+  if (snow) {
+    snow.setAttribute('aria-pressed', String(snowAmountOn));
+    snow.title = t(snowAmountOn ? 'snowOn' : 'snowOff');
+    snow.setAttribute('aria-label', snow.title);
+  }
+  const mute = els['mute-toggle'];
+  if (mute) {
+    mute.setAttribute('aria-pressed', String(sfxMuted));
+    mute.title = t(sfxMuted ? 'muteOn' : 'muteOff');
+    mute.setAttribute('aria-label', mute.title);
+  }
+  const shake = els['shake-btn'];
+  if (shake) { shake.title = t('shake'); shake.setAttribute('aria-label', t('shake')); }
+}
+function applyComfortEffects() {
+  if (!engine) return;
+  try { if (engine.setChristmasFrostStrength) engine.setChristmasFrostStrength(FROST_LEVELS[frostLevel]); } catch (err) { /* optional */ }
+  try { if (engine.setChristmasSnowAmount) engine.setChristmasSnowAmount(snowAmountOn); } catch (err) { /* optional */ }
+  try { if (engine.setChristmasMuted) engine.setChristmasMuted(sfxMuted); } catch (err) { /* optional */ }
+}
+function cycleChristmasFrost() {
+  frostLevel = (frostLevel + 1) % FROST_LEVELS.length;
+  updateComfortUI();
+  applyComfortEffects();
+  saveComfortPrefs();
+  announce(t(FROST_TITLE_KEYS[frostLevel]));
+}
+function toggleChristmasSnow() {
+  snowAmountOn = !snowAmountOn;
+  updateComfortUI();
+  applyComfortEffects();
+  saveComfortPrefs();
+  announce(t(snowAmountOn ? 'snowOn' : 'snowOff'));
+}
+function toggleChristmasMute() {
+  sfxMuted = !sfxMuted;
+  updateComfortUI();
+  applyComfortEffects();
+  saveComfortPrefs();
+  announce(t(sfxMuted ? 'muteOn' : 'muteOff'));
+}
+function shakeChristmasScene() {
+  if (!engine || !engine.shakeChristmasTree) return;
+  try { if (engine.shakeChristmasTree()) announce(t('shakeDone')); } catch (err) { /* optional */ }
+}
+
 function disposeMusic() {
   if (bgmStopTimer) { clearTimeout(bgmStopTimer); bgmStopTimer = 0; }
   if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = 0; }
@@ -896,7 +981,8 @@ function showBlessing(info) {
   setGiftHover(null);
   currentGiftIndex = index;
   blessingTopic = GIFT_TOPICS[index] || 'love';
-  blessingVariant = giftOpenCounts[index]++ % 10;
+  const decorRound = Math.max(0, Number(info && info.decorRound) | 0);
+  blessingVariant = (giftOpenCounts[index]++ + decorRound) % 10;
   if (!giftOpened[index]) {
     giftOpened[index] = true;
     syncGiftProgress();
@@ -2358,6 +2444,10 @@ function bindEvents() {
     if (engine.christmasBurst()) { announce(t('burstDone')); }
   });
   push(els['music-toggle'], 'click', toggleMusic);
+  push(els['frost-toggle'], 'click', cycleChristmasFrost);
+  push(els['snow-toggle'], 'click', toggleChristmasSnow);
+  push(els['shake-btn'], 'click', shakeChristmasScene);
+  push(els['mute-toggle'], 'click', toggleChristmasMute);
   push(els['wish-btn'], 'click', () => { if (wishDrawerOpen) closeWishDrawer(false); else openWishDrawer(); });
   push(els['wish-close'], 'click', () => closeWishDrawer(true));
   push(els['wish-backdrop'], 'click', () => closeWishDrawer(true));
@@ -2504,6 +2594,7 @@ async function boot() {
   els = { ...cacheElements() };
   app = els['christmas-app'];
   if (!app || !els['christmas-stage']) return;
+  loadComfortPrefs();
   mountSky();
   applyLanguage('zh');
   renderWishes();
@@ -2602,6 +2693,7 @@ async function boot() {
 
   try {
     engine = new ParticleEngine(els['christmas-stage'], options);
+    applyComfortEffects();
     window.__christmasLab = {
       version: VERSION,
       get engine() { return engine; },

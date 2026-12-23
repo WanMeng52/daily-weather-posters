@@ -1,4 +1,4 @@
-/* HJ.FORM — AURORA NOËL v2 (v=9005) / 2026 Christmas studio layer.
+/* HJ.FORM — AURORA NOËL v2 (v=9006) / 2026 Christmas studio layer.
    ------------------------------------------------------------------------
    This module is renderer-agnostic: the caller passes THREE, the scene and
    the renderer. Everything else — procedural gift wrapping, faceted glass,
@@ -17,7 +17,7 @@ import {
   christmasHangingAnchors,
   christmasTreeProfile,
   normalizeChristmasMode
-} from './christmas.js?v=9005';
+} from './christmas.js?v=9006';
 
 const TAU = Math.PI * 2;
 const NOEL_BASE_Y = 0.55;
@@ -917,6 +917,7 @@ export function createAuroraNoel(options = {}) {
   let wishWaveStart = -1;
   let hoveredGift = -1;
   let wishTexts = [];
+  let decorRound = 0, lastDecorAt = -10, shakeEnergy = 0;
   const memoryOverrides = new Array(6).fill(null);
   const state = { mode, mobile };
   const scratch = {
@@ -1479,7 +1480,7 @@ export function createAuroraNoel(options = {}) {
       mesh.frustumCulled = false;
       mesh.renderOrder = 2;
       galaxyRoot.add(mesh);
-      orbits.push({ mesh, material, phase: def.phase, speed: def.speed });
+      orbits.push({ mesh, material, phase: def.phase, speed: def.speed, baseSpeed: def.speed });
     }
 
     /* Polaroid wish cards: local wish text is painted into each canvas, so the
@@ -2144,6 +2145,13 @@ export function createAuroraNoel(options = {}) {
           growthColAttr.needsUpdate = true;
         }
       }
+      if (shakeEnergy > 0.0001) {
+        shakeEnergy = Math.max(0, shakeEnergy - dt * 0.82);
+        group.rotation.z = Math.sin(time * 34) * 0.024 * shakeEnergy * shakeEnergy;
+        group.position.x = Math.sin(time * 29 + 0.7) * 0.013 * shakeEnergy;
+      } else if (group.rotation.z !== 0 || group.position.x !== 0) {
+        shakeEnergy = 0; group.rotation.z = 0; group.position.x = 0;
+      }
     }
 
     function pick(raycaster) {
@@ -2269,6 +2277,7 @@ export function createAuroraNoel(options = {}) {
     function reset() {
       time = 0; ready = false; galaxyReach = 0; galaxyVelocity = 0; wishBirth = -10; wishFreshSlot = -1; wishWaveStart = -1;
       wishFlight.active = false; hoveredGift = -1;
+      shakeEnergy = 0; group.rotation.z = 0; group.position.x = 0;
       applyGrowth(0);
       if (wishFlight.sprite) wishFlight.sprite.visible = false;
       if (wishFlight.core) wishFlight.core.visible = false;
@@ -2276,6 +2285,70 @@ export function createAuroraNoel(options = {}) {
       for (const e of ornamentEntries) { e.pulse = 0; e.appeared = false; }
       if (starMesh) starMesh.scale.setScalar(0.0001);
       if (giftLight) giftLight.intensity = 0;
+    }
+
+    /* Called once per long-press peak by the deconstruct controller. Slots
+       are permuted in place so raycast metadata and instanced mesh indices
+       stay valid; geometry, materials and textures are never rebuilt. */
+    function reconfigureDecor(roundValue) {
+      if (disposed) return 0;
+      const round = Math.max(1, Math.floor(Number(roundValue) || 1));
+      decorRound = round; lastDecorAt = time;
+      const groups = new Map();
+      for (const e of ornamentEntries) {
+        if (!groups.has(e.defIndex)) groups.set(e.defIndex, []);
+        groups.get(e.defIndex).push(e);
+      }
+      const fields = ['ax', 'ay', 'az', 'anchor', 'yaw', 'phase', 'phase01'];
+      for (const list of groups.values()) {
+        if (list.length < 2) continue;
+        const shift = round % list.length;
+        for (const f of fields) {
+          const prev = list.map((e) => e[f]);
+          for (let i = 0; i < list.length; i += 1) list[i][f] = prev[(i + shift) % list.length];
+        }
+        for (const e of list) e.pulse = 0.78;
+      }
+      const interactiveGifts = giftStates.filter((s) => s.interactive);
+      if (interactiveGifts.length > 1) {
+        const shift = 1 + ((round - 1) % (interactiveGifts.length - 1));
+        const looks = interactiveGifts.map((s) => ({
+          map: s.paperMat.map, color: s.paperMat.color.clone(), emissive: s.paperMat.emissive ? s.paperMat.emissive.clone() : null,
+          ribbon: s.ribbonMat.color.clone(), rough: s.ribbonMat.roughness, metal: s.ribbonMat.metalness,
+          ribbonEmissive: s.ribbonMat.emissive ? s.ribbonMat.emissive.clone() : null
+        }));
+        for (let i = 0; i < interactiveGifts.length; i += 1) {
+          const s = interactiveGifts[i], look = looks[(i + shift) % looks.length];
+          s.paperMat.map = look.map;
+          if (s.paperMat.map) s.paperMat.needsUpdate = true;
+          s.paperMat.color.copy(look.color);
+          if (look.emissive && s.paperMat.emissive) s.paperMat.emissive.copy(look.emissive);
+          s.ribbonMat.color.copy(look.ribbon); s.ribbonMat.roughness = look.rough; s.ribbonMat.metalness = look.metal;
+          if (look.ribbonEmissive && s.ribbonMat.emissive) s.ribbonMat.emissive.copy(look.ribbonEmissive);
+        }
+      }
+      const rotateSlots = (list, names, shift) => {
+        if (list.length < 2 || !shift) return;
+        const k = ((shift % list.length) + list.length) % list.length;
+        for (const key of names) {
+          const prev = list.map((o) => o[key]);
+          for (let i = 0; i < list.length; i += 1) list[i][key] = prev[(i + k) % list.length];
+        }
+      };
+      rotateSlots(cardStates, ['angle', 'radius', 'y', 'phase', 'speed', 'size', 'tiltBase'], round * 2 + 1);
+      rotateSlots(miniStates, ['angle', 'radius', 'y', 'phase', 'speed', 'dir', 'tilt'], round * 3 + 1);
+      for (let i = 0; i < orbits.length; i += 1) {
+        const orbit = orbits[i], u = orbit.material.uniforms;
+        orbit.phase = (orbit.phase + round * 0.37) % TAU;
+        orbit.speed = orbit.baseSpeed * (1 + 0.07 * (((round + i) % 3) - 1));
+        u.uPhase.value = orbit.phase; u.uSpeed.value = orbit.speed;
+      }
+      return decorRound;
+    }
+    function impulseShake(strength) {
+      if (disposed || still) return false;
+      shakeEnergy = Math.min(1, shakeEnergy + clamp(Number(strength) || 1, 0.25, 1));
+      return true;
     }
 
     state.update = update;
@@ -2287,8 +2360,11 @@ export function createAuroraNoel(options = {}) {
     state.ring = ring;
     state.reset = reset;
     state.dispose = removeEverything;
+    state.reconfigureDecor = reconfigureDecor;
+    state.impulseShake = impulseShake;
     state.getDebug = () => ({
       ready, time, mode, mobile,
+      decorRound, lastDecorAt: +lastDecorAt.toFixed(2), shakeEnergy: +shakeEnergy.toFixed(3),
       wishCount, wishFreshSlot, wishFlight: wishFlight.active, hoveredGift,
       galaxyReach, galaxyVelocity,
       gifts: giftStates.map((s) => ({ index: s.index, interactive: s.interactive, appear: s.appear, lift: s.lift, hover: s.hover })),

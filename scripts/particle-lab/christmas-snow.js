@@ -1,4 +1,4 @@
-/* Christmas 9005 — readable snow trail: raycast boot prints + pooled roses.
+/* Christmas 9006 — readable snow trail: raycast boot prints + pooled roses.
    No external asset is fetched here. The rose is one merged, vertex-coloured
    procedural mesh (cupped layered petals, ruffled rims, sepals and a calyx),
    shared by every pooled object. All transient state is preallocated. */
@@ -59,12 +59,13 @@ function createFootTexture(THREE) {
   return tex;
 }
 
-function buildRoseGeometry(THREE) {
+function buildRoseGeometry(THREE, mobile) {
   const positions = [];
   const colors = [];
   const indices = [];
-  const USEG = 6;
-  const VSEG = 9;
+  const USEG = mobile ? 3 : 4;
+  const VSEG = mobile ? 5 : 6;
+  const LAYERS = mobile ? 6 : 8;
   const addPatch = (vertexFn, us, vs) => {
     const base = positions.length / 3;
     for (let iv = 0; iv <= vs; iv += 1) {
@@ -88,9 +89,9 @@ function buildRoseGeometry(THREE) {
   };
 
   /* Eight whorls: tight dark heart → broad, lighter, ruffled guard petals. */
-  for (let layer = 0; layer < 8; layer += 1) {
-    const t = layer / 7;
-    const n = 3 + layer;
+  for (let layer = 0; layer < LAYERS; layer += 1) {
+    const t = layer / (LAYERS - 1);
+    const n = mobile ? 2 + Math.floor(layer * 0.8) : 3 + layer;
     const r0 = 0.010 + 0.012 * t;
     const r1 = 0.052 + 0.165 * Math.pow(t, 0.82);
     const baseY = 0.060 + 0.020 * (1 - t);
@@ -168,306 +169,307 @@ function buildRoseGeometry(THREE) {
 
 export function createChristmasSnow(options) {
   const o = options || {};
-  const THREE = o.THREE;
-  const scene = o.scene;
-  const camera = o.camera;
-  const canvas = o.canvas;
+  const THREE = o.THREE, scene = o.scene, camera = o.camera, canvas = o.canvas;
   if (!THREE || !scene || !camera || !canvas) return null;
-
   const mobile = !!o.mobile;
-  const reduced = !!o.reduced;
-  if (reduced) return null;
+  if (!!o.reduced) return null;
 
   const group = new THREE.Group();
   group.name = 'noel-snow-trail-garden';
   scene.add(group);
 
-  const FOOT_MAX = mobile ? 22 : 46;
-  const ROSE_MAX = mobile ? 8 : 16;
-  const FOOT_LIFE = mobile ? 7.0 : 9.5;
+  /* Object pools stay fixed; InstancedMesh keeps all prints in one draw call
+     and every rose in a second draw call. Per-item alpha rides aTint. */
+  const FOOT_MAX = mobile ? 56 : 112;
+  const ROSE_MAX = mobile ? 15 : 30;
+  const FOOT_LIFE = mobile ? 6.6 : 9.0;
   const ROSE_LIFE_BASE = mobile ? 6.8 : 7.3;
   const ROSE_LIFE_VAR = 3.0;
   const STEP = mobile ? 0.118 : 0.108;
   const GROUND_Y = 0.032;
-  const MIN_R = 0.46;
-  const MAX_R = 1.57;
+  const MIN_R = 0.48;
+  const MAX_R = mobile ? 4.9 : 5.9;
+  const CABIN = mobile ? { x: 2.86, z: -1.56, rx: 0.95, rz: 0.84 } : { x: 3.88, z: -1.68, rx: 1.23, rz: 1.04 };
+  const heightAt = typeof o.heightAt === 'function' ? o.heightAt : null;
 
-  let time = 0;
-  let footCursor = 0;
-  let roseCursor = 0;
-  let leftFoot = true;
-  let roseTravel = 0;
-  let nextRoseGap = 0.52 + Math.random() * 0.42;
-  let disposed = false;
-  let pointerId = null;
-  let pointerDown = false;
-  let anchorValid = false;
-  let lastRoseAt = -10;
-  let spawnedFeet = 0;
-  let spawnedRoses = 0;
-  let pointerType = '';
+  let time = 0, footCursor = 0, roseCursor = 0, leftFoot = true;
+  let roseTravel = 0, nextRoseGap = 0.48 + Math.random() * 0.38;
+  let disposed = false, pointerId = null, pointerDown = false, anchorValid = false;
+  let lastRoseAt = -10, spawnedFeet = 0, spawnedRoses = 0, pointerType = '';
 
+  const dummy = new THREE.Object3D();
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const footGeo = new THREE.PlaneGeometry(1, 1, 1, 1);
   footGeo.rotateX(-Math.PI / 2);
-  footGeo.name = 'noel-bootprint-quad';
+  footGeo.name = 'noel-bootprint-instanced-quad';
   const footTex = createFootTexture(THREE);
-  const footPool = [];
-  for (let i = 0; i < FOOT_MAX; i += 1) {
-    const mat = new THREE.MeshBasicMaterial({
-      map: footTex, transparent: true, opacity: 0, depthWrite: false, depthTest: true,
-      toneMapped: false, color: 0xffffff, side: THREE.DoubleSide
-    });
-    const mesh = new THREE.Mesh(footGeo, mat);
-    mesh.visible = false;
-    mesh.renderOrder = 3;
-    mesh.frustumCulled = false;
-    group.add(mesh);
-    footPool.push({ mesh, mat, active: false, age: 0, life: FOOT_LIFE });
-  }
-
-  const roseGeo = buildRoseGeometry(THREE);
-  const roseBaseMat = new THREE.MeshBasicMaterial({
-    vertexColors: true, transparent: true, opacity: 1, depthWrite: false, depthTest: true,
-    toneMapped: false, side: THREE.DoubleSide
+  const footTint = new THREE.InstancedBufferAttribute(new Float32Array(FOOT_MAX * 4), 4);
+  footTint.setUsage(THREE.DynamicDrawUsage);
+  footGeo.setAttribute('aTint', footTint);
+  const footMat = new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: footTex } },
+    vertexShader: [
+      'attribute vec4 aTint; varying vec2 vUv; varying vec4 vTint;',
+      'void main(){ vUv=uv; vTint=aTint; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.0); }'
+    ].join('\n'),
+    fragmentShader: [
+      'uniform sampler2D uMap; varying vec2 vUv; varying vec4 vTint;',
+      'void main(){ vec4 t=texture2D(uMap,vUv); gl_FragColor=vec4(t.rgb, t.a*vTint.a); }'
+    ].join('\n'),
+    transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide
   });
-  const rosePool = [];
+  const footMesh = new THREE.InstancedMesh(footGeo, footMat, FOOT_MAX);
+  footMesh.name = 'noel-bootprints-instanced';
+  footMesh.frustumCulled = false; footMesh.renderOrder = 3;
+  footMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  for (let i = 0; i < FOOT_MAX; i += 1) footMesh.setMatrixAt(i, zero);
+  group.add(footMesh);
+
+  const roseGeo = buildRoseGeometry(THREE, mobile);
+  const roseTint = new THREE.InstancedBufferAttribute(new Float32Array(ROSE_MAX * 4), 4);
+  roseTint.setUsage(THREE.DynamicDrawUsage);
   for (let i = 0; i < ROSE_MAX; i += 1) {
-    const mat = roseBaseMat.clone();
-    mat.opacity = 0;
-    const mesh = new THREE.Mesh(roseGeo, mat);
-    mesh.visible = false;
-    mesh.renderOrder = 4;
-    mesh.frustumCulled = true;
-    group.add(mesh);
-    rosePool.push({
-      mesh, mat, active: false, age: 0, life: ROSE_LIFE_BASE, baseScale: 1,
-      baseYaw: 0, phase: 0, fade: 1
-    });
+    const ti = i * 4;
+    roseTint.array[ti] = 1; roseTint.array[ti + 1] = 1; roseTint.array[ti + 2] = 1; roseTint.array[ti + 3] = 0;
   }
-  roseBaseMat.dispose();
+  roseGeo.setAttribute('aTint', roseTint);
+  const roseMat = new THREE.ShaderMaterial({
+    vertexShader: [
+      'attribute vec4 aTint; attribute vec3 color; varying vec3 vColor; varying vec4 vTint;',
+      'void main(){ vColor=color; vTint=aTint; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.0); }'
+    ].join('\n'),
+    fragmentShader: [
+      'varying vec3 vColor; varying vec4 vTint;',
+      'void main(){ gl_FragColor=vec4(vColor*vTint.rgb, vTint.a); }'
+    ].join('\n'),
+    transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide
+  });
+  const roseMesh = new THREE.InstancedMesh(roseGeo, roseMat, ROSE_MAX);
+  roseMesh.name = 'noel-roses-instanced';
+  roseMesh.frustumCulled = false; roseMesh.renderOrder = 4;
+  roseMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  for (let i = 0; i < ROSE_MAX; i += 1) roseMesh.setMatrixAt(i, zero);
+  group.add(roseMesh);
+
+  const footPool = [], rosePool = [];
+  for (let i = 0; i < FOOT_MAX; i += 1) footPool.push({ active: false, age: 0, life: FOOT_LIFE });
+  for (let i = 0; i < ROSE_MAX; i += 1) rosePool.push({ active: false, age: 0, life: ROSE_LIFE_BASE, phase: 0, baseYaw: 0, baseScale: 1, fade: 1, y: GROUND_Y });
 
   const raycaster = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -GROUND_Y);
-  const ndc = new THREE.Vector2();
-  const hit = new THREE.Vector3();
-  const anchor = new THREE.Vector3();
+  const ndc = new THREE.Vector2(), hit = new THREE.Vector3(), anchor = new THREE.Vector3();
+  const result = { x: 0, z: 0 };
   const rect = { left: 0, top: 0, width: 1, height: 1 };
   const listeners = [];
 
-  function listen(target, type, fn, opts) {
-    target.addEventListener(type, fn, opts);
-    listeners.push([target, type, fn, opts]);
+  function listen(target, type, fn, opts) { target.addEventListener(type, fn, opts); listeners.push([target, type, fn, opts]); }
+  function insideCabin(x, z) {
+    const dx = (x - CABIN.x) / CABIN.rx, dz = (z - CABIN.z) / CABIN.rz;
+    return dx * dx + dz * dz < 1.12;
   }
-
+  function allowed(x, z) {
+    const rr = Math.hypot(x, z);
+    return rr >= MIN_R && rr <= MAX_R && !insideCabin(x, z);
+  }
   function groundFromEvent(e) {
     const r = canvas.getBoundingClientRect();
-    rect.left = r.left; rect.top = r.top;
-    rect.width = Math.max(1, r.width); rect.height = Math.max(1, r.height);
-    ndc.set(
-      ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      -(((e.clientY - rect.top) / rect.height) * 2 - 1)
-    );
+    rect.left = r.left; rect.top = r.top; rect.width = Math.max(1, r.width); rect.height = Math.max(1, r.height);
+    ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -(((e.clientY - rect.top) / rect.height) * 2 - 1));
     raycaster.setFromCamera(ndc, camera);
+    plane.constant = -GROUND_Y;
     if (!raycaster.ray.intersectPlane(plane, hit)) return false;
-    const r2 = Math.hypot(hit.x, hit.z);
-    if (r2 < MIN_R || r2 > MAX_R) return false;
+    /* Two fixed-point refinements project onto the actual drift surface rather
+       than a flat plane (important around the raised cabin outer ring). */
+    if (heightAt) {
+      for (let pass = 0; pass < 2; pass += 1) {
+        const h = Number(heightAt(hit.x, hit.z));
+        if (!Number.isFinite(h)) break;
+        plane.constant = -h;
+        if (!raycaster.ray.intersectPlane(plane, hit)) return false;
+      }
+    }
+    if (!allowed(hit.x, hit.z)) return false;
     hit.y = GROUND_Y;
     return true;
   }
-
+  function hideFoot(i) {
+    footPool[i].active = false; footPool[i].age = 0;
+    footMesh.setMatrixAt(i, zero); footTint.array[i * 4 + 3] = 0;
+  }
+  function hideRose(i) {
+    rosePool[i].active = false; rosePool[i].age = 0;
+    roseMesh.setMatrixAt(i, zero); roseTint.array[i * 4 + 3] = 0;
+  }
+  function snowY(x, z, lift) {
+    if (!heightAt) return GROUND_Y + lift;
+    const h = Number(heightAt(x, z));
+    return (Number.isFinite(h) ? h : GROUND_Y - 0.022) + lift;
+  }
   function spawnFoot(x, z, ux, uz) {
-    const entry = footPool[footCursor];
-    footCursor = (footCursor + 1) % footPool.length;
-    leftFoot = !leftFoot;
-    const side = leftFoot ? 1 : -1;
-    const fx = x - uz * side * 0.035;
-    const fz = z + ux * side * 0.035;
-    entry.active = true;
-    entry.age = 0;
-    entry.life = FOOT_LIFE;
-    entry.mesh.visible = true;
-    entry.mesh.position.set(fx, GROUND_Y + 0.004, fz);
-    entry.mesh.rotation.y = Math.atan2(-ux, -uz) + side * 0.055;
-    entry.mesh.scale.set(side * (mobile ? 0.122 : 0.132), 1, mobile ? 0.185 : 0.205);
-    entry.mat.opacity = 0.86;
-    spawnedFeet += 1;
+    if (!allowed(x, z)) return false;
+    const i = footCursor; footCursor = (footCursor + 1) % FOOT_MAX;
+    leftFoot = !leftFoot; const side = leftFoot ? 1 : -1;
+    const fx = x - uz * side * 0.035, fz = z + ux * side * 0.035;
+    const e = footPool[i]; e.active = true; e.age = 0; e.life = FOOT_LIFE;
+    dummy.position.set(fx, snowY(fx, fz, 0.022), fz);
+    dummy.rotation.set(0, Math.atan2(-ux, -uz) + side * 0.055, 0);
+    dummy.scale.set(side * (mobile ? 0.122 : 0.132), 1, mobile ? 0.185 : 0.205);
+    dummy.updateMatrix(); footMesh.setMatrixAt(i, dummy.matrix);
+    footTint.array[i * 4 + 3] = 0.86;
+    spawnedFeet += 1; return true;
   }
-
   function spawnRose(x, z) {
-    const entry = rosePool[roseCursor];
-    roseCursor = (roseCursor + 1) % rosePool.length;
-    const jx = (Math.random() - 0.5) * 0.065;
-    const jz = (Math.random() - 0.5) * 0.065;
-    let px = x + jx;
-    let pz = z + jz;
-    const rr = Math.hypot(px, pz);
-    if (rr > MAX_R) { px *= MAX_R / rr; pz *= MAX_R / rr; }
-    entry.active = true;
-    entry.age = 0;
-    entry.life = ROSE_LIFE_BASE + Math.random() * ROSE_LIFE_VAR;
-    entry.baseScale = mobile ? 0.80 + Math.random() * 0.20 : 0.88 + Math.random() * 0.32;
-    entry.baseYaw = Math.random() * TAU;
-    entry.phase = Math.random() * TAU;
-    entry.fade = 1;
-    entry.mesh.visible = true;
-    entry.mesh.position.set(px, GROUND_Y + 0.018, pz);
-    entry.mesh.rotation.set(0, entry.baseYaw, 0);
-    entry.mesh.scale.setScalar(0.04);
-    entry.mat.opacity = 0;
-    spawnedRoses += 1;
-    lastRoseAt = time;
+    let px = x, pz = z;
+    let rr = Math.hypot(px, pz);
+    if (rr > MAX_R - 0.04) { const k = (MAX_R - 0.04) / (rr || 1); px *= k; pz *= k; }
+    if (rr < MIN_R + 0.05) { const k = (MIN_R + 0.05) / (rr || 1); px *= k; pz *= k; }
+    if (insideCabin(px, pz)) {
+      const dx = px - CABIN.x, dz = pz - CABIN.z;
+      const k = 1.16 / (Math.hypot(dx / CABIN.rx, dz / CABIN.rz) || 1);
+      px = CABIN.x + dx * k; pz = CABIN.z + dz * k;
+    }
+    const i = roseCursor; roseCursor = (roseCursor + 1) % ROSE_MAX;
+    const e = rosePool[i]; e.active = true; e.age = 0; e.life = ROSE_LIFE_BASE + Math.random() * ROSE_LIFE_VAR;
+    e.x = px; e.z = pz; e.y = snowY(px, pz, 0.018);
+    e.baseScale = mobile ? 0.80 + Math.random() * 0.20 : 0.88 + Math.random() * 0.32;
+    e.baseYaw = Math.random() * TAU; e.phase = Math.random() * TAU; e.fade = 1;
+    dummy.position.set(px, e.y, pz); dummy.rotation.set(0, e.baseYaw, 0); dummy.scale.setScalar(0.04);
+    dummy.updateMatrix(); roseMesh.setMatrixAt(i, dummy.matrix);
+    roseTint.array[i * 4 + 3] = 0;
+    spawnedRoses += 1; lastRoseAt = time; return true;
   }
-
   function onDown(e) {
-    if (disposed) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (disposed || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (pointerId !== null && e.pointerId !== pointerId) return;
-    pointerId = e.pointerId;
-    pointerDown = true;
-    pointerType = e.pointerType || 'mouse';
-    anchorValid = groundFromEvent(e);
-    if (anchorValid) anchor.copy(hit);
+    pointerId = e.pointerId; pointerDown = true; pointerType = e.pointerType || 'mouse';
+    anchorValid = groundFromEvent(e); if (anchorValid) anchor.copy(hit);
   }
-
   function onMove(e) {
     if (disposed) return;
     const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
-    if (touch) {
-      if (!pointerDown || e.pointerId !== pointerId) return;
-    } else {
-      /* Mouse hover leaves prints; while held the engine owns camera orbit. */
-      if (e.buttons) return;
-      if (pointerDown) return;
-    }
+    if (touch) { if (!pointerDown || e.pointerId !== pointerId) return; }
+    else { if (!pointerDown && e.buttons) return; }
     if (!groundFromEvent(e)) { anchorValid = false; return; }
     if (!anchorValid) { anchor.copy(hit); anchorValid = true; return; }
-    const totalDx = hit.x - anchor.x;
-    const totalDz = hit.z - anchor.z;
-    const total = Math.hypot(totalDx, totalDz);
+    const total = Math.hypot(hit.x - anchor.x, hit.z - anchor.z);
     if (total < 0.012) return;
-    if (total > 0.82) { anchor.copy(hit); return; } // teleport / viewport jump
+    if (total > 0.82) { anchor.copy(hit); return; }
     let guard = 0;
-    while (guard < 28) {
+    while (guard < 34) {
       guard += 1;
-      const dx = hit.x - anchor.x;
-      const dz = hit.z - anchor.z;
-      const dist = Math.hypot(dx, dz);
+      const dx = hit.x - anchor.x, dz = hit.z - anchor.z, dist = Math.hypot(dx, dz);
       if (dist < STEP) break;
-      const ux = dx / dist;
-      const uz = dz / dist;
-      anchor.x += ux * STEP;
-      anchor.z += uz * STEP;
+      const ux = dx / dist, uz = dz / dist;
+      anchor.x += ux * STEP; anchor.z += uz * STEP;
       spawnFoot(anchor.x, anchor.z, ux, uz);
       roseTravel += STEP;
-      if (roseTravel >= nextRoseGap && time - lastRoseAt > 0.42) {
-        roseTravel = 0;
-        nextRoseGap = 0.56 + Math.random() * 0.62;
-        spawnRose(anchor.x, anchor.z);
+      if (roseTravel >= nextRoseGap && time - lastRoseAt > 0.36) {
+        roseTravel = 0; nextRoseGap = 0.50 + Math.random() * 0.54; spawnRose(anchor.x, anchor.z);
       }
     }
   }
-
   function onUp(e) {
-    if (disposed) return;
-    if (e && e.pointerId != null && pointerId != null && e.pointerId !== pointerId) return;
-    pointerId = null;
-    pointerDown = false;
-    pointerType = '';
-    anchorValid = false;
+    if (disposed || (e && e.pointerId != null && pointerId != null && e.pointerId !== pointerId)) return;
+    pointerId = null; pointerDown = false; pointerType = ''; anchorValid = false;
   }
-
-  function onLeave(e) {
-    if (disposed) return;
-    if (e && e.pointerType === 'touch' && pointerDown) return;
-    if (pointerId === null) anchorValid = false;
-  }
+  function onLeave(e) { if (!disposed && !(e && e.pointerType === 'touch' && pointerDown) && pointerId === null) anchorValid = false; }
 
   listen(canvas, 'pointerdown', onDown, { passive: true });
   listen(canvas, 'pointermove', onMove, { passive: true });
   listen(canvas, 'pointerup', onUp, { passive: true });
   listen(canvas, 'pointercancel', onUp, { passive: true });
   listen(canvas, 'pointerleave', onLeave, { passive: true });
-  if (typeof window !== 'undefined') {
-    listen(window, 'blur', () => onUp(null));
+  if (typeof window !== 'undefined') listen(window, 'blur', function () { onUp(null); });
+
+  function clickAt(clientX, clientY) {
+    if (disposed || !groundFromEvent({ clientX, clientY })) return null;
+    const gx = hit.x, gz = hit.z, rr = Math.hypot(gx, gz) || 1, ux = gx / rr, uz = gz / rr;
+    spawnFoot(gx - ux * 0.055, gz - uz * 0.055, ux, uz);
+    spawnFoot(gx + ux * 0.060, gz + uz * 0.060, ux, uz);
+    spawnRose(gx - uz * 0.10, gz + ux * 0.10);
+    result.x = gx; result.z = gz; return result;
+  }
+  function clusterAt(clientX, clientY, count) {
+    if (disposed || !groundFromEvent({ clientX, clientY })) return null;
+    const gx = hit.x, gz = hit.z, n = Math.max(3, Math.min(8, Number(count) || (mobile ? 4 : 6)));
+    const block = (Math.hypot(gx, gz) > MAX_R - 0.55 || insideCabin(gx, gz)) ? 0 : 1;
+    for (let i = 0; i < n; i += 1) {
+      const a = i * 2.39996 + gx * 0.7, rad = 0.11 + Math.sqrt(i + 0.4) * 0.070;
+      spawnRose(gx + Math.cos(a) * rad, gz + Math.sin(a) * rad);
+    }
+    if (block) for (let i = 0; i < 3; i += 1) spawnFoot(gx + (i - 1) * 0.06, gz - 0.13, 0, -1);
+    result.x = gx; result.z = gz; return result;
+  }
+  function clusterPoint(gx, gz, count) {
+    if (disposed) return null;
+    const n = Math.max(3, Math.min(8, Number(count) || (mobile ? 4 : 6)));
+    for (let i = 0; i < n; i += 1) {
+      const a = i * 2.39996 + gx * 0.7, rad = 0.11 + Math.sqrt(i + 0.4) * 0.070;
+      spawnRose(gx + Math.cos(a) * rad, gz + Math.sin(a) * rad);
+    }
+    for (let i = 0; i < 3; i += 1) spawnFoot(gx + (i - 1) * 0.06, gz - 0.13, 0, -1);
+    result.x = gx; result.z = gz; return result;
   }
 
   function update(dt) {
     if (disposed) return;
     const step = clamp(Number(dt) || 0, 0, 0.06);
     time += step;
-    for (let i = 0; i < footPool.length; i += 1) {
-      const f = footPool[i];
-      if (!f.active) continue;
-      f.age += step;
-      if (f.age >= f.life) {
-        f.active = false;
-        f.mesh.visible = false;
-        f.mat.opacity = 0;
-        continue;
-      }
+    let footDirty = false, roseDirty = false;
+    for (let i = 0; i < FOOT_MAX; i += 1) {
+      const f = footPool[i]; if (!f.active) continue;
+      footDirty = true; f.age += step;
+      if (f.age >= f.life) { hideFoot(i); continue; }
       const fade = 1 - smooth((f.age - f.life * 0.42) / (f.life * 0.58));
-      f.mat.opacity = 0.86 * fade;
+      const tint = footTint.array; tint[i * 4 + 3] = 0.86 * fade;
     }
-    for (let i = 0; i < rosePool.length; i += 1) {
-      const r = rosePool[i];
-      if (!r.active) continue;
-      r.age += step;
-      if (r.age >= r.life) {
-        r.active = false;
-        r.mesh.visible = false;
-        r.mat.opacity = 0;
-        continue;
-      }
+    for (let i = 0; i < ROSE_MAX; i += 1) {
+      const r = rosePool[i]; if (!r.active) continue;
+      roseDirty = true; r.age += step;
+      if (r.age >= r.life) { hideRose(i); continue; }
       const bloom = smooth(r.age / 0.86);
       const pop = 1 + 0.09 * Math.sin(Math.PI * clamp(r.age / 1.15, 0, 1));
       const fade = 1 - smooth((r.age - (r.life - 2.05)) / 2.05);
       r.fade = fade;
       const sway = Math.sin(time * 1.24 + r.phase) * 0.065 + Math.sin(time * 0.71 + r.phase * 2.3) * 0.028;
-      r.mesh.rotation.y = r.baseYaw + Math.sin(time * 0.83 + r.phase) * 0.10;
-      r.mesh.rotation.z = sway * bloom;
-      r.mesh.rotation.x = Math.sin(time * 0.77 + r.phase * 1.4) * 0.045 * bloom;
-      r.mesh.scale.setScalar(Math.max(0.03, r.baseScale * bloom * pop * (0.88 + 0.12 * fade)));
-      r.mesh.position.y = GROUND_Y + 0.018 - (1 - fade) * 0.036 * r.baseScale;
-      r.mat.opacity = Math.min(1, r.age / 0.34) * fade;
+      dummy.position.set(r.x + Math.sin(time * 1.57 + r.phase) * 0.006, r.y - (1 - fade) * 0.036 * r.baseScale, r.z + Math.cos(time * 1.31 + r.phase) * 0.004);
+      dummy.rotation.set(Math.sin(time * 0.77 + r.phase * 1.4) * 0.045 * bloom, r.baseYaw + Math.sin(time * 0.83 + r.phase) * 0.10, sway * bloom);
+      dummy.scale.setScalar(Math.max(0.03, r.baseScale * bloom * pop * (0.88 + 0.12 * fade)));
+      dummy.updateMatrix(); roseMesh.setMatrixAt(i, dummy.matrix);
+      roseTint.array[i * 4 + 3] = Math.min(1, r.age / 0.34) * fade;
     }
+    if (footDirty) { footMesh.instanceMatrix.needsUpdate = true; footTint.needsUpdate = true; }
+    if (roseDirty) { roseMesh.instanceMatrix.needsUpdate = true; roseTint.needsUpdate = true; }
   }
 
   function reset() {
-    for (let i = 0; i < footPool.length; i += 1) {
-      const f = footPool[i]; f.active = false; f.age = 0; f.mesh.visible = false; f.mat.opacity = 0;
-    }
-    for (let i = 0; i < rosePool.length; i += 1) {
-      const r = rosePool[i]; r.active = false; r.age = 0; r.mesh.visible = false; r.mat.opacity = 0;
-    }
-    pointerId = null; pointerDown = false; anchorValid = false;
-    roseTravel = 0; lastRoseAt = -10;
+    for (let i = 0; i < FOOT_MAX; i += 1) hideFoot(i);
+    for (let i = 0; i < ROSE_MAX; i += 1) hideRose(i);
+    footMesh.instanceMatrix.needsUpdate = true; footTint.needsUpdate = true;
+    roseMesh.instanceMatrix.needsUpdate = true; roseTint.needsUpdate = true;
+    pointerId = null; pointerDown = false; anchorValid = false; roseTravel = 0; lastRoseAt = -10;
   }
-
   function dispose() {
     if (disposed) return;
     disposed = true;
     for (const l of listeners) l[0].removeEventListener(l[1], l[2], l[3]);
     listeners.length = 0;
     if (group.parent) group.parent.remove(group);
-    for (const f of footPool) f.mat.dispose();
-    for (const r of rosePool) r.mat.dispose();
-    footGeo.dispose();
+    footMesh.dispose(); roseMesh.dispose(); footGeo.dispose(); roseGeo.dispose(); footMat.dispose(); roseMat.dispose();
     if (footTex) footTex.dispose();
-    roseGeo.dispose();
-    footPool.length = 0;
-    rosePool.length = 0;
+    footPool.length = 0; rosePool.length = 0;
   }
-
   function getDebug() {
     return {
-      type: 'raycast-snow-trail', footprints: footPool.length, roses: rosePool.length,
-      activeFootprints: footPool.reduce((n, f) => n + (f.active ? 1 : 0), 0),
-      activeRoses: rosePool.reduce((n, r) => n + (r.active ? 1 : 0), 0),
+      type: 'raycast-snow-trail-instanced', footprints: FOOT_MAX, roses: ROSE_MAX,
+      activeFootprints: footPool.reduce(function (n, f) { return n + (f.active ? 1 : 0); }, 0),
+      activeRoses: rosePool.reduce(function (n, r) { return n + (r.active ? 1 : 0); }, 0),
       spawnedFeet, spawnedRoses, pointerType, reduced: false, mobile,
-      roseVertices: roseGeo.getAttribute('position').count,
-      roseSource: 'procedural-cupped-petal-mesh'
+      drawCalls: 2, instanced: true, minRadius: MIN_R, maxRadius: MAX_R,
+      coversCabinOuterRing: true, cabinExcluded: true,
+      roseVertices: roseGeo.getAttribute('position').count, roseSource: 'procedural-cupped-petal-mesh-fallback'
     };
   }
-
-  return { update, reset, dispose, getDebug };
+  reset();
+  return { update, reset, dispose, getDebug, clickAt, clusterAt, clusterPoint };
 }

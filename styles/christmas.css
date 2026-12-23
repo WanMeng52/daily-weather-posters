@@ -177,10 +177,30 @@ body.xmas-page [hidden] { display: none !important; }
   display: block;
   position: absolute;
   inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
+/* Tiny edge-only frost refraction: the radial mask keeps the tree, cabin and
+   controls perfectly clear, while a 5px backdrop blur softens the far rim. */
+.xmas-frost::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -2px;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(218, 242, 250, 0.055), transparent 27%, transparent 73%, rgba(194, 229, 241, 0.06));
+  -webkit-backdrop-filter: blur(5px) saturate(0.82);
+  backdrop-filter: blur(5px) saturate(0.82);
+  -webkit-mask-image: radial-gradient(ellipse 78% 80% at 50% 50%, transparent 57%, rgba(0, 0, 0, 0.58) 82%, #000 100%);
+  mask-image: radial-gradient(ellipse 78% 80% at 50% 50%, transparent 57%, rgba(0, 0, 0, 0.58) 82%, #000 100%);
+  transition: opacity 0.5s ease;
+}
+.xmas-frost[data-strength="strong"]::before { opacity: 1; -webkit-backdrop-filter: blur(7px) saturate(0.74); backdrop-filter: blur(7px) saturate(0.74); }
+.xmas-frost[data-strength="light"]::before { opacity: 0.58; -webkit-backdrop-filter: blur(3px) saturate(0.9); backdrop-filter: blur(3px) saturate(0.9); }
+.xmas-frost[data-strength="strong"] { opacity: 0.94; }
+.xmas-frost[data-strength="light"] { opacity: 0.64; }
 
 /* ---------------------------------------------------------------- top HUD */
 .xmas-topbar {
@@ -285,6 +305,10 @@ body.xmas-page [hidden] { display: none !important; }
 .xmas-chip--music[aria-pressed="true"] .xmas-eq i:nth-child(3) { animation-delay: -0.48s; }
 .xmas-chip--music[aria-pressed="true"] .xmas-eq i:nth-child(4) { animation-delay: -0.12s; }
 .xmas-chip--music[aria-pressed="true"] { color: var(--xmas-gold); border-color: rgba(255, 220, 163, 0.42); }
+.xmas-chip--mini { gap: 4px; padding: 0 8px; }
+.xmas-chip--mini .xmas-chip__label { font-size: 9px; opacity: 0.8; }
+.xmas-chip--mute[aria-pressed="true"] { color: var(--xmas-gold); border-color: rgba(255, 220, 163, 0.42); }
+.xmas-chip--mute[aria-pressed="true"] > span:first-child { text-decoration: line-through; }
 
 /* ------------------------------------------------------------- particle stage */
 .xmas-main {
@@ -1191,6 +1215,8 @@ html[data-hud="off"] .xmas-app .hud-secondary {
   .xmas-tools { justify-content: flex-end; width: 100%; gap: 4px; }
   .xmas-chip { height: 32px; padding: 0 9px; font-size: 9px; gap: 5px; }
   .xmas-chip--lang { padding: 0 9px; }
+  .xmas-chip--mini { min-width: 27px; padding: 0 7px; gap: 0; }
+  .xmas-chip--mini .xmas-chip__label { display: none; }
   .xmas-merry { top: calc(var(--site-nav-h, 60px) + 68px); }
   .xmas-merry__line--one { font-size: clamp(40px, 11.5vw, 64px); }
   .xmas-merry__line--two { font-size: clamp(43px, 13.4vw, 76px); }
@@ -1242,6 +1268,7 @@ html[data-hud="off"] .xmas-app .hud-secondary {
   .xmas-status { transition-duration: 0.01s !important; }
   .xmas-app.is-reduced-replay .xmas-merry,
   .xmas-app.is-reduced-replay .xmas-intro-caption { animation: xmas-reduced-fade 0.55s ease both !important; }
+  .xmas-frost::before { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 
 @media (prefers-contrast: more) {
@@ -1842,6 +1869,7 @@ html[data-hud="off"] .xmas-app .hud-secondary {
 
 @media (max-width: 700px) {
   .xmas-frost { opacity: 0.66; }
+  .xmas-frost::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .xmas-frost { opacity: 0.55; }

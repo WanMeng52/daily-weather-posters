@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=8818">
   <link rel="preload" href="assets/fonts/christmas-display.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/site-nav.css?v=8824">
-  <link rel="stylesheet" href="styles/christmas.css?v=9005">
+  <link rel="stylesheet" href="styles/christmas.css?v=9006">
 </head>
 <body class="has-site-nav xmas-page">
   <a class="xmas-skip" href="#christmas-stage">跳到圣诞舞台 / Skip to the stage</a>
@@ -67,6 +67,10 @@
           <span class="xmas-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span data-i18n="music">音乐</span>
         </button>
+        <button id="frost-toggle" class="xmas-chip xmas-chip--mini" type="button" data-i18n-title="frostOn" title="霜冻强度：通透"><span aria-hidden="true">❄</span><span class="xmas-chip__label" data-i18n="frostShort">霜冻</span></button>
+        <button id="snow-toggle" class="xmas-chip xmas-chip--mini" type="button" aria-pressed="true" data-i18n-title="snowOn" title="雪量：丰雪"><span aria-hidden="true">✣</span><span class="xmas-chip__label" data-i18n="snowShort">雪量</span></button>
+        <button id="shake-btn" class="xmas-chip xmas-chip--mini xmas-chip--shake" type="button" data-i18n-title="shake" title="轻摇圣诞树：落雪、铃音和玫瑰"><span aria-hidden="true">✦</span><span class="xmas-chip__label" data-i18n="shakeShort">摇树</span></button>
+        <button id="mute-toggle" class="xmas-chip xmas-chip--mini xmas-chip--mute" type="button" aria-pressed="false" data-i18n-title="muteOff" title="静音提示音效"><span aria-hidden="true">♪</span><span class="xmas-chip__label" data-i18n="muteShort">静音</span></button>
       </div>
     </div>
 
@@ -328,6 +332,6 @@
   </noscript>
 
   <script src="scripts/site-nav.js?v=8824" defer></script>
-  <script type="module" src="scripts/particle-lab/christmas-page.js?v=9005"></script>
+  <script type="module" src="scripts/particle-lab/christmas-page.js?v=9006"></script>
 </body>
 </html>

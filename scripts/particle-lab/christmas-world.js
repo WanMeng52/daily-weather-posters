@@ -1,4 +1,4 @@
-/* v=9005 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
+/* v=9006 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
    A physically layered, low-cost 3D stage for the existing particle tree:
      near   soft bokeh snow + out-of-focus pine boughs at the viewport edges
      main   (untouched: the Aurora Noël tree, ornaments, gifts and star)
@@ -10,7 +10,7 @@
    scene. Snow motion and glints run in vertex/fragment shaders; there is no
    per-frame allocation and no extra rAF. */
 
-import { CHRISTMAS_GIFTS } from './christmas.js?v=9005';
+import { CHRISTMAS_GIFTS } from './christmas.js?v=9006';
 
 /* Decorative second-row gifts rendered by christmas-aurora.js. Only their
    grounding shadows live here, so the full arrangement sits in the snow. */
@@ -874,7 +874,8 @@ export function createChristmasWorld(options) {
 
   /* One interactive forest keep, built from shared low-cost primitives. It sits
      in the right-rear snowfield, clear of the hero tree and clickable gifts. */
-  let cabinPick = null;
+  let cabinPick = null, cabinRef = null, cabinWindowMat = null, cabinDoorLampMat = null, cabinGlowMat = null;
+  const propRefs = { fenceMesh: null, globes: null, haloMat: null, snowman: null, barrels: null, barrelSpots: null };
   {
     const cabin = new THREE.Group();
     cabin.name = 'noel-interactive-cabin';
@@ -885,6 +886,7 @@ export function createChristmasWorld(options) {
     cabin.position.set(cx, groundHeight(cx, cz) + 0.005, cz);
     cabin.rotation.y = mobile ? -0.18 : -0.30;
     cabin.scale.setScalar(mobile ? 0.69 : 0.90);
+    cabinRef = cabin;
 
     const wood = new THREE.MeshStandardMaterial({ color: 0x4a3021, roughness: 0.84, metalness: 0.02 });
     const woodDark = new THREE.MeshStandardMaterial({ color: 0x241711, roughness: 0.92 });
@@ -892,6 +894,7 @@ export function createChristmasWorld(options) {
     const snowMat = new THREE.MeshStandardMaterial({ color: 0xdcebf4, roughness: 0.78, metalness: 0.0 });
     const windowMat = new THREE.MeshBasicMaterial({ color: 0xffd58d, toneMapped: false });
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe3a6, toneMapped: false });
+    cabinWindowMat = windowMat; cabinDoorLampMat = lampMat;
     const greenMat = new THREE.MeshStandardMaterial({ color: 0x24513b, roughness: 0.8 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xd8ad62, roughness: 0.32, metalness: 0.72 });
     const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -956,6 +959,7 @@ export function createChristmasWorld(options) {
         map: discTex, color: 0xffc56e, transparent: true, opacity: 0.34,
         depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false
       });
+      cabinGlowMat = glowMat;
       for (const [gx, gy, gz, gs] of [[-0.31, 0.51, 0.53, 0.82], [0.29, 0.63, 0.54, 0.46]]) {
         const sp = new THREE.Sprite(glowMat);
         sp.position.set(gx, gy, gz);
@@ -1047,6 +1051,7 @@ export function createChristmasWorld(options) {
     fenceMesh.instanceMatrix.needsUpdate = true;
     if (fenceMesh.instanceColor) fenceMesh.instanceColor.needsUpdate = true;
     root.add(fenceMesh);
+    propRefs.fenceMesh = fenceMesh;
 
     /* Warm trail lanterns: instanced poles + globes, one points halo batch. */
     const lampSpots = mobile
@@ -1085,6 +1090,8 @@ export function createChristmasWorld(options) {
     }
     lanterns.instanceMatrix.needsUpdate = true;
     globes.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < lampSpots.length; i++) globes.setColorAt(i, new THREE.Color(0xffd28c));
+    propRefs.globes = globes; propRefs.lanterns = lanterns; propRefs.lampCount = lampSpots.length;
     root.add(lanterns, globes);
     if (discTex) {
       const hg = new THREE.BufferGeometry();
@@ -1100,6 +1107,7 @@ export function createChristmasWorld(options) {
       lights.frustumCulled = false;
       lights.renderOrder = 4;
       root.add(lights);
+      propRefs.haloMat = hm;
     }
 
     /* One merged low-poly snowman (snow, carrot, coal, scarf, twig arms, hat). */
@@ -1138,6 +1146,7 @@ export function createChristmasWorld(options) {
       snowman.rotation.y = mobile ? 0.18 : 0.27;
       snowman.scale.setScalar(mobile ? 0.76 : 0.90);
       root.add(snowman);
+      propRefs.snowman = snowman;
     }
 
     /* Two snow-dusted oak barrels beside the keep (one InstancedMesh). */
@@ -1168,6 +1177,292 @@ export function createChristmasWorld(options) {
     }
     barrels.instanceMatrix.needsUpdate = true;
     root.add(barrels);
+    propRefs.barrels = barrels; propRefs.barrelSpots = barrelSpots;
+  }
+
+  /* Prop micro-interactions: fixed particle pools, shared media and zero per-frame allocation. */
+  const fxSmoke = (() => {
+    const cap = mobile ? 14 : 24;
+    const pos = new Float32Array(cap * 3), col = new Float32Array(cap * 3);
+    for (let i = 0; i < cap; i++) pos[i * 3 + 1] = -999;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
+    const mat = new THREE.PointsMaterial({
+      map: discTex || null, size: mobile ? 0.21 : 0.25, sizeAttenuation: true, transparent: true,
+      depthWrite: false, vertexColors: true, color: 0xffffff, blending: THREE.AdditiveBlending,
+      toneMapped: false, fog: true
+    });
+    const points = new THREE.Points(geo, mat);
+    points.name = 'noel-chimney-smoke'; points.frustumCulled = false; points.renderOrder = 4;
+    root.add(points);
+    return { cap, pos, col, geo, mat, points, life: new Float32Array(cap), max: new Float32Array(cap),
+      vx: new Float32Array(cap), vy: new Float32Array(cap), vz: new Float32Array(cap),
+      drag: new Float32Array(cap), gravity: new Float32Array(cap), cursor: 0 };
+  })();
+  const fxFlakes = (() => {
+    const cap = mobile ? 40 : 88;
+    const pos = new Float32Array(cap * 3), col = new Float32Array(cap * 3);
+    for (let i = 0; i < cap; i++) pos[i * 3 + 1] = -999;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
+    const mat = new THREE.PointsMaterial({
+      map: discTex || null, size: mobile ? 0.085 : 0.105, sizeAttenuation: true, transparent: true,
+      depthWrite: false, vertexColors: true, color: 0xffffff, blending: THREE.AdditiveBlending,
+      toneMapped: false, fog: true
+    });
+    const points = new THREE.Points(geo, mat);
+    points.name = 'noel-shake-flurries'; points.frustumCulled = false; points.renderOrder = 5;
+    root.add(points);
+    return { cap, pos, col, geo, mat, points, life: new Float32Array(cap), max: new Float32Array(cap),
+      vx: new Float32Array(cap), vy: new Float32Array(cap), vz: new Float32Array(cap),
+      drag: new Float32Array(cap), gravity: new Float32Array(cap), cursor: 0 };
+  })();
+  function emitFx(sys, x, y, z, vx, vy, vz, life, drag, gravity) {
+    const i = sys.cursor;
+    sys.cursor = (i + 1) % sys.cap;
+    sys.pos[i * 3] = x; sys.pos[i * 3 + 1] = y; sys.pos[i * 3 + 2] = z;
+    sys.vx[i] = vx; sys.vy[i] = vy; sys.vz[i] = vz;
+    sys.life[i] = life; sys.max[i] = life; sys.drag[i] = drag; sys.gravity[i] = gravity;
+  }
+  function updateFx(sys, step, warm) {
+    const pos = sys.pos, col = sys.col;
+    for (let i = 0; i < sys.cap; i++) {
+      if (sys.life[i] <= 0) continue;
+      sys.life[i] -= step;
+      if (sys.life[i] <= 0) {
+        sys.life[i] = 0; pos[i * 3 + 1] = -999; col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0;
+        continue;
+      }
+      const d = Math.exp(-sys.drag[i] * step);
+      sys.vx[i] *= d; sys.vz[i] *= d; sys.vy[i] = sys.vy[i] * d - sys.gravity[i] * step;
+      pos[i * 3] += sys.vx[i] * step; pos[i * 3 + 1] += sys.vy[i] * step; pos[i * 3 + 2] += sys.vz[i] * step;
+      const f = sys.life[i] / sys.max[i];
+      if (warm) {
+        col[i * 3] = 0.82 * f * f; col[i * 3 + 1] = 0.50 * f * f; col[i * 3 + 2] = 0.28 * f * f;
+      } else {
+        col[i * 3] = 0.88 * f; col[i * 3 + 1] = 0.94 * f; col[i * 3 + 2] = f;
+      }
+    }
+    sys.geo.attributes.position.needsUpdate = true; sys.geo.attributes.color.needsUpdate = true;
+  }
+  const chimneyPos = new THREE.Vector3(0.36, 1.45, -0.20);
+  if (cabinRef) chimneyPos.applyEuler(cabinRef.rotation).multiplyScalar(cabinRef.scale.x).add(cabinRef.position);
+  function emitSmoke(count) {
+    for (let k = 0; k < count; k++) {
+      emitFx(fxSmoke,
+        chimneyPos.x + (Math.random() - 0.5) * 0.09, chimneyPos.y + Math.random() * 0.08,
+        chimneyPos.z + (Math.random() - 0.5) * 0.09,
+        (Math.random() - 0.5) * 0.08, 0.16 + Math.random() * 0.14, (Math.random() - 0.5) * 0.06,
+        2.0 + Math.random() * 0.8, 0.82, -0.07);
+    }
+  }
+  function emitFenceFlurry(point, count) {
+    const px = point && Number.isFinite(point.x) ? point.x : 0.6;
+    const pz = point && Number.isFinite(point.z) ? point.z : 0.9;
+    for (let k = 0; k < count; k++) {
+      const x = px + (Math.random() - 0.5) * 1.25, z = pz + (Math.random() - 0.5) * 0.45;
+      emitFx(fxFlakes, x, groundHeight(x, z) + 0.62 + Math.random() * 0.32, z,
+        (Math.random() - 0.5) * 0.22, -0.02 + Math.random() * 0.12, (Math.random() - 0.5) * 0.15,
+        1.05 + Math.random() * 0.85, 0.7, 0.85);
+    }
+  }
+  const rippleCap = 2, rippleStates = [];
+  const rippleGeo = new THREE.RingGeometry(0.42, 0.50, 28);
+  rippleGeo.rotateX(-Math.PI / 2);
+  let rippleCursor = 0;
+  for (let i = 0; i < rippleCap; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xbfe6ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false
+    });
+    const mesh = new THREE.Mesh(rippleGeo, mat);
+    mesh.name = 'noel-snow-ripple'; mesh.visible = false; mesh.renderOrder = 2; root.add(mesh);
+    rippleStates.push({ mesh, active: false, age: 0, delay: 0, life: 0.95 });
+  }
+  function spawnRipple(x, z, delay) {
+    if (reduced) return;
+    let s = rippleStates[rippleCursor];
+    for (let i = 0; i < rippleCap; i++) if (!rippleStates[i].active) { s = rippleStates[i]; break; }
+    rippleCursor = (rippleCursor + 1) % rippleCap;
+    s.active = true; s.age = -delay; s.delay = delay;
+    s.mesh.position.set(x, groundHeight(x, z) + 0.055, z);
+    s.mesh.scale.setScalar(0.55); s.mesh.material.opacity = 0; s.mesh.visible = false;
+  }
+  const lampCount = propRefs.lampCount || 0;
+  const lampOn = new Uint8Array(lampCount), lampLevel = new Float32Array(lampCount);
+  lampOn.fill(1); lampLevel.fill(1);
+  const barrelCount = propRefs.barrelSpots ? propRefs.barrelSpots.length : 0;
+  const barrelTimers = new Float32Array(barrelCount);
+  const propDummy = new THREE.Object3D();
+  const propColor = new THREE.Color();
+  let snowWobble = 0, windowPulse = 0, smokeTimer = 0.25, snowDensity = true;
+  const BARREL_TIME = 1.15;
+  function setBarrelPose(i, p) {
+    const spot = propRefs.barrelSpots[i], direction = i % 2 ? -1 : 1;
+    const roll = Math.sin(Math.min(1, p * 1.5) * Math.PI);
+    propDummy.position.set(spot[0] + roll * 0.12 * direction, groundHeight(spot[0], spot[1]) - 0.015, spot[1]);
+    propDummy.rotation.set(0, spot[3] + Math.sin(p * Math.PI * 2) * 0.30 * direction, roll * 0.065 * direction);
+    propDummy.scale.setScalar(spot[2]);
+    propDummy.updateMatrix();
+    propRefs.barrels.setMatrixAt(i, propDummy.matrix);
+    propRefs.barrels.instanceMatrix.needsUpdate = true;
+  }
+  function applyLampColors() {
+    const globes = propRefs.globes;
+    if (!globes) return;
+    let sum = 0;
+    for (let i = 0; i < lampCount; i++) {
+      const v = lampLevel[i]; sum += v;
+      propColor.setRGB(1.0 * v, 0.82 * v, 0.55 * v);
+      globes.setColorAt(i, propColor);
+    }
+    if (globes.instanceColor) globes.instanceColor.needsUpdate = true;
+    if (propRefs.haloMat) propRefs.haloMat.opacity = 0.28 * (lampCount ? sum / lampCount : 1);
+  }
+  function updateProps(step) {
+    if (reduced) {
+      for (let i = 0; i < lampCount; i++) lampLevel[i] = lampOn[i] ? 1 : 0.08;
+      applyLampColors();
+      if (cabinWindowMat) cabinWindowMat.color.setRGB(1.0, 0.83, 0.60);
+      if (cabinDoorLampMat) cabinDoorLampMat.color.setRGB(1.0, 0.89, 0.65);
+      if (cabinGlowMat) cabinGlowMat.opacity = 0.34;
+      return;
+    }
+    // Warm window breath, door lamp and chimneyside wisps.
+    const breathe = 0.87 + 0.13 * Math.sin(time * 1.16 + 0.4);
+    windowPulse = Math.max(0, windowPulse - step * 1.8);
+    const glowK = Math.min(1.35, breathe + windowPulse * 0.38);
+    if (cabinWindowMat) cabinWindowMat.color.setRGB(1.0 * glowK, 0.83 * glowK, 0.60 * glowK);
+    if (cabinDoorLampMat) cabinDoorLampMat.color.setRGB(1.0 * glowK, 0.89 * glowK, 0.65 * glowK);
+    if (cabinGlowMat) cabinGlowMat.opacity = 0.34 * glowK;
+    smokeTimer -= step;
+    if (smokeTimer <= 0) { smokeTimer = mobile ? 0.78 : 0.56; emitSmoke(1); }
+    // Snowman: short damped side-to-side wobble only while touched.
+    if (propRefs.snowman) {
+      if (snowWobble > 0) {
+        snowWobble = Math.max(0, snowWobble - step * 1.45);
+        const w = Math.sin(time * 25) * 0.14 * snowWobble;
+        propRefs.snowman.rotation.z = w;
+        propRefs.snowman.rotation.x = Math.sin(time * 21) * 0.045 * snowWobble;
+      } else {
+        propRefs.snowman.rotation.x = propRefs.snowman.rotation.z = 0;
+      }
+    }
+    // Barrels rock and roll out a little, then settle back on their base spot.
+    for (let i = 0; i < barrelCount; i++) {
+      if (barrelTimers[i] > 0) {
+        barrelTimers[i] = Math.max(0, barrelTimers[i] - step);
+        setBarrelPose(i, 1 - barrelTimers[i] / BARREL_TIME);
+      }
+    }
+    // Trail lanterns switch with a soft eased glow.
+    let lampsChanged = false;
+    for (let i = 0; i < lampCount; i++) {
+      const target = lampOn[i] ? 1 : 0.06;
+      if (Math.abs(lampLevel[i] - target) > 0.001) {
+        lampLevel[i] += (target - lampLevel[i]) * Math.min(1, step * 7);
+        lampsChanged = true;
+      }
+    }
+    if (lampsChanged) applyLampColors();
+    updateFx(fxSmoke, step, true);
+    updateFx(fxFlakes, step, false);
+    for (let i = 0; i < rippleCap; i++) {
+      const s = rippleStates[i];
+      if (!s.active) continue;
+      s.age += step;
+      if (s.age < 0) continue;
+      if (!s.mesh.visible) s.mesh.visible = true;
+      if (s.age >= s.life) { s.active = false; s.mesh.visible = false; s.mesh.material.opacity = 0; continue; }
+      const k = s.age / s.life;
+      s.mesh.scale.setScalar(0.55 + k * 3.3);
+      s.mesh.material.opacity = 0.58 * (1 - k) * (1 - k);
+    }
+  }
+  function pickProps(raycaster) {
+    const best = [];
+    const test = (object, type) => {
+      if (!object) return;
+      const hits = raycaster.intersectObject(object, false);
+      if (hits.length && hits[0].distance <= raycaster.far) {
+        best.push({ type, index: hits[0].instanceId == null ? 0 : hits[0].instanceId,
+          point: hits[0].point, distance: hits[0].distance });
+      }
+    };
+    test(propRefs.snowman, 'snowman'); test(propRefs.barrels, 'barrel');
+    test(propRefs.lanterns, 'lantern'); test(propRefs.globes, 'lantern'); test(propRefs.fenceMesh, 'fence');
+    const c = pickCabin(raycaster);
+    if (c) best.push({ type: 'cabin', index: 0, point: c.point || null, distance: c.distance });
+    if (!best.length) return null;
+    best.sort((a, b) => a.distance - b.distance);
+    return best[0];
+  }
+  function interact(hit) {
+    if (!hit || disposed) return false;
+    if (hit.type === 'snowman') {
+      if (reduced) return false;
+      snowWobble = 1; return true;
+    }
+    if (hit.type === 'lantern') {
+      const i = hit.index | 0;
+      if (i < 0 || i >= lampCount) return false;
+      lampOn[i] = lampOn[i] ? 0 : 1;
+      if (reduced) { lampLevel[i] = lampOn[i] ? 1 : 0.06; applyLampColors(); }
+      return true;
+    }
+    if (hit.type === 'barrel') {
+      const i = hit.index | 0;
+      if (reduced || i < 0 || i >= barrelCount) return false;
+      barrelTimers[i] = BARREL_TIME; return true;
+    }
+    if (hit.type === 'fence') {
+      if (reduced) return false;
+      emitFenceFlurry(hit.point, mobile ? 14 : 26); return true;
+    }
+    if (hit.type === 'cabin') {
+      if (reduced) return true;
+      windowPulse = 1; emitSmoke(mobile ? 3 : 5); return true;
+    }
+    return false;
+  }
+  function triggerShake(point) {
+    if (reduced || disposed) return false;
+    const count = mobile ? 32 : 68;
+    for (let k = 0; k < count; k++) {
+      const a = Math.random() * Math.PI * 2, r = 0.22 + Math.sqrt(Math.random()) * 0.95;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.72;
+      emitFx(fxFlakes, x, 1.15 + Math.random() * 2.75, z,
+        Math.cos(a) * (0.08 + Math.random() * 0.22), (Math.random() - 0.35) * 0.16,
+        Math.sin(a) * (0.08 + Math.random() * 0.18), 1.35 + Math.random() * 1.25, 0.55, 0.58);
+    }
+    const px = point && Number.isFinite(point.x) ? point.x : 0;
+    const pz = point && Number.isFinite(point.z) ? point.z : 0.95;
+    spawnRipple(px, pz, 0); spawnRipple(px + 0.12, pz - 0.08, 0.13);
+    return true;
+  }
+  function setSnowDensity(level) {
+    snowDensity = !!level;
+    if (nearSnow) nearSnow.visible = snowDensity;
+    return snowDensity;
+  }
+  function getPropsDebug() {
+    return { type: 'noel-prop-interactions', lampCount, lampOn: Array.from(lampOn), barrelCount,
+      snowWobble, snowDensity, flakeBudget: mobile ? 32 : 68, smokePool: fxSmoke.cap, flakePool: fxFlakes.cap, ripplePool: rippleCap };
+  }
+  function resetProps() {
+    snowWobble = 0; windowPulse = 0; smokeTimer = 0.35;
+    if (propRefs.snowman) propRefs.snowman.rotation.x = propRefs.snowman.rotation.z = 0;
+    lampOn.fill(1); lampLevel.fill(1); applyLampColors();
+    for (let i = 0; i < barrelCount; i++) { barrelTimers[i] = 0; setBarrelPose(i, 0); }
+    for (const sys of [fxSmoke, fxFlakes]) {
+      sys.life.fill(0); sys.col.fill(0);
+      for (let i = 0; i < sys.cap; i++) sys.pos[i * 3 + 1] = -999;
+      sys.geo.attributes.position.needsUpdate = true; sys.geo.attributes.color.needsUpdate = true;
+    }
+    for (let i = 0; i < rippleCap; i++) {
+      rippleStates[i].active = false; rippleStates[i].mesh.visible = false; rippleStates[i].mesh.material.opacity = 0;
+    }
   }
 
   scene.add(root);
@@ -1242,6 +1537,7 @@ export function createChristmasWorld(options) {
     }
     layoutNear();
     updateUniforms();
+    updateProps(reduced ? 0 : step);
   }
 
   function reset() {
@@ -1249,6 +1545,7 @@ export function createChristmasWorld(options) {
     ageSeen = 0;
     layoutKey = '';
     if (glintsMat) glintsMat.uniforms.uTime.value = 0;
+    resetProps();
   }
 
   function dispose() {
@@ -1288,5 +1585,6 @@ export function createChristmasWorld(options) {
   }
 
   update(0, null);
-  return { root, update, reset, dispose, heightAt: groundHeight, pickCabin };
+  return { root, update, reset, dispose, heightAt: groundHeight, pickCabin, pickProps,
+    interact, triggerShake, setSnowDensity, getPropsDebug };
 }
