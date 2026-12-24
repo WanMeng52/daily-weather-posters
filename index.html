@@ -3715,11 +3715,9 @@
     script.setAttribute('data-particle-lab', '1');
     document.body.appendChild(script);
   }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', loadLab, { once: true });
-  } else {
-    loadLab();
-  }
+  /* 解析已到页面末尾，封面 DOM 与主题类都在；此时挂载模块即可让浏览器
+     在解析收尾阶段开始取粒子源码，无需再等 DOMContentLoaded 回调。 */
+  loadLab();
 })();
 </script>
 </body>
