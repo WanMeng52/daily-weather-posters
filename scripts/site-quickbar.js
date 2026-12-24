@@ -216,6 +216,29 @@
     if (window.HJ_AMBIENCE) {
       paintMusic(window.HJ_AMBIENCE.playing, window.HJ_AMBIENCE.track);
     }
+
+    /* V2.1 · 首页阅读时收起悬浮栏，向上滚动或键盘聚焦时恢复，避免盖住海报说明 */
+    if (document.body.classList.contains('home-index')) {
+      var lastY = window.pageYOffset || 0;
+      var ticking = false;
+      window.addEventListener('scroll', function () {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(function () {
+          ticking = false;
+          var y = window.pageYOffset || 0;
+          if (y < 140 || y < lastY - 8) {
+            document.body.classList.remove('quick-tucked');
+          } else if (y > lastY + 8) {
+            document.body.classList.add('quick-tucked');
+          }
+          lastY = y;
+        });
+      }, { passive: true });
+      bar.addEventListener('focusin', function () {
+        document.body.classList.remove('quick-tucked');
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

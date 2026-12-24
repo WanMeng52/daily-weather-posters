@@ -227,9 +227,17 @@
     },
     /* 巨型主标题：中文两行排版，保持与英文版相近的标题块高度 */
     hero_title: {
-      zh: '每日气象<br>与排版实验',
+      zh: '每日气象<br><em>与排版实验</em>',
       en: 'DAILY WEATHER<br><em>POSTERS</em>'
     },
+    hero_desc: {
+      zh: '每日海报、粒子场与互动实验——一个以天气、城市与计算过程为材料的独立艺术实践。',
+      en: 'Daily posters, particle fields and interactive studies — an independent practice working with weather, cities and computation.'
+    },
+    hero_cta_today: { zh: '今日海报', en: 'TODAY’S POSTERS' },
+    hero_cta_today_meta: { zh: '今日 · 03 件研究', en: 'TODAY · 03 STUDIES' },
+    hero_cta_archive: { zh: '五日档案', en: 'FIVE-DAY ARCHIVE' },
+    hero_cta_archive_meta: { zh: '最近五天', en: 'LAST FIVE DAYS' },
     loc_label: {
       zh: '实时天气 /',
       en: 'LIVE WEATHER /'

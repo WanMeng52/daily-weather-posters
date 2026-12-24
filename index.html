@@ -724,7 +724,7 @@
 <link rel="stylesheet" href="styles/ux.css">
 <link rel="stylesheet" href="styles/day-archive.css">
 <link rel="stylesheet" href="styles/brand.css?v=601">
-<script src="scripts/i18n.js?v=608" defer></script>
+<script src="scripts/i18n.js?v=609" defer></script>
 <script src="scripts/gallery-core.js?v=522" defer></script>
 <script src="scripts/weather-location.js?v=8301" defer></script>
 <script src="scripts/city-picker.js?v=526" defer></script>
@@ -744,8 +744,9 @@
 <link rel="stylesheet" href="styles/form-field.css?v=8304">
 <!-- QUICK BAR · 全局固定悬浮控制栏（语言 / 明暗） -->
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
+<link rel="stylesheet" href="styles/form-in-motion.css?v=2101">
 <script src="scripts/site-nav.js?v=8824" defer></script>
-<script src="scripts/site-quickbar.js?v=525" defer></script>
+<script src="scripts/site-quickbar.js?v=526" defer></script>
 <script>
 /* 顶层封面的实验室样式只在封面激活时加载：它使用自己的 :root 调色板与 body 规则，
    进入主页时随首屏一起卸载，主页原始样式完全不受影响。 */
@@ -764,7 +765,7 @@
 })();
 </script>
 </head>
-<body data-scroll="1" class="has-site-nav has-quickbar is-booting boot-open">
+<body data-scroll="1" class="home-index has-site-nav has-quickbar is-booting boot-open">
 
 <!-- ==========================================================================
      PARTICLE LAB · 顶层首屏（V8.3.8 SINGLE FIELD）
@@ -825,6 +826,7 @@
 
     <main class="pl-main">
       <section class="pl-intro" aria-labelledby="field-title">
+        <p class="fim-cover-brand" translate="no"><b>HJ.FORM</b><span>FORM IN MOTION</span></p>
         <div id="scene-switch" class="pl-scene" role="group" aria-label="地球内部场景切换" data-scene="TERRAIN" data-pending="off">
           <button class="pl-scene-btn" type="button" data-scene-target="EARTH" aria-pressed="false" data-i18n="field_earth">EARTH / 地球</button>
           <span class="pl-scene-link" aria-hidden="true">↔</span>
@@ -1110,6 +1112,33 @@
       <span class="chip">长沙 · 每日三张</span>
     </div>
 
+    <div class="loc">
+      <span class="cn" data-i18n="loc_label">实时天气 /</span>
+      <span class="en" data-i18n="loc_city">长沙</span>
+      <button class="loc-switch" id="site-loc-switch" type="button"
+              aria-haspopup="dialog" aria-expanded="false" aria-controls="city-panel"
+              aria-label="切换实时天气城市，当前长沙" title="切换实时天气城市">切换</button>
+    </div>
+
+    <h1 class="index-title"><img class="hero-mark" src="assets/brand/hj-mark-lime.svg" alt="" width="32" height="32"><span class="hero-title" data-i18n="hero_title" data-i18n-html>DAILY WEATHER<br><em>POSTERS</em></span></h1>
+    <p class="sub" data-i18n="sub" data-i18n-html>每日三张 · 长沙当日天气 · 视觉流派轮换</p>
+    <p class="project-note" translate="no"><b>HJ.FORM</b> / DAILY WEATHER POSTERS</p>
+    <aside class="fim-hero-aside" aria-label="FORM IN MOTION 品牌主张与快捷入口">
+      <p class="fim-hero-claim" translate="no"><span>FORM IN</span><em>MOTION</em></p>
+      <p class="fim-hero-desc" data-i18n="hero_desc">每日海报、粒子场与互动实验——一个以天气、城市与计算过程为材料的独立艺术实践。</p>
+      <div class="fim-hero-actions">
+        <a class="fim-hero-btn fim-hero-btn--primary" href="#filter-sec"><small data-i18n="hero_cta_today_meta">TODAY · 03 STUDIES</small><span data-i18n="hero_cta_today">今日海报</span><b aria-hidden="true">↓</b></a>
+        <a class="fim-hero-btn fim-hero-btn--quiet" href="#timeline"><small data-i18n="hero_cta_archive_meta">LAST FIVE DAYS</small><span data-i18n="hero_cta_archive">五日档案</span><b aria-hidden="true">↓</b></a>
+      </div>
+    </aside>
+  </header>
+
+  <!-- 演化档案：由 scripts/generate_daily.mjs 扫描 archive/ 后按日期倒序写入 -->
+  <section class="wheel-sec filter-sec" id="filter-sec">
+    <div class="wheel-head">
+      <span data-i18n="browse_type">按类型浏览</span>
+      <span data-i18n="recent_experiments">最近的实验</span>
+    </div>
     <nav class="topnav" id="topnav" aria-label="分类与时间筛选">
       <label class="navsel"><span data-i18n="nav_type">类型</span>
         <select id="nav-cat">
@@ -1136,65 +1165,6 @@
                placeholder="标题 / 分类 / 日期">
       </label>
     </nav>
-
-    <div class="loc">
-      <span class="cn" data-i18n="loc_label">实时天气 /</span>
-      <span class="en" data-i18n="loc_city">长沙</span>
-      <button class="loc-switch" id="site-loc-switch" type="button"
-              aria-haspopup="dialog" aria-expanded="false" aria-controls="city-panel"
-              aria-label="切换实时天气城市，当前长沙" title="切换实时天气城市">切换</button>
-    </div>
-
-    <h1 class="index-title"><img class="hero-mark" src="assets/brand/hj-mark-lime.svg" alt="" width="32" height="32"><span class="hero-title" data-i18n="hero_title" data-i18n-html>DAILY WEATHER<br><em>POSTERS</em></span></h1>
-    <p class="sub" data-i18n="sub" data-i18n-html>每日三张 · 长沙当日天气 · 视觉流派轮换</p>
-    <p class="project-note" translate="no"><b>HJ.FORM</b> / DAILY WEATHER POSTERS</p>
-  </header>
-
-  <!-- 每日三重塔罗：爱情 / 事业 / 财运，各限一次 -->
-  <section class="tarot-sec" id="tarot-sec" aria-labelledby="tarot-title">
-    <div class="tarot-head">
-      <span class="tarot-kicker" data-i18n="tarot_kicker">每日互动</span>
-      <h2 class="tarot-title" id="tarot-title" data-i18n="tarot_title">今日塔罗</h2>
-      <p class="tarot-hint" data-i18n="tarot_hint">爱情 · 事业 · 财运，各抽一次</p>
-<!-- 动态状态文案由 tarot.js 写入，不能挂 data-i18n，否则切语言 / 退出封面时的 apply(document) 会把它重置回“正在读取”。 -->
-<p class="tarot-fresh" id="tarot-fresh" role="note">正在读取今日牌面</p>
-    </div>
-    <div class="tarot-stage" id="tarot-stage" aria-busy="true"></div>
-<p class="tarot-status" id="tarot-status" role="status" aria-live="polite">正在读取今日海报…</p>
-    <noscript><p class="tarot-noscript" data-i18n="tarot_noscript">启用 JavaScript 后即可进行今日抽牌。</p></noscript>
-  </section>
-
-  <div class="module-head">
-    <span data-i18n="recent_days">最近五天</span>
-    <span data-i18n="recent_days_hint">点击某一天，展开当天全部海报</span>
-  </div>
-
-  <!-- 时间筛选：只切换已渲染档案盒的可见性，最新 5 天为首屏上限 -->
-  <nav class="hud-filter" id="hud-filter" aria-label="按时间筛选 / FILTER BY TIME">
-    <span class="hud-filter-k" data-i18n="range_label">时间范围</span>
-    <div class="hud-filter-btns" role="group" aria-label="按时间筛选 / FILTER BY TIME">
-      <button type="button" class="hud-fbtn is-on" data-range="7" aria-pressed="true" data-i18n="range_7">近 7 天</button>
-      <button type="button" class="hud-fbtn" data-range="30" aria-pressed="false" data-i18n="range_30">近 30 天</button>
-      <button type="button" class="hud-fbtn" data-range="ALL" aria-pressed="false" data-i18n="range_all">全部</button>
-    </div>
-    <span class="hud-filter-state" id="hud-filter-state">0 天</span>
-  </nav>
-
-  <main class="day-archive" id="timeline" aria-label="按天分组的档案" aria-busy="true">
-    <div class="day-state" id="day-state">正在读取…</div>
-  </main>
-
-  <div class="timeline-foot">
-    <span class="timeline-count" id="timeline-count">— 天 · — 张</span>
-    <a class="gal-entry" href="archive.html" data-i18n="view_gallery">查看完整画廊 →</a>
-  </div>
-
-  <!-- 演化档案：由 scripts/generate_daily.mjs 扫描 archive/ 后按日期倒序写入 -->
-  <section class="wheel-sec filter-sec" id="filter-sec">
-    <div class="wheel-head">
-      <span data-i18n="browse_type">按类型浏览</span>
-      <span data-i18n="recent_experiments">最近的实验</span>
-    </div>
     <div class="filters" id="filters">
       <button type="button" class="fbtn on" data-f="ALL" data-i18n="cat_all" data-i18n-html>全部 <b>—</b></button>
       <button type="button" class="fbtn" data-f="typo" data-i18n="cat_typo" data-i18n-html>排版 <b>—</b></button>
@@ -1288,6 +1258,46 @@
     </div>
     <div class="nomatch" id="no-match" hidden>没有找到匹配的作品。</div>
   </section>
+
+  <!-- 每日三重塔罗：爱情 / 事业 / 财运，各限一次 -->
+  <section class="tarot-sec" id="tarot-sec" aria-labelledby="tarot-title">
+    <div class="tarot-head">
+      <span class="tarot-kicker" data-i18n="tarot_kicker">每日互动</span>
+      <h2 class="tarot-title" id="tarot-title" data-i18n="tarot_title">今日塔罗</h2>
+      <p class="tarot-hint" data-i18n="tarot_hint">爱情 · 事业 · 财运，各抽一次</p>
+<!-- 动态状态文案由 tarot.js 写入，不能挂 data-i18n，否则切语言 / 退出封面时的 apply(document) 会把它重置回“正在读取”。 -->
+<p class="tarot-fresh" id="tarot-fresh" role="note">正在读取今日牌面</p>
+    </div>
+    <div class="tarot-stage" id="tarot-stage" aria-busy="true"></div>
+<p class="tarot-status" id="tarot-status" role="status" aria-live="polite">正在读取今日海报…</p>
+    <noscript><p class="tarot-noscript" data-i18n="tarot_noscript">启用 JavaScript 后即可进行今日抽牌。</p></noscript>
+  </section>
+
+  <div class="module-head">
+    <span data-i18n="recent_days">最近五天</span>
+    <span data-i18n="recent_days_hint">点击某一天，展开当天全部海报</span>
+  </div>
+
+  <!-- 时间筛选：只切换已渲染档案盒的可见性，最新 5 天为首屏上限 -->
+  <nav class="hud-filter" id="hud-filter" aria-label="按时间筛选 / FILTER BY TIME">
+    <span class="hud-filter-k" data-i18n="range_label">时间范围</span>
+    <div class="hud-filter-btns" role="group" aria-label="按时间筛选 / FILTER BY TIME">
+      <button type="button" class="hud-fbtn is-on" data-range="7" aria-pressed="true" data-i18n="range_7">近 7 天</button>
+      <button type="button" class="hud-fbtn" data-range="30" aria-pressed="false" data-i18n="range_30">近 30 天</button>
+      <button type="button" class="hud-fbtn" data-range="ALL" aria-pressed="false" data-i18n="range_all">全部</button>
+    </div>
+    <span class="hud-filter-state" id="hud-filter-state">0 天</span>
+  </nav>
+
+  <main class="day-archive" id="timeline" aria-label="按天分组的档案" aria-busy="true">
+    <div class="day-state" id="day-state">正在读取…</div>
+  </main>
+
+  <div class="timeline-foot">
+    <span class="timeline-count" id="timeline-count">— 天 · — 张</span>
+    <a class="gal-entry" href="archive.html" data-i18n="view_gallery">查看完整画廊 →</a>
+  </div>
+
 
   <!-- 数据看板：由 scripts/generate_daily.mjs 在 rebuildIndex 时重写 -->
   <section class="stats" id="stats">
@@ -1668,7 +1678,7 @@
       var gap = w <= 520 ? 14 : 22;
       cols = Math.max(1, Math.floor((Math.min(w, 1120) + gap) / (minW + gap)));
     }
-    return Math.max(2, Math.min(12, cols * 2));
+    return cols >= 6 ? 9 : Math.max(2, Math.min(12, cols * 2));
   }
 
   function syncViewAll() {
@@ -1709,6 +1719,7 @@
     visibleNow = visible;
     var limit = viewLimit();
     visible.forEach(function (c, i) {
+      c.classList.toggle('is-featured', i < 3);
       c.classList.toggle('view-clip', !expanded && i >= limit);
     });
 
@@ -3700,7 +3711,7 @@
     if (left) return;
     var script = document.createElement('script');
     script.type = 'module';
-  script.src = 'scripts/particle-lab/page.js?v=8824';
+  script.src = 'scripts/particle-lab/page.js?v=8825';
     script.setAttribute('data-particle-lab', '1');
     document.body.appendChild(script);
   }

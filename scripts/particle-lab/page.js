@@ -71,7 +71,7 @@ const MODE_TEXT = {
 
 const MODE_COPY = {
   pavilion: {
-    docTitle: 'PAVILION FIELD · HJ.FORM V1.2',
+    docTitle: 'HJ.FORM · FORM IN MOTION — PAVILION FIELD',
     eyebrow: ['PAVILION FIELD', 'CURVED CANOPY / PORTAL FRAMES / 276K POINTS', 'SURFACE → PARTS → FLOW'],
     title: ['PAVILION', 'FIELD'],
     lede: '连续曲线折板雨棚、四榀门式刚架、竖向格栅与圆形展陈台构成一座建筑展亭。张掌连续分解，握拳平滑重组；开启 EXPLODE 后以双手开合控制同一分解量。',
@@ -80,7 +80,7 @@ const MODE_COPY = {
     noteEn: 'Original procedural architectural pavilion · Part displacement is a display-only particle view · Not structural calculation'
   },
   mobius: {
-    docTitle: 'MÖBIUS FIELD · HJ.FORM V8.4.0',
+    docTitle: 'HJ.FORM · FORM IN MOTION — MÖBIUS FIELD',
     eyebrow: ['MÖBIUS FIELD', 'SEMI-TWISTED PARTICLE BAND', 'OPEN-METEO · ART MAPPING'],
     title: ['MÖBIUS', 'FIELD'],
     lede: '粒子沿一条半扭转的闭合带流动，宽面翻入窄脊，又向景深与内缘回卷。V 形手势滑过，模型在手中轮换；风雨只改变流速、密度与辅助色，不拆散带的结构。',
@@ -89,7 +89,7 @@ const MODE_COPY = {
     noteEn: 'Original parametric topology · Not a material or physics simulation · Art-mapped weather · V-sign: hold then swipe left/up for next, right/down for previous'
   },
   urban: {
-    docTitle: 'URBAN FIELD / CHANGSHA · HJ.FORM V8.4.0',
+    docTitle: 'HJ.FORM · FORM IN MOTION — URBAN FIELD / CHANGSHA',
     eyebrow: ['CHANGSHA · CITY EDIT', 'URBAN FIELD / 80K', 'PROCEDURAL · NOT SURVEY DATA'],
     title: ['URBAN', 'FIELD'],
     lede: '岳麓山脊与湘江洲岛铺开暗场。单手上抬或下压编辑楼群高度，双手展开或合拢延展城市肌理；张掌解构为流，握拳重建编辑后的长沙。',
@@ -98,21 +98,21 @@ const MODE_COPY = {
     noteEn: 'Original procedural artwork · Not a survey or geographic boundary · No unauthorised geodata used · Buildings stay on both banks; water, the island and bridge axes are protected'
   },
   terrain: {
-  docTitle: 'TERRAIN FIELD · HJ.FORM V8.3.4',
+  docTitle: 'HJ.FORM · FORM IN MOTION — TERRAIN FIELD',
     eyebrow: ['EARTH → TERRAIN', '85% CONTOUR · 10% BODY · 5% FLOW', 'OPEN-METEO'],
     title: ['TERRAIN', 'FIELD'],
     lede: '等高线粒子层叠成山脊、谷地与高差。张开手掌，地形解构为流；握紧双拳，它回到原来的形状。',
     note: '原创抽象地形 · 非测绘数据 · 非标准地图 · 城市仅改变艺术化地形参数 · 低档位向等高线倾斜'
   },
   atmosphere: {
-  docTitle: 'ATMOSPHERIC FIELD · HJ.FORM V8.3.4',
+  docTitle: 'HJ.FORM · FORM IN MOTION — ATMOSPHERIC FIELD',
     eyebrow: ['ATMOSPHERE', 'GPU VERTEX FIELD', 'OPEN-METEO'],
     title: ['ATMOSPHERIC', 'FIELD'],
     lede: '三股时变流体被拆成数万枚光点，再沿同一采样域连续变形。晴日舒展，阴云聚合，雨下沉分流，风与雾改变空间结构，雪悬浮成晶体。',
     note: '形态模式'
   },
   christmas: {
-    docTitle: 'CHRISTMAS TREE FIELD · HJ.FORM V8.4.1',
+    docTitle: 'HJ.FORM · FORM IN MOTION — CHRISTMAS TREE FIELD',
     eyebrow: ['CHRISTMAS TREE FIELD', '5 TREE MODES · 1 PARTICLE SYSTEM', 'HJ.FORM · NOËL'],
     title: ['CHRISTMAS', 'FIELD'],
     lede: '五棵由同一粒子场重组的圣诞树：螺旋光带、松针霜雪、彩灯脉冲、星顶礼物与极光雪夜。轻点爆发星星与雪花，指针吸引、长按排斥；节日色只作低饱和点缀，荧光绿仍是主色。',
@@ -125,7 +125,7 @@ const MODE_COPY = {
 /* V1.2 third-party pavilion preview. The procedural PAVILION above remains
    the default; this copy is used only by the independent Timber preview. */
 const TIMBER_COPY = {
-  docTitle: 'TIMBER PAVILION · HJ.FORM × INNERSCENE',
+  docTitle: 'HJ.FORM · FORM IN MOTION — TIMBER PAVILION × INNERSCENE',
   eyebrow: ['TIMBER PAVILION', 'CC0 IFC · 27 BODIES · 276K PARTICLES', 'SURFACE → PARTS → STRUCTURE'],
   title: ['TIMBER', 'PAVILION'],
     lede: '十根木柱、九根椽条与两道边梁托起一块独立屋面板，三步踏步与后侧栏板构成完整入口。粒子采自真实 IFC 构件的表面与边线；张掌分解，握拳重组，开启 EXPLODE 后以双手开合控制同一分解量。',
