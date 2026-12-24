@@ -30,6 +30,10 @@ export const OPENING = Object.freeze({
   snowStart: 9.70, snowEnd: 11.25, themeEnd: 11.40,
   titleStart: 11.80, titleEnd: 13.80, total: 15.00
 });
+/* The opening clock advances faster than wall-clock time while every staged
+   gesture keeps its original spacing. 1.6× turns the 15 s score into ~9.4 s
+   without shortening the seed flight, growth, or title reveal themselves. */
+export const CHRISTMAS_OPENING_RATE = 1.6;
 export const FLIGHT = Object.freeze({
   drop: OPENING.seedDrop, start: OPENING.flightStart,
   lap: OPENING.flightEnd - OPENING.flightStart, end: OPENING.flightEnd

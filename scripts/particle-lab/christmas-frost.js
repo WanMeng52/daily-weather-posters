@@ -1,7 +1,7 @@
 /* Christmas 9011 — edge rime refraction.
    A 5×5 gaussian soft-ice bed plus crisp cached frost ferns. Every sample
    lives inside the small 256px edge patches; the centre is untouched.
-   One cached draw per ~18fps, no per-frame objects, textures or gradients. */
+   One cached draw per ~12fps desktop / ~10fps mobile; no per-frame objects. */
 
 const TAU = Math.PI * 2;
 const clamp = (v, lo, hi) => v < lo ? lo : (v > hi ? hi : v);
@@ -152,7 +152,7 @@ export function createChristmasFrost(options) {
     cssW = Math.max(1, Math.floor(Number(w) || (typeof window !== 'undefined' ? window.innerWidth : 1)));
     cssH = Math.max(1, Math.floor(Number(h) || (typeof window !== 'undefined' ? window.innerHeight : 1)));
     const raw = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
-    dpr = Math.min(raw, mobile ? 1.5 : 1.25);
+    dpr = Math.min(raw, mobile ? 1.5 : 1);
     const px = cssW * cssH * dpr * dpr;
     if (px > 1600000) dpr *= Math.sqrt(1600000 / px);
     canvas.width = Math.max(1, Math.round(cssW * dpr));
@@ -165,7 +165,7 @@ export function createChristmasFrost(options) {
     if (disposed || reduced) return;
     const step = clamp(Number(dt) || 0, 0, 0.06);
     clock += step; acc += step;
-    if (acc < (mobile ? 1 / 10 : 1 / 18)) return;
+    if (acc < (mobile ? 1 / 10 : 1 / 12)) return;
     acc = 0; draw();
   }
 

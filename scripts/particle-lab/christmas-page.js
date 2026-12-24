@@ -1,13 +1,13 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=9012).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=9014).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=9012';
+import { ParticleEngine } from './engine.js?v=9014';
 import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9011';
-import { createChristmasSky } from './christmas-sky.js?v=9005';
+import { createChristmasSky } from './christmas-sky.js?v=9014';
 
-const VERSION = '9012';
+const VERSION = '9014';
 const COMFORT_PREFS_KEY = 'hform.christmas.comfort.v1';
 const FROST_LEVELS = [1, 1.35, 0.55];
 const FROST_TITLE_KEYS = ['frostOn', 'frostStrong', 'frostLight'];
@@ -2635,7 +2635,7 @@ async function boot() {
   let initialTree = 0;
   try { const q = new URLSearchParams(location.search); const tq = Number(q.get('tree')); if (Number.isInteger(tq) && tq >= 0 && tq < CHRISTMAS_TREES.length) initialTree = tq; } catch (err) { /* ignore */ }
   const isMobile = window.matchMedia('(max-width: 760px)').matches || window.matchMedia('(pointer: coarse)').matches;
-  let lastUiAt = 0, skyAcc = 0;
+  let lastUiAt = 0, skyAcc = 0, skyLowLoad = false;
 
   const options = {
     reduced,
@@ -2673,11 +2673,20 @@ async function boot() {
       if (disposed) return;
       if (sky) {
         try {
-          /* 9010 — no full-screen Canvas2D repaint on every WebGL frame.
-             Accumulate time and redraw the aurora at 15 Hz (phones) / 30 Hz. */
+          /* The polar sky is a slow backdrop, not a foreground animation.
+             Accumulate its time and paint at 24 Hz on desktop / 12 Hz on
+             phones. When the stage governor sees sustained slow frames,
+             cadence drops to 4 / 5 Hz and sky.setBudget() lowers only this
+             layer's internal resolution; the tree keeps full resolution. */
+          const q = engine && engine.quality;
+          if (q) {
+            if (!skyLowLoad && q.ema > 24) skyLowLoad = true;
+            else if (skyLowLoad && q.ema < 19) skyLowLoad = false;
+          }
+          if (sky && typeof sky.setBudget === 'function') sky.setBudget(skyLowLoad);
           skyAcc += Math.min(0.08, Math.max(0, Number(dt) || 0));
-          if (skyAcc >= (isMobile ? 1 / 15 : 1 / 30)) {
-            const tl = engine && engine.christmasTimeline ? engine.christmasTimeline() : null;
+          const cadence = skyLowLoad ? (isMobile ? 1 / 5 : 1 / 4) : (isMobile ? 1 / 12 : 1 / 24);
+          if (skyAcc >= cadence) {
             // The polar sky is the permanent home of this place, not a reveal effect.
             if (typeof sky.setStory === 'function') sky.setStory(1, 1, reduced);
             sky.render(skyAcc);

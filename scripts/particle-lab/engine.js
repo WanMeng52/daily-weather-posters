@@ -17,13 +17,14 @@ import {
   buildParticleData,
   createQualityState,
   stepQuality,
+  stepChristmasQuality,
   buildStratifiedOrder,
   pickInitialCount,
   presetWeather,
   PARTICLE_TIERS,
   MOTION_CYCLE,
   clamp01
-} from './field.js?v=8818';
+} from './field.js?v=9014';
 import { applyPalette } from './palette.js?v=8818';
 import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8818';
 import {
@@ -46,11 +47,11 @@ import { pavilionModelFor } from './particle-pavilion-models.js?v=8818';
 import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
-  normalizeChristmasMode, sampleChristmasParticles, OPENING, FLIGHT, sampleSleigh
-} from './christmas.js?v=9011';
+  normalizeChristmasMode, sampleChristmasParticles, OPENING, FLIGHT, sampleSleigh, CHRISTMAS_OPENING_RATE
+} from './christmas.js?v=9014';
 import { createAuroraNoel } from './christmas-aurora.js?v=9011';
 import { createChristmasWorld } from './christmas-world.js?v=9011';
-import { createChristmasFrost } from './christmas-frost.js?v=9011';
+import { createChristmasFrost } from './christmas-frost.js?v=9014';
 import { createChristmasSnow } from './christmas-snow.js?v=9011';
 import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9011';
 import {
@@ -1882,7 +1883,7 @@ async _initialize() {
     const renderer = this.renderer;
     if (!renderer || !this.scene || !this.camera) return;
     this._resetChristmasRenderState('render');
-    if (this._bloomEnabled && this._txUniform.value <= 0.001) {
+    if (this._bloomEnabled && (!this.quality || this.quality.bloom !== false) && this._txUniform.value <= 0.001) {
       try {
         this._renderChristmasBloom();
         return;
@@ -3236,11 +3237,16 @@ async _initialize() {
     return CH.scatter;
   }
 
-  _applyChristmasUniforms(dt) {
+  _applyChristmasUniforms(dt, wallDt = dt) {
     if (this.mode !== 'christmas' || !this.uniforms) return;
     const CH = this.christmas;
     const U = this.uniforms;
-    CH.introAge += dt;
+    /* The opening is a wall-clock timeline, not a physics step. At low frame
+       rates `step` is capped at 50 ms to keep motion stable, which used to
+       stretch the 9 s opening into half a minute. Advance its clock by the
+       real (bounded) frame interval so every device sees the same pacing. */
+    const introStep = clamp(Number(wallDt) || dt, dt, 0.25);
+    CH.introAge += introStep * CHRISTMAS_OPENING_RATE;
     CH.burstAge += dt;
     CH.autoAge += dt;
     this._maybePlaySleighIntro(this._christmasTimeline());
@@ -3304,10 +3310,11 @@ async _initialize() {
     }
   }
 
-  _applyChristmasFallbackFrame(dt) {
+  _applyChristmasFallbackFrame(dt, wallDt = dt) {
     if (this.mode !== 'christmas') return;
     const CH = this.christmas;
-    CH.introAge += dt;
+    const introStep = clamp(Number(wallDt) || dt, dt, 0.25);
+    CH.introAge += introStep * CHRISTMAS_OPENING_RATE;
     CH.burstAge += dt;
     CH.autoAge += dt;
     this._stepChristmasScatter(dt);
@@ -3498,6 +3505,19 @@ async _initialize() {
       introPhase: timeline.phase,
       introPhaseLabel: timeline.phaseLabel,
       reduced: this.reduced
+    };
+  }
+
+  /* Read-only governor telemetry for diagnostics and deterministic tests. */
+  christmasPerformance() {
+    const q = this.quality || {};
+    return {
+      emaMs: Number.isFinite(q.ema) ? +q.ema.toFixed(2) : 0,
+      dprScale: Number.isFinite(q.dprScale) ? q.dprScale : 1,
+      activeFraction: Number.isFinite(q.activeFraction) ? q.activeFraction : 1,
+      level: q.christmasLevel || 0,
+      bloom: q.bloom !== false,
+      rendererDpr: this.renderer && this.renderer.getPixelRatio ? this.renderer.getPixelRatio() : 0
     };
   }
 
@@ -6465,8 +6485,9 @@ async _initialize() {
     }
 
     if (this.mode === 'christmas') {
-      if (this.uniforms) this._applyChristmasUniforms(step);
-      else this._applyChristmasFallbackFrame(step);
+      const introDt = this._lastRawFrameDt > 0 ? this._lastRawFrameDt : step;
+      if (this.uniforms) this._applyChristmasUniforms(step, introDt);
+      else this._applyChristmasFallbackFrame(step, introDt);
       this._updateChristmasProps(step);
       if (this._christmasDeconstruct) {
         try { this._christmasDeconstruct.update(step); } catch (err) { this._disposeChristmasDeconstruct(); }
@@ -6596,6 +6617,14 @@ async _initialize() {
          the adaptive governor no longer trades resolution for fps here. */
       if (this.mobile && this.mode === 'christmas') {
         this._updateStats(step);
+      } else if (this.mode === 'christmas') {
+        /* Christmas is fill-rate bound: use real wall-clock samples, not the
+           50 ms-capped simulation step, and its own faster quality ladder. */
+        const rawDt = clamp(Number(this._lastRawFrameDt) || step, 0.001, 0.25);
+        const next = stepChristmasQuality(this.quality, rawDt * 1000, rawDt);
+        this.quality = next;
+        if (next.changed) this._applyQuality();
+        this._updateStats(rawDt);
       } else {
         const next = stepQuality(this.quality, step * 1000, step);
         this.quality = next;
@@ -6699,9 +6728,12 @@ async _initialize() {
       } else {
         this._nextNoelFrameAt = 0;
       }
-      const dt = clamp((now - this._lastFrame) / 1000, 0.001, 0.05);
+      const rawDt = Math.max(0.001, (now - this._lastFrame) / 1000);
+      const dt = clamp(rawDt, 0.001, 0.05);
       this._lastFrame = now;
+      this._lastRawFrameDt = rawDt;
       this._renderFrame(dt);
+      this._lastRawFrameDt = 0;
       if (this._running) this._raf = requestAnimationFrame(tick);
     };
     this._raf = requestAnimationFrame(tick);

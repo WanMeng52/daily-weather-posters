@@ -487,6 +487,83 @@ export function stepQuality(state, frameMs, dt) {
   };
 }
 
+/* Christmas stage governor. The stage is fill-rate bound (a transparent HDR
+ * composite plus the polar sky), so waiting for several one-second windows at
+ * 20 fps lets the opening stutter before anything changes. This ladder reacts
+ * on half-second wall-clock windows: first landscape and particle budget,
+ * then the multi-pass bloom, then a lower particle floor. The glow is never
+ * thrown away permanently; a calm window range climbs back up. Pure. */
+export const CHRISTMAS_QUALITY_TIERS = Object.freeze([
+  Object.freeze({ dprScale: 1, activeFraction: 1, bloom: true }),
+  Object.freeze({ dprScale: 0.9, activeFraction: 0.94, bloom: true }),
+  Object.freeze({ dprScale: 0.8, activeFraction: 0.86, bloom: true }),
+  Object.freeze({ dprScale: 0.7, activeFraction: 0.74, bloom: true }),
+  Object.freeze({ dprScale: 0.62, activeFraction: 0.64, bloom: false }),
+  Object.freeze({ dprScale: 0.54, activeFraction: 0.54, bloom: false }),
+  Object.freeze({ dprScale: 0.48, activeFraction: 0.46, bloom: false })
+]);
+
+export function stepChristmasQuality(state, frameMs, dt) {
+  const q = state;
+  const sample = clamp(Number.isFinite(frameMs) ? frameMs : 16.7, 0, 250);
+  const ema = q.ema + (sample - q.ema) * 0.15;
+  const acc = (q.acc || 0) + clamp(Number.isFinite(dt) ? dt : 0, 0, 0.25);
+  if (acc < 0.5) {
+    return { ...q, ema, acc, bloom: CHRISTMAS_QUALITY_TIERS[q.christmasLevel || 0].bloom, changed: false, reason: 'sample' };
+  }
+  const elapsed = (q.elapsed || 0) + acc;
+  let level = q.christmasLevel || 0;
+  let pressure = q.pressure || 0;
+  let calm = q.calm || 0;
+  let changed = false;
+  let reason = 'hold';
+  if (elapsed >= 1.2) {
+    if (ema > 22) {
+      calm = 0;
+      pressure += 1;
+      reason = 'slow';
+      if (pressure >= 1 && level < CHRISTMAS_QUALITY_TIERS.length - 1) {
+        level += 1;
+        pressure = 0;
+        changed = true;
+        reason = 'quality-down';
+      }
+    } else if (ema < 18) {
+      pressure = 0;
+      calm += 1;
+      reason = 'calm';
+      if (calm >= 4 && level > 0) {
+        level -= 1;
+        calm = 0;
+        changed = true;
+        reason = 'quality-up';
+      }
+    } else {
+      pressure = 0;
+      calm = 0;
+    }
+  }
+  const tier = CHRISTMAS_QUALITY_TIERS[level];
+  const baseDpr = Number.isFinite(q.christmasBaseDpr) ? q.christmasBaseDpr : q.dprScale;
+  const baseActive = Number.isFinite(q.christmasBaseActive) ? q.christmasBaseActive : q.activeFraction;
+  return {
+    ...q,
+    ema,
+    acc: 0,
+    elapsed,
+    christmasLevel: level,
+    christmasBaseDpr: baseDpr,
+    christmasBaseActive: baseActive,
+    dprScale: changed ? Math.min(baseDpr, tier.dprScale) : q.dprScale,
+    activeFraction: changed ? Math.min(baseActive, tier.activeFraction) : q.activeFraction,
+    pressure,
+    calm,
+    bloom: CHRISTMAS_QUALITY_TIERS[level].bloom,
+    changed,
+    reason
+  };
+}
+
 export function qualityLabel(state) {
   if (!state) return 'AUTO';
   const dpr = Math.round(state.dprScale * 100);

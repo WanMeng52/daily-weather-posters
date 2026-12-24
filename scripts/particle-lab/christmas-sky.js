@@ -223,7 +223,7 @@ function markSkyFallback(canvas, hidden) {
 }
 
 export function createChristmasSky(canvas) {
-  if (!canvas) return { render() {}, reset() {}, setStory() {}, dispose() {} };
+  if (!canvas) return { render() {}, reset() {}, setStory() {}, setBudget() {}, dispose() {} };
   let gl = null;
   let program = null;
   let buffer = null;
@@ -240,6 +240,7 @@ export function createChristmasSky(canvas) {
   let disposed = false;
   let failed = false;
   let frames = 0;
+  let renderScale = 1;
   const host = canvas.parentElement;
   try {
     if (host) host.removeAttribute('data-christmas-sky-fallback');
@@ -263,7 +264,7 @@ export function createChristmasSky(canvas) {
     });
     if (!gl) {
       fail('no-webgl');
-      return { render() {}, reset() {}, setStory() {}, dispose() {} };
+      return { render() {}, reset() {}, setStory() {}, setBudget() {}, dispose() {} };
     }
     const vs = compile(gl, gl.VERTEX_SHADER, VERT);
     const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
@@ -300,7 +301,7 @@ export function createChristmasSky(canvas) {
     program = null;
     buffer = null;
     fail('shader-init', err);
-    return { render() {}, reset() {}, setStory() {}, dispose() {} };
+    return { render() {}, reset() {}, setStory() {}, setBudget() {}, dispose() {} };
   }
 
   /* Shared story clock: the page passes its single timeline here. */
@@ -308,6 +309,15 @@ export function createChristmasSky(canvas) {
     night = Math.min(1, Math.max(0.18, Number.isFinite(Number(n)) ? Number(n) : 1));
     theme = Math.min(1, Math.max(0, Number.isFinite(Number(t)) ? Number(t) : 1));
     reduced = !!still;
+  }
+
+  /* Under sustained low frame rate the slow polar sky is the first thing to
+     trade: 0.68× internal resolution still reads as an aurora, while its
+     full-screen fragment cost falls by more than half. Page cadence also
+     drops; the sky animates with accumulated dt so no choreography is lost. */
+  function setBudget(stressed) {
+  const next = stressed ? 0.55 : 1;
+    if (next !== renderScale) renderScale = next;
   }
 
   function render(dt) {
@@ -333,7 +343,7 @@ export function createChristmasSky(canvas) {
     }
     /* The sky stays at the device's CSS resolution: a full-screen fragment
        pass has no business doubling its cost for invisible stars. */
-    const dpr = 1;
+    const dpr = renderScale;
     const w = Math.min(8192, Math.max(1, Math.round(cw * dpr)));
     const h = Math.min(8192, Math.max(1, Math.round(ch * dpr)));
     if (canvas.width !== w || canvas.height !== h) {
@@ -393,5 +403,5 @@ export function createChristmasSky(canvas) {
     buffer = null;
   }
 
-  return { render, reset, setStory, dispose };
+  return { render, reset, setStory, setBudget, dispose };
 }
