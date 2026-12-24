@@ -1,13 +1,13 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=9011).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=9012).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=9011';
+import { ParticleEngine } from './engine.js?v=9012';
 import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9011';
 import { createChristmasSky } from './christmas-sky.js?v=9005';
 
-const VERSION = '9011';
+const VERSION = '9012';
 const COMFORT_PREFS_KEY = 'hform.christmas.comfort.v1';
 const FROST_LEVELS = [1, 1.35, 0.55];
 const FROST_TITLE_KEYS = ['frostOn', 'frostStrong', 'frostLight'];
@@ -86,7 +86,8 @@ const TEXT = {
     memoryFallback1: '愿冬夜的灯火，照亮每一个归途。', memoryFallback2: '愿所有想念，都在今夜有回音。',
     memoryFallback3: '把这一刻的星光，留给明年的自己。', memoryFallback4: '雪落无声，愿心里常有暖灯。',
     memoryFallback5: '愿远方的你，也被温柔以待。', memoryFallback6: '愿新的一年，仍有星光为伴。',
-    now: '刚刚', loadedError: '圣诞舞台暂时无法点亮，请刷新页面重试。', lost: '渲染上下文已丢失，请刷新页面重建粒子场。'
+    now: '刚刚', loadingEngine: '正在加载星夜渲染引擎…', loadingSlow: '网络有点慢，仍在加载星夜渲染引擎，请稍候…',
+    loadedError: '圣诞舞台暂时无法点亮，请刷新页面重试。', lost: '渲染上下文已丢失，请刷新页面重建粒子场。'
   },
   en: {
     mirrorHint: 'Mirror · open to expand, fist to gather / sweep to switch tree / pinch or point to confirm / two hands to zoom',
@@ -150,7 +151,8 @@ const TEXT = {
     memoryFallback1: 'May the winter lights find every road home.', memoryFallback2: 'May every quiet longing hear an answer tonight.',
     memoryFallback3: 'Keep this starlight for next year’s self.', memoryFallback4: 'Snow falls softly; may a warm lamp stay in your heart.',
     memoryFallback5: 'May you, wherever you are, be held gently.', memoryFallback6: 'May the new year still come with a sky full of stars.',
-    now: 'just now', loadedError: 'The Christmas stage could not be lit. Please refresh and try again.', lost: 'The rendering context was lost. Refresh to rebuild the particle field.'
+    now: 'just now', loadingEngine: 'Loading the starry-night renderer…', loadingSlow: 'The network is slow — still loading the starry-night renderer, please wait…',
+    loadedError: 'The Christmas stage could not be lit. Please refresh and try again.', lost: 'The rendering context was lost. Refresh to rebuild the particle field.'
   }
 };
 
@@ -2645,6 +2647,14 @@ async function boot() {
     onStatus: (status) => {
       if (!status) return;
       if (status.state === 'ready') markReady(status);
+      else if (status.state === 'loading' && status.phase === 'three') {
+        /* Keep the loading pill honest while the large vendor module downloads
+           on a slow connection; the stage is not broken yet. */
+        if (els['xmas-status']) {
+          const slow = Number(status.elapsedMs) >= 6000;
+          els['xmas-status'].textContent = t(slow ? 'loadingSlow' : 'loadingEngine');
+        }
+      }
       else if (status.state === 'lost') {
         stopMusic(true);
         closeGesturePanel();

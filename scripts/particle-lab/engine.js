@@ -73,6 +73,7 @@ import {
   SpatialMachine, SCENES, SPATIAL_VERSION, normalizeScene
 } from './spatial-state.js?v=8818';
 import { createWeatherLayer } from './weather-layer.js?v=8818';
+import { createThreeLoader } from './three-loader.js?v=9012';
 
 const THREE_VERSION = '0.160.1';
 const TERRAIN_FOV = 30;
@@ -114,6 +115,8 @@ const TERRAIN_PITCH_MAX = 1.15;
 const TERRAIN_ZOOM_MIN = 0.72;
 const TERRAIN_ZOOM_MAX = 1.45;
 const THREE_LOCAL = new URL('../../vendor/three/three.module.js?v=8818', import.meta.url).href;
+/* v9012 — patient single-flight loader; see three-loader.js for the details. */
+const { loadThree } = createThreeLoader({ localUrl: THREE_LOCAL });
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -181,22 +184,6 @@ function weatherIntensity(wx) {
     case 'storm': return c(wx.gust != null ? wx.gust : wx.wind, 20, 55) / 55;
     case 'fog': return wx.vis == null ? 0.8 : clamp(1 - c(wx.vis, 600, 16000) / 16000, 0.25, 1);
     default: return 0.5;
-  }
-}
-
-function timeout(ms) {
-  return new Promise((_, reject) => {
-    setTimeout(() => reject(new Error('THREE_LOAD_TIMEOUT')), ms);
-  });
-}
-
-async function loadThree() {
-  try {
-    const mod = await Promise.race([import(THREE_LOCAL), timeout(9000)]);
-    if (mod && mod.WebGLRenderer && mod.Scene) return mod;
-    throw new Error('THREE_MODULE_INCOMPLETE');
-  } catch (err) {
-    throw new Error('THREE_LOCAL_LOAD_FAILED: ' + (err && err.message ? err.message : err));
   }
 }
 
@@ -574,7 +561,13 @@ export class ParticleEngine {
 async _initialize() {
     if (!this.canvas) throw new Error('CANVAS_MISSING');
 
-    [this.THREE] = await Promise.all([loadThree(), this.mode === 'terrain' && prepareScenes()]);
+    [this.THREE] = await Promise.all([
+      loadThree((info) => {
+        if (this.mode !== 'christmas' || !this.options.onStatus) return;
+        this.options.onStatus({ state: 'loading', phase: 'three', elapsedMs: info.totalMs, attempt: info.attempt });
+      }),
+      this.mode === 'terrain' && prepareScenes()
+    ]);
     this._region = regionForCity(this._terrainCity);
     if (this._disposed) throw new Error('DISPOSED');
     const THREE = this.THREE;
@@ -2343,7 +2336,7 @@ async _initialize() {
     const sky = this._christmasSky;
     if (!sky || !sky.sleigh || this.reduced || this.mode !== 'christmas') return;
     const THREE = this.THREE;
-    import('../../vendor/three/GLTFLoader.js?v=8818')
+    import('../../vendor/three/GLTFLoader.js?v=9012')
       .then((mod) => {
         if (this._christmasSky !== sky) return null;
         const loader = new mod.GLTFLoader();
