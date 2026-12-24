@@ -1,4 +1,4 @@
-/* v=9009 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
+/* v=9010 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
    A physically layered, low-cost 3D stage for the existing particle tree:
      near   soft bokeh snow + out-of-focus pine boughs at the viewport edges
      main   (untouched: the Aurora Noël tree, ornaments, gifts and star)
@@ -10,7 +10,7 @@
    scene. Snow motion and glints run in vertex/fragment shaders; there is no
    per-frame allocation and no extra rAF. */
 
-import { CHRISTMAS_GIFTS } from './christmas.js?v=9009';
+import { CHRISTMAS_GIFTS } from './christmas.js?v=9010';
 
 /* Decorative second-row gifts rendered by christmas-aurora.js. Only their
    grounding shadows live here, so the full arrangement sits in the snow. */
@@ -543,7 +543,8 @@ export function createChristmasWorld(options) {
   /* --------------------------------------------------------------- fog */
   prevFog = scene.fog || null;
   const FOG_COLOR = 0x081a2b;
-  scene.fog = new THREE.FogExp2(FOG_COLOR, mobile ? 0.020 : 0.018);
+  /* 9010 — lower mobile fog so navy sky/snow stay clean and pine tiers read. */
+  scene.fog = new THREE.FogExp2(FOG_COLOR, mobile ? 0.012 : 0.018);
 
   /* -------------------------------------------------------------- snow */
   const discTex = makeDiscTexture(THREE, 0.95);
@@ -1018,13 +1019,15 @@ export function createChristmasWorld(options) {
     cabin.name = 'noel-interactive-cabin';
     /* Generous forest keep (~1.5× the old model), pushed a little right and
        deeper into the snowfield so the hero tree and orbit ring stay clear. */
-    const cx = mobile ? 2.86 : 3.88;
-    const cz = mobile ? -1.56 : -1.68;
+    /* 9010 — portrait ensemble: keep the warmly lit cabin tucked beside the
+       tree (not pushed off the narrow FOV), with a smaller roof line. */
+    const cx = mobile ? 2.06 : 3.88;
+    const cz = mobile ? -1.72 : -1.68;
     cabin.position.set(cx, groundHeight(cx, cz) + 0.005, cz);
     cabin.rotation.y = mobile ? -0.18 : -0.30;
     /* v9009 — readable forest keep: 1.29× the v9008 desktop kit and 1.30×
        on compact screens, with its porch now parented to the same rig. */
-    cabin.scale.setScalar(mobile ? 0.90 : 1.16);
+    cabin.scale.setScalar(mobile ? 0.78 : 1.16);
     cabinRef = cabin;
 
     const wood = new THREE.MeshStandardMaterial({ color: 0x4a3021, roughness: 0.84, metalness: 0.02 });
@@ -1286,14 +1289,16 @@ export function createChristmasWorld(options) {
   let appleX = 0, appleZ = 0, appleGround = 0, appleBaseScale = 1;
   const APPLE_TURN = 0.90;
   {
-    appleX = mobile ? 2.30 : 2.42;
-    appleZ = mobile ? -2.46 : -2.58;
-    appleBaseScale = mobile ? 0.70 : 0.88;
+    /* 9010 — the apple sits at the right-front of the tree, where its warm
+       ruby glow reads clearly in portrait instead of hiding behind the keep. */
+    appleX = mobile ? 1.80 : 2.42;
+    appleZ = mobile ? 0.74 : -2.58;
+    appleBaseScale = mobile ? 0.64 : 0.88;
     appleGround = groundHeight(appleX, appleZ) + 0.012;
     appleRoot = new THREE.Group();
     appleRoot.name = 'noel-peace-apple';
     appleRoot.position.set(appleX, appleGround, appleZ);
-    appleRoot.rotation.y = mobile ? -0.10 : -0.20;
+    appleRoot.rotation.y = mobile ? -0.16 : -0.20;
     appleRoot.visible = false;
     root.add(appleRoot);
     const appleReveal = new THREE.Group();
@@ -1589,16 +1594,16 @@ export function createChristmasWorld(options) {
     {
       // Local to the enlarged keep: outside the left porch post, clear of the
       // door/apple and still generously finger-sized in world space.
-      if (cabinRef) {
+      if (cabinRef && !mobile) {
         cabinRef.add(snowman);
         snowman.position.set(-1.02, 0.045, 0.56);
-        snowman.rotation.y = mobile ? 0.12 : 0.08;
+        snowman.rotation.y = 0.08;
         snowman.scale.setScalar(0.85);
       } else {
-        const sx = mobile ? -2.44 : -3.04, sz = mobile ? -2.06 : -2.33;
+        const sx = mobile ? -1.56 : -3.04, sz = mobile ? -1.12 : -2.33;
         snowman.position.set(sx, groundHeight(sx, sz) - 0.015, sz);
-        snowman.rotation.y = mobile ? 0.18 : 0.27;
-        snowman.scale.setScalar(mobile ? 0.76 : 0.90);
+        snowman.rotation.y = mobile ? 0.08 : 0.27;
+        snowman.scale.setScalar(mobile ? 0.72 : 0.90);
         root.add(snowman);
       }
       snowman.updateMatrixWorld(true);

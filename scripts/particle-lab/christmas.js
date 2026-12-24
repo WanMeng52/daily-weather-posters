@@ -1,4 +1,4 @@
-/* HJ.FORM — Christmas tree field sampler (v=9009).
+/* HJ.FORM — Christmas tree field sampler (v=9010).
    Astral-noel inspired layered sampling, still deterministic pure CPU:
    drooping tiered boughs, winding ribbons, ornament clusters on the shared
    raycast anchors, a five-arm crown star and the original gift boxes.
@@ -69,6 +69,21 @@ const GIFTS = [
 ];
 
 export const CHRISTMAS_GIFTS = Object.freeze(GIFTS.map((gift) => Object.freeze({ ...gift })));
+
+/* 9010 — portrait gift clusters. Desktop keeps the generous two-row scatter;
+   the phone stage uses one compact half-ring under the tree so every box,
+   the apple, snowman and cabin remain inside the same narrow frame. */
+const MOBILE_GIFT_XZ = Object.freeze([
+  [-1.13, 1.06], [1.00, 1.18], [0.45, 1.38],
+  [-0.23, 1.84], [-1.00, 1.59], [-1.62, 0.83],
+  [-1.59, -0.43], [1.59, -0.74], [2.05, 0.00], [0.35, 1.97]
+]);
+
+export function placeChristmasGift(gift, index, mobile) {
+  if (!mobile || !gift) return gift;
+  const xz = MOBILE_GIFT_XZ[index];
+  return xz ? { ...gift, x: xz[0], z: xz[1] } : gift;
+}
 
 /* World-space anchors shared with the instanced bell/star/light meshes. */
 export function christmasOrnamentAnchors(modeValue = 0) {
