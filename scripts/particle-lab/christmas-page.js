@@ -1,13 +1,13 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=9014).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=9015).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=9014';
+import { ParticleEngine } from './engine.js?v=9015';
 import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9011';
-import { createChristmasSky } from './christmas-sky.js?v=9014';
+import { createChristmasSky } from './christmas-sky.js?v=9015';
 
-const VERSION = '9014';
+const VERSION = '9015';
 const COMFORT_PREFS_KEY = 'hform.christmas.comfort.v1';
 const FROST_LEVELS = [1, 1.35, 0.55];
 const FROST_TITLE_KEYS = ['frostOn', 'frostStrong', 'frostLight'];
@@ -40,7 +40,7 @@ const TEXT = {
     blessingTitle: '礼物已打开', blessingSign: '圣诞限定 · ' + editionYear,
     wishTitle: '把愿望留在雪夜里', wishHint: '写下愿望，它会被挂上圣诞树，并只保存在这台设备。', nickLabel: '昵称（可选）',
     nickPlaceholder: '留下称呼（可选）', wishLabel: '愿望', wishPlaceholder: '写下一句温暖的愿望…', wishSubmit: '点亮愿望',
-    mirrorHint: '镜像 · 张掌展开 / 握拳聚合 / 水平挥手换树 / 捏合或指点确认 / 双手缩放', gestureOn: '手势已开启', gestureOff: '手势', musicOn: '关闭背景音乐', musicOff: '开启背景音乐',
+    mirrorHint: '食指伸直移动光标 · 弯曲食指点击 · 其他三指收拢；张掌展开 / 握拳聚合 / 挥手换树 / 双手缩放', gestureOn: '手势已开启', gestureOff: '手势', musicOn: '关闭背景音乐', musicOff: '开启背景音乐',
     frostShort: '霜冻', snowShort: '雪量', shakeShort: '摇树', muteShort: '静音',
     frostOn: '霜冻强度：通透（点击加浓）', frostStrong: '霜冻强度：浓霜（点击减淡）', frostLight: '霜冻强度：轻霜（点击恢复）',
     snowOn: '雪量：丰雪（点击减弱）', snowOff: '雪量：轻雪（点击恢复）', muteOff: '静音提示音效', muteOn: '提示音效已静音（点击恢复）',
@@ -50,7 +50,12 @@ const TEXT = {
     gestureRequest: '正在请求摄像头…', gestureLoading: '正在加载手势识别…', gestureActive: '手势已开启',
     gestureWaiting: '手势已开启 · 请把手放入画面', gestureUnsupported: '此环境不支持摄像头手势', gestureDenied: '摄像头未授权，手势不可用',
     gestureError: '手势不可用 · 可再次点击重试', gestureStopped: '手势已关闭', gestureNoHand: '未检测到手',
-    poseOpen: '张开手掌 · 星系展开', poseFist: '握拳聚合 · 快速轻弹', poseV: 'V 手势 · 切换树形', poseTwo: '双手捏合 · 缩放视角', poseRotate: '移动 · 旋转', poseGone: '等待识别',
+    poseOpen: '张开手掌 · 星系展开', poseFist: '握拳聚合 · 快速轻弹', poseV: 'V 手势 · 切换树形', poseTwo: '双手捏合 · 缩放视角', poseRotate: '移动 · 旋转', posePoint: '食指瞄准 · 弯指点击', poseGone: '等待识别',
+    pointerMove: '食指移动 · 对准物品', pointerClick: '弯曲食指 · 点击', pointerDwell: '保持弯指 · 松开取消', pointerRelease: '松开食指 · 可再次点击',
+    pointerGift: '弯指 · 打开礼盒', pointerOrnament: '弯指 · 轻触金饰', pointerMemory: '弯指 · 查看回忆', pointerWish: '弯指 · 读愿望星',
+    pointerCabin: '弯指 · 进入木屋', pointerCabinDoor: '弯指 · 开关木门', pointerCabinWindow: '弯指 · 切换窗景',
+    pointerSnowman: '弯指 · 轻碰雪人', pointerLantern: '弯指 · 点亮或熄灭路灯', pointerBarrel: '弯指 · 点燃礼花桶',
+    pointerFence: '弯指 · 拨响雪栅', pointerApple: '弯指 · 转动平安果',
     cabin: '林间木屋', cabinClose: '关上门，回到雪夜', cabinEyebrow: 'THE FOREST KEEP', cabinTitle: '推门，坐近炉火',
     cabinLede: '雪落在屋顶，窗内留着一盏为你亮起的灯。', cabinWishHint: '小屋替你保管今夜的愿望。', cabinWish: '把愿望留在壁炉边',
     cabinFire: '炉火正暖', cabinTree: '一棵小小的树', cabinOpen: '轻叩木屋，门后藏着炉火。',
@@ -90,7 +95,7 @@ const TEXT = {
     loadedError: '圣诞舞台暂时无法点亮，请刷新页面重试。', lost: '渲染上下文已丢失，请刷新页面重建粒子场。'
   },
   en: {
-    mirrorHint: 'Mirror · open to expand, fist to gather / sweep to switch tree / pinch or point to confirm / two hands to zoom',
+    mirrorHint: 'Point with a straight index finger to move · curl it to click · keep other three folded. Open / fist / sweep / two hands still work.',
     edition: 'Christmas Limited', hudHint: 'Show or hide the HUD', treeToggle: 'Trees', treeHint: 'Open the five trees and palettes panel',
     musicHint: 'Play background music', music: 'Music', merrySub: 'Christmas Limited · ' + editionYear, liveEdition: 'Limited event',
     frostShort: 'Frost', snowShort: 'Snow', shakeShort: 'Shake', muteShort: 'Mute',
@@ -115,7 +120,12 @@ const TEXT = {
     gestureRequest: 'Requesting camera…', gestureLoading: 'Loading hand tracking…', gestureActive: 'Gesture is on',
     gestureWaiting: 'Gesture is on · place your hand in view', gestureUnsupported: 'Camera gestures are not supported here', gestureDenied: 'Camera permission denied · gesture unavailable',
     gestureError: 'Gesture unavailable · tap again to retry', gestureStopped: 'Gesture off', gestureNoHand: 'No hand detected',
-    poseOpen: 'Open palm · galaxy unfolds', poseFist: 'Fist gathers · quick flick bursts', poseV: 'V sign · switch tree', poseTwo: 'Two-hand pinch · zoom view', poseRotate: 'Move · rotate', poseGone: 'Waiting',
+    poseOpen: 'Open palm · galaxy unfolds', poseFist: 'Fist gathers · quick flick bursts', poseV: 'V sign · switch tree', poseTwo: 'Two-hand pinch · zoom view', poseRotate: 'Move · rotate', posePoint: 'Index aims · curl to click', poseGone: 'Waiting',
+    pointerMove: 'Move index finger · aim at an object', pointerClick: 'Curl index finger · click', pointerDwell: 'Hold the curl · release to cancel', pointerRelease: 'Straighten index finger · click again',
+    pointerGift: 'Curl to open the gift', pointerOrnament: 'Curl to ring the charm', pointerMemory: 'Curl to view the memory', pointerWish: 'Curl to read a wish star',
+    pointerCabin: 'Curl to enter the cabin', pointerCabinDoor: 'Curl to open or close the door', pointerCabinWindow: 'Curl to change the window glow',
+    pointerSnowman: 'Curl to nudge the snowman', pointerLantern: 'Curl to switch the lantern', pointerBarrel: 'Curl to spark the firework barrel',
+    pointerFence: 'Curl to sweep the snow fence', pointerApple: 'Curl to spin the ruby apple',
     cabin: 'The forest keep', cabinClose: 'Close the door and return to the snow', cabinEyebrow: 'THE FOREST KEEP', cabinTitle: 'Step in, draw near the fire',
     cabinLede: 'Snow on the roof, a lamp left burning for you behind the glass.', cabinWishHint: 'The cabin keeps tonight’s wish for you.', cabinWish: 'Leave a wish by the hearth',
     cabinFire: 'The hearth is warm', cabinTree: 'A little tree within', cabinOpen: 'Knock on the cabin — a fire waits inside.',
@@ -2197,6 +2207,7 @@ function poseLabel(pose, mode, hands) {
   if (pose === 'open') return t('poseOpen');
   if (pose === 'two' || hands > 1) return t('poseTwo');
   if (pose === 'v') return t('poseV');
+  if (pose === 'point' || mode === 'point') return t('posePoint');
   if (mode === 'rotate') return t('poseRotate');
   if (!hands) return t('gestureNoHand');
   return t('poseRotate');
@@ -2241,15 +2252,54 @@ function handleLandmarks(hands, meta) {
   } catch (err) { /* drawing must never break tracking */ }
 }
 
+const POINTER_LABELS = {
+  gift: 'pointerGift', ornament: 'pointerOrnament', memory: 'pointerMemory', wish: 'pointerWish',
+  cabin: 'pointerCabin', 'cabin-door': 'pointerCabinDoor', 'cabin-window': 'pointerCabinWindow',
+  snowman: 'pointerSnowman', lantern: 'pointerLantern', barrel: 'pointerBarrel',
+  fence: 'pointerFence', apple: 'pointerApple'
+};
+let lastGesturePointerLabel = '';
+
 function updateGestureReticle(aim) {
   const ret = $('gesture-reticle');
   if (!ret) return;
+  const labelEl = $('gesture-reticle-label');
   const on = !!(aim && aim.active && gesturePanelOpen && !disposed);
   ret.dataset.active = on ? 'true' : 'false';
-  if (!on) return;
-  ret.dataset.pinch = aim.pinch ? 'true' : 'false';
-  ret.style.left = (Math.max(0, Math.min(1, aim.x)) * 100).toFixed(2) + '%';
-  ret.style.top = (Math.max(0, Math.min(1, aim.y)) * 100).toFixed(2) + '%';
+  if (!on) {
+    ret.dataset.target = 'false'; ret.dataset.pressed = 'false'; ret.dataset.phase = 'idle';
+    ret.dataset.labelSide = 'below';
+    ret.style.removeProperty('--xmas-press-angle');
+    if (labelEl && lastGesturePointerLabel) { labelEl.textContent = ''; lastGesturePointerLabel = ''; }
+    return;
+  }
+  const phase = aim.phase || 'tracking';
+  const pressed = !!aim.pressed || phase === 'bending' || phase === 'latched';
+  const target = aim.target && aim.target.type ? aim.target : null;
+  ret.dataset.target = target ? 'true' : 'false';
+  ret.dataset.pressed = pressed ? 'true' : 'false';
+  ret.dataset.phase = phase;
+  ret.dataset.snapped = aim.snapped ? 'true' : 'false';
+  const vw = window.innerWidth || 1, vh = window.innerHeight || 1;
+  const sx = Number.isFinite(aim.screenX) ? aim.screenX : Math.max(0, Math.min(1, aim.x)) * vw;
+  const sy = Number.isFinite(aim.screenY) ? aim.screenY : Math.max(0, Math.min(1, aim.y)) * vh;
+  ret.style.left = Math.round(sx * 10) / 10 + 'px';
+  ret.style.top = Math.round(sy * 10) / 10 + 'px';
+  /* Low gifts are the most reachable targets from a seated camera. Flip the
+     hint above the reticle so the bottom action dock never hides its copy. */
+  ret.dataset.labelSide = sy > vh - 220 ? 'above' : 'below';
+  const press = Math.max(0, Math.min(1, Number(aim.progress) || 0));
+  ret.style.setProperty('--xmas-press-angle', (press * 360).toFixed(1) + 'deg');
+  /* A target name is the click affordance; while pressing, explain release. */
+  let label;
+  if (phase === 'latched') label = t('pointerRelease');
+  else if (phase === 'bending') label = t('pointerDwell');
+  else if (target) label = t(POINTER_LABELS[target.type] || 'pointerClick');
+  else label = t(aim.armed ? 'pointerClick' : 'pointerMove');
+  if (labelEl && label !== lastGesturePointerLabel) {
+    labelEl.textContent = label;
+    lastGesturePointerLabel = label;
+  }
 }
 
 function handleHands(hands, result) {
@@ -2267,11 +2317,16 @@ function handleHands(hands, result) {
     gestureFistLatch = false;
   }
   // One adapter, one classifier stream: controller still owns scatter/gather;
-  // engine adds hold, quick-fist burst, wave cooldown and reticle picking.
+  // engine adds hold, quick-fist burst, wave cooldown and the gesture mouse.
+  // Modals take the click target away until the user returns to the stage.
+  const pointerBlocked = !!(wishDrawerOpen || blessingVisible || posterOpen || cabinOpen || wishDetailIndex >= 0 || memoryModalIndex >= 0);
+  let aim = null;
   try {
-    engine.interact('noelHands', { hands, result });
-    updateGestureReticle(engine.christmasGestureAim ? engine.christmasGestureAim() : null);
+    engine.interact('noelHands', { hands, result, pointerBlocked });
+    aim = engine.christmasGestureAim ? engine.christmasGestureAim() : null;
+    updateGestureReticle(aim);
   } catch (err) { updateGestureReticle(null); }
+  if (aim && aim.active) setGestureReadout(t('posePoint'), false);
 }
 
 function ensureGesture() {
@@ -2762,6 +2817,17 @@ async function boot() {
       closeCabin,
       openMemory,
       closeMemory,
+      /* Deterministic gesture replay for automated checks and manual debugging.
+         preview:true reveals the gesture HUD without requesting a real camera. */
+      simulateHands: (hands, result, opts) => {
+        if (opts && opts.preview === true) {
+          gesturePanelOpen = true;
+          if (els['gesture-preview']) els['gesture-preview'].hidden = false;
+          if (els['gesture-btn']) els['gesture-btn'].setAttribute('aria-pressed', 'true');
+        }
+        handleHands(hands, result);
+        return engine ? engine.christmasGestureAim() : null;
+      },
       memorySnapshot: () => ({
         open: memoryModalIndex >= 0,
         index: memoryModalIndex,

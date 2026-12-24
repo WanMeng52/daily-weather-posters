@@ -2369,7 +2369,7 @@ export function createAuroraNoel(options = {}) {
           if (wishFlight.active && hit.index === wishFlight.slot) continue;
           return {
             type: 'wish', mesh: hit.object, instanceId: hit.index,
-            wishIndex: wishCount - 1 - hit.index, distance: hit.distance
+            wishIndex: wishCount - 1 - hit.index, distance: hit.distance, point: hit.point
           };
         }
         if (meta.type === 'memory') {
@@ -2377,7 +2377,7 @@ export function createAuroraNoel(options = {}) {
           if (!c || !hit.object.visible || c.material.opacity < 0.14) continue;
           return {
             type: 'memory', mesh: hit.object, instanceId: meta.index,
-            memoryIndex: meta.index, index: meta.index, distance: hit.distance
+            memoryIndex: meta.index, index: meta.index, distance: hit.distance, point: hit.point
           };
         }
         if (meta.type === 'gift') {
@@ -2385,7 +2385,7 @@ export function createAuroraNoel(options = {}) {
           if (!s || !s.interactive || s.appear < 0.94) continue;
           return {
             type: 'gift', mesh: hit.object, instanceId: meta.index,
-            giftIndex: meta.index, distance: hit.distance
+            giftIndex: meta.index, distance: hit.distance, point: hit.point
           };
         }
         const list = ornamentListByMesh.get(hit.object);
@@ -2394,7 +2394,7 @@ export function createAuroraNoel(options = {}) {
         if (!entry || !entry.appeared) continue;
         return {
           type: 'ornament', mesh: hit.object, instanceId: hit.instanceId,
-          ornamentKind: entry.kindCode, entry, distance: hit.distance
+          ornamentKind: entry.kindCode, entry, distance: hit.distance, point: hit.point
         };
       }
       return null;

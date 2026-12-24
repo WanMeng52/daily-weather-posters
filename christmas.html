@@ -11,7 +11,7 @@
   <link rel="preload" href="assets/fonts/christmas-display.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="vendor/three/three.module.js?v=8818">
   <link rel="stylesheet" href="styles/site-nav.css?v=8824">
-  <link rel="stylesheet" href="styles/christmas.css?v=9011">
+  <link rel="stylesheet" href="styles/christmas.css?v=9015">
 </head>
 <body class="has-site-nav xmas-page">
   <a class="xmas-skip" href="#christmas-stage">跳到圣诞舞台 / Skip to the stage</a>
@@ -316,11 +316,16 @@
         <video id="gesture-video" playsinline muted hidden></video>
       </div>
       <div class="xmas-gesture__foot"><span id="gesture-readout">等待识别 · 0 手</span></div>
-      <p class="xmas-gesture__keys" data-i18n="mirrorHint">镜像 · V 左划下一棵，右划上一棵</p>
+      <p class="xmas-gesture__keys" data-i18n="mirrorHint">食指伸直移动光标 · 弯曲食指点击 · 其他三指收拢；张掌展开 / 握拳聚合 / 挥手换树 / 双手缩放</p>
     </aside>
 
-    <!-- 手势准星：食指指向或拇指食指捏合时落到 3D 热区；轻确认触发 -->
-    <div id="gesture-reticle" class="xmas-reticle" data-active="false" data-pinch="false" aria-hidden="true"></div>
+    <!-- v9015 手势鼠标：食指伸直定位并吸附到 3D 热区，弯曲食指点击一次，伸直复位 -->
+    <div id="gesture-reticle" class="xmas-reticle" data-active="false" data-target="false" data-pressed="false" data-phase="idle" aria-hidden="true">
+      <span class="xmas-reticle__ring"></span>
+      <span class="xmas-reticle__core"></span>
+      <span class="xmas-reticle__press"></span>
+      <span id="gesture-reticle-label" class="xmas-reticle__label"></span>
+    </div>
 
     <!-- 状态提示条（加载 / WebGL 回退） -->
     <div id="xmas-status" class="xmas-status" role="status" aria-live="polite">正在布置圣诞夜…</div>
@@ -336,6 +341,6 @@
   </noscript>
 
   <script src="scripts/site-nav.js?v=8824" defer></script>
-<script type="module" src="scripts/particle-lab/christmas-page.js?v=9014"></script>
+<script type="module" src="scripts/particle-lab/christmas-page.js?v=9015"></script>
 </body>
 </html>

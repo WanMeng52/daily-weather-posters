@@ -1098,42 +1098,163 @@ body.xmas-page [hidden] { display: none !important; }
 .xmas-gesture__keys { margin: 6px 0 0; font-size: 11px; line-height: 1.5; color: #dfc69f; }
 .xmas-gesture { max-height: calc(100svh - 166px); overflow-y: auto; overscroll-behavior: contain; }
 
-/* v9009 gesture reticle: follows index tip / pinch midpoint; only shown while
-   a pointing or pinching hand is aiming, never intercepts pointer input. */
+/* v9015 gesture mouse: warm-gold capture point follows the smoothed index
+   fingertip, snaps to a 3D hotspot with a rotating orbit and names the action.
+   Curling the index fills the mint press ring; straightening releases it.
+   A zero-size fixed anchor keeps positioning pixel-exact and never takes input. */
 .xmas-reticle {
+  --xmas-press-angle: 0deg;
   position: fixed;
   z-index: 24;
   left: 50%;
   top: 50%;
-  width: 46px;
-  height: 46px;
-  margin: -23px 0 0 -23px;
-  border: 1.5px solid rgba(255, 233, 188, 0.94);
-  border-radius: 50%;
-  box-shadow: 0 0 0 3px rgba(140, 242, 213, 0.16), 0 0 18px rgba(255, 208, 130, 0.36);
-  opacity: 0;
-  transform: scale(0.82);
-  transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+  width: 0;
+  height: 0;
   pointer-events: none;
-  will-change: left, top, transform, opacity;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  will-change: left, top, opacity;
 }
-.xmas-reticle::before, .xmas-reticle::after {
+.xmas-reticle[data-active="true"] { opacity: 1; }
+.xmas-reticle__ring {
+  position: absolute;
+  left: -24px;
+  top: -24px;
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid rgba(255, 239, 207, 0.94);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(3, 10, 16, 0.62), 0 0 0 4px rgba(4, 14, 20, 0.24), 0 0 16px rgba(255, 205, 130, 0.24);
+  opacity: 0.86;
+  transform: scale(0.84);
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+}
+.xmas-reticle__ring::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border: 1px dashed rgba(255, 220, 156, 0.5);
+  border-radius: 50%;
+  opacity: 0;
+  transform: rotate(0deg) scale(0.8);
+  transition: opacity 0.16s ease, transform 0.2s ease;
+}
+.xmas-reticle__ring::after {
   content: '';
   position: absolute;
   left: 50%;
   top: 50%;
-  background: rgba(255, 244, 220, 0.95);
-  transform: translate(-50%, -50%);
+  width: 15px;
+  height: 15px;
+  background: linear-gradient(rgba(255, 247, 228, 0.96), rgba(255, 247, 228, 0.96)) center / 15px 1.5px no-repeat,
+    linear-gradient(rgba(255, 247, 228, 0.96), rgba(255, 247, 228, 0.96)) center / 1.5px 15px no-repeat;
+  filter: drop-shadow(0 0 1px rgba(5, 12, 18, 0.8));
+  opacity: 0.92;
+  transform: translate(-50%, -50%) scale(1);
+  transition: transform 0.16s ease, opacity 0.16s ease;
 }
-.xmas-reticle::before { width: 14px; height: 1.5px; }
-.xmas-reticle::after { width: 1.5px; height: 14px; }
-.xmas-reticle[data-active="true"] { opacity: 0.96; transform: scale(1); }
-.xmas-reticle[data-pinch="true"] {
-  border-color: #ffd78d;
+.xmas-reticle__core {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff7dd;
+  box-shadow: 0 0 0 1px rgba(5, 13, 19, 0.58), 0 0 7px rgba(255, 211, 130, 0.8);
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+.xmas-reticle__press {
+  position: absolute;
+  left: -29px;
+  top: -29px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: conic-gradient(#a5f4d1 var(--xmas-press-angle), rgba(255, 255, 255, 0.16) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.2px), #000 calc(100% - 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.2px), #000 calc(100% - 1px));
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+.xmas-reticle__label {
+  position: absolute;
+  left: 0;
+  top: 37px;
+  padding: 6px 11px;
+  border: 1px solid rgba(255, 224, 171, 0.26);
+  border-radius: 999px;
+  background: rgba(3, 12, 18, 0.88);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.34);
+  color: #fff0d4;
+  font-family: var(--xmas-sans, sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  transition: opacity 0.14s ease, transform 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.xmas-reticle__label::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 7px;
+  height: 7px;
+  border-left: 1px solid rgba(255, 224, 171, 0.26);
+  border-top: 1px solid rgba(255, 224, 171, 0.26);
+  background: rgba(3, 12, 18, 0.88);
+  transform: translateX(-50%) rotate(45deg);
+}
+.xmas-reticle[data-active="true"] .xmas-reticle__label { opacity: 1; transform: translate(-50%, 0); }
+.xmas-reticle[data-target="true"] .xmas-reticle__ring {
+  border-color: #ffd993;
+  border-width: 2px;
+  opacity: 1;
   transform: scale(0.78);
-  box-shadow: 0 0 0 3px rgba(255, 205, 120, 0.2), 0 0 22px rgba(255, 186, 88, 0.5);
+  box-shadow: 0 0 0 1px rgba(3, 10, 16, 0.68), 0 0 0 5px rgba(255, 205, 120, 0.16), 0 0 24px rgba(255, 190, 92, 0.55);
 }
-html[data-reduced-motion="true"] .xmas-reticle { transition: none; }
+.xmas-reticle[data-target="true"] .xmas-reticle__ring::before { opacity: 1; transform: scale(1); animation: xmas-reticle-orbit 9s linear infinite; }
+.xmas-reticle[data-target="true"] .xmas-reticle__ring::after { opacity: 0.7; transform: translate(-50%, -50%) scale(0.62); }
+.xmas-reticle[data-target="true"] .xmas-reticle__core { background: #ffe2a0; transform: scale(1.12); }
+.xmas-reticle[data-target="true"] .xmas-reticle__label { border-color: rgba(255, 216, 150, 0.56); color: #fff4d9; }
+.xmas-reticle[data-pressed="true"] .xmas-reticle__ring {
+  border-color: #a5f4d1;
+  opacity: 1;
+  transform: scale(0.68);
+  box-shadow: 0 0 0 1px rgba(3, 10, 16, 0.68), 0 0 0 5px rgba(140, 242, 213, 0.18), 0 0 24px rgba(127, 241, 203, 0.55);
+}
+.xmas-reticle[data-pressed="true"] .xmas-reticle__ring::before { opacity: 0.45; animation-duration: 3s; }
+.xmas-reticle[data-pressed="true"] .xmas-reticle__ring::after { opacity: 0.5; transform: translate(-50%, -50%) scale(0.45); }
+.xmas-reticle[data-pressed="true"] .xmas-reticle__core { background: #c6ffe8; transform: scale(0.72); }
+.xmas-reticle[data-pressed="true"] .xmas-reticle__press { opacity: 1; }
+.xmas-reticle[data-pressed="true"] .xmas-reticle__label { border-color: rgba(159, 241, 201, 0.5); color: #e2fff3; }
+.xmas-reticle[data-phase="latched"] .xmas-reticle__ring { box-shadow: 0 0 0 1px rgba(3, 10, 16, 0.68), 0 0 0 8px rgba(140, 242, 213, 0.12), 0 0 30px rgba(127, 241, 203, 0.68); }
+.xmas-reticle[data-label-side="above"] .xmas-reticle__label {
+  top: auto;
+  bottom: 37px;
+  transform: translate(-50%, 4px);
+}
+.xmas-reticle[data-label-side="above"][data-active="true"] .xmas-reticle__label { transform: translate(-50%, 0); }
+.xmas-reticle[data-label-side="above"] .xmas-reticle__label::before {
+  top: auto;
+  bottom: -4px;
+  transform: translateX(-50%) rotate(225deg);
+}
+@keyframes xmas-reticle-orbit { from { transform: rotate(0deg) scale(1); } to { transform: rotate(360deg) scale(1); } }
+html[data-reduced-motion="true"] .xmas-reticle,
+html[data-reduced-motion="true"] .xmas-reticle__ring,
+html[data-reduced-motion="true"] .xmas-reticle__ring::before,
+html[data-reduced-motion="true"] .xmas-reticle__ring::after,
+html[data-reduced-motion="true"] .xmas-reticle__core,
+html[data-reduced-motion="true"] .xmas-reticle__press,
+html[data-reduced-motion="true"] .xmas-reticle__label { transition: none; }
+html[data-reduced-motion="true"] .xmas-reticle__ring::before { animation: none; }
 
 /* ---------------------------------------------------------------- utilities / states */
 .xmas-status {

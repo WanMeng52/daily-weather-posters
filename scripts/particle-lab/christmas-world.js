@@ -1278,7 +1278,7 @@ export function createChristmasWorld(options) {
   function pickCabin(raycaster) {
     if (!cabinPick) return null;
     const hit = raycaster.intersectObject(cabinPick, false)[0];
-    return hit ? { type: 'cabin', mesh: cabinPick, distance: hit.distance } : null;
+    return hit ? { type: 'cabin', mesh: cabinPick, distance: hit.distance, point: hit.point } : null;
   }
 
   /* v9008 — 平安果雕塑: a lacquered crystal-red apple with gold ribbon, bow,

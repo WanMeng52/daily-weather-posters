@@ -75,6 +75,7 @@ import {
 } from './spatial-state.js?v=8818';
 import { createWeatherLayer } from './weather-layer.js?v=8818';
 import { createThreeLoader } from './three-loader.js?v=9012';
+import { ChristmasPointer, christmasPointerSample } from './christmas-pointer.js?v=9015';
 
 const THREE_VERSION = '0.160.1';
 const TERRAIN_FOV = 30;
@@ -2750,7 +2751,8 @@ async _initialize() {
         mesh: hit.object,
         instanceId: hit.instanceId,
         ornamentKind: hit.object.userData.ornamentKind || 0,
-        distance: hit.distance
+        distance: hit.distance,
+        point: hit.point
       });
     }
     if (!candidates.length) return null;
@@ -3687,14 +3689,104 @@ async _initialize() {
     }
   }
 
-  /* v9009 — one gesture adapter on top of the existing classifier stream:
+  /* v9015 — gesture mouse on top of the classifier stream:
      open/fist stay continuous, a quick fist onset adds a cooldown-latched
-     micro burst, horizontal palm sweeps cycle the five trees, and a single
-     pointing or pinching hand drives the centre reticle onto the same pick
-     targets as a pointer. No camera loop or inference lives here. */
+     micro burst, horizontal palm sweeps cycle the five trees. A straight
+     index finger with the other three folded drives a smoothed on-screen
+     capture point; curling only the index finger clicks at that point.
+     The reticle snaps to a nearby 3D hotspot so small props stay reachable. */
   christmasGestureAim() {
     const s = this._noelHandState;
-    return s ? { active: s.aimActive, x: s.aimX, y: s.aimY, pinch: s.pinchClosed } : null;
+    if (!s) return null;
+    return {
+      active: s.aimActive, x: s.aimX, y: s.aimY, pinch: s.pinchClosed,
+      screenX: s.aimScreenX, screenY: s.aimScreenY,
+      phase: s.pointerPhase || 'idle', armed: !!s.pointerArmed,
+      pressed: !!s.pointerPressed, progress: s.pointerProgress || 0,
+      snapped: !!s.pointerSnapped, target: s.pointerTargetInfo || null
+    };
+  }
+
+  _christmasPropKey(prop) {
+    if (!prop) return '';
+    const meshKey = prop.mesh && prop.mesh.uuid ? prop.mesh.uuid : '';
+    const n = prop.instanceId ?? prop.index ?? prop.memoryIndex ?? prop.wishIndex ?? '';
+    return `${prop.type}|${prop.ornamentKind ?? ''}|${n}|${meshKey}`;
+  }
+
+  _christmasAimTargetInfo(prop) {
+    if (!prop) return null;
+    return {
+      type: prop.type,
+      instanceId: prop.instanceId ?? prop.index ?? null,
+      ornamentKind: prop.ornamentKind || 0
+    };
+  }
+
+  _setChristmasAimHover(giftIndex) {
+    const s = this._noelHandState;
+    if (!s) return;
+    const next = Number.isInteger(giftIndex) ? giftIndex : -1;
+    if (s.aimHoverGift === next) return;
+    s.aimHoverGift = next;
+    if (this._auroraNoel && typeof this._auroraNoel.hoverGift === 'function') this._auroraNoel.hoverGift(next);
+    this._noelHoveredGift = next;
+    if (typeof this.options.onGiftHover === 'function') {
+      try { this.options.onGiftHover(next >= 0 ? { index: next } : null); } catch (err) { /* optional callback */ }
+    }
+  }
+
+  /* Direct ray first. On a near miss, probe two rings of ten rays around the
+     fingertip and snap to the nearest real hit. Twenty probes run only on
+     frames where the fingertip is near, but not on, a pick result. */
+  _findChristmasAimTarget(clientX, clientY, radius) {
+    const direct = this._pickChristmasProp(clientX, clientY);
+    if (direct) return { prop: direct, clientX, clientY, distance: 0, snapped: false };
+    const rect = this.canvas && this.canvas.getBoundingClientRect ? this.canvas.getBoundingClientRect() : null;
+    if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+    const maxR = Math.max(18, Number(radius) || 56);
+    const rings = [0.48, 1];
+    const steps = 10;
+    let best = null;
+    for (let ri = 0; ri < rings.length; ri += 1) {
+      const r = maxR * rings[ri];
+      const phase = ri % 2 === 0 ? 0 : Math.PI / steps;
+      for (let k = 0; k < steps; k += 1) {
+        const a = phase + k * Math.PI * 2 / steps;
+        const sx = clientX + Math.cos(a) * r;
+        const sy = clientY + Math.sin(a) * r;
+        if (sx < rect.left + 1 || sx > rect.right - 1 || sy < rect.top + 1 || sy > rect.bottom - 1) continue;
+        const prop = this._pickChristmasProp(sx, sy);
+        if (!prop) continue;
+        const distance = Math.hypot(sx - clientX, sy - clientY);
+        if (!best || distance < best.distance) best = { prop, clientX: sx, clientY: sy, distance, snapped: true };
+      }
+    }
+    return best;
+  }
+
+  _christmasGestureFallbackAt(clientX, clientY) {
+    const nowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const lastAt = this._christmasLastClickAt;
+    const isDouble = lastAt > 0 && nowMs - lastAt > 35 && nowMs - lastAt < 360
+      && Math.hypot(clientX - this._christmasLastClickX, clientY - this._christmasLastClickY) < 30;
+    let ok = false;
+    if (this._isChristmasTreeTap(clientX, clientY)) {
+      this._christmasLastClickAt = -1;
+      ok = this._triggerChristmasShake(false, clientX, clientY);
+    } else if (isDouble) {
+      this._christmasLastClickAt = -1;
+      ok = this._triggerChristmasShake(true, clientX, clientY);
+    } else {
+      this._christmasLastClickAt = nowMs;
+      this._christmasLastClickX = clientX;
+      this._christmasLastClickY = clientY;
+      ok = this._burstChristmasAt(clientX, clientY);
+      if (this._christmasSnow && typeof this._christmasSnow.clickAt === 'function') {
+        this._christmasSnow.clickAt(clientX, clientY);
+      }
+    }
+    return ok;
   }
 
   _handleChristmasHands(payload) {
@@ -3704,14 +3796,30 @@ async _initialize() {
       openActive: false, openLevel: 0, openReleaseAt: 0, fistLatched: false,
       fistBurstAt: -10, lastWaveAt: -10, prevX: null, waveDir: 0, waveTravel: 0,
       aimActive: false, aimX: 0.5, aimY: 0.5, pinchClosed: false, pointLatched: false,
-      lastAimAt: -10, aimFired: false
+      lastAimAt: -10, aimFired: false, pointer: null, pointerPhase: 'idle',
+      pointerArmed: false, pointerPressed: false, pointerProgress: 0, pointerSnapped: false,
+      aimScreenX: 0, aimScreenY: 0, aimTargetProp: null, pointerTargetInfo: null,
+      aimHoverGift: -1
     });
+    if (!s.pointer) s.pointer = new ChristmasPointer();
     const now = this.time;
     const p = payload || {};
     const hands = Array.isArray(p.hands) ? p.hands : [];
     const result = p.result || {};
     const count = Math.min(2, hands.length);
     s.aimActive = false;
+    const pointerNow = (typeof performance !== 'undefined' && typeof performance.now === 'function') ? performance.now() : Date.now();
+    let pointer = null;
+    if (!count || result.paused || count !== 1 || p.pointerBlocked) {
+      s.pointer.reset();
+      s.pinchClosed = false; s.pointLatched = false; s.aimFired = false;
+      s.pointerPhase = 'idle'; s.pointerArmed = false; s.pointerPressed = false;
+      s.pointerProgress = 0; s.pointerSnapped = false;
+      s.aimTargetProp = null; s.pointerTargetInfo = null;
+      this._setChristmasAimHover(-1);
+    } else {
+      pointer = s.pointer.update(christmasPointerSample(hands[0]), pointerNow);
+    }
     if (!count || result.paused) {
       if (s.openActive) { s.openActive = false; s.openReleaseAt = now + (result.paused ? 0 : 0.5); }
       if (result.paused) s.openReleaseAt = 0;
@@ -3742,7 +3850,10 @@ async _initialize() {
       s.prevX = null; s.waveTravel = 0; s.waveDir = 0;
       if (!s.fistLatched) {
         s.fistLatched = true;
-        if (!this.reduced && now - s.fistBurstAt >= 1.2) {
+        /* Curling an armed pointing index is a mouse click, not the quick
+           fist-burst command. The other three folds are already in place. */
+        const pointerIntent = !!(pointer && pointer.active && (pointer.armed || pointer.pressed));
+        if (!pointerIntent && !this.reduced && now - s.fistBurstAt >= 1.2) {
           s.fistBurstAt = now;
           if (CH.burstOrigin) CH.burstOrigin.set(0.92, 0.82, -1.05);
           CH.burstAge = 0;
@@ -3757,51 +3868,52 @@ async _initialize() {
       else if (s.openReleaseAt && now < s.openReleaseAt) { CH.scatterTarget = s.openLevel; }
       else if (s.openReleaseAt) { s.openReleaseAt = 0; if (CH.scatterTarget > 0) CH.scatterTarget = 0; }
     }
-    // Read a single hand's finger geometry with scalar math only.
+    /* Wave reads palm X only. The reticle now has its own pure state machine:
+       pointing arms, a curled index clicks once, straightening releases. */
     const h = count === 1 ? hands[0] : null;
-    let palmX = 0, visibleX = 0, gap = 1, indexExt = 1, midExt = 1, ringExt = 1, pinkyExt = 1;
-    let ax = -1, ay = -1, aimKind = 0, canWave = false;
+    let palmX = 0, visibleX = 0, canWave = false;
     if (h && h.length >= 21) {
-      const dx = (a, b) => h[a].x - h[b].x;
-      const dy = (a, b) => h[a].y - h[b].y;
-      const dist = (a, b) => Math.hypot(dx(a, b), dy(a, b));
-      const scale = Math.max(dist(0, 9), 1e-4);
       palmX = (h[0].x + h[5].x + h[9].x + h[13].x + h[17].x) * 0.2;
       visibleX = 1 - palmX;
-      gap = dist(4, 8) / scale;
-      indexExt = dist(8, 0) / Math.max(dist(6, 0), 1e-4);
-      midExt = dist(12, 0) / Math.max(dist(10, 0), 1e-4);
-      ringExt = dist(16, 0) / Math.max(dist(14, 0), 1e-4);
-      pinkyExt = dist(20, 0) / Math.max(dist(18, 0), 1e-4);
-      const pinchNow = gap < 0.5;
-      const pinchRelease = gap > 0.68;
-      if (pinchNow && !s.pinchClosed) s.pinchClosed = true;
-      else if (s.pinchClosed && pinchRelease) s.pinchClosed = false;
-      const pointing = !s.pinchClosed && indexExt > 1.08 &&
-        midExt < 0.98 && ringExt < 0.98 && pinkyExt < 0.98;
-      if (pointing && !s.pointLatched) s.pointLatched = true;
-      else if (!pointing) s.pointLatched = false;
-      if (s.pinchClosed) { ax = 1 - (h[4].x + h[8].x) * 0.5; ay = (h[4].y + h[8].y) * 0.5; aimKind = 1; }
-      else if (pointing) { ax = 1 - h[8].x; ay = h[8].y; aimKind = 2; }
-      if (ax >= 0 && ax <= 1 && ay >= 0 && ay <= 1) {
-        s.aimActive = true; s.aimX = ax; s.aimY = ay;
-        const fire = (aimKind === 1 && s.pinchClosed && !s.aimFired) ||
-          (aimKind === 2 && pointing && !s.aimFired && !s.pinchClosed);
-        if (fire && now - s.lastAimAt > 0.55) {
-          s.aimFired = true; s.lastAimAt = now;
-          const rect = this.canvas && this.canvas.getBoundingClientRect ? this.canvas.getBoundingClientRect() : null;
-          if (rect && rect.width > 0 && rect.height > 0) {
-            this._activateChristmasAim(rect.left + ax * rect.width, rect.top + ay * rect.height);
-          }
+    }
+    if (pointer && pointer.active && h && h.length >= 21) {
+      const rect = this.canvas && this.canvas.getBoundingClientRect ? this.canvas.getBoundingClientRect() : null;
+      if (rect && rect.width > 0 && rect.height > 0) {
+        const rawX = rect.left + pointer.x * rect.width;
+        const rawY = rect.top + pointer.y * rect.height;
+        const target = this._findChristmasAimTarget(rawX, rawY, this.reduced ? 48 : 56);
+        const sx = target ? target.clientX : rawX;
+        const sy = target ? target.clientY : rawY;
+        const docEl = this.canvas.ownerDocument && this.canvas.ownerDocument.documentElement;
+        const vw = Math.max(1, (docEl && docEl.clientWidth) || rect.width);
+        const vh = Math.max(1, (docEl && docEl.clientHeight) || rect.height);
+        s.aimActive = true;
+        s.aimScreenX = sx; s.aimScreenY = sy;
+        s.aimX = clamp(sx / vw, -0.05, 1.05);
+        s.aimY = clamp(sy / vh, -0.05, 1.05);
+        s.pointerPhase = pointer.phase;
+        s.pointerArmed = pointer.armed;
+        s.pointerPressed = pointer.pressed;
+        s.pointerProgress = pointer.progress;
+        s.pointerSnapped = !!(target && target.snapped);
+        s.aimTargetProp = target ? target.prop : null;
+        s.pointerTargetInfo = target ? this._christmasAimTargetInfo(target.prop) : null;
+        const giftIndex = target && target.prop.type === 'gift'
+          ? (target.prop.giftIndex ?? target.prop.instanceId) : -1;
+        this._setChristmasAimHover(giftIndex);
+        if (pointer.clicked) {
+          s.lastAimAt = now;
+          this._activateChristmasAim(sx, sy, target ? target.prop : null);
         }
       }
-      if (!s.pinchClosed && !pointing) s.aimFired = false;
-      if (s.pinchClosed || pointing) s.aimFired = true;
-      canWave = !isOpen && !isFist && !s.pinchClosed && !pointing && !s.aimActive &&
-        pose !== 'v' && mode !== 'v';
-    } else {
-      s.pinchClosed = false; s.pointLatched = false; s.aimFired = false;
     }
+    if (!s.aimActive) {
+      s.pointerPhase = 'idle'; s.pointerArmed = false; s.pointerPressed = false;
+      s.pointerProgress = 0; s.pointerSnapped = false;
+      s.aimTargetProp = null; s.pointerTargetInfo = null;
+      this._setChristmasAimHover(-1);
+    }
+    canWave = !isOpen && !isFist && !(pointer && pointer.active) && pose !== 'v' && mode !== 'v';
     if (canWave) {
       if (s.prevX != null) {
         const stepX = visibleX - s.prevX;
@@ -3821,9 +3933,14 @@ async _initialize() {
     return true;
   }
 
-  _activateChristmasAim(clientX, clientY) {
-    const prop = this._pickChristmasProp(clientX, clientY);
-    if (!prop) return false;
+  _activateChristmasAim(clientX, clientY, propOverride) {
+    if (this.mode !== 'christmas' || !this._christmasTimeline().ready) return false;
+    const prop = propOverride !== undefined ? propOverride : this._pickChristmasProp(clientX, clientY);
+    if (!prop) {
+      const fallback = this._christmasGestureFallbackAt(clientX, clientY);
+      if (fallback) this._requestRender();
+      return fallback;
+    }
     let ok = false;
     if (prop.type === 'gift') ok = this._openChristmasGift(prop.instanceId);
     else if (prop.type === 'ornament') ok = this._ringChristmasOrnament(prop);
@@ -3834,12 +3951,20 @@ async _initialize() {
       this._playChristmasHint('wish');
       if (typeof this.options.onWish === 'function') { try { this.options.onWish({ index: prop.wishIndex }); } catch (err) {} }
       ok = true;
+    } else if (prop.type === 'cabin') {
+      if (this._christmasWorld && typeof this._christmasWorld.interact === 'function') {
+        this._christmasWorld.interact(prop);
+        this._playChristmasHint('gift');
+        if (typeof this.options.onCabin === 'function') {
+          try { this.options.onCabin({}); } catch (err) { /* optional callback */ }
+        }
+        ok = true;
+      }
     } else if (this._christmasWorld && typeof this._christmasWorld.interact === 'function' && this._christmasWorld.interact(prop)) {
       ok = true;
       this._playChristmasChime(prop.type === 'lantern' ? 2 : 3, prop.type === 'lantern' ? 'light' : 'star');
-      if (prop.type === 'cabin' && typeof this.options.onCabin === 'function') {
-        try { this.options.onCabin({}); } catch (err) {}
-      }
+    } else if (prop.type === 'snowman' || prop.type === 'lantern' || prop.type === 'barrel' || prop.type === 'fence' || prop.type === 'apple') {
+      ok = this._christmasGestureFallbackAt(clientX, clientY);
     }
     if (ok) this._requestRender();
     return ok;
