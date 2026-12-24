@@ -1501,6 +1501,8 @@
   var dynCards = [];
   var expanded = false;
   var visibleNow = [];
+  /* 封面盖住首页时不挂海报 iframe；等用户点 ENTER、退场动画启动后再预热。 */
+  var coverPending = !!window.HJ_TOP_COVER;
   var HISTORY_GRID_MAX = 16; /* 最近作品网格有界：其余去 archive.html 分页浏览 */
 
   /* 旧 manifest 没有新分类：按 style / name / motif 关键词做前端映射 */
@@ -1860,6 +1862,7 @@
   }
 
   function syncGridCards() {
+    if (coverPending) return;
     allCards.forEach(function (card) {
       if (cardLive(card)) dynMount(card); else dynUnmount(card);
     });
@@ -1867,6 +1870,7 @@
 
   /* 搜索时只补挂新命中的卡片、不卸载旧卡片：避免每敲一个字都重载一批 iframe */
   function mountVisibleGridCards() {
+    if (coverPending) return;
     allCards.forEach(function (card) {
       if (cardLive(card)) dynMount(card);
     });
@@ -1921,14 +1925,29 @@
   syncGridCards();
 
   /* 仅并入最近 16 张历史海报：追加 → 排序 → 重建筛选选项 → 重新应用 */
-  loadHistory().then(function () {
-    collectCards();
-    sortCards();
-    buildDateSelects();
-    syncCounts();
+  function hydrateFromHistory() {
+    loadHistory().then(function () {
+      collectCards();
+      sortCards();
+      buildDateSelects();
+      syncCounts();
+      apply();
+      syncGridCards();
+    });
+  }
+
+  function releaseCoverGallery() {
+    if (!coverPending) return;
+    coverPending = false;
     apply();
     syncGridCards();
-  });
+    hydrateFromHistory();
+  }
+
+  if (!coverPending) hydrateFromHistory();
+  /* 退场动画启动时提前预热；直接移除封面时在解禁后兜底挂载。 */
+  window.addEventListener('hj:cover-leaving', releaseCoverGallery);
+  window.addEventListener('hj:cover-left', releaseCoverGallery);
 })();
 </script>
 
@@ -3224,19 +3243,37 @@
     paintBatch();
   }
 
-  loadManifest(0).then(function (doc) {
-    var entries = (doc && doc.entries) || [];
-    if (!entries.length) throw new Error('EMPTY_MANIFEST');
-    start(entries);
-  }).catch(function () {
-    if (countEl) countEl.textContent = '00 DAYS · 00 FILES';
-    if (stateEl) {
-      stateEl.className = 'day-state err';
-      stateEl.innerHTML = '作品清单暂时无法读取，请稍后再试。';
-    } else if (root) {
-      root.innerHTML = '<div class="day-state err"><b>ERR:</b> MANIFEST_UNREACHABLE</div>';
-    }
-  });
+  /* 封面遮挡期间不读取时间轴清单、不预取 5 天封面图；ENTER 退场时再启动。 */
+  var timelinePending = !!window.HJ_TOP_COVER;
+  var timelineBooted = false;
+
+  function bootTimeline() {
+    if (timelineBooted) return;
+    timelineBooted = true;
+    loadManifest(0).then(function (doc) {
+      var entries = (doc && doc.entries) || [];
+      if (!entries.length) throw new Error('EMPTY_MANIFEST');
+      start(entries);
+    }).catch(function () {
+      if (countEl) countEl.textContent = '00 DAYS · 00 FILES';
+      if (stateEl) {
+        stateEl.className = 'day-state err';
+        stateEl.innerHTML = '作品清单暂时无法读取，请稍后再试。';
+      } else if (root) {
+        root.innerHTML = '<div class="day-state err"><b>ERR:</b> MANIFEST_UNREACHABLE</div>';
+      }
+    });
+  }
+
+  function releaseCoverTimeline() {
+    if (!timelinePending) return;
+    timelinePending = false;
+    bootTimeline();
+  }
+
+  if (!timelinePending) bootTimeline();
+  window.addEventListener('hj:cover-leaving', releaseCoverTimeline);
+  window.addEventListener('hj:cover-left', releaseCoverTimeline);
 })();
 
 </script>
@@ -3676,6 +3713,7 @@
 
   window.__hjOpenCover = function () { window.location.href = 'index.html'; };
   window.__hjCoverEnterStart = function () {
+    try { window.dispatchEvent(new CustomEvent('hj:cover-leaving')); } catch (err) { /* best effort */ }
     try {
       if (window.HJ_AMBIENCE && typeof window.HJ_AMBIENCE.play === 'function') {
         window.HJ_AMBIENCE.play();
@@ -3715,9 +3753,11 @@
     script.setAttribute('data-particle-lab', '1');
     document.body.appendChild(script);
   }
-  /* 解析已到页面末尾，封面 DOM 与主题类都在；此时挂载模块即可让浏览器
-     在解析收尾阶段开始取粒子源码，无需再等 DOMContentLoaded 回调。 */
-  loadLab();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadLab, { once: true });
+  } else {
+    loadLab();
+  }
 })();
 </script>
 </body>
