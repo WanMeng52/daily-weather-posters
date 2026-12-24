@@ -1,4 +1,4 @@
-/* Christmas 9007 — edge rime refraction.
+/* Christmas 9010 — edge rime refraction.
    A 5×5 gaussian soft-ice bed plus crisp cached frost ferns. Every sample
    lives inside the small 256px edge patches; the centre is untouched.
    One cached draw per ~18fps, no per-frame objects, textures or gradients. */
@@ -94,7 +94,13 @@ export function createChristmasFrost(options) {
   let tex = null;
   try { tex = makeIceTextures(); } catch (err) { tex = null; }
   let glowTop = null, glowBottom = null, glowLeft = null, glowRight = null;
-  const list = mobile ? patches.slice(0, 5) : patches;
+  /* 9010 — phones get four small, sharp corner ferns and no full-width wash:
+     the old five large radial patches + screen gradients veiled the sky. */
+  const mobilePatches = [
+    [0.035, 0.17, 0.48, 0.22, 18], [0.965, 0.16, 0.44, -0.3, 17],
+    [0.045, 0.87, 0.42, 0.35, 19], [0.96, 0.86, 0.42, -0.25, 16]
+  ];
+  const list = mobile ? mobilePatches : patches;
 
   function buildGradients() {
     glowTop = ctx.createLinearGradient(0, 0, 0, cssH * 0.17);
@@ -113,13 +119,15 @@ export function createChristmasFrost(options) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, cssW, cssH);
-    if (!tex || !glowTop) return;
-    ctx.fillStyle = glowTop; ctx.fillRect(0, 0, cssW, cssH * 0.17);
-    ctx.fillStyle = glowBottom; ctx.fillRect(0, cssH * 0.82, cssW, cssH * 0.18);
-    ctx.fillStyle = glowLeft; ctx.fillRect(0, 0, cssW * 0.10, cssH);
-    ctx.fillStyle = glowRight; ctx.fillRect(cssW * 0.90, 0, cssW * 0.10, cssH);
-    const base = Math.min(cssW, cssH) * (mobile ? 0.47 : 0.40);
-    ctx.globalCompositeOperation = 'screen';
+    if (!tex) return;
+    if (!mobile && glowTop) {
+      ctx.fillStyle = glowTop; ctx.fillRect(0, 0, cssW, cssH * 0.17);
+      ctx.fillStyle = glowBottom; ctx.fillRect(0, cssH * 0.82, cssW, cssH * 0.18);
+      ctx.fillStyle = glowLeft; ctx.fillRect(0, 0, cssW * 0.10, cssH);
+      ctx.fillStyle = glowRight; ctx.fillRect(cssW * 0.90, 0, cssW * 0.10, cssH);
+    }
+    const base = Math.min(cssW, cssH) * (mobile ? 0.36 : 0.40);
+    ctx.globalCompositeOperation = mobile ? 'source-over' : 'screen';
     for (let i = 0; i < list.length; i += 1) {
       const p = list[i], cyc = reduced ? 0.48 : ((clock / p[4] + i * 0.137) % 1);
       const breathe = reduced ? 0.88 : 0.86 + 0.14 * Math.sin(clock * 0.72 + i * 1.7);
@@ -129,9 +137,11 @@ export function createChristmasFrost(options) {
       ctx.save();
       ctx.translate(cssW * p[0], cssH * p[1]);
       ctx.rotate(p[3] + (reduced ? 0 : Math.sin(clock * 0.11 + i) * 0.025));
-      ctx.globalAlpha = env * 0.5; ctx.drawImage(tex.soft, -s / 2, -s / 2, s, s);
-      ctx.globalAlpha = env * 0.62; ctx.drawImage(tex.crisp, -s / 2, -s / 2, s, s);
-      ctx.globalAlpha = env * 0.38; ctx.drawImage(tex.glint, -s / 2, -s / 2, s, s);
+      if (!mobile) {
+        ctx.globalAlpha = env * 0.5; ctx.drawImage(tex.soft, -s / 2, -s / 2, s, s);
+      }
+      ctx.globalAlpha = env * (mobile ? 0.52 : 0.62); ctx.drawImage(tex.crisp, -s / 2, -s / 2, s, s);
+      ctx.globalAlpha = env * (mobile ? 0.32 : 0.38); ctx.drawImage(tex.glint, -s / 2, -s / 2, s, s);
       ctx.restore();
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -142,12 +152,12 @@ export function createChristmasFrost(options) {
     cssW = Math.max(1, Math.floor(Number(w) || (typeof window !== 'undefined' ? window.innerWidth : 1)));
     cssH = Math.max(1, Math.floor(Number(h) || (typeof window !== 'undefined' ? window.innerHeight : 1)));
     const raw = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
-    dpr = Math.min(raw, mobile ? 1 : 1.25);
+    dpr = Math.min(raw, mobile ? 1.5 : 1.25);
     const px = cssW * cssH * dpr * dpr;
     if (px > 1600000) dpr *= Math.sqrt(1600000 / px);
     canvas.width = Math.max(1, Math.round(cssW * dpr));
     canvas.height = Math.max(1, Math.round(cssH * dpr));
-    buildGradients();
+    if (!mobile) buildGradients();
     draw();
   }
 
@@ -155,7 +165,7 @@ export function createChristmasFrost(options) {
     if (disposed || reduced) return;
     const step = clamp(Number(dt) || 0, 0, 0.06);
     clock += step; acc += step;
-    if (acc < 1 / 18) return;
+    if (acc < (mobile ? 1 / 10 : 1 / 18)) return;
     acc = 0; draw();
   }
 

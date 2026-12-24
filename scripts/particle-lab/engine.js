@@ -47,12 +47,12 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, OPENING, FLIGHT, sampleSleigh
-} from './christmas.js?v=9009';
-import { createAuroraNoel } from './christmas-aurora.js?v=9009';
-import { createChristmasWorld } from './christmas-world.js?v=9009';
-import { createChristmasFrost } from './christmas-frost.js?v=9009';
-import { createChristmasSnow } from './christmas-snow.js?v=9009';
-import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9009';
+} from './christmas.js?v=9010';
+import { createAuroraNoel } from './christmas-aurora.js?v=9010';
+import { createChristmasWorld } from './christmas-world.js?v=9010';
+import { createChristmasFrost } from './christmas-frost.js?v=9010';
+import { createChristmasSnow } from './christmas-snow.js?v=9010';
+import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9010';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
@@ -1310,13 +1310,16 @@ async _initialize() {
       mem = (nav && Number(nav.deviceMemory)) || 4;
       cores = (nav && Number(nav.hardwareConcurrency)) || 4;
     } catch (err) { /* conservative defaults */ }
-    return (this._glVersion === 1 || mem <= 2 || cores <= 4) ? 15000 : 30000;
+    if (this._glVersion === 1 || mem <= 2 || cores <= 4) return 15000;
+    if (mem <= 4 || cores <= 6) return 20000;
+    return 24000;
   }
 
   _capChristmasDpr(quality, count) {
     if (!quality) return quality;
     if (this.mobile) {
-      quality.maxDpr = Math.min(quality.maxDpr || 1.25, this._glVersion === 1 || count <= 15000 ? 1 : 1.25);
+      quality.maxDpr = Math.min(this._deviceDpr || 2, 2);
+      quality.maxDpr = Math.max(1.5, quality.maxDpr);
     } else {
       quality.maxDpr = Math.min(quality.maxDpr || 1.5, 1.5);
     }
@@ -5741,6 +5744,19 @@ async _initialize() {
   /* --------------------------------------------------------------- render */
 
   _stageSafe(w, h) {
+    /* 9010 — portrait Christmas gets its own tight safe box. The title sits
+       over the upper sky, the dock stays below, and the tree fills the space
+       between without shrinking into a postage stamp. */
+    if (this.mode === 'christmas' && this.mobile) {
+      const top = Math.min(118, h * 0.20);
+      const bottom = h - Math.min(78, Math.max(54, h * 0.075));
+      const height = Math.max(1, bottom - top);
+      return {
+        left: 10, right: w - 10, top, bottom,
+        width: Math.max(1, w - 20), height,
+        cx: w / 2, cy: top + height * 0.54, scale: 1
+      };
+    }
     const insets = this._pureView && this.options.stageInsets
       ? { left: 0, right: 0, top: 0, bottom: 0 }
       : this.options.stageInsets?.();
@@ -5926,7 +5942,11 @@ async _initialize() {
     this._deviceDpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
     const maxDpr = this.quality ? this.quality.maxDpr : 2;
     const dprScale = this.quality ? this.quality.dprScale : 1;
-    const ratio = clamp(Math.min(this._deviceDpr, maxDpr) * dprScale, 0.5, maxDpr);
+    /* 9010 — never trade mobile sharpness for frame rate. Keep at least a
+       1.5× backing store (up to the true 2×/device cap) and cut work instead. */
+    const ratio = this.mode === 'christmas' && this.mobile
+      ? clamp(Math.max(Math.min(this._deviceDpr || 2, maxDpr), 1.5), 1.5, maxDpr)
+      : clamp(Math.min(this._deviceDpr, maxDpr) * dprScale, 0.5, maxDpr);
 
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
@@ -5975,6 +5995,33 @@ async _initialize() {
       this._framingCompact = tight;
       this._framingZoom = 1;
       this._terrainLift = 0;
+      if (this.mobile) {
+        /* 9010 — dedicated mobile framing: the whole ensemble (tree, cabin,
+           apple, snowman and clustered gifts) shares a slightly right-shifted
+           optical centre, so it reads full and centred rather than ragged. */
+        const aspect = this.camera.aspect;
+        /* 5.1 leaves room for the right-hand cabin + apple and left snowman
+           once the optical centre is shifted right by ~0.42 world units. */
+        const needW = aspect < 0.72 ? 5.1 : (aspect < 1 ? 5.25 : 6.2);
+        const fitH = needW / (2 * tanH);
+        /* Fit by screen intent, not a fixed world box: crown lands just below
+           the compact title while the trunk base sits above the dock. */
+        const targetTop = h < 640 ? 205 : (h < 720 ? 236 : Math.min(268, h * 0.315));
+        const targetBase = h - Math.max(92, h * 0.15);
+        const fitV = 5 * h / Math.max(1, targetBase - targetTop) / (2 * tanV);
+        this.fitDistance = Math.max(fitH, fitV);
+        const viewH = 2 * this.fitDistance * tanV;
+        this._christmasCenterY = 5 + (targetTop / h - 0.5) * viewH;
+        this._christmasPanX = aspect < 1.05 ? 0.42 : 0.24;
+        this._earthDistance = this.fitDistance;
+        this._regionDistance = this.fitDistance;
+        this._applyStageView(w, h, safe, 0, 0);
+        if (this.uniforms) this.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
+        this._initChristmasBloom(w, h, this.renderer.getPixelRatio());
+        return;
+      }
+      this._christmasPanX = 0;
+      this._christmasCenterY = 2.30;
       /* v8818 — desktop fills ~65–75% of the free height. Portrait/mobile
          drops exactly one framing tier (capped scale, not a tiny tree), so
          the star, gifts and ground halo remain fully visible below the title. */
@@ -6195,13 +6242,15 @@ async _initialize() {
       }
       const dist = this.fitDistance / zoom;
       const cp = Math.cos(this.pitch);
-      const centerY = this._framingCompact ? 2.15 : 2.30;
+      const mobileFraming = !!this.mobile;
+      const centerY = mobileFraming ? (this._christmasCenterY || 2.35) : (this._framingCompact ? 2.15 : 2.30);
+      const tx = mobileFraming ? (this._christmasPanX || 0) : (this._framingCompact ? 0 : this.framing.targetX);
       this.camera.position.set(
-        Math.sin(this.yaw) * cp * dist,
+        tx + Math.sin(this.yaw) * cp * dist,
         centerY + Math.sin(this.pitch) * dist,
-        Math.cos(this.yaw) * cp * dist
+        tx + Math.cos(this.yaw) * cp * dist
       );
-      this.camera.lookAt(0, centerY, 0);
+      this.camera.lookAt(tx, centerY, 0);
       this._viewCenterY = centerY;
       this._viewDistance = dist;
       return;
@@ -6550,10 +6599,16 @@ async _initialize() {
     if (this._exit.active && this._exit.progress >= 1) this._finishExit(true);
 
     if (!this.reduced) {
-      const next = stepQuality(this.quality, step * 1000, step);
-      this.quality = next;
-      if (next.changed) this._applyQuality();
-      this._updateStats(step);
+      /* 9010 — mobile Christmas holds its crisp DPR and forced particle tier;
+         the adaptive governor no longer trades resolution for fps here. */
+      if (this.mobile && this.mode === 'christmas') {
+        this._updateStats(step);
+      } else {
+        const next = stepQuality(this.quality, step * 1000, step);
+        this.quality = next;
+        if (next.changed) this._applyQuality();
+        this._updateStats(step);
+      }
       if (this._mode === 'DISTURB' && this.time - this._lastMove > 1.6 && this.time > this._gatherUntil) {
         this._setMode('FLOW');
       }

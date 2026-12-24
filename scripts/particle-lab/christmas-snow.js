@@ -1,4 +1,4 @@
-/* Christmas 9007 — readable snow trail: alternating raycast boot prints plus
+/* Christmas 9010 — readable snow trail: alternating raycast boot prints plus
    short-lived frost rosettes. No external asset is fetched. The rosette is
    one merged, vertex-coloured low-poly mesh (outer ice blades around a rose
    heart, rose-gold inner petals, buds, crystal tip and sepals), shared by
@@ -31,20 +31,22 @@ function createFootTexture(THREE) {
   x.restore();
   /* Recessed sole and separate heel. */
   x.save();
-  x.shadowColor = 'rgba(0,5,12,0.85)';
-  x.shadowBlur = 8;
-  x.shadowOffsetY = 3;
-  ellipse(63, 43, 22, 30, -0.045, 'rgba(4,14,24,0.88)');
-  ellipse(64, 96, 17, 18, 0.02, 'rgba(4,14,24,0.86)');
+  /* 9010 — shallow blue-grey snow compression, never a black print. The soft
+     inner shade and cool rim emboss read as a depression on phone screens. */
+  x.shadowColor = 'rgba(66,105,136,0.30)';
+  x.shadowBlur = 6;
+  x.shadowOffsetY = 1.5;
+  ellipse(63, 43, 22, 30, -0.045, 'rgba(92,137,165,0.56)');
+  ellipse(64, 96, 17, 18, 0.02, 'rgba(90,135,163,0.53)');
   x.restore();
-  ellipse(60, 77, 16, 14, -0.10, 'rgba(5,17,28,0.62)');
+  ellipse(60, 77, 16, 14, -0.10, 'rgba(104,147,174,0.34)');
   /* Brogues / tread ridges read as a boot rather than a dark dot. */
   x.lineCap = 'round';
-  x.strokeStyle = 'rgba(95,134,154,0.38)';
+  x.strokeStyle = 'rgba(182,218,238,0.46)';
   x.lineWidth = 2.2;
   const bars = [[40, 30, 83, 27], [39, 40, 85, 37], [40, 50, 82, 47], [42, 59, 77, 57]];
   for (const b of bars) { x.beginPath(); x.moveTo(b[0], b[1]); x.quadraticCurveTo(64, b[1] + 5, b[2], b[3]); x.stroke(); }
-  x.strokeStyle = 'rgba(101,139,158,0.32)';
+  x.strokeStyle = 'rgba(176,212,233,0.38)';
   for (let i = 0; i < 3; i += 1) {
     x.beginPath(); x.moveTo(51, 91 + i * 6); x.lineTo(77, 89 + i * 6); x.stroke();
   }
@@ -227,7 +229,7 @@ export function createChristmasSnow(options) {
   const GROUND_Y = 0.032;
   const MIN_R = 0.48;
   const MAX_R = mobile ? 4.9 : 5.9;
-  const CABIN = mobile ? { x: 2.86, z: -1.56, rx: 0.95, rz: 0.84 } : { x: 3.88, z: -1.68, rx: 1.23, rz: 1.04 };
+  const CABIN = mobile ? { x: 2.06, z: -1.72, rx: 0.82, rz: 0.73 } : { x: 3.88, z: -1.68, rx: 1.23, rz: 1.04 };
   const heightAt = typeof o.heightAt === 'function' ? o.heightAt : null;
 
   let time = 0, footCursor = 0, roseCursor = 0, leftFoot = true;

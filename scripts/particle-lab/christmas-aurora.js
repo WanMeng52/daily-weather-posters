@@ -1,4 +1,4 @@
-/* HJ.FORM — AURORA NOËL v2 (v=9009) / 2026 Christmas studio layer.
+/* HJ.FORM — AURORA NOËL v2 (v=9010) / 2026 Christmas studio layer.
    ------------------------------------------------------------------------
    This module is renderer-agnostic: the caller passes THREE, the scene and
    the renderer. Everything else — procedural gift wrapping, faceted glass,
@@ -17,8 +17,9 @@ import {
   christmasHangingAnchors,
   christmasTreeProfile,
   normalizeChristmasMode,
-  OPENING
-} from './christmas.js?v=9009';
+  OPENING,
+  placeChristmasGift
+} from './christmas.js?v=9010';
 
 const TAU = Math.PI * 2;
 const NOEL_BASE_Y = 0.55;
@@ -861,6 +862,102 @@ function helixAt(t, turns, phase, width) {
   return [Math.cos(angle) * rad, NOEL_BASE_Y + t * NOEL_TREE_H - 0.08 - sag, Math.sin(angle) * rad];
 }
 
+/* A single vertex-coloured, low-poly snow fir. Layered needle skirts, paired
+   radial boughs, side sprays and snow clumps are merged into one geometry:
+   one draw call, no bare bark skeleton at ANY orbit or deconstruct angle. */
+function makeSnowFirGeometry(THREE, mobile) {
+  const segments = mobile ? 5 : 7;
+  const source = new THREE.ConeGeometry(1, 1, segments, 1, true);
+  const base = source.index ? source.toNonIndexed() : source;
+  const bp = base.attributes.position.array;
+  const bn = base.attributes.normal.array;
+  const positions = [];
+  const normals = [];
+  const colors = [];
+  const matrix = new THREE.Matrix4();
+  const normalMatrix = new THREE.Matrix3();
+  const quat = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  const mid = new THREE.Vector3();
+  const axis = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const v = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const toColor = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+  const leaf = [0x103b34, 0x16483d, 0x1b5044, 0x0d332f, 0x1d4a3f].map(toColor);
+  const snow = [0x91b7c8, 0xa8c9d5, 0xb8d6df].map(toColor);
+  const bark = toColor(0x29372e);
+  const addSpray = (x, y, z, dx, dy, dz, length, width, thick, rgb) => {
+    axis.set(dx, dy, dz);
+    if (axis.lengthSq() < 1e-8) return;
+    axis.normalize();
+    quat.setFromUnitVectors(up, axis);
+    mid.set(x + axis.x * length * 0.5, y + axis.y * length * 0.5, z + axis.z * length * 0.5);
+    matrix.compose(mid, quat, scale.set(width, length, thick));
+    normalMatrix.getNormalMatrix(matrix);
+    for (let i = 0; i < bp.length; i += 3) {
+      v.set(bp[i], bp[i + 1], bp[i + 2]).applyMatrix4(matrix);
+      n.set(bn[i], bn[i + 1], bn[i + 2]).applyMatrix3(normalMatrix).normalize();
+      const shade = 0.91 + Math.abs(bp[i + 1]) * 0.14;
+      positions.push(v.x, v.y, v.z);
+      normals.push(n.x, n.y, n.z);
+      colors.push(rgb[0] * shade, rgb[1] * shade, rgb[2] * shade);
+    }
+  };
+  const tiers = mobile ? 8 : 9;
+  const boughs = mobile ? 7 : 9;
+  for (let k = 0; k < tiers; k += 1) {
+    const t = k / (tiers - 1);
+    const y = 0.56 + k * 0.405;
+    /* Stay just inside the particle/lamp envelope (1.4 × width at the base)
+       so baubles, bells and every bulb still hang outside the solid needles. */
+    const radius = 1.30 * Math.pow(1 - t, 0.88) + 0.08;
+    const spin = k * 0.67 + 0.18;
+    addSpray(0, y - 0.08, 0, 0, 1, 0, 0.95 - t * 0.34, radius * 0.82, radius * 0.82, leaf[(k + 1) % leaf.length]);
+    for (let j = 0; j < boughs; j += 1) {
+      const a = spin + j * TAU / boughs;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      const droop = 0.24 + (j % 3) * 0.07 + t * 0.04;
+      const length = radius * (0.98 + 0.05 * Math.sin(j * 2.3 + k));
+      const tone = leaf[(k + j) % leaf.length];
+      addSpray(c * 0.06, y + 0.28, s * 0.06, c, -droop, s, length,
+        0.24 + (1 - t) * 0.09, 0.13 + (1 - t) * 0.05, tone);
+      const twigCount = mobile ? 1 : 2;
+      for (let q = 0; q < twigCount; q += 1) {
+        const u = q ? 0.62 : 0.38;
+        const aa = a + (q ? 0.62 : -0.62) + (k % 2 ? 0.06 : -0.04);
+        addSpray(c * length * u, y + 0.28 - droop * length * u * 0.48, s * length * u,
+          Math.cos(aa), q ? 0.03 : -0.08, Math.sin(aa), length * (q ? 0.23 : 0.28),
+          0.14, 0.075, leaf[(k + j + q + 1) % leaf.length]);
+      }
+    }
+    addSpray(0, y + 0.13, 0, 0, 1, 0, 0.46 - t * 0.12, radius * 0.55, radius * 0.55, snow[k % snow.length]);
+    for (let j = 1; j < boughs; j += 3) {
+      const a = spin + j * TAU / boughs;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      const droop = 0.24 + (j % 3) * 0.07 + t * 0.04;
+      addSpray(c * 0.10, y + 0.36, s * 0.10, c, -droop * 0.48, s,
+        radius * 0.60, 0.105 + (1 - t) * 0.035, 0.065, snow[(k + j) % snow.length]);
+    }
+  }
+  addSpray(0, 0.28, 0, 0, 1, 0, 0.62, 0.18, 0.18, bark);
+  for (let i = 0; i < 5; i += 1) {
+    const a = i * 1.27 + 0.35;
+    addSpray(Math.cos(a) * 0.05, 0.43, Math.sin(a) * 0.05,
+      Math.cos(a), -0.30, Math.sin(a), 0.42, 0.105, 0.085, bark);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeBoundingSphere();
+  source.dispose();
+  if (base !== source) base.dispose();
+  return geometry;
+}
+
 /* ======================================================================== */
 
 export function createAuroraNoel(options = {}) {
@@ -973,53 +1070,25 @@ export function createAuroraNoel(options = {}) {
     giftLight.position.set(0, 0.9, 0.6);
     group.add(giftLight);
 
-    /* ------------------------------------------- solid trunk + branch skeleton */
-    // One shared bark material and one shared unit-branch geometry keep this
-    // structural layer almost free. The particle needles wrap around it.
+    /* ------------------------------------------ one-piece snow-covered fir */
+    // The old brown fork skeleton is gone. Dense layered needle skirts and
+    // frozen bough sprays live in ONE merged mesh, so desktop, mobile and
+    // deconstruction never expose a bare trunk from any angle.
     {
-      const barkMat = new THREE.MeshStandardMaterial({
-        color: 0x4a3021, roughness: 0.94, metalness: 0.02, flatShading: true
-      });
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.255, 2.18, 9, 5), barkMat);
-      trunk.name = 'noel-solid-trunk';
-      trunk.position.y = 1.39;
-      group.add(trunk);
-      const branchGeo = new THREE.CylinderGeometry(0.58, 1.0, 1.0, 6, 1);
-      const branchMat = barkMat;
-      const up = new THREE.Vector3(0, 1, 0);
-      growthParts = { trunk, branches: [], roots: [] };
-      const specs = [
-        [1.24, 0.76, 0.058, 0.25, 0.22], [1.55, 0.80, 0.055, 1.68, 0.20],
-        [1.83, 0.72, 0.052, 3.05, 0.17], [2.08, 0.63, 0.048, 4.42, 0.15],
-        [2.31, 0.53, 0.044, 5.48, 0.14], [2.53, 0.43, 0.039, 0.93, 0.13],
-        [2.74, 0.33, 0.035, 2.42, 0.12], [2.96, 0.24, 0.030, 4.12, 0.11],
-        [3.15, 0.17, 0.025, 5.78, 0.12]
-      ];
-      const dir = new THREE.Vector3();
-      for (let i = 0; i < specs.length; i++) {
-        const [y, len, thick, az, droop] = specs[i];
-        const tilt = 0.28 + (i % 3) * 0.16;
-        dir.set(Math.cos(az) * Math.cos(tilt), -droop - Math.sin(tilt) * 0.30, Math.sin(az) * Math.cos(tilt)).normalize();
-        const b = new THREE.Mesh(branchGeo, branchMat);
-        b.name = 'noel-branch';
-        b.position.set(dir.x * len * 0.5, y + dir.y * len * 0.5, dir.z * len * 0.5);
-        b.quaternion.setFromUnitVectors(up, dir);
-        b.scale.set(thick, len, thick);
-        growthParts.branches.push({ mesh: b, dir: dir.clone(), y, len, thick });
-        group.add(b);
-      }
-      // Low roots flare out of the snow just enough to seat the trunk.
-      for (let i = 0; i < 5; i++) {
-        const az = i * 1.27 + 0.3;
-        const root = new THREE.Mesh(branchGeo, branchMat);
-        root.name = 'noel-root';
-        root.position.set(Math.cos(az) * 0.23, 0.35, Math.sin(az) * 0.23);
-        dir.set(Math.cos(az), -0.16, Math.sin(az)).normalize();
-        root.quaternion.setFromUnitVectors(up, dir);
-        root.scale.set(0.064, 0.50, 0.064);
-        growthParts.roots.push(root);
-        group.add(root);
-      }
+      const firMat = mobile
+        ? new THREE.MeshLambertMaterial({
+            color: 0xffffff, vertexColors: true, flatShading: true,
+            emissive: 0x061a14, emissiveIntensity: 0.34
+          })
+        : new THREE.MeshStandardMaterial({
+            color: 0xffffff, vertexColors: true, flatShading: true,
+            roughness: 0.80, metalness: 0.02, emissive: 0x071a14, emissiveIntensity: 0.30
+          });
+      const crown = new THREE.Mesh(makeSnowFirGeometry(THREE, mobile), firMat);
+      crown.name = 'noel-snow-fir-crown';
+      crown.frustumCulled = false;
+      group.add(crown);
+      growthParts = { crown };
     }
 
     /* -------------------------------------------------------------- 10 gifts */
@@ -1028,7 +1097,7 @@ export function createAuroraNoel(options = {}) {
     if (allGifts.length > GIFT_LOOKS.length) allGifts.length = GIFT_LOOKS.length;
     const giftStarts = [DECOR_AT + 0.08, DECOR_AT + 0.42, DECOR_AT + 0.76];
     for (let i = 0; i < allGifts.length; i += 1) {
-      const g = allGifts[i];
+      const g = placeChristmasGift(allGifts[i], i, mobile);
       const look = GIFT_LOOKS[i];
       const wrapTex = makeWrapTexture(THREE, look, i, textures);
       const paperMat = new THREE.MeshPhysicalMaterial({
@@ -1110,7 +1179,7 @@ export function createAuroraNoel(options = {}) {
     const orderedAnchors = anchors.map((a, i) => ({ a, k: hash01(i * 11.37 + mode * 17.7) }))
       .sort((p, q) => p.k - q.k).map((o) => o.a);
     const anchorTotal = orderedAnchors.length;
-    const desiredTotal = mobile ? 16 : 24;
+    const desiredTotal = mobile ? 12 : 24;
     const total = Math.min(anchorTotal, desiredTotal);
     const rawCounts = ORNAMENT_DEFS.map((d) => d.weight * total);
     const counts = rawCounts.map(Math.floor);
@@ -1165,10 +1234,15 @@ export function createAuroraNoel(options = {}) {
 
     /* --------------------------------------------------- crown star + halo */
     const starGeo = makeStarGeometry(THREE, 0.315, 0.139, 0.095);
-    const starMat = new THREE.MeshPhysicalMaterial({
-      color: 0xf0c36f, metalness: 1.0, roughness: 0.22, clearcoat: 0.65, clearcoatRoughness: 0.16,
-      emissive: 0x2a1404, emissiveIntensity: 0.28, envMapIntensity: 1.45
-    });
+    const starMat = mobile
+      ? new THREE.MeshStandardMaterial({
+          color: 0xf0c36f, metalness: 0.82, roughness: 0.26,
+          emissive: 0x2a1404, emissiveIntensity: 0.34, envMapIntensity: 1.15
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: 0xf0c36f, metalness: 1.0, roughness: 0.22, clearcoat: 0.65, clearcoatRoughness: 0.16,
+          emissive: 0x2a1404, emissiveIntensity: 0.28, envMapIntensity: 1.45
+        });
     starMesh = new THREE.Mesh(starGeo, starMat);
     starMesh.position.set(0, 4.96 + 0.01, 0.025);
     starMesh.rotation.z = 0.0;
@@ -1196,7 +1270,7 @@ export function createAuroraNoel(options = {}) {
     }
 
     /* --------------------------------------- fairy light strands + wires */
-    const bulbGeo = new THREE.SphereGeometry(0.021, 8, 6);
+    const bulbGeo = new THREE.SphereGeometry(0.021, mobile ? 5 : 8, mobile ? 4 : 6);
     const glowPositions = [];
     const glowBaseColors = [];
     const glowSpeeds = [];
@@ -1253,17 +1327,19 @@ export function createAuroraNoel(options = {}) {
         wirePts.push(new THREE.Vector3(p[0] * 0.985, p[1] + 0.005, p[2] * 0.985));
       }
       const wireCurve = new THREE.CatmullRomCurve3(wirePts, false, 'centripetal', 0.5);
-      const wireGeo = new THREE.TubeGeometry(wireCurve, 210, 0.0052, 4, false);
-      const wireMat = new THREE.MeshStandardMaterial({
-        color: config.wireColor || 0x1a1a12, roughness: 0.48, metalness: 0.45, transparent: true, opacity: 0
-      });
+      const wireGeo = new THREE.TubeGeometry(wireCurve, mobile ? 72 : 210, 0.0052, 4, false);
+      const wireMat = mobile
+        ? new THREE.MeshBasicMaterial({ color: config.wireColor || 0x1a1a12, transparent: true, opacity: 0 })
+        : new THREE.MeshStandardMaterial({
+            color: config.wireColor || 0x1a1a12, roughness: 0.48, metalness: 0.45, transparent: true, opacity: 0
+          });
       const wire = new THREE.Mesh(wireGeo, wireMat);
       group.add(wire);
       revealables.push({ material: wireMat, from: DECOR_AT - 0.12, to: bulbStart(bulbStrands.length - 1) + 2.25, max: 1 });
     };
 
-    addStrand({ count: mobile ? 72 : 116, turns: 4.25 + mode * 0.15, phase: 0.55, tMin: 0.06, tMax: 0.955, seed: 1.3, palette: [[1.95, 1.08, 0.40], [2.0, 1.38, 0.67]], alternate: true, wireColor: 0x2a1e10 });
-    addStrand({ count: mobile ? 48 : 78, turns: 3.05 + mode * 0.10, phase: 2.25, tMin: 0.08, tMax: 0.945, seed: 4.7, palette: [[0.55, 1.35, 2.15], [0.8, 1.55, 1.95]], alternate: true, wireColor: 0x0c1b20 });
+    addStrand({ count: mobile ? 36 : 116, turns: 4.25 + mode * 0.15, phase: 0.55, tMin: 0.06, tMax: 0.955, seed: 1.3, palette: [[1.95, 1.08, 0.40], [2.0, 1.38, 0.67]], alternate: true, wireColor: 0x2a1e10 });
+    addStrand({ count: mobile ? 24 : 78, turns: 3.05 + mode * 0.10, phase: 2.25, tMin: 0.08, tMax: 0.945, seed: 4.7, palette: [[0.55, 1.35, 2.15], [0.8, 1.55, 1.95]], alternate: true, wireColor: 0x0c1b20 });
 
     if (glowPositions.length) {
       const g = new THREE.BufferGeometry();
@@ -1284,12 +1360,17 @@ export function createAuroraNoel(options = {}) {
     }
 
     /* ------------------------------------------------------ beads and silk */
-    const beadsCount = mobile ? 92 : 150;
-    const beadsMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, metalness: 0.30, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.07,
-      sheen: 1, sheenColor: new THREE.Color(0xffe6c0), transparent: true, opacity: 0
-    });
-    const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.015, 8, 6), beadsMat, beadsCount);
+    const beadsCount = mobile ? 46 : 150;
+    const beadsMat = mobile
+      ? new THREE.MeshStandardMaterial({
+          color: 0xffffff, metalness: 0.32, roughness: 0.20,
+          transparent: true, opacity: 0, envMapIntensity: 0.9
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: 0xffffff, metalness: 0.30, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.07,
+          sheen: 1, sheenColor: new THREE.Color(0xffe6c0), transparent: true, opacity: 0
+        });
+    const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.015, mobile ? 5 : 8, mobile ? 4 : 6), beadsMat, beadsCount);
     beads.frustumCulled = false;
     const beadPalette = [0xffe7c1, 0xffffff, 0xb6d5ff, 0xffc9ca, 0xd9c0ff];
     for (let i = 0; i < beadsCount; i += 1) {
@@ -1311,27 +1392,33 @@ export function createAuroraNoel(options = {}) {
 
     const addSilkGarland = (turns, phase, tubeRadius, color, metalness, roughness, seed) => {
       const pts = [];
-      for (let k = 0; k <= 190; k += 1) {
-        const t = 0.10 + 0.78 * (k / 190);
+      const silkSteps = mobile ? 72 : 190;
+      for (let k = 0; k <= silkSteps; k += 1) {
+        const t = 0.10 + 0.78 * (k / silkSteps);
         const p = helixAt(t, turns, phase, width);
         pts.push(new THREE.Vector3(p[0] * 1.009, p[1] + 0.010, p[2] * 1.009));
       }
       const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
-      const geometry = new THREE.TubeGeometry(curve, 190, tubeRadius, 5, false);
-      const material = new THREE.MeshPhysicalMaterial({
-        color, metalness, roughness, clearcoat: 0.6, clearcoatRoughness: 0.18,
-        sheen: 0.9, sheenColor: new THREE.Color(0xffe3c8), sheenRoughness: 0.28,
-        transparent: true, opacity: 0, envMapIntensity: 1.05
-      });
+      const geometry = new THREE.TubeGeometry(curve, silkSteps, tubeRadius, mobile ? 4 : 5, false);
+      const material = mobile
+        ? new THREE.MeshStandardMaterial({
+            color, metalness: Math.min(0.5, metalness + 0.18), roughness: roughness + 0.08,
+            transparent: true, opacity: 0, envMapIntensity: 0.8
+          })
+        : new THREE.MeshPhysicalMaterial({
+            color, metalness, roughness, clearcoat: 0.6, clearcoatRoughness: 0.18,
+            sheen: 0.9, sheenColor: new THREE.Color(0xffe3c8), sheenRoughness: 0.28,
+            transparent: true, opacity: 0, envMapIntensity: 1.05
+          });
       const mesh = new THREE.Mesh(geometry, material);
       group.add(mesh);
       revealables.push({ material, from: DECOR_AT + seed * 0.2, to: DECOR_AT + 2.55, max: 0.94 });
     };
     addSilkGarland(5.15 + mode * 0.12, 0.12, 0.012, 0x7c1828, 0.14, 0.27, 0.1);
-    addSilkGarland(4.65 + mode * 0.10, 2.55, 0.009, 0xd3a954, 0.72, 0.24, 0.4);
+    if (!mobile) addSilkGarland(4.65 + mode * 0.10, 2.55, 0.009, 0xd3a954, 0.72, 0.24, 0.4);
 
     /* ------------------------------------------------------------ gold dust */
-    const dustCount = mobile ? 84 : 148;
+    const dustCount = mobile ? 52 : 148;
     {
       const dp = new Float32Array(dustCount * 3);
       const dc = new Float32Array(dustCount * 3);
@@ -1463,8 +1550,8 @@ export function createAuroraNoel(options = {}) {
       { a: 2.62, b: 1.12, width: 0.035, rx: 1.04, ry: 0.64, rz: -0.52, y: 2.55, cA: 0xff667a, cB: 0xffe2b8, phase: 2.40, speed: 0.060, alpha: 0.68 }
     ];
     const orbits = [];
-    const orbitSegments = mobile ? 46 : 84;
-    const orbitLimit = mobile ? 4 : orbitDefs.length;
+    const orbitSegments = mobile ? 38 : 84;
+    const orbitLimit = mobile ? 3 : orbitDefs.length;
     for (let i = 0; i < orbitLimit; i += 1) {
       const def = orbitDefs[i];
       const material = new THREE.ShaderMaterial({
@@ -1552,7 +1639,7 @@ export function createAuroraNoel(options = {}) {
 
     /* Flying miniature gifts: two instanced draws (rounded boxes + cross
        ribbons), no new geometry or material per frame. */
-    const miniCount = mobile ? 5 : 8;
+    const miniCount = mobile ? 4 : 8;
     const miniMesh = new THREE.InstancedMesh(roundedBox, new THREE.MeshStandardMaterial({
       color: 0xffffff, roughness: 0.34, metalness: 0.34, emissive: 0x81501e, emissiveIntensity: 0.12, envMapIntensity: 1.1
     }), miniCount);
@@ -1620,14 +1707,14 @@ export function createAuroraNoel(options = {}) {
       moteLayers.push(layer);
       return layer;
     };
-    makeMoteLayer(mobile ? 6 : 11, mobile ? 0.25 : 0.30, glowTex,
+    makeMoteLayer(mobile ? 3 : 11, mobile ? 0.25 : 0.30, glowTex,
       [0xffd58a, 0xa6dcff, 0xffb384, 0xffecc5, 0x9fe8cf], 1.9, 4.2, 1.35, 4.55, 0.13, 0.82);
-    makeMoteLayer(mobile ? 28 : 58, mobile ? 0.105 : 0.135, sparkleTex || glowTex,
+    makeMoteLayer(mobile ? 14 : 58, mobile ? 0.105 : 0.135, sparkleTex || glowTex,
       [0xffe7b2, 0xc8ebff, 0xffb4a6, 0xfff8ea, 0xa3ecd5, 0xe2c7ff], 1.85, 4.5, 0.8, 4.85, 0.19, 0.86);
 
     /* Six-armed 3D ice crystals: one instanced geometry, tumbling while
        falling from near to far in the same wide orbital volume. */
-    const snowCount = mobile ? 14 : 30;
+    const snowCount = mobile ? 8 : 30;
     const snowMat = new THREE.MeshBasicMaterial({
       color: 0xe4f5ff, transparent: true, opacity: 0, depthWrite: false, depthTest: true,
       blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide, fog: false
@@ -1657,7 +1744,7 @@ export function createAuroraNoel(options = {}) {
 
     /* Gold-green energy helix wrapped around the solid trunk while it grows
        (and briefly re-lit during replay). The CPU work is only ~100 points. */
-    const growthCount = mobile ? 48 : 96;
+    const growthCount = mobile ? 28 : 96;
     const gp = new Float32Array(growthCount * 3);
     const gc = new Float32Array(growthCount * 3);
     const growthSeed = new Float32Array(growthCount * 4);
@@ -1708,32 +1795,11 @@ export function createAuroraNoel(options = {}) {
       if (!growthParts) return;
       const age = Number.isFinite(ageValue) ? ageValue : 0;
       const visible = age > GROW_AT - 0.06;
-      let ty = 0;
-      if (visible) ty = still ? 1 : smooth(0, 1, clamp((age - GROW_AT) / GROW_SPAN, 0, 1));
-      if (ty > 0.001) {
-        growthParts.trunk.visible = true;
-        growthParts.trunk.scale.set(1, ty, 1);
-        growthParts.trunk.position.y = 0.30 + 2.18 * ty * 0.5;
-      } else {
-        growthParts.trunk.visible = false;
-      }
-      const front = 0.30 + (still ? 1 : smooth(0, 1, clamp((age - GROW_AT) / GROW_SPAN, 0, 1))) * 4.45;
-      for (let i = 0; i < growthParts.branches.length; i += 1) {
-        const b = growthParts.branches[i];
-        const k = still ? 1 : smooth(0, 0.95, front - b.y + 0.12) * clamp((age - (GROW_AT - 0.12)) / 0.20, 0, 1);
-        b.mesh.visible = k > 0.001;
-        if (!b.mesh.visible) continue;
-        const s = Math.max(0.001, k);
-        b.mesh.scale.set(b.thick * (0.45 + 0.55 * s), b.len * s, b.thick * (0.45 + 0.55 * s));
-        b.mesh.position.set(b.dir.x * b.len * s * 0.5, b.y + b.dir.y * b.len * s * 0.5, b.dir.z * b.len * s * 0.5);
-      }
-      for (let i = 0; i < growthParts.roots.length; i += 1) {
-        const root = growthParts.roots[i];
-        const k = still ? 1 : easeOutCubic(clamp((age - (GROW_AT - 0.12) - i * 0.035) / 0.62, 0, 1));
-        root.visible = k > 0.001;
-        if (!root.visible) continue;
-        root.scale.set(0.064 * (0.55 + 0.45 * k), 0.50 * k, 0.064 * (0.55 + 0.45 * k));
-      }
+      const ty = visible ? (still ? 1 : smooth(0, 1, clamp((age - GROW_AT) / GROW_SPAN, 0, 1))) : 0;
+      growthParts.crown.visible = ty > 0.001;
+      if (!growthParts.crown.visible) return;
+      const girth = 0.72 + 0.28 * ty;
+      growthParts.crown.scale.set(girth, Math.max(0.001, ty), girth);
     }
 
     /* ------------------------------------------------------------- API ------ */

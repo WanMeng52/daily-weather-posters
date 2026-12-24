@@ -1,13 +1,13 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=9009).
+/* christmas-page.js — standalone Christmas Limited experience controller (v=9010).
    Owns ONLY the standalone page: the particle engine keeps the single rAF,
    the sky layer is drawn from its onRenderFrame hook, and no root cover,
    weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=9009';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9009';
+import { ParticleEngine } from './engine.js?v=9010';
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9010';
 import { createChristmasSky } from './christmas-sky.js?v=9005';
 
-const VERSION = '9009';
+const VERSION = '9010';
 const COMFORT_PREFS_KEY = 'hform.christmas.comfort.v1';
 const FROST_LEVELS = [1, 1.35, 0.55];
 const FROST_TITLE_KEYS = ['frostOn', 'frostStrong', 'frostLight'];
@@ -2632,6 +2632,8 @@ async function boot() {
   const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let initialTree = 0;
   try { const q = new URLSearchParams(location.search); const tq = Number(q.get('tree')); if (Number.isInteger(tq) && tq >= 0 && tq < CHRISTMAS_TREES.length) initialTree = tq; } catch (err) { /* ignore */ }
+  const isMobile = window.matchMedia('(max-width: 760px)').matches || window.matchMedia('(pointer: coarse)').matches;
+  let lastUiAt = 0, skyAcc = 0;
 
   const options = {
     reduced,
@@ -2639,7 +2641,7 @@ async function boot() {
     treeMode: initialTree,
     transparentStage: true,
     dayMode: false,
-    mobile: window.matchMedia('(max-width: 760px)').matches || window.matchMedia('(pointer: coarse)').matches,
+    mobile: isMobile,
     onStatus: (status) => {
       if (!status) return;
       if (status.state === 'ready') markReady(status);
@@ -2661,13 +2663,21 @@ async function boot() {
       if (disposed) return;
       if (sky) {
         try {
-          const tl = engine && engine.christmasTimeline ? engine.christmasTimeline() : null;
-          // The polar sky is the permanent home of this place, not a reveal effect.
-          if (typeof sky.setStory === 'function') sky.setStory(1, 1, reduced);
-          sky.render(dt);
+          /* 9010 — no full-screen Canvas2D repaint on every WebGL frame.
+             Accumulate time and redraw the aurora at 15 Hz (phones) / 30 Hz. */
+          skyAcc += Math.min(0.08, Math.max(0, Number(dt) || 0));
+          if (skyAcc >= (isMobile ? 1 / 15 : 1 / 30)) {
+            const tl = engine && engine.christmasTimeline ? engine.christmasTimeline() : null;
+            // The polar sky is the permanent home of this place, not a reveal effect.
+            if (typeof sky.setStory === 'function') sky.setStory(1, 1, reduced);
+            sky.render(skyAcc);
+            skyAcc = 0;
+          }
         } catch (err) { /* sky owns its own fail-safe */ }
       }
-      tick();
+      /* DOM/HUD reads at 10 Hz on phones (30 Hz desktop), not per rAF. */
+      const now = performance.now();
+      if (now - lastUiAt >= (isMobile ? 100 : 33)) { lastUiAt = now; tick(); }
     },
     onTreeMode: (snap) => {
       lastTree = -1;
