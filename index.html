@@ -4,15 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>
-/* v=8818 — Christmas Limited is an independent experience with its own sky,
-   timeline and audio. Leave the root cover/lab before any shell boots. */
+/* v=9016 — Christmas Limited is the default public entry. It owns its own
+   sky/timeline/audio, so route before the poster shell loads any of its assets.
+   The poster cover and home stay addressable for existing links and for the
+   daily generator: ?home=1, ?cover=0, ?cover=1, ?poster=1, #site/#timeline,
+   hj_embed=1 or an iframe. Other visitors take one single replace(), never a
+   history entry or a second redirect. */
 (function () {
-  try {
-    var q = new URLSearchParams(window.location.search);
-    if (q.get('model') === 'christmas' || q.get('mode') === 'christmas') {
-      window.location.replace(new URL('christmas.html', window.location.href).href);
-    }
-  } catch (e) { /* legacy browsers fall through to the normal page */ }
+try {
+var s = window.location.search;
+var explicitChristmas = /(?:^|[?&])(?:model|mode)=christmas(?:&|$)/.test(s);
+var posterEntry = window.parent !== window
+  || /(?:^|[?&])hj_embed=1(?:&|$)/.test(s)
+  || /(?:^|[?&])home=1(?:&|$)/.test(s)
+  || /(?:^|[?&])cover=[01](?:&|$)/.test(s)
+  || /(?:^|[?&])poster=1(?:&|$)/.test(s)
+  || window.location.hash === '#site' || window.location.hash === '#timeline';
+if (explicitChristmas || !posterEntry) {
+window.location.replace(new URL('christmas.html', window.location.href).href);
+}
+} catch (e) { /* legacy browsers fall through to the normal page */ }
 })();
 </script>
 <script src="scripts/raf-hub.js?v=8700"></script>

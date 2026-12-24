@@ -1,13 +1,16 @@
-/* christmas-page.js — standalone Christmas Limited experience controller (v=9015).
-   Owns ONLY the standalone page: the particle engine keeps the single rAF,
-   the sky layer is drawn from its onRenderFrame hook, and no root cover,
-   weather pipeline or theme controller is imported. */
+/* christmas-page.js — standalone Christmas Limited experience controller (v=9016).
+Owns ONLY the standalone page: the particle engine keeps the single rAF,
+the sky layer is drawn from its onRenderFrame hook, and no root cover,
+weather pipeline or theme controller is imported. */
 
-import { ParticleEngine } from './engine.js?v=9015';
-import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9011';
-import { createChristmasSky } from './christmas-sky.js?v=9015';
+/* v9016 — the HD WebGL engine is imported on demand inside boot(), after the
+   CSS horizon/sky and controls have painted. Only the tiny page graph is
+   preloaded; the engine's heavy dependency graph is never fetched ahead of
+   that first paint. */
+import { CHRISTMAS_TREES, CHRISTMAS_GIFTS } from './christmas.js?v=9016';
+import { createChristmasSky } from './christmas-sky.js?v=9016';
 
-const VERSION = '9015';
+const VERSION = '9016';
 const COMFORT_PREFS_KEY = 'hform.christmas.comfort.v1';
 const FROST_LEVELS = [1, 1.35, 0.55];
 const FROST_TITLE_KEYS = ['frostOn', 'frostStrong', 'frostLight'];
@@ -2801,8 +2804,14 @@ async function boot() {
     }
   };
 
-  try {
-    engine = new ParticleEngine(els['christmas-stage'], options);
+try {
+/* Yield one paint so the basic stage and controls are usable while the HD
+   engine graph settles, then reuse the browser's preloaded module instance. */
+await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+if (disposed) return;
+const { ParticleEngine } = await import('./engine.js?v=9016');
+if (disposed) return;
+engine = new ParticleEngine(els['christmas-stage'], options);
     applyComfortEffects();
     window.__christmasLab = {
       version: VERSION,

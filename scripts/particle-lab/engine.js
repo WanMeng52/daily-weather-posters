@@ -24,7 +24,7 @@ import {
   PARTICLE_TIERS,
   MOTION_CYCLE,
   clamp01
-} from './field.js?v=9014';
+} from './field.js?v=9016';
 import { applyPalette } from './palette.js?v=8818';
 import { PARTICLE_VERT, PARTICLE_FRAG } from './shaders.js?v=8818';
 import {
@@ -48,17 +48,17 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, OPENING, FLIGHT, sampleSleigh, CHRISTMAS_OPENING_RATE
-} from './christmas.js?v=9014';
-import { createAuroraNoel } from './christmas-aurora.js?v=9011';
-import { createChristmasWorld } from './christmas-world.js?v=9011';
-import { createChristmasFrost } from './christmas-frost.js?v=9014';
-import { createChristmasSnow } from './christmas-snow.js?v=9011';
-import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9011';
+} from './christmas.js?v=9016';
+import { createAuroraNoel } from './christmas-aurora.js?v=9016';
+import { createChristmasWorld } from './christmas-world.js?v=9016';
+import { createChristmasFrost } from './christmas-frost.js?v=9016';
+import { createChristmasSnow } from './christmas-snow.js?v=9016';
+import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9016';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
   CHRISTMAS_BLOOM_BLUR, CHRISTMAS_BLOOM_COMPOSITE
-} from './christmas-shaders.js?v=9005';
+} from './christmas-shaders.js?v=9016';
 import {
   EARTH_RADIUS, sampleEarth, earthOrientationFor, prepareScenes,
   regionForCity, sampleRegion, REGION_VIEW_RADIUS, REGION_FRAME_FILL
@@ -75,7 +75,7 @@ import {
 } from './spatial-state.js?v=8818';
 import { createWeatherLayer } from './weather-layer.js?v=8818';
 import { createThreeLoader } from './three-loader.js?v=9012';
-import { ChristmasPointer, christmasPointerSample } from './christmas-pointer.js?v=9015';
+import { ChristmasPointer, christmasPointerSample } from './christmas-pointer.js?v=9016';
 
 const THREE_VERSION = '0.160.1';
 const TERRAIN_FOV = 30;
