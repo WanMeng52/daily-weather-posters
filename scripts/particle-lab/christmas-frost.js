@@ -1,4 +1,4 @@
-/* Christmas 9010 — edge rime refraction.
+/* Christmas 9011 — edge rime refraction.
    A 5×5 gaussian soft-ice bed plus crisp cached frost ferns. Every sample
    lives inside the small 256px edge patches; the centre is untouched.
    One cached draw per ~18fps, no per-frame objects, textures or gradients. */

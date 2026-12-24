@@ -1,4 +1,4 @@
-/* v=9010 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
+/* v=9011 — AURORA NOËL · 极夜圣诞, batch 2 environment art.
    A physically layered, low-cost 3D stage for the existing particle tree:
      near   soft bokeh snow + out-of-focus pine boughs at the viewport edges
      main   (untouched: the Aurora Noël tree, ornaments, gifts and star)
@@ -10,7 +10,7 @@
    scene. Snow motion and glints run in vertex/fragment shaders; there is no
    per-frame allocation and no extra rAF. */
 
-import { CHRISTMAS_GIFTS } from './christmas.js?v=9010';
+import { CHRISTMAS_GIFTS, placeChristmasGift } from './christmas.js?v=9011';
 
 /* Decorative second-row gifts rendered by christmas-aurora.js. Only their
    grounding shadows live here, so the full arrangement sits in the snow. */
@@ -41,7 +41,7 @@ function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) 
 /* Shared with the world snow shader. Keep the centre low and calm so the
    gift/contact-shadow group at y≈0 never sinks; drifts only begin outside
    r≈1.6, via the smoothstep gate. */
-function groundHeight(x, z) {
+export function groundHeight(x, z) {
   const r = Math.hypot(x, z * 0.94);
   const mound = 0.165 * Math.exp(-(r / 0.60) * (r / 0.60));
   const outer = sstep(1.6, 3.4, r);
@@ -714,7 +714,8 @@ export function createChristmasWorld(options) {
     inst.renderOrder = 1;
     const dm = new THREE.Object3D();
     for (let i = 0; i < gifts.length; i++) {
-      const g = gifts[i];
+      const source = gifts[i];
+      const g = i < CHRISTMAS_GIFTS.length ? placeChristmasGift(source, i, mobile) : source;
       const gy = groundHeight(g.x, g.z);
       dm.position.set(g.x - 0.045, gy + 0.016, g.z + 0.035);
       dm.rotation.set(0, g.yaw || 0, 0);

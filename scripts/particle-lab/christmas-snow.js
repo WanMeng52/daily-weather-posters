@@ -1,4 +1,4 @@
-/* Christmas 9010 — readable snow trail: alternating raycast boot prints plus
+/* Christmas 9011 — readable snow trail: alternating raycast boot prints plus
    short-lived frost rosettes. No external asset is fetched. The rosette is
    one merged, vertex-coloured low-poly mesh (outer ice blades around a rose
    heart, rose-gold inner petals, buds, crystal tip and sepals), shared by

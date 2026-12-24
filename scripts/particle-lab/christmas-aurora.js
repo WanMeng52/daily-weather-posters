@@ -1,4 +1,4 @@
-/* HJ.FORM — AURORA NOËL v2 (v=9010) / 2026 Christmas studio layer.
+/* HJ.FORM — AURORA NOËL v2 (v=9011) / 2026 Christmas studio layer.
    ------------------------------------------------------------------------
    This module is renderer-agnostic: the caller passes THREE, the scene and
    the renderer. Everything else — procedural gift wrapping, faceted glass,
@@ -19,7 +19,8 @@ import {
   normalizeChristmasMode,
   OPENING,
   placeChristmasGift
-} from './christmas.js?v=9010';
+} from './christmas.js?v=9011';
+import { groundHeight } from './christmas-world.js?v=9011';
 
 const TAU = Math.PI * 2;
 const NOEL_BASE_Y = 0.55;
@@ -975,6 +976,7 @@ export function createAuroraNoel(options = {}) {
   const group = new THREE.Group();
   group.name = 'aurora-noel-v2';
   scene.add(group);
+  const groundAt = typeof options.heightAt === 'function' ? options.heightAt : groundHeight;
 
   const textures = [];
   const env = createEnvironment(THREE, renderer);
@@ -1088,7 +1090,65 @@ export function createAuroraNoel(options = {}) {
       crown.name = 'noel-snow-fir-crown';
       crown.frustumCulled = false;
       group.add(crown);
-      growthParts = { crown };
+      /* Keep the boughs/lamps in their original registration. Extend only the
+         root below the trunk to the sampled snow, then close the seam with a
+         low, terrain-conforming snow skirt. */
+      const rootHeight = 0.38;
+      const rootGeo = new THREE.CylinderGeometry(
+        mobile ? 0.145 : 0.16, mobile ? 0.205 : 0.225, rootHeight, mobile ? 6 : 9, 1
+      );
+      rootGeo.translate(0, rootHeight * 0.5, 0);
+      const rootCollar = new THREE.Mesh(rootGeo, new THREE.MeshStandardMaterial({
+        color: 0x29372e, roughness: 0.94, metalness: 0, flatShading: true,
+        emissive: 0x0a1d19, emissiveIntensity: 0.24
+      }));
+      rootCollar.name = 'noel-root-collar';
+      rootCollar.position.set(0, groundAt(0, 0) - 0.008, 0);
+      group.add(rootCollar);
+      growthParts = { crown, rootCollar, skirt: null };
+      const skirtRings = mobile ? 5 : 9;
+      const skirtSegments = mobile ? 20 : 36;
+      const skirtPos = [];
+      const skirtIdx = [];
+      for (let ri = 0; ri <= skirtRings; ri += 1) {
+        const r = 1.22 * ri / skirtRings;
+        for (let ai = 0; ai < skirtSegments; ai += 1) {
+          const a = ai * TAU / skirtSegments;
+          const x = Math.cos(a) * r, z = Math.sin(a) * r;
+          const drift = 0.072 * Math.exp(-(r / 0.52) * (r / 0.52)) * (1 - ri / skirtRings);
+          skirtPos.push(x, groundAt(x, z) + 0.018 + drift, z);
+          if (ri < skirtRings) {
+            const next = ri * skirtSegments + (ai + 1) % skirtSegments;
+            const here = ri * skirtSegments + ai;
+            skirtIdx.push(here, next, here + skirtSegments, next, next + skirtSegments, here + skirtSegments);
+          }
+        }
+      }
+      const skirtGeo = new THREE.BufferGeometry();
+      skirtGeo.setAttribute('position', new THREE.Float32BufferAttribute(skirtPos, 3));
+      skirtGeo.setIndex(skirtIdx);
+      skirtGeo.computeVertexNormals();
+      const skirt = new THREE.Mesh(skirtGeo, new THREE.MeshStandardMaterial({
+        color: 0xb8d6df, roughness: 0.86, metalness: 0, emissive: 0x173a49,
+        emissiveIntensity: 0.34, depthWrite: true
+      }));
+      skirt.name = 'noel-snow-skirt';
+      skirt.renderOrder = 1;
+      group.add(skirt);
+      growthParts.skirt = skirt;
+      if (glowTex) {
+        const poolGeo = new THREE.PlaneGeometry(3.0, 2.4);
+        poolGeo.rotateX(-Math.PI / 2);
+        const pool = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({
+          map: glowTex, color: 0xffbd78, transparent: true, opacity: 0.155,
+          blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+          polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+        }));
+        pool.name = 'noel-root-contact-glow';
+        pool.position.set(0, groundAt(0, 0) + 0.031, 0.04);
+        pool.renderOrder = 2;
+        group.add(pool);
+      }
     }
 
     /* -------------------------------------------------------------- 10 gifts */
@@ -1097,7 +1157,8 @@ export function createAuroraNoel(options = {}) {
     if (allGifts.length > GIFT_LOOKS.length) allGifts.length = GIFT_LOOKS.length;
     const giftStarts = [DECOR_AT + 0.08, DECOR_AT + 0.42, DECOR_AT + 0.76];
     for (let i = 0; i < allGifts.length; i += 1) {
-      const g = placeChristmasGift(allGifts[i], i, mobile);
+      const placed = placeChristmasGift(allGifts[i], i, mobile);
+      const g = { ...placed, y: groundAt(placed.x, placed.z) + placed.hy + 0.006 };
       const look = GIFT_LOOKS[i];
       const wrapTex = makeWrapTexture(THREE, look, i, textures);
       const paperMat = new THREE.MeshPhysicalMaterial({
@@ -1165,7 +1226,7 @@ export function createAuroraNoel(options = {}) {
           map: glowTex, color: 0xd6e6f2, transparent: true, opacity: 0,
           depthWrite: false, depthTest: true, blending: THREE.NormalBlending, toneMapped: false
         }));
-        dust.position.set(g.x, 0.085, g.z);
+        dust.position.set(g.x, groundAt(g.x, g.z) + 0.035, g.z);
         dust.scale.set(0.3, 0.17, 1);
         dust.visible = false;
         dust.renderOrder = 4;
@@ -1340,6 +1401,59 @@ export function createAuroraNoel(options = {}) {
 
     addStrand({ count: mobile ? 36 : 116, turns: 4.25 + mode * 0.15, phase: 0.55, tMin: 0.06, tMax: 0.955, seed: 1.3, palette: [[1.95, 1.08, 0.40], [2.0, 1.38, 0.67]], alternate: true, wireColor: 0x2a1e10 });
     addStrand({ count: mobile ? 24 : 78, turns: 3.05 + mode * 0.10, phase: 2.25, tMin: 0.08, tMax: 0.945, seed: 4.7, palette: [[0.55, 1.35, 2.15], [0.8, 1.55, 1.95]], alternate: true, wireColor: 0x0c1b20 });
+
+    /* Self-lit ribbons: warm-gold primary and a finer ice-white filament.
+       Additive TubeGeometry supplies the local glow; global bloom is reduced
+       in engine.js rather than boosted, so needles and baubles stay legible. */
+    const energyBands = [];
+    const addEnergyBand = (radius, color, samples, opacity, speed, phase, startAt) => {
+      const pts = [];
+      for (let i = 0; i <= samples; i += 1) {
+        const p = helixAt(0.07 + 0.88 * i / samples, 4.25 + mode * 0.15, 0.55 + phase, 1.0);
+        pts.push(new THREE.Vector3(p[0], p[1] + 0.006, p[2]));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+      const geo = new THREE.TubeGeometry(curve, mobile ? 36 : 88, radius, mobile ? 4 : 5, false);
+      const mat = new THREE.MeshBasicMaterial({
+        color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+        depthWrite: false, toneMapped: false
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 4;
+      group.add(mesh);
+      const from = DECOR_AT + startAt;
+      const to = from + 1.4;
+      revealables.push({ material: mat, from, to, max: opacity });
+      energyBands.push({ material: mat, opacity, speed, phase, from, to });
+    };
+    addEnergyBand(mobile ? 0.010 : 0.013, 0xffc45c, mobile ? 34 : 72, 0.82, 1.55, 0.0, 0.62);
+    addEnergyBand(mobile ? 0.0045 : 0.006, 0x9be7ff, mobile ? 32 : 68, 0.62, 2.15, 1.35, 0.86);
+    {
+      /* Sparse fluorescent-green string, tucked inside the warm/ice helix. */
+      const count = mobile ? 10 : 20;
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i += 1) {
+        const t = 0.16 + 0.72 * (i + 0.5) / count;
+        const p = helixAt(t, 2.65 + mode * 0.08, 3.65, 0.93);
+        pos[i * 3] = p[0]; pos[i * 3 + 1] = p[1]; pos[i * 3 + 2] = p[2];
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0x83ff98, size: mobile ? 0.050 : 0.064, map: glowTex || null,
+        transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+        depthWrite: false, sizeAttenuation: true, toneMapped: false
+      });
+      const points = new THREE.Points(geo, mat);
+      points.frustumCulled = false;
+      points.renderOrder = 4;
+      group.add(points);
+      const from = DECOR_AT + 1.05;
+      const to = from + 1.3;
+      revealables.push({ material: mat, from, to, max: 0.78 });
+      energyBands.push({ material: mat, opacity: 0.78, speed: 2.6, phase: 0.6, from, to });
+    }
 
     if (glowPositions.length) {
       const g = new THREE.BufferGeometry();
@@ -1797,6 +1911,11 @@ export function createAuroraNoel(options = {}) {
       const visible = age > GROW_AT - 0.06;
       const ty = visible ? (still ? 1 : smooth(0, 1, clamp((age - GROW_AT) / GROW_SPAN, 0, 1))) : 0;
       growthParts.crown.visible = ty > 0.001;
+      if (growthParts.rootCollar) {
+        growthParts.rootCollar.visible = ty > 0.001;
+        growthParts.rootCollar.scale.set(0.86 + 0.14 * ty, Math.max(0.001, ty * 0.94), 0.86 + 0.14 * ty);
+      }
+      if (growthParts.skirt) growthParts.skirt.visible = ty > 0.28;
       if (!growthParts.crown.visible) return;
       const girth = 0.72 + 0.28 * ty;
       growthParts.crown.scale.set(girth, Math.max(0.001, ty), girth);
@@ -1826,6 +1945,11 @@ export function createAuroraNoel(options = {}) {
       time += dt;
       const effectiveAge = still ? 99 : age;
       updateReveal(effectiveAge);
+      for (const band of energyBands) {
+        const reach = easeOutCubic(clamp((effectiveAge - band.from) / (band.to - band.from), 0, 1));
+        const breath = still ? 1 : 0.67 + 0.33 * Math.sin(time * band.speed + band.phase);
+        band.material.opacity = band.opacity * reach * breath;
+      }
       applyGrowth(effectiveAge);
 
       /* Galaxy spring: open palm expands the orbits outwards, fist and hand

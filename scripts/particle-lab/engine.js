@@ -47,12 +47,12 @@ import { PAVILION_VERT, PAVILION_FRAG } from './pavilion-shaders.js?v=8818';
 import {
   CHRISTMAS_TREES, CHRISTMAS_DEFAULT_MODE, CHRISTMAS_GIFTS, christmasOrnamentAnchors,
   normalizeChristmasMode, sampleChristmasParticles, OPENING, FLIGHT, sampleSleigh
-} from './christmas.js?v=9010';
-import { createAuroraNoel } from './christmas-aurora.js?v=9010';
-import { createChristmasWorld } from './christmas-world.js?v=9010';
-import { createChristmasFrost } from './christmas-frost.js?v=9010';
-import { createChristmasSnow } from './christmas-snow.js?v=9010';
-import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9010';
+} from './christmas.js?v=9011';
+import { createAuroraNoel } from './christmas-aurora.js?v=9011';
+import { createChristmasWorld } from './christmas-world.js?v=9011';
+import { createChristmasFrost } from './christmas-frost.js?v=9011';
+import { createChristmasSnow } from './christmas-snow.js?v=9011';
+import { enhanceChristmasVertexShader, createChristmasDeconstruct } from './christmas-deconstruct.js?v=9011';
 import {
   CHRISTMAS_VERT, CHRISTMAS_FRAG, AURORA_VERT, AURORA_FRAG,
   CHRISTMAS_BLOOM_VERT, CHRISTMAS_BLOOM_EXTRACT,
@@ -1636,7 +1636,7 @@ async _initialize() {
       }
       const day = false; /* XMAS owns a fixed dark expose; site day/night cannot leak in. */
       if (this._bloomExtractMaterial) {
-        this._bloomExtractMaterial.uniforms.uThreshold.value = 0.86;
+        this._bloomExtractMaterial.uniforms.uThreshold.value = 0.90;
       }
       if (this._bloomCompositeMaterial) {
         const CU = this._bloomCompositeMaterial.uniforms;
@@ -1874,7 +1874,7 @@ async _initialize() {
       composite.uniforms.tBloom0.value = mips[0].a.texture;
       composite.uniforms.tBloom1.value = mips[1].a.texture;
       composite.uniforms.tBloom2.value = mips[1].a.texture;
-      composite.uniforms.uStrength.value = 0.14;
+      composite.uniforms.uStrength.value = 0.12;
       composite.uniforms.uExposure.value = 0.82;
       composite.uniforms.uDayMode.value = 0;
       renderer.setRenderTarget(null);

@@ -362,6 +362,8 @@ body.gal-page h1.gal-title em {
   color: inherit;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
+  content-visibility: auto;
+  contain-intrinsic-size: 280px 420px;
 }
 
 .g-card:focus-visible {
@@ -832,9 +834,7 @@ body.gal-viewing #ambience {
   padding: 0;
   border: 1px solid var(--line, rgba(245, 245, 245, .14));
   border-radius: 50%;
-  background: rgba(8, 9, 10, .62);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: #101214;
   color: var(--mute, #A5A5A5);
   cursor: pointer;
   transform: translateY(-50%);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * HJ-POSTER V5.0.2 · 生成式艺术引擎
+ * HJ-POSTER V5.6.0 · 生成式艺术引擎
  *
  * 这个文件只做五件事：
  *   1. 把真实天气翻译成可计算的视觉签名（温度/湿度/风速/天象/季节/节气）；
@@ -19,7 +19,7 @@ import { join, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const V5_VERSION = '5.5.0';
+export const V5_VERSION = '5.6.0';
 export const ROOT = join(HERE, '..', '..');
 
 // P0-3：种子只由发布键组成，generatedAt / 天气抓取时刻等运行态绝不入种子。
@@ -2324,7 +2324,8 @@ function wxBlock(c, cls = '') {
 }
 
 function topBar(c) {
-  return `<header class="v5-top"><span class="kicker">${esc(c.kicker)}</span><span class="top-right"><span class="tag">${esc(c.date)}</span>${c.fest ? `<span class="fest">${esc(c.fest)}</span>` : ''}</span></header>`;
+  const serial = (String(c.foot || '').match(/NO\.\s*(\d+)/) || [])[1] || String(c.day || '').replace(/\D/g, '');
+  return `<header class="v5-top"><span class="kicker">${esc(c.kicker)}</span><span class="top-right"><span class="tag">${esc(c.date)}</span><span class="tag tag-no">N°${esc(serial || '—')}</span>${c.fest ? `<span class="fest">${esc(c.fest)}</span>` : ''}</span></header>`;
 }
 
 function footHTML(c) {
@@ -3289,6 +3290,36 @@ function noiseDataUri() {
 /* V5.5.0 · 每日通用质感收尾层。
    只增强既有十种流派的纸张光泽、边角记号、摄影对比与轻动效；不改 seed、文案选择、
    指纹、安全区、缓存 key 或底图清理。全部装饰 pointer-events:none，静态同样成立。 */
+/* V5.6 — editorial atelier. Three deterministic treatments sit between the
+   artwork and copy so flat pages gain depth without reducing title contrast.
+   The reversed/outline title variants only affect one line and stay local. */
+const ATELIER_CSS = `
+  .v5-atelier{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;opacity:.82}
+  .at-num{position:absolute;right:calc(-13 * var(--u));top:45%;font-family:var(--display);font-weight:900;font-size:calc(160 * var(--u));line-height:.75;letter-spacing:-.09em;color:transparent;-webkit-text-stroke:calc(1 * var(--u)) var(--ink);opacity:.22;transform:rotate(-90deg);transform-origin:center}
+  .at-rail{position:absolute;right:calc(14 * var(--u));top:calc(108 * var(--u));writing-mode:vertical-rl;font-family:var(--mono);font-size:clamp(8px,calc(9.5 * var(--u)),9.5px);line-height:1;letter-spacing:.28em;color:var(--ink);opacity:.58}
+  .at-frag,.at-disc,.at-plus{position:absolute;display:block;pointer-events:none}
+  .at-cut .at-frag{right:calc(-28 * var(--u));top:34%;width:calc(228 * var(--u));height:calc(190 * var(--u));background:linear-gradient(140deg,var(--accent2) 0 56%,var(--accent) 56% 70%,transparent 70%);opacity:.24;clip-path:polygon(15% 0,100% 8%,86% 100%,0 86%);transform:rotate(7deg)}
+  .at-cut .at-frag::after{content:"";position:absolute;inset:calc(17 * var(--u));border:calc(1 * var(--u)) solid var(--ink);clip-path:polygon(0 0,100% 9%,84% 100%,7% 90%);opacity:.55}
+  .at-cut .at-disc{left:calc(-58 * var(--u));bottom:28%;width:calc(196 * var(--u));height:calc(196 * var(--u));border-radius:50%;border:calc(15 * var(--u)) solid var(--accent);opacity:.18;transform:rotate(-16deg)}
+  .at-cut .at-plus{right:calc(36 * var(--u));top:47%;width:calc(22 * var(--u));height:calc(22 * var(--u));background:linear-gradient(var(--ink),var(--ink)) center/100% 1px no-repeat,linear-gradient(var(--ink),var(--ink)) center/1px 100% no-repeat;opacity:.7}
+  .at-print .at-frag{right:calc(-14 * var(--u));top:53%;width:calc(300 * var(--u));height:calc(186 * var(--u));background:radial-gradient(circle,var(--accent) 0 1.4px,transparent 1.8px) 0 0/calc(7 * var(--u)) calc(7 * var(--u));opacity:.34;transform:rotate(-9deg);-webkit-mask-image:linear-gradient(115deg,#000 15%,transparent 88%);mask-image:linear-gradient(115deg,#000 15%,transparent 88%)}
+  .at-print .at-disc{right:calc(54 * var(--u));top:24%;width:calc(108 * var(--u));height:calc(108 * var(--u));border-radius:50%;background:var(--accent2);opacity:.23;mix-blend-mode:multiply}
+  .mode-dark .at-print .at-disc{mix-blend-mode:screen}
+  .at-print .at-plus{left:calc(34 * var(--u));top:48%;width:calc(38 * var(--u));height:calc(58 * var(--u));border:calc(1 * var(--u)) solid var(--accent);opacity:.6;transform:rotate(12deg)}
+  .at-grid .at-frag{right:calc(-1 * var(--u));top:calc(36 * var(--u));width:calc(204 * var(--u));height:calc(420 * var(--u));background:linear-gradient(90deg,transparent calc(100% - 1px),var(--ink) 0) 0 0/calc(24 * var(--u)) 100%,linear-gradient(transparent calc(100% - 1px),var(--ink) 0) 0 0/100% calc(24 * var(--u));opacity:.13;border-left:calc(1 * var(--u)) solid var(--ink)}
+  .at-grid .at-disc{right:calc(24 * var(--u));top:11%;width:calc(176 * var(--u));height:calc(176 * var(--u));border-radius:50%;border:calc(1 * var(--u)) solid var(--accent);box-shadow:0 0 0 calc(13 * var(--u)) transparent,0 0 0 calc(14 * var(--u)) var(--accent),0 0 0 calc(34 * var(--u)) transparent,0 0 0 calc(35 * var(--u)) var(--accent);opacity:.25}
+  .at-grid .at-plus{left:calc(27 * var(--u));bottom:26%;width:calc(18 * var(--u));height:calc(18 * var(--u));background:linear-gradient(var(--accent2),var(--accent2)) center/100% 1px no-repeat,linear-gradient(var(--accent2),var(--accent2)) center/1px 100% no-repeat;opacity:.8}
+  .at-cut .title .line:last-child{color:var(--bg);-webkit-text-stroke:calc(1.15 * var(--u)) var(--ink);paint-order:stroke fill;text-shadow:calc(4 * var(--u)) calc(4 * var(--u)) 0 var(--accent2)}
+  .at-print .title .line:last-child{display:table;width:auto;max-width:100%;padding:0 .07em .025em;margin-left:-.07em;background:var(--ink);color:var(--bg);text-shadow:none;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .at-grid .title .line:first-child{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:calc(2 * var(--u));text-underline-offset:calc(3 * var(--u))}
+  .at-print .meta-temp,.at-print .wx-temp{color:var(--accent)}
+  .at-cut .note{border-left:calc(2 * var(--u)) solid var(--accent2);padding-left:calc(9 * var(--u));color:var(--ink)}
+  .at-grid .meta-date{display:table;padding:calc(2 * var(--u)) calc(6 * var(--u));background:var(--accent);color:var(--bg);letter-spacing:.22em}
+  .tag{display:inline-block;padding:calc(2 * var(--u)) calc(6 * var(--u));border:calc(1 * var(--u)) solid color-mix(in srgb,var(--ink) 62%,transparent);font-family:var(--mono);font-size:clamp(8px,calc(9.5 * var(--u)),9.5px);line-height:1.15;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+  .tag-no{border-color:var(--accent);background:var(--accent);color:var(--bg);font-weight:700}
+  .top-right{flex-wrap:wrap;max-width:58%;row-gap:calc(4 * var(--u))}
+`;
+
 const DAILY_POLISH_CSS = `
   .v5-finish{position:absolute;inset:calc(13 * var(--u));z-index:3;pointer-events:none}
   .v5-finish::before{content:"";position:absolute;inset:calc(-13 * var(--u));pointer-events:none;opacity:.85;mix-blend-mode:soft-light;
@@ -3453,9 +3484,12 @@ export function renderV5(ctx, c) {
   c.fingerprints = fingerprints;
   const masks = (built.protection && built.protection.masks) || [];
   const protectHtml = masks.map((m, i) => `<div class="v5-protect" data-protect="${i + 1}" style="left:calc(${f1(m.x)} * var(--u));top:calc(${f1(m.y)} * var(--u));width:calc(${f1(m.w)} * var(--u));height:calc(${f1(m.h)} * var(--u))"></div>`).join('');
-  const css = baseCss(c) + (COMP_DEFS[composition]?.css || '') + art.css + materialCss(c)
+  const css = baseCss(c) + ATELIER_CSS + (COMP_DEFS[composition]?.css || '') + art.css + materialCss(c)
     + (matLayer ? matLayer.css : '');
   const desc = `${school.zh} / ${school.movement} / ${content.date} / ${content.weatherLine}`;
+  const atVariant = ['cut', 'print', 'grid'][hashSeed(`${c.posterSeed || content.date}:${art.kind}:${pal.id}:atelier`) % 3];
+  const serial = (String(content.foot || '').match(/NO\.\s*(\d+)/) || [])[1] || String(ctx.idx || '');
+  const atNum = String(Math.max(0, parseInt(serial, 10) || 0)).padStart(2, '0');
 
   return `<!DOCTYPE html>
 <html lang="zh-CN" data-engine="${V5_VERSION}" data-style="${esc(styleId)}" data-school="${esc(school.id)}" data-layout="${esc(layout)}" data-composition="${esc(composition)}" data-direction="${esc(c.direction || '')}" data-motif="${esc(motif)}" data-art="${esc(art.kind)}" data-palette="${esc(pal.id)}" data-treatment="${esc(art.kind)}" data-viz="${esc(art.kind)}" data-slot="${esc(ctx.slot || 1)}" data-poster-id="${esc(c.posterId || ctx.posterId || ctx.file || '')}" data-poster-seed="${esc(c.posterSeed || '')}" data-text-fingerprint="${fingerprints.text}" data-copy-fingerprint="${fingerprints.copy}" data-image-fingerprint="${fingerprints.image}" data-content-fingerprint="${fingerprints.content}" data-weather-source="${esc(sig.source)}" data-title-px="${t.size}" data-note-px="11" data-score-kind="static-structure" data-protect="${masks.length}" data-wx-ready="${content.weather.ready ? 1 : 0}" data-score="pending"${matAttrs}>
@@ -3468,10 +3502,11 @@ export function renderV5(ctx, c) {
 <style>${css}</style>
 </head>
 <body>
-<main class="p mode-${pal.mode} c-${esc(composition)}">
+<main class="p mode-${pal.mode} c-${esc(composition)} at-${atVariant}">
 ${matLayer ? materialDefs() : ''}
 ${photoHtml}
 <div class="v5-art" aria-hidden="true">${artSvg}</div>
+<div class="v5-atelier at-${atVariant}" aria-hidden="true"><span class="at-num">${atNum}</span><span class="at-rail">${esc(content.date.slice(5))} / WEATHER FOLIO</span><span class="at-frag"></span><span class="at-disc"></span><span class="at-plus"></span></div>
 <div class="v5-finish" aria-hidden="true"></div>
 ${c.direction === 'editorial' ? '' : '<div class="v5-grid" aria-hidden="true"></div>'}
 ${protectHtml}

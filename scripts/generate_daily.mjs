@@ -19,7 +19,7 @@
  *       node scripts/generate_daily.mjs --simulate-week [--date=YYYY-MM-DD]  # 内存7天去重模拟，不写文件
  *       node scripts/generate_daily.mjs --suffix=自定义后缀   # 保留单张补档能力
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync, unlinkSync, writeSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync, renameSync, unlinkSync, writeSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WHEEL, SEASONS } from './season.mjs';
@@ -1740,6 +1740,8 @@ function zipStore(entries) {
 function collectProducts(dir, base = 'products', acc = []) {
   if (!existsSync(dir)) return acc;
   for (const name of readdirSync(dir)) {
+    /* 已下线作品单独留档，不再进入首页下载包。 */
+    if (name === '_legacy') continue;
     const full = join(dir, name);
     const rel = `${base}/${name}`;
     if (statSync(full).isDirectory()) collectProducts(full, rel, acc);
@@ -1807,6 +1809,7 @@ function rebuildProducts() {
   let n = 0;
   if (!existsSync(base)) return n;
   for (const day of readdirSync(base)) {
+    if (day === '_legacy') continue;
     const d = join(base, day);
     if (!statSync(d).isDirectory()) continue;
     for (const f of readdirSync(d)) {
@@ -1929,6 +1932,172 @@ async function regenerate(listArg) {
   console.log(JSON.stringify({ regenerated: done, missing }, null, 2));
   if (missing.length) process.exitCode = 2;
   return { done, missing };
+}
+
+/* 只刷新指定日期的既有 V5 作品：复用已存档的天气与本地图片，
+ * 不联网、不增删条目；三张先在内存全部通过检查，再一起落盘。 */
+async function refreshV5Date(dateStr) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) throw new Error(`[REFRESH-V5] 无效日期 ${dateStr}`);
+  const prev = readManifest();
+  const entries = Array.isArray(prev.entries) ? prev.entries.slice() : [];
+  const targets = entries
+    .filter(e => e.date === dateStr && existsSync(join(ARCDIR, e.file)))
+    .sort((a, b) => slotOf(a) - slotOf(b));
+  if (!targets.length) throw new Error(`[REFRESH-V5] ${dateStr} 没有可刷新作品`);
+  const sponsor = process.env.SPONSOR_LINK
+    || (JSON.parse(existsSync(join(ROOT, 'scripts', 'slots.json'))
+      ? readFileSync(join(ROOT, 'scripts', 'slots.json'), 'utf8') : '{}').sponsor)
+    || 'https://ifdian.net/a/weatherposter';
+  const usedV5 = {
+    compositions: new Set(), arts: new Set(), palettes: new Set(), materials: new Set(), signatures: [],
+  };
+  const updates = [];
+  for (const old of targets) {
+    const style = STYLES.find(s => s.id === old.style);
+    if (!style) throw new Error(`[REFRESH-V5] 未找到流派 ${old.style}`);
+    const wx = old.weather || { temp: old.temp, cond: old.cond };
+    const photo = old.photo && existsSync(join(ROOT, old.photo)) ? old.photo : null;
+    const posterSeed = posterSeedFor(dateStr, old.file, style.id);
+    const ctx = fillCtx({
+      dateStr, file: old.file, module: 'WEATHER', style,
+      layout: old.layout, motif: old.motif, idx: old.idx, wx, photo, sponsor,
+      slot: slotOf(old),
+    });
+    ctx.posterSeed = posterSeed;
+    ctx.posterId = old.file;
+    const v5 = planV5Slot({
+      ctx, style, dateStr, entries, used: usedV5, wx,
+      /* 复用该日已归档的真实观测；V5 将其规范化写成 archive-fallback。 */
+      weatherSource: 'archive-fallback', maxCandidates: 4, remoteMaterial: null,
+      posterId: old.file, posterSeed, direction: old.direction || null,
+      materialMode: 'auto',
+    });
+    if (!v5.chosen) throw new Error(`[REFRESH-V5] ${old.file}: ${v5.reason}`);
+    const chosen = v5.chosen;
+    const html = checked(chosen.html, old.file);
+    updates.push({ old, ctx, chosen, html });
+    usedV5.compositions.add(chosen.composition);
+    usedV5.arts.add(chosen.art.kind);
+    usedV5.palettes.add(chosen.palette.id);
+    if (chosen.material) usedV5.materials.add(chosen.material.id);
+    if (chosen.signature) usedV5.signatures.push(chosen.signature);
+  }
+  for (const { old, ctx, chosen, html } of updates) {
+    writeFileSync(join(ARCDIR, old.file), html, 'utf8');
+    const pdir = join(ROOT, 'products', dateStr);
+    const pfile = slotOf(old) === 1 ? 'poster.html' : `poster-${slotOf(old)}.html`;
+    mkdirSync(pdir, { recursive: true });
+    writeFileSync(join(pdir, pfile),
+      checked(injectPosterNav(chosen.html, 'product', dateStr), pfile), 'utf8');
+    Object.assign(old, {
+      engine: V5_VERSION, posterId: chosen.posterId, seed: chosen.posterSeed,
+      fingerprints: chosen.fingerprints || null,
+      /* 无底图时规划器会降级为中性版式；此时 HTML 的 direction 为空，
+       * manifest 不能沿用旧方向，否则归档校验与实际版式冲突。 */
+      direction: chosen.direction && chosen.html.includes(`data-direction="${chosen.direction}"`)
+        ? chosen.direction : null,
+      school: chosen.school.id, composition: chosen.composition,
+      artKind: chosen.art.kind, design: chosen.design,
+      palette: ctx.pal.id, treatment: ctx.treat, viz: ctx.viz.join('+'),
+      layout: ctx.layout, motif: ctx.motif,
+    });
+  }
+  const manifest = {
+    ...prev, engine: V5_VERSION, entries,
+  };
+  writeFileSync(join(ARCDIR, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+  writeFileSync(join(ROOT, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+  rebuildIndex(entries);
+  rebuildProducts();
+  const check = validateDayArchive(dateStr, entries);
+  if (!check.ok) throw new Error(`[REFRESH-V5] ${check.errors.join('; ')}`);
+  const done = updates.map(({ old, chosen }) => ({
+    file: old.file, engine: V5_VERSION, score: chosen.score.total,
+    composition: chosen.composition, artKind: chosen.art.kind,
+    school: chosen.school.id, direction: chosen.direction,
+  }));
+  console.log(JSON.stringify({ refreshed: dateStr, count: done.length, posters: done }, null, 2));
+  return done;
+}
+
+/* 保守退场白名单（由 2026-12-24 的 V5 结构聚类审计得出）：
+ * 同一 photo-editorial 家族保留高分代表作；photo-collage 只退最低分旧稿。
+ * 仅移出在展索引和下载包，文件改名留档，不物理删除，也不触碰其他日期。 */
+const RETIRE_LOW_VALUE = Object.freeze([
+  ['2026-12-15', 'poster_20261215.html', 'photo-editorial 同版式 11 作中较低分旧稿'],
+  ['2026-12-14', 'poster_20261214.html', 'photo-editorial 同版式 11 作中较低分旧稿'],
+  ['2026-12-21', 'poster_20261221.html', 'photo-editorial 同版式 11 作中较低分旧稿'],
+  ['2026-12-17', 'poster_20261217.html', 'photo-editorial 同版式 11 作中较低分旧稿'],
+  ['2026-12-18', 'poster_20261218.html', 'photo-editorial 同版式 11 作中较低分旧稿'],
+  ['2026-12-19', 'poster_20261219.html', 'photo-editorial 同版式 11 作中较低分旧稿'],
+  ['2026-12-16', 'poster_20261216.html', 'photo-editorial 同版式 11 作中最低分旧稿'],
+  ['2026-12-19', 'poster_20261219-2.html', 'asymmetric/photo-collage 四作中较低分旧稿'],
+  ['2026-12-20', 'poster_20261220-2.html', 'asymmetric/photo-collage 四作中最低分旧稿'],
+  ['2026-12-17', 'poster_20261217-2.html', 'photo-collage 低分旧稿，主线由新版重构'],
+]);
+
+function moveToLegacy(from, to) {
+  if (!existsSync(from)) return null;
+  mkdirSync(dirname(to), { recursive: true });
+  let dest = to;
+  for (let n = 2; existsSync(dest); n += 1) dest = to.replace(/(\.[^.]+)$/, `-${n}$1`);
+  renameSync(from, dest);
+  return dest;
+}
+
+function retireLowValue() {
+  const prev = readManifest();
+  const kept = [];
+  const newlyRetired = [];
+  const wanted = new Map(RETIRE_LOW_VALUE.map(([date, file, reason]) => [`${date}/${file}`, reason]));
+  for (const entry of prev.entries || []) {
+    const reason = wanted.get(`${entry.date}/${entry.file}`);
+    if (!reason) { kept.push(entry); continue; }
+    const arcFrom = join(ARCDIR, entry.file);
+    const arcTo = join(ARCDIR, '_legacy', entry.date, entry.file);
+    const movedArchive = moveToLegacy(arcFrom, arcTo);
+    const pfile = slotOf(entry) === 1 ? 'poster.html' : `poster-${slotOf(entry)}.html`;
+    const prodFrom = join(ROOT, 'products', entry.date, pfile);
+    const prodTo = join(ROOT, 'products', '_legacy', entry.date, pfile);
+    const movedProduct = moveToLegacy(prodFrom, prodTo);
+    newlyRetired.push({
+      file: entry.file, date: entry.date, slot: entry.slot || 1,
+      style: entry.styleName || entry.style, styleZh: entry.styleZh || '',
+      composition: entry.composition || '', artKind: entry.artKind || entry.motif || '',
+      score: entry.design && entry.design.score ? entry.design.score.total : null,
+      fingerprints: entry.fingerprints || null, deprecated: true, reason,
+      legacyPath: movedArchive ? `archive/_legacy/${entry.date}/${movedArchive.split(/[\\/]/).pop()}` : arcTo,
+      productLegacyPath: movedProduct ? `products/_legacy/${entry.date}/${movedProduct.split(/[\\/]/).pop()}` : prodTo,
+    });
+    wanted.delete(`${entry.date}/${entry.file}`);
+  }
+  /* 二次执行时已退场条目不在 entries，白名单剩余项视为已处理。 */
+  const ledgerPath = join(ARCDIR, '_legacy', 'retired.json');
+  let oldLedger = { version: 1, policy: 'archive-only', entries: [] };
+  try { oldLedger = JSON.parse(readFileSync(ledgerPath, 'utf8')); } catch {}
+  const merged = new Map((oldLedger.entries || []).map(e => [`${e.date}/${e.file}`, e]));
+  for (const e of newlyRetired) merged.set(`${e.date}/${e.file}`, e);
+  const ledger = {
+    version: 1, updatedAt: new Date().toISOString(), policy: 'archive-only',
+    note: '历史源文件与自包含副本仅改名留档；从在展清单、首页/归档入口及下载包移出。',
+    entries: [...merged.values()],
+  };
+  mkdirSync(dirname(ledgerPath), { recursive: true });
+  writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2), 'utf8');
+  const manifest = { ...prev, entries: kept, retired: ledger.entries };
+  writeFileSync(join(ARCDIR, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+  writeFileSync(join(ROOT, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+  rebuildIndex(kept);
+  const rebuilt = rebuildProducts();
+  const bundleEntries = collectProducts(join(ROOT, 'products'));
+  const out = {
+    removedThisRun: newlyRetired.length, retained: kept.length,
+    retiredTotal: ledger.entries.length, legacyDir: 'archive/_legacy',
+    bundleFiles: bundleEntries.length, rebuiltProducts: rebuilt,
+    removed: newlyRetired.map(e => ({ date: e.date, file: e.file, score: e.score, reason: e.reason })),
+  };
+  console.log(JSON.stringify(out, null, 2));
+  return out;
 }
 
 async function main() {
@@ -3416,6 +3585,7 @@ function simulateWeek() {
 
 export {
   main, regenerate, renderPoster, STYLES,
+  refreshV5Date, retireLowValue,
   rebuildIndex, rebuildIndexFromManifest, holidayFor, termsOfYear, nearestTerm,
   inlineSharedCss, toStandalone, fillRecent, assertNoLinePatterns,
   validateDayArchive, posterVersionErrors, posterContentErrors, isLegalV5Version,
@@ -3438,6 +3608,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     }
   } else if (arg('regen')) {
     regenerate(arg('regen')).catch(e => { console.error(e); process.exit(1); });
+  } else if (arg('refresh-v5')) {
+    refreshV5Date(arg('refresh-v5')).catch(e => { console.error(e); process.exit(1); });
+  } else if (process.argv.includes('--retire-low-value')) {
+    retireLowValue();
   } else if (process.argv.includes('--fill')) {
     fillRecent().catch(e => { console.error(e); process.exit(1); });
   } else {

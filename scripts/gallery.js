@@ -5,7 +5,7 @@
 
    - Reads the real archive/manifest.json (and manifesto.json for profiles)
    - Year / month / genre / time-range filters, search, counts
-   - 24 works per page, pagination, poster iframes mounted on demand only
+   - 12 works per page, pagination, poster iframes mounted on demand only
    - Immersive viewer: prev / next, keyboard, touch swipe, ESC, deep link
    ========================================================================== */
 
@@ -15,7 +15,7 @@
   var CORE = window.HJGallery;
   if (!CORE) return;
 
-  var PAGE_SIZE = CORE.PAGE_SIZE;
+  var PAGE_SIZE = Math.min(CORE.PAGE_SIZE, 12); /* 小页首屏：减少索引 DOM 与筛选重排 */
   var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   var GENRE_LIMIT = 10;
 
@@ -513,7 +513,7 @@
         }
       });
       schedule();
-    }, { root: null, rootMargin: '900px 0px', threshold: 0.01 });
+    }, { root: null, rootMargin: '520px 0px', threshold: 0.01 });
 
     wall.cards.forEach(function (node) { wall.io.observe(node); });
   }

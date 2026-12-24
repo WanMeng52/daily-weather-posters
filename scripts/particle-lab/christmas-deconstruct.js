@@ -1,4 +1,4 @@
-/* Christmas 9007 — long-press deconstruction with damped spring recall.
+/* Christmas 9011 (motion core 9007) — long-press deconstruction with damped spring recall.
    9007: wider radial/normal throw, stronger prop tumble, indexed stardust
    trails; the vertex budget is unchanged (no bigger points, no yellow wash).
    The tree's 80k/30k/15k field is displaced in its existing vertex program;

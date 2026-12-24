@@ -338,7 +338,7 @@
 
   /* ABOUT 弹窗 */
   .modal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
-         background:color-mix(in srgb,var(--panel-color) 74%,transparent);backdrop-filter:blur(6px);padding:20px}
+         background:var(--panel-color);padding:20px}
   .modal[hidden]{display:none}
   .modal-box{position:relative;width:min(420px,92vw);background:var(--panel-color);border:1px solid var(--line);
              padding:32px 28px;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
@@ -383,6 +383,7 @@
   .month-poster-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
   .month-thumb{display:flex;align-items:center;gap:10px;min-width:0;padding:6px;color:inherit;text-decoration:none;
                border:1px solid transparent;transition:border-color .18s ease,background .18s ease}
+  .month-thumb{content-visibility:auto;contain-intrinsic-size:110px 104px}
   .month-thumb-shot{position:relative;flex:0 0 80px;width:80px;aspect-ratio:9/16;overflow:hidden;background:var(--panel);border:1px solid var(--line);transition:border-color .18s ease,box-shadow .18s ease}
   .month-thumb-shot iframe{position:absolute;top:0;left:0;width:560px;height:995px;border:0;transform-origin:0 0;pointer-events:none;background:var(--panel-color)}
   .month-thumb:hover{border-color:var(--line);background:color-mix(in srgb,var(--text-color) 3%,transparent)}
@@ -530,9 +531,7 @@
     position:fixed;
     inset:0;
     z-index:2147483647;
-    background:rgba(0,0,0,.8);
-    -webkit-backdrop-filter:blur(16px);
-    backdrop-filter:blur(16px);
+    background:rgba(0,0,0,.94);
     cursor:zoom-out;
     align-items:center;
     justify-content:center;
@@ -551,7 +550,7 @@
     height:min(88vh, 900px);
     background:#08090A;
     border:1px solid color-mix(in srgb, var(--accent-color, #CCFF00) 28%, transparent);
-    box-shadow:0 40px 120px -40px rgba(0,0,0,.92);
+    box-shadow:0 20px 56px -36px rgba(0,0,0,.8);
     overflow:hidden;
     cursor:default;
   }
@@ -574,7 +573,7 @@
     flex:0 0 auto;
     background:#fff;
     overflow:hidden;
-    box-shadow:0 24px 70px -28px rgba(0,0,0,.9), 0 0 0 1px color-mix(in srgb, var(--accent-color, #CCFF00) 18%, transparent);
+    box-shadow:none;
   }
   .lightbox-media iframe,
   .lightbox-media img{
@@ -741,7 +740,7 @@
 <link rel="stylesheet" href="styles/v4-ui.css?v=454">
 <link rel="stylesheet" href="styles/v41.css?v=454">
 <!-- GALLERY · 作品画廊入口样式（仅用于首页入口链接） -->
-<link rel="stylesheet" href="styles/gallery.css?v=455">
+<link rel="stylesheet" href="styles/gallery.css?v=456">
 <link rel="stylesheet" href="styles/form-field.css?v=8304">
 <!-- QUICK BAR · 全局固定悬浮控制栏（语言 / 明暗） -->
 <link rel="stylesheet" href="styles/site-quickbar.css?v=453">
@@ -1252,11 +1251,6 @@
       <div class="shot"><iframe data-src="archive/poster_20261222-3.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.22</b></span><span class="mch">WEATHER</span><span class="cap-title">Y2K · 千禧风</span></div>
     </a>
-    <a class="card" data-module="WEATHER" data-title="Bauhaus" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261221.html&amp;cat=typo&amp;style=Bauhaus&amp;date=2026-12-21&amp;module=WEATHER">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe data-src="archive/poster_20261221.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.21</b></span><span class="mch">WEATHER</span><span class="cap-title">Bauhaus · 包豪斯</span></div>
-    </a>
     <a class="card" data-module="WEATHER" data-title="Editorial" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261221-2.html&amp;cat=typo&amp;style=Editorial&amp;date=2026-12-21&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe data-src="archive/poster_20261221-2.html" loading="lazy" tabindex="-1"></iframe></div>
@@ -1272,15 +1266,20 @@
       <div class="shot"><iframe data-src="archive/poster_20261220.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.20</b></span><span class="mch">WEATHER</span><span class="cap-title">Neumorphism · 新拟态</span></div>
     </a>
-    <a class="card" data-module="WEATHER" data-title="Neo Chinese" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261220-2.html&amp;cat=typo&amp;style=Neo%20Chinese&amp;date=2026-12-20&amp;module=WEATHER">
-      <span class="tag">TYPOGRAPHY</span>
-      <div class="shot"><iframe data-src="archive/poster_20261220-2.html" loading="lazy" tabindex="-1"></iframe></div>
-      <div class="cap"><span class="cap-date"><b>2026.12.20</b></span><span class="mch">WEATHER</span><span class="cap-title">Neo Chinese · 新中式留白</span></div>
-    </a>
     <a class="card" data-module="WEATHER" data-title="Terminal" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261220-3.html&amp;cat=typo&amp;style=Terminal&amp;date=2026-12-20&amp;module=WEATHER">
       <span class="tag">TYPOGRAPHY</span>
       <div class="shot"><iframe data-src="archive/poster_20261220-3.html" loading="lazy" tabindex="-1"></iframe></div>
       <div class="cap"><span class="cap-date"><b>2026.12.20</b></span><span class="mch">WEATHER</span><span class="cap-title">Terminal · 终端</span></div>
+    </a>
+    <a class="card" data-module="WEATHER" data-title="Wabi-Sabi" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261219-3.html&amp;cat=typo&amp;style=Wabi-Sabi&amp;date=2026-12-19&amp;module=WEATHER">
+      <span class="tag">TYPOGRAPHY</span>
+      <div class="shot"><iframe data-src="archive/poster_20261219-3.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.19</b></span><span class="mch">WEATHER</span><span class="cap-title">Wabi-Sabi · 侘寂</span></div>
+    </a>
+    <a class="card" data-module="WEATHER" data-title="Oriental Minimal" data-cat="typo" style="--cat:#CCFF00" href="detail.html?p=archive/poster_20261218-2.html&amp;cat=typo&amp;style=Oriental%20Minimal&amp;date=2026-12-18&amp;module=WEATHER">
+      <span class="tag">TYPOGRAPHY</span>
+      <div class="shot"><iframe data-src="archive/poster_20261218-2.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="cap"><span class="cap-date"><b>2026.12.18</b></span><span class="mch">WEATHER</span><span class="cap-title">Oriental Minimal · 东方极简</span></div>
     </a>
     <!-- /ARCHIVE_CARDS -->
     </div>
@@ -1294,17 +1293,16 @@
   <section class="stats" id="stats">
 <!-- STATS -->
     <div class="stat"><span class="k">持续创作</span><div class="v" data-stat="days">24</div><span class="u">天</span></div>
-    <div class="stat"><span class="k">海报</span><div class="v" data-stat="total">93</div><span class="u">件归档作品</span></div>
+    <div class="stat"><span class="k">海报</span><div class="v" data-stat="total">83</div><span class="u">件归档作品</span></div>
     <div class="stat"><span class="k">最近风格</span><div class="v" data-stat="style">Swiss Style</div><span class="u">最后更新 · 2026.12.24</span></div>
 <!-- /STATS -->
   </section>
 
   <script>
-  /* 性能急救（核心防线）：每个画廊按海报路径去重，并强制只保留最近 15 张；
-     无论 manifest 累积多少历史海报，时间轴画廊最多渲染 15 张。
+  /* 首页只展示最近 8 张；完整归档交给分页画廊，避免首屏堆叠历史卡片。
      iframe 由 main.js 视口虚拟化按需挂载 */
   (function pruneGallery() {
-    var GALLERY_MAX = 15;
+    var GALLERY_MAX = 8;
     Array.prototype.forEach.call(document.querySelectorAll('.grid'), function (grid) {
       var cards = Array.prototype.slice.call(grid.querySelectorAll(':scope > .card[data-cat]'));
       var seen = Object.create(null);
@@ -1493,6 +1491,7 @@
   var dynCards = [];
   var expanded = false;
   var visibleNow = [];
+  var HISTORY_GRID_MAX = 16; /* 最近作品网格有界：其余去 archive.html 分页浏览 */
 
   /* 旧 manifest 没有新分类：按 style / name / motif 关键词做前端映射 */
   var CAT_RULES = [
@@ -1776,15 +1775,16 @@
       allCards.forEach(function (c) { seen[pathOf(c)] = 1; });
       var frag = document.createDocumentFragment();
       var added = 0;
-      entries.forEach(function (e) {
-        if (!e || !e.file) return;
+      for (var ei = 0; ei < entries.length && added < HISTORY_GRID_MAX; ei++) {
+        var e = entries[ei];
+        if (!e || !e.file) continue;
         var p = e.path || ('archive/' + e.file);
         var key = p;
-        if (seen[key]) return;
+        if (seen[key]) continue;
         seen[key] = 1;
         var card = buildHistoryCard(e);
         if (card) { frag.appendChild(card); dynCards.push(card); added++; }
-      });
+      }
       if (added) grid.appendChild(frag);
     }).catch(function () { /* 历史海报加载失败时保留静态网格 */ });
   }
@@ -1819,6 +1819,7 @@
       f = document.createElement('iframe');
       f.tabIndex = -1;
       f.scrolling = 'no';
+      f.loading = 'lazy';
       f.setAttribute('title', shot.getAttribute('data-title') || '');
       shot.appendChild(f);
     }
@@ -1908,7 +1909,7 @@
   apply();
   syncGridCards();
 
-  /* 并入 30 张历史海报：追加 → 排序 → 重建筛选选项 → 重新应用 */
+  /* 仅并入最近 16 张历史海报：追加 → 排序 → 重建筛选选项 → 重新应用 */
   loadHistory().then(function () {
     collectCards();
     sortCards();
