@@ -35,7 +35,7 @@ async function artDirector() {
   /* generate_daily 每天按 3 张出片：created>0 用本次生成清单，
      重跑（created=0）时沿用当天已归档的全部作品，保证宣发与发布不漏 */
   const files = (data.files && data.files.length)
-    ? data.files.map(f => basename(f.file))
+    ? data.files.map(f => basename(typeof f === 'string' ? f : f.file))
     : todays.map(e => e.file);
   if (!files.length) throw new Error(`没有可发布的档案：${data.date}`);
   const items = files.map(file => {

@@ -2203,6 +2203,17 @@ async function main() {
       weatherSource = 'archive-fallback';
     }
   }
+  if (!w && dateStr < todayCN()) {
+    try {
+      const aw = await archiveWeather(dateStr);
+      if (aw && aw.temp != null) {
+        w = { ...aw };
+        weatherSource = 'archive-fallback';
+      }
+    } catch (e) {
+      console.error(`[warn] archive weather unavailable for ${dateStr}: ${e.message}`);
+    }
+  }
   const wx = w ? {
     temp: w.temp,
     cond: w.cond || (w.code != null && WMO[w.code] ? WMO[w.code][0] : ''),
@@ -3108,7 +3119,7 @@ async function archiveWeather(dateStr) {
   const url = 'https://archive-api.open-meteo.com/v1/archive'
     + `?latitude=${CITY.lat}&longitude=${CITY.lon}`
     + `&start_date=${dateStr}&end_date=${dateStr}`
-    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,wind_speed_10m_max,wind_direction_10m_dominant,precipitation_sum,cloud_cover_mean'
+    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_mean,relative_humidity_2m_mean,wind_speed_10m_max,wind_direction_10m_dominant,precipitation_sum,cloud_cover_mean'
     + '&timezone=Asia%2FShanghai';
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`archive HTTP ${res.status}`);
@@ -3125,6 +3136,10 @@ async function archiveWeather(dateStr) {
   return {
     temp,
     cond: code != null ? (WMO[code] ? WMO[code][0] : '') : '',
+    feels: d.apparent_temperature_mean && d.apparent_temperature_mean[0] != null
+      ? d.apparent_temperature_mean[0] : null,
+    max: tmax == null ? null : tmax,
+    min: tmin == null ? null : tmin,
     hum: d.relative_humidity_2m_mean ? d.relative_humidity_2m_mean[0] : null,
     wind: d.wind_speed_10m_max && d.wind_speed_10m_max[0] != null
       ? Math.round(d.wind_speed_10m_max[0]) : null,

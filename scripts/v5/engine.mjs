@@ -4151,6 +4151,16 @@ export function planV5Slot(opts) {
   const dirMaterial = Boolean(dir && dir.material);
   const dirRoles = dir && dir.roles && dir.roles.length ? dir.roles : null;
   const dirTreatments = dir && dir.treatments && dir.treatments.length ? dir.treatments : null;
+  const syncChosenDirection = (pick) => {
+    if (!pick || !dir || pick.direction === dir.id) return;
+    pick.direction = dir.id;
+    pick.html = renderV5(
+      { ...planCtx, dateStr: planCtx.dateStr || dateStr, slot: planCtx.slot || 1, posterId, posterSeed },
+      pick,
+    );
+    pick.html = pick.html.replace('data-score="pending"', `data-score="${pick.score ? pick.score.total : 0}"`);
+    if (pick.design) pick.design.direction = dir.id;
+  };
   const usedSets = {
     compositions: asSet(used.compositions),
     arts: asSet(used.arts),
@@ -4175,6 +4185,7 @@ export function planV5Slot(opts) {
   // 摄影方向但素材板不可用：显式降级为同日普通候选，并记录原因。
   if (dirMaterial && !anyMaterial) {
     const neutral = planV5Slot({ ...opts, direction: null, materialMode: 'off' });
+    syncChosenDirection(neutral.chosen);
     neutral.direction = dir.id;
     neutral.directionFallback = 'material-unavailable';
     return neutral;
@@ -4332,6 +4343,7 @@ export function planV5Slot(opts) {
               art: ART_KINDS[art] ? art : 'dot-field',
               palVariant: ['mono', 'weather', 'school'][k % 3],
             },
+            direction: dir ? dir.id : null,
           });
           fb.fallback = true;
           const hard = hardRejects(fb, usedSets, history, relax);
@@ -4365,6 +4377,7 @@ export function planV5Slot(opts) {
 
   candidates.sort((a, b) => b.score.total - a.score.total || a.variant - b.variant);
   if (chosen && !candidates.includes(chosen)) chosen = candidates[0] || null;
+  syncChosenDirection(chosen);
 
   return {
     school,
